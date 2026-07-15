@@ -61,6 +61,9 @@ services:
         condition: service_healthy
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN is required}
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -70,6 +73,7 @@ services:
       - '443:443'
     networks:
       - backend_internal
+      - caddy_external
 
 volumes:
   postgres_data:
@@ -79,3 +83,5 @@ volumes:
 networks:
   backend_internal:
     internal: true
+  caddy_external:
+    driver: bridge
