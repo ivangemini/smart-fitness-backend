@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import { createAuthService, type AuthResult } from '../../services/auth/index.js';
+import { registerUserRoutes } from '../user/index.js';
 import { loginBodySchema, refreshBodySchema, registerBodySchema } from './schemas.js';
 import { requireAuth } from '../../plugins/auth.js';
 
@@ -109,4 +110,6 @@ export const registerAuthRoutes = (app: FastifyInstance): void => {
       },
     };
   });
+
+  registerUserRoutes(app);
 };

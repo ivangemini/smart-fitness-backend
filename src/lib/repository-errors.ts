@@ -1,3 +1,5 @@
+import { AppError } from './errors.js';
+
 export type RepositoryErrorCode =
   | 'REPOSITORY_NOT_FOUND'
   | 'REPOSITORY_CONFLICT'
@@ -93,6 +95,26 @@ export const mapRepositoryError = (error: unknown, fallbackMessage = 'Repository
   }
 
   return new InternalRepositoryError(fallbackMessage, undefined, error);
+};
+
+export const repositoryErrorToAppError = (error: unknown): AppError | null => {
+  if (!isRepositoryError(error)) {
+    return null;
+  }
+
+  switch (error.code) {
+    case 'REPOSITORY_NOT_FOUND':
+      return new AppError(404, 'NOT_FOUND', 'Resource not found');
+    case 'REPOSITORY_CONFLICT':
+      return new AppError(409, 'CONFLICT', 'Conflict detected');
+    case 'REPOSITORY_VALIDATION_ERROR':
+      return new AppError(400, 'VALIDATION_ERROR', 'Invalid request payload');
+    case 'REPOSITORY_UNAUTHORIZED':
+      return new AppError(403, 'FORBIDDEN', 'Forbidden');
+    case 'REPOSITORY_INTERNAL_ERROR':
+    default:
+      return new AppError(500, 'INTERNAL_SERVER_ERROR', 'Internal server error');
+  }
 };
 
 export const assertNonEmptyString = (value: string, field: string): string => {
