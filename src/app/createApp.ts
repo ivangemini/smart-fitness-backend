@@ -7,6 +7,7 @@ import { registerErrorHandling } from '../plugins/errors.js';
 import { registerAuthDecorators } from '../plugins/auth.js';
 import { registerHealthRoutes } from '../routes/health.js';
 import { registerAuthRoutes } from '../routes/auth/index.js';
+import { registerSyncRoutes } from '../routes/sync/index.js';
 
 export type CreateAppOptions = {
   config?: AppConfig;
@@ -24,6 +25,7 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   registerAuthDecorators();
   registerHealthRoutes(app, config.APP_VERSION);
   registerAuthRoutes(app);
+  registerSyncRoutes(app);
 
   return app;
 };

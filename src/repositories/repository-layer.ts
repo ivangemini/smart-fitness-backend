@@ -2,6 +2,7 @@ import type { RepositoryDb } from '../db/repository.js';
 
 import { DeviceRepository } from './device-repository.js';
 import { SessionRepository } from './session-repository.js';
+import { SyncRepository } from './sync-repository.js';
 import { UserRepository } from './user-repository.js';
 
 export class RepositoryLayer {
@@ -11,10 +12,13 @@ export class RepositoryLayer {
 
   readonly sessions: SessionRepository;
 
+  readonly sync: SyncRepository;
+
   constructor(readonly db: RepositoryDb) {
     this.users = new UserRepository(db);
     this.devices = new DeviceRepository(db);
     this.sessions = new SessionRepository(db);
+    this.sync = new SyncRepository(db);
   }
 
   async runInTransaction<T>(operation: (repositories: RepositoryLayer) => Promise<T>): Promise<T> {
