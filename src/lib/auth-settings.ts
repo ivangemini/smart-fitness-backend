@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { AppError } from './errors.js';
 
 const authSettingsSchema = z.object({
-  AUTH_ACCESS_TOKEN_SECRET: z.string().min(16),
-  AUTH_REFRESH_TOKEN_SECRET: z.string().min(16),
+  AUTH_ACCESS_TOKEN_SECRET: z.string().min(32),
+  AUTH_REFRESH_TOKEN_SECRET: z.string().min(32),
   AUTH_ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(15 * 60),
   AUTH_REFRESH_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(60 * 60 * 24 * 30),
   AUTH_ISSUER: z.string().min(1).default('smart-fitness-backend'),

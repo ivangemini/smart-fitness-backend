@@ -7,7 +7,7 @@ import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 const databaseUrl = process.env.DATABASE_URL;
 const runDbTests = databaseUrl ? describe : describe.skip;
 
-const migrationCommand = 'npm run db:push';
+const migrationCommand = 'npm run db:migrate';
 
 runDbTests('database migration integration', () => {
   const pool = new Pool({ connectionString: databaseUrl });

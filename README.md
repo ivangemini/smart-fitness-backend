@@ -23,6 +23,12 @@ Production backend foundation for `smart-fitness-app`.
 - `npm run dev`
 - `npm run lint`
 - `npm run format`
+- `npm run db:migrate`
+- `npm run start:production`
+
+## Deployment
+
+See [docs/deployment.md](docs/deployment.md) for the production Docker/Caddy setup.
 
 ## Health
 

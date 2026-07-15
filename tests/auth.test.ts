@@ -111,7 +111,7 @@ runAuthTests('auth foundation', () => {
 
     await authPool.query('drop schema if exists public cascade; create schema public;');
 
-    execSync('npm run db:push', {
+    execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: {
         ...process.env,
