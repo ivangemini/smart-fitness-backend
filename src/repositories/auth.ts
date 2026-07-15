@@ -1,11 +1,19 @@
-import { eq } from 'drizzle-orm';
-import type { Database } from '../db/client.js';
-import { users } from '../schema/users.js';
-import { devices } from '../schema/devices.js';
-import { sessions } from '../schema/sessions.js';
+import type { RepositoryDb } from '../db/repository.js';
 import { AppError } from '../lib/errors.js';
+import {
+  ConflictRepositoryError,
+  NotFoundRepositoryError,
+  RepositoryError,
+  UnauthorizedRepositoryError,
+  ValidationRepositoryError,
+} from '../lib/repository-errors.js';
+import { createRepositoryLayer, normalizeEmail } from './index.js';
 
-export type DbClient = Pick<Database, 'select' | 'insert' | 'update'>;
+import type { DeviceRow } from '../schema/devices.js';
+import type { SessionRow } from '../schema/sessions.js';
+import type { UserRow } from '../schema/users.js';
+
+export type DbClient = RepositoryDb;
 
 export type CreateUserInput = {
   email: string;
@@ -29,142 +37,97 @@ export type CreateSessionInput = {
   expiresAt: Date;
 };
 
-export const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+const repositories = (db: RepositoryDb) => createRepositoryLayer(db);
 
-export const findUserByEmail = async (db: DbClient, email: string) => {
-  const normalizedEmail = normalizeEmail(email);
-  const rows = await db.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
-  return rows[0] ?? null;
-};
-
-export const findUserById = async (db: DbClient, userId: string) => {
-  const rows = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-  return rows[0] ?? null;
-};
-
-export const createUser = async (db: DbClient, input: CreateUserInput) => {
-  const email = normalizeEmail(input.email);
-
-  try {
-    const [row] = await db
-      .insert(users)
-      .values({
-        email,
-        passwordHash: input.passwordHash,
-        displayName: input.displayName ?? null,
-        avatarUrl: input.avatarUrl ?? null,
-      })
-      .returning();
-
-    if (!row) {
-      throw new AppError(500, 'DATABASE_ERROR', 'Failed to create user');
-    }
-
-    return row;
-  } catch (error) {
-    const details = error as { code?: string; cause?: { code?: string }; message?: string };
-    const duplicateEmail =
-      details.code === '23505' ||
-      details.cause?.code === '23505' ||
-      (details.message?.includes('duplicate key value violates unique constraint') &&
-        details.message.includes('users_email_unique'));
-
-    if (duplicateEmail) {
-      throw new AppError(409, 'AUTH_EMAIL_ALREADY_EXISTS', 'Email is already registered');
-    }
-
+const mapToAppError = (error: unknown): never => {
+  if (error instanceof AppError) {
     throw error;
   }
-};
 
-export const createDevice = async (db: DbClient, input: CreateDeviceInput) => {
-  const [row] = await db
-    .insert(devices)
-    .values({
-      userId: input.userId,
-      deviceName: input.deviceName,
-      platform: input.platform,
-      appVersion: input.appVersion,
-      lastSeenAt: new Date(),
-    })
-    .onConflictDoUpdate({
-      target: [devices.userId, devices.deviceName, devices.platform],
-      set: {
-        appVersion: input.appVersion,
-        lastSeenAt: new Date(),
-      },
-    })
-    .returning();
-
-  if (!row) {
-    throw new AppError(500, 'DATABASE_ERROR', 'Failed to create device');
+  if (error instanceof ValidationRepositoryError) {
+    throw new AppError(400, 'DATABASE_VALIDATION_ERROR', error.message, error.details);
   }
 
-  return row;
-};
-
-export const touchDevice = async (db: DbClient, deviceId: string, appVersion?: string) => {
-  const [row] = await db
-    .update(devices)
-    .set({
-      lastSeenAt: new Date(),
-      ...(appVersion ? { appVersion } : {}),
-    })
-    .where(eq(devices.id, deviceId))
-    .returning();
-
-  return row ?? null;
-};
-
-export const createSession = async (db: DbClient, input: CreateSessionInput) => {
-  const [row] = await db
-    .insert(sessions)
-    .values({
-      id: input.id,
-      userId: input.userId,
-      deviceId: input.deviceId,
-      refreshTokenHash: input.refreshTokenHash,
-      expiresAt: input.expiresAt,
-    })
-    .returning();
-
-  if (!row) {
-    throw new AppError(500, 'DATABASE_ERROR', 'Failed to create session');
+  if (error instanceof UnauthorizedRepositoryError) {
+    throw new AppError(401, 'DATABASE_UNAUTHORIZED', error.message, error.details);
   }
 
-  return row;
+  if (error instanceof ConflictRepositoryError) {
+    throw new AppError(409, 'AUTH_EMAIL_ALREADY_EXISTS', 'Email is already registered');
+  }
+
+  if (error instanceof NotFoundRepositoryError) {
+    throw new AppError(404, 'DATABASE_NOT_FOUND', error.message, error.details);
+  }
+
+  if (error instanceof RepositoryError) {
+    throw new AppError(500, 'DATABASE_ERROR', error.message, error.details);
+  }
+
+  throw new AppError(500, 'DATABASE_ERROR', 'Unexpected repository failure');
 };
 
-export const findSessionById = async (db: DbClient, sessionId: string) => {
-  const rows = await db.select().from(sessions).where(eq(sessions.id, sessionId)).limit(1);
-  return rows[0] ?? null;
+export const findUserByEmail = async (db: DbClient, email: string): Promise<UserRow | null> =>
+  repositories(db).users.getByEmail(email, { includeDeleted: true });
+
+export const findUserById = async (db: DbClient, userId: string): Promise<UserRow | null> =>
+  repositories(db).users.getById(userId, { includeDeleted: true });
+
+export const createUser = async (db: DbClient, input: CreateUserInput): Promise<UserRow> => {
+  try {
+    return await repositories(db).users.createUser(input);
+  } catch (error) {
+    return mapToAppError(error);
+  }
 };
 
-export const findActiveSessionByRefreshHash = async (db: DbClient, refreshTokenHash: string) => {
-  const rows = await db
-    .select()
-    .from(sessions)
-    .where(eq(sessions.refreshTokenHash, refreshTokenHash))
-    .limit(1);
-  return rows[0] ?? null;
+export const createDevice = async (db: DbClient, input: CreateDeviceInput): Promise<DeviceRow> => {
+  try {
+    return await repositories(db).devices.registerDevice(input);
+  } catch (error) {
+    return mapToAppError(error);
+  }
 };
 
-export const revokeSession = async (db: DbClient, sessionId: string) => {
-  const [row] = await db
-    .update(sessions)
-    .set({ revokedAt: new Date() })
-    .where(eq(sessions.id, sessionId))
-    .returning();
-
-  return row ?? null;
+export const touchDevice = async (db: DbClient, deviceId: string, appVersion?: string): Promise<DeviceRow | null> => {
+  try {
+    return await repositories(db).devices.updateLastSeen(deviceId, {
+      ...(appVersion !== undefined ? { appVersion } : {}),
+    });
+  } catch (error) {
+    if (error instanceof NotFoundRepositoryError) {
+      return null;
+    }
+    return mapToAppError(error);
+  }
 };
 
-export const revokeAllSessions = async (db: DbClient, userId: string) => {
-  const rows = await db
-    .update(sessions)
-    .set({ revokedAt: new Date() })
-    .where(eq(sessions.userId, userId))
-    .returning({ id: sessions.id });
-
-  return rows.length;
+export const createSession = async (db: DbClient, input: CreateSessionInput): Promise<SessionRow> => {
+  try {
+    return await repositories(db).sessions.createSession(input);
+  } catch (error) {
+    return mapToAppError(error);
+  }
 };
+
+export const findSessionById = async (db: DbClient, sessionId: string): Promise<SessionRow | null> =>
+  repositories(db).sessions.getSession(sessionId);
+
+export const findActiveSessionByRefreshHash = async (db: DbClient, refreshTokenHash: string): Promise<SessionRow | null> =>
+  repositories(db).sessions.findByRefreshTokenHash(refreshTokenHash);
+
+export const revokeSession = async (db: DbClient, sessionId: string): Promise<SessionRow | null> => {
+  try {
+    return await repositories(db).sessions.revokeSession(sessionId);
+  } catch (error) {
+    if (error instanceof NotFoundRepositoryError) {
+      return null;
+    }
+    return mapToAppError(error);
+  }
+};
+
+export const revokeAllSessions = async (db: DbClient, userId: string): Promise<number> =>
+  repositories(db).sessions.revokeAllSessions(userId);
+
+export { normalizeEmail };
