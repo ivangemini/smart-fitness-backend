@@ -1,0 +1,112 @@
+import type { FastifyInstance } from 'fastify';
+
+import type { Database } from '../../db/client.js';
+import { AppError } from '../../lib/errors.js';
+import { createAuthService, type AuthResult } from '../../services/auth/index.js';
+import { loginBodySchema, refreshBodySchema, registerBodySchema } from './schemas.js';
+import { requireAuth } from '../../plugins/auth.js';
+
+type RequestWithDb = { db: Database };
+
+const formatAuthResponse = (payload: AuthResult) => ({
+  user: {
+    id: payload.user.id,
+    email: payload.user.email,
+    displayName: payload.user.displayName,
+    avatarUrl: payload.user.avatarUrl,
+    createdAt: payload.user.createdAt,
+    updatedAt: payload.user.updatedAt,
+  },
+  device: {
+    id: payload.device.id,
+    userId: payload.device.userId,
+    deviceName: payload.device.deviceName,
+    platform: payload.device.platform,
+    appVersion: payload.device.appVersion,
+    lastSeenAt: payload.device.lastSeenAt,
+  },
+  session: {
+    id: payload.session.id,
+    userId: payload.session.userId,
+    deviceId: payload.session.deviceId,
+    expiresAt: payload.session.expiresAt,
+    revokedAt: payload.session.revokedAt,
+  },
+  accessToken: payload.accessToken,
+  refreshToken: payload.refreshToken,
+  tokenType: 'Bearer' as const,
+});
+
+const getDb = (server: unknown): Database => ((server as unknown) as RequestWithDb).db;
+
+export const registerAuthRoutes = (app: FastifyInstance): void => {
+  app.post('/v1/auth/register', async (request) => {
+    const body = registerBodySchema.parse(request.body);
+    const auth = createAuthService(getDb(request.server));
+    return formatAuthResponse(
+      await auth.register({
+        email: body.email,
+        password: body.password,
+        deviceName: body.deviceName,
+        platform: body.platform,
+        appVersion: body.appVersion,
+        displayName: body.displayName ?? null,
+        avatarUrl: body.avatarUrl ?? null,
+      }),
+    );
+  });
+
+  app.post('/v1/auth/login', async (request) => {
+    const body = loginBodySchema.parse(request.body);
+    const auth = createAuthService(getDb(request.server));
+    return formatAuthResponse(await auth.login(body));
+  });
+
+  app.post('/v1/auth/refresh', async (request) => {
+    const body = refreshBodySchema.parse(request.body);
+    const auth = createAuthService(getDb(request.server));
+    return formatAuthResponse(await auth.refresh(body));
+  });
+
+  app.post('/v1/auth/logout', { preHandler: requireAuth }, async (request) => {
+    if (!request.auth) {
+      throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
+    }
+
+    const auth = createAuthService(getDb(request.server));
+    await auth.logout(request.auth.session.id);
+    return { success: true };
+  });
+
+  app.get('/v1/auth/me', { preHandler: requireAuth }, async (request) => {
+    if (!request.auth) {
+      throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
+    }
+
+    return {
+      user: {
+        id: request.auth.user.id,
+        email: request.auth.user.email,
+        displayName: request.auth.user.displayName,
+        avatarUrl: request.auth.user.avatarUrl,
+        createdAt: request.auth.user.createdAt,
+        updatedAt: request.auth.user.updatedAt,
+      },
+      device: {
+        id: request.auth.device.id,
+        userId: request.auth.device.userId,
+        deviceName: request.auth.device.deviceName,
+        platform: request.auth.device.platform,
+        appVersion: request.auth.device.appVersion,
+        lastSeenAt: request.auth.device.lastSeenAt,
+      },
+      session: {
+        id: request.auth.session.id,
+        userId: request.auth.session.userId,
+        deviceId: request.auth.session.deviceId,
+        expiresAt: request.auth.session.expiresAt,
+        revokedAt: request.auth.session.revokedAt,
+      },
+    };
+  });
+};

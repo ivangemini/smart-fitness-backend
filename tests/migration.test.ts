@@ -59,7 +59,7 @@ runDbTests('database migration integration', () => {
   it('enforces foreign keys and unique constraints', async () => {
     const userId = randomUUID();
     await pool.query<{ id: string }>(
-      `insert into users (id, email, display_name) values ($1, 'alice@example.com', 'Alice') returning id;`,
+      `insert into users (id, email, password_hash, display_name) values ($1, 'alice@example.com', 'x', 'Alice') returning id;`,
       [userId],
     );
 
@@ -84,7 +84,7 @@ runDbTests('database migration integration', () => {
 
     await expect(
       pool.query(
-        `insert into users (id, email, display_name) values ($1, 'alice@example.com', 'Alice 2');`,
+        `insert into users (id, email, password_hash, display_name) values ($1, 'alice@example.com', 'x', 'Alice 2');`,
         [randomUUID()],
       ),
     ).rejects.toMatchObject({ code: '23505' });

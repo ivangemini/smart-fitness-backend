@@ -7,6 +7,7 @@ export const users = pgTable(
   {
     ...createSyncColumns(),
     email: varchar('email', { length: 320 }).notNull(),
+    passwordHash: text('password_hash').notNull(),
     displayName: varchar('display_name', { length: 160 }),
     avatarUrl: text('avatar_url'),
   },

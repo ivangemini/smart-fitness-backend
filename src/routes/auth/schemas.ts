@@ -1,0 +1,31 @@
+import { z } from 'zod';
+
+const email = z.string().trim().email();
+const password = z.string().min(8).max(200);
+const deviceShape = {
+  deviceName: z.string().trim().min(1).max(160),
+  platform: z.string().trim().min(1).max(32),
+  appVersion: z.string().trim().min(1).max(64),
+};
+
+export const registerBodySchema = z.object({
+  email,
+  password,
+  displayName: z.string().trim().min(1).max(160).nullable().optional(),
+  avatarUrl: z.string().url().nullable().optional(),
+  ...deviceShape,
+});
+
+export const loginBodySchema = z.object({
+  email,
+  password,
+  ...deviceShape,
+});
+
+export const refreshBodySchema = z.object({
+  refreshToken: z.string().trim().min(1),
+});
+
+export type RegisterBody = z.infer<typeof registerBodySchema>;
+export type LoginBody = z.infer<typeof loginBodySchema>;
+export type RefreshBody = z.infer<typeof refreshBodySchema>;
