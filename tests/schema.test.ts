@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+
+import { createSyncColumns } from '../src/schema/common.js';
+import { schema } from '../src/schema/index.js';
+
+describe('database schema foundation', () => {
+  it('exports the canonical table map', () => {
+    expect(Object.keys(schema).sort()).toEqual([
+      'bodyMeasurements',
+      'conflicts',
+      'devices',
+      'exerciseCatalog',
+      'foodCatalog',
+      'foodEntries',
+      'nutritionTargets',
+      'sessions',
+      'syncOperations',
+      'trainingPrograms',
+      'users',
+      'weightHistory',
+      'workoutSessions',
+      'workoutTemplates',
+    ]);
+  });
+
+  it('reuses common sync columns', () => {
+    const columns = createSyncColumns();
+
+    expect(Object.keys(columns).sort()).toEqual([
+      'createdAt',
+      'deletedAt',
+      'deviceId',
+      'id',
+      'revision',
+      'updatedAt',
+      'updatedBy',
+    ]);
+  });
+});
