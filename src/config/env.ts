@@ -58,6 +58,9 @@ const envSchema = z.object({
   AUTH_ISSUER: z.string().min(1).default('smart-fitness-backend'),
   AUTH_AUDIENCE: z.string().min(1).default('smart-fitness-backend'),
   CORS_ALLOWLIST: z.preprocess((value: unknown) => parseCsv(value), z.array(z.string().min(1)).default([])),
+  FATSECRET_CLIENT_ID: z.string().optional(),
+  FATSECRET_CLIENT_SECRET: z.string().optional(),
+  FATSECRET_API_BASE_URL: z.string().optional(),
   TRUST_PROXY: z.preprocess(
     (value: unknown) => parseTrustProxy(value),
     z.union([z.boolean(), z.number().int().nonnegative(), z.array(z.string().min(1))]).default(false),
