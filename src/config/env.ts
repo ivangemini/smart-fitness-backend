@@ -60,6 +60,8 @@ const envSchema = z.object({
   CORS_ALLOWLIST: z.preprocess((value: unknown) => parseCsv(value), z.array(z.string().min(1)).default([])),
   FATSECRET_CLIENT_ID: z.string().optional(),
   FATSECRET_CLIENT_SECRET: z.string().optional(),
+  FATSECRET_SCOPE: z.string().default('basic'),
+  FATSECRET_TOKEN_URL: z.string().url().default('https://oauth.fatsecret.com/connect/token'),
   FATSECRET_API_BASE_URL: z.string().optional(),
   TRUST_PROXY: z.preprocess(
     (value: unknown) => parseTrustProxy(value),

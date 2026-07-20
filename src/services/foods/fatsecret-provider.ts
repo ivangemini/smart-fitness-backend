@@ -1,9 +1,11 @@
 import type { FoodItem, FoodNutrients, FoodProvider, FoodProviderName } from './types.js';
+import { FatSecretOAuthClient, type FatSecretOAuthClientConfig } from './fatsecret-oauth-client.js';
+import { AppError } from '../../lib/errors.js';
 
 export type FatSecretProviderConfig = {
-  clientId: string;
-  clientSecret: string;
   apiBaseUrl: string;
+  oauthClient: Pick<FatSecretOAuthClient, 'getAccessToken'>;
+  fetchImpl?: typeof fetch;
 };
 
 type FatSecretFoodResponse = {
@@ -15,6 +17,7 @@ type FatSecretFoodResponse = {
   servings?: {
     serving?: FatSecretServingResponse | FatSecretServingResponse[];
   };
+  food_description?: string;
 };
 
 type FatSecretServingResponse = {
@@ -53,6 +56,57 @@ const firstServing = (food: FatSecretFoodResponse): FatSecretServingResponse | u
   return serving;
 };
 
+const asFoodArray = (payload: unknown): FatSecretFoodResponse[] => {
+  if (!isRecord(payload)) {
+    return [];
+  }
+
+  const foods = payload.foods;
+  if (!isRecord(foods)) {
+    return [];
+  }
+
+  const food = foods.food;
+  if (Array.isArray(food)) {
+    return food.filter(isRecord) as FatSecretFoodResponse[];
+  }
+
+  return isRecord(food) ? [food as FatSecretFoodResponse] : [];
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const parseDescriptionNutrients = (description: string | undefined): FoodNutrients | null => {
+  if (!description) {
+    return null;
+  }
+
+  const calories = description.match(/Calories:\s*([\d.]+)\s*kcal/i);
+  const fat = description.match(/Fat:\s*([\d.]+)\s*g/i);
+  const carbs = description.match(/Carbs:\s*([\d.]+)\s*g/i);
+  const protein = description.match(/Protein:\s*([\d.]+)\s*g/i);
+
+  if (!calories && !fat && !carbs && !protein) {
+    return null;
+  }
+
+  return {
+    calories: toNumber(calories?.[1]) ?? 0,
+    protein: toNumber(protein?.[1]) ?? 0,
+    carbs: toNumber(carbs?.[1]) ?? 0,
+    fat: toNumber(fat?.[1]) ?? 0,
+  };
+};
+
+const parseDescriptionBase = (description: string | undefined): '100g' | '100ml' => {
+  if (description && /per\s+100\s*ml/i.test(description)) {
+    return '100ml';
+  }
+
+  return '100g';
+};
+
 const scaleToBase = (serving: FatSecretServingResponse, multiplier: number): FoodNutrients => ({
   calories: Math.round((toNumber(serving.calories) ?? 0) * multiplier * 10) / 10,
   protein: Math.round((toNumber(serving.protein) ?? 0) * multiplier * 10) / 10,
@@ -65,13 +119,45 @@ const scaleToBase = (serving: FatSecretServingResponse, multiplier: number): Foo
 
 export class FatSecretProvider implements FoodProvider {
   readonly name: FoodProviderName = 'fatsecret';
+  private readonly fetchImpl: typeof fetch;
 
-  constructor(private readonly config: FatSecretProviderConfig) {}
+  constructor(private readonly config: FatSecretProviderConfig) {
+    this.fetchImpl = config.fetchImpl ?? globalThis.fetch.bind(globalThis);
+  }
 
-  async search(): Promise<FoodItem[]> {
-    // TODO: Implement OAuth/token retrieval in an isolated client with token caching and tests.
-    // TODO: Respect FatSecret rate limits, caching limits, and Basic vs Premier feature differences.
-    return [];
+  async search(query: string): Promise<FoodItem[]> {
+    // TODO: Add provider-level response caching only after FatSecret cache limits are confirmed.
+    // TODO: Keep Basic/Premier feature differences isolated before adding barcode or richer detail lookups.
+    const token = await this.config.oauthClient.getAccessToken();
+    const url = new URL(this.config.apiBaseUrl);
+    url.searchParams.set('method', 'foods.search');
+    url.searchParams.set('search_expression', query);
+    url.searchParams.set('format', 'json');
+    url.searchParams.set('max_results', '20');
+
+    let response: Response;
+    try {
+      response = await this.fetchImpl(url.toString(), {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+      });
+    } catch (error) {
+      throw new AppError(502, 'FATSECRET_SEARCH_FAILED', 'Food provider search failed', {
+        cause: error instanceof Error ? error.name : 'unknown',
+      });
+    }
+
+    if (!response.ok) {
+      throw new AppError(502, 'FATSECRET_SEARCH_FAILED', 'Food provider search failed', {
+        statusCode: response.status,
+      });
+    }
+
+    const payload = (await response.json().catch(() => null)) as unknown;
+    return asFoodArray(payload).map((food) => this.mapFoodResponse(food));
   }
 
   async getByBarcode(): Promise<FoodItem | null> {
@@ -89,9 +175,11 @@ export class FatSecretProvider implements FoodProvider {
     const serving = firstServing(food);
     const metricAmount = serving ? toNumber(serving.metric_serving_amount) : undefined;
     const metricUnit = serving?.metric_serving_unit?.toLowerCase();
-    const servingBase = metricUnit === 'ml' ? '100ml' : '100g';
+    const descriptionNutrients = parseDescriptionNutrients(food.food_description);
+    const servingBase = metricUnit === 'ml' ? '100ml' : parseDescriptionBase(food.food_description);
     const multiplier = metricAmount && metricAmount > 0 ? 100 / metricAmount : 1;
-    const nutrients = serving ? scaleToBase(serving, multiplier) : { calories: 0, protein: 0, carbs: 0, fat: 0 };
+    const nutrients = serving ? scaleToBase(serving, multiplier) : (descriptionNutrients ?? { calories: 0, protein: 0, carbs: 0, fat: 0 });
+    const defaultUnit = servingBase === '100ml' ? 'ml' : 'g';
 
     return {
       id: `fatsecret:${sourceId}`,
@@ -110,11 +198,19 @@ export class FatSecretProvider implements FoodProvider {
               id: String(serving.serving_id ?? `${sourceId}:serving`),
               label: serving.serving_description ?? (servingBase === '100ml' ? '100 ml' : '100 g'),
               quantity: metricAmount ?? 100,
-              unit: metricUnit === 'ml' ? 'ml' : 'g',
+              unit: metricUnit === 'ml' ? 'ml' : defaultUnit,
               ...(metricUnit === 'ml' ? { milliliters: metricAmount ?? 100 } : { grams: metricAmount ?? 100 }),
             },
           ]
-        : [],
+        : [
+            {
+              id: '100',
+              label: servingBase === '100ml' ? '100 ml' : '100 g',
+              quantity: 100,
+              unit: defaultUnit,
+              ...(servingBase === '100ml' ? { milliliters: 100 } : { grams: 100 }),
+            },
+          ],
       verified: false,
       attribution: {
         provider: 'fatsecret',
@@ -125,22 +221,33 @@ export class FatSecretProvider implements FoodProvider {
   }
 
   isConfigured(): boolean {
-    return Boolean(this.config.clientId && this.config.clientSecret && this.config.apiBaseUrl);
+    return Boolean(this.config.apiBaseUrl);
   }
 }
 
 export const createFatSecretProvider = (config: {
   FATSECRET_CLIENT_ID?: string | undefined;
   FATSECRET_CLIENT_SECRET?: string | undefined;
+  FATSECRET_SCOPE?: string | undefined;
+  FATSECRET_TOKEN_URL?: string | undefined;
   FATSECRET_API_BASE_URL?: string | undefined;
 }): FatSecretProvider | null => {
   const clientId = config.FATSECRET_CLIENT_ID?.trim();
   const clientSecret = config.FATSECRET_CLIENT_SECRET?.trim();
+  const scope = config.FATSECRET_SCOPE?.trim() || 'basic';
+  const tokenUrl = config.FATSECRET_TOKEN_URL?.trim() || 'https://oauth.fatsecret.com/connect/token';
   const apiBaseUrl = config.FATSECRET_API_BASE_URL?.trim();
 
-  if (!clientId || !clientSecret || !apiBaseUrl) {
+  if (!clientId || !clientSecret || !tokenUrl || !apiBaseUrl) {
     return null;
   }
 
-  return new FatSecretProvider({ clientId, clientSecret, apiBaseUrl });
+  const oauthConfig: FatSecretOAuthClientConfig = {
+    clientId,
+    clientSecret,
+    scope,
+    tokenUrl,
+  };
+
+  return new FatSecretProvider({ apiBaseUrl, oauthClient: new FatSecretOAuthClient(oauthConfig) });
 };

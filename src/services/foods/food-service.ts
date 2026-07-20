@@ -7,6 +7,8 @@ import type { FoodItem, FoodProvider } from './types.js';
 export type FoodServiceConfig = {
   FATSECRET_CLIENT_ID?: string | undefined;
   FATSECRET_CLIENT_SECRET?: string | undefined;
+  FATSECRET_SCOPE?: string | undefined;
+  FATSECRET_TOKEN_URL?: string | undefined;
   FATSECRET_API_BASE_URL?: string | undefined;
 };
 

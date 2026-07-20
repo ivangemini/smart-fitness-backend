@@ -44,6 +44,8 @@ Food database integrations are backend-proxied. FatSecret credentials must live 
 
 - `FATSECRET_CLIENT_ID`
 - `FATSECRET_CLIENT_SECRET`
+- `FATSECRET_SCOPE`
+- `FATSECRET_TOKEN_URL`
 - `FATSECRET_API_BASE_URL`
 
-When any FatSecret setting is missing, the API boots with the local fixture provider only. Do not expose FatSecret credentials to the Expo app, do not redistribute FatSecret as a standalone database, and do not cache FatSecret data permanently unless the applicable terms allow it. FatSecret attribution metadata must be preserved and displayed where applicable.
+`.env` is local/server-only and must not be committed. When any required FatSecret setting is missing, the API boots with the local fixture provider only. Do not expose FatSecret credentials to the Expo app, do not return raw FatSecret responses to mobile clients, do not redistribute FatSecret as a standalone database, and do not cache FatSecret data permanently unless the applicable terms allow it. FatSecret attribution metadata must be preserved and displayed where applicable.
