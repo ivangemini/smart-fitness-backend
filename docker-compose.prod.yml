@@ -40,6 +40,11 @@ services:
       AUTH_AUDIENCE: ${AUTH_AUDIENCE:-smart-fitness-backend}
       CORS_ALLOWLIST: ${CORS_ALLOWLIST:-}
       TRUST_PROXY: ${TRUST_PROXY:-true}
+      FATSECRET_CLIENT_ID: ${FATSECRET_CLIENT_ID:-}
+      FATSECRET_CLIENT_SECRET: ${FATSECRET_CLIENT_SECRET:-}
+      FATSECRET_SCOPE: ${FATSECRET_SCOPE:-basic}
+      FATSECRET_TOKEN_URL: ${FATSECRET_TOKEN_URL:-https://oauth.fatsecret.com/connect/token}
+      FATSECRET_API_BASE_URL: ${FATSECRET_API_BASE_URL:-}
     expose:
       - '3000'
     healthcheck:

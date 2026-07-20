@@ -12,13 +12,25 @@
 - Compose file: `docker-compose.prod.yml`
 
 ## Production env vars
-Copy `.env.production.example` to `.env.production` and fill in real values:
-- `APP_DOMAIN`
+For Docker Compose deployments, copy `.env.production.example` to `.env.production` and fill in real values. For direct `npm run start:production` deployments, copy `.env.example` to `.env`.
+
+Required for `npm run start:production`:
 - `DATABASE_URL`
-- `NODE_ENV=production`
-- `PORT=3000`
 - `AUTH_ACCESS_TOKEN_SECRET`
 - `AUTH_REFRESH_TOKEN_SECRET`
+
+Required by `docker-compose.prod.yml` before the stack can render:
+- `APP_DOMAIN`
+- `POSTGRES_PASSWORD`
+- `DATABASE_URL`
+- `AUTH_ACCESS_TOKEN_SECRET`
+- `AUTH_REFRESH_TOKEN_SECRET`
+
+Recommended production settings:
+- `NODE_ENV=production`
+- `PORT=3000`
+- `HOST=0.0.0.0`
+- `LOG_LEVEL=info`
 - `AUTH_ISSUER`
 - `AUTH_AUDIENCE`
 - `CORS_ALLOWLIST`
@@ -26,8 +38,62 @@ Copy `.env.production.example` to `.env.production` and fill in real values:
 
 Notes:
 - Do **not** commit `.env.production`.
+- Do **not** commit `.env`.
 - Use secrets with at least 32 characters.
 - Keep `DATABASE_URL` pointed at the internal Docker hostname `postgres`.
+- `POSTGRES_PASSWORD` and the password inside `DATABASE_URL` must match when using the bundled PostgreSQL service.
+- FatSecret is optional. If any required FatSecret credential is blank, the backend starts and uses `LocalFoodProvider`.
+
+Optional FatSecret Basic settings:
+- `FATSECRET_CLIENT_ID`
+- `FATSECRET_CLIENT_SECRET`
+- `FATSECRET_SCOPE=basic`
+- `FATSECRET_TOKEN_URL=https://oauth.fatsecret.com/connect/token`
+- `FATSECRET_API_BASE_URL=https://platform.fatsecret.com/rest/server.api`
+
+FatSecret credentials live only in backend environment files. They must not be added to the Expo app or returned in API responses.
+
+## Minimal direct `.env`
+Use this shape for direct VPS starts with `npm run start:production`; fill values locally without committing the file:
+
+```dotenv
+NODE_ENV=production
+PORT=3000
+HOST=0.0.0.0
+LOG_LEVEL=info
+DATABASE_URL=
+AUTH_ACCESS_TOKEN_SECRET=
+AUTH_REFRESH_TOKEN_SECRET=
+AUTH_ACCESS_TOKEN_TTL_SECONDS=900
+AUTH_REFRESH_TOKEN_TTL_SECONDS=2592000
+AUTH_ISSUER=smart-fitness-backend
+AUTH_AUDIENCE=smart-fitness-backend
+CORS_ALLOWLIST=
+TRUST_PROXY=true
+```
+
+Add FatSecret only after the required production values above are present:
+
+```dotenv
+FATSECRET_CLIENT_ID=
+FATSECRET_CLIENT_SECRET=
+FATSECRET_SCOPE=basic
+FATSECRET_TOKEN_URL=https://oauth.fatsecret.com/connect/token
+FATSECRET_API_BASE_URL=https://platform.fatsecret.com/rest/server.api
+```
+
+## Verify env without printing secrets
+After `npm run build`, validate the current `.env`/process environment without printing values:
+
+```bash
+node --input-type=module -e "import('./dist/config/env.js').then(({ loadEnv }) => { loadEnv(); console.log('env ok') })"
+```
+
+For Compose, verify interpolation without printing the rendered config:
+
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml config >/dev/null
+```
 
 ## Deploy
 ```bash
