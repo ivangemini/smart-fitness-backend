@@ -45,6 +45,11 @@ services:
       FATSECRET_SCOPE: ${FATSECRET_SCOPE:-basic}
       FATSECRET_TOKEN_URL: ${FATSECRET_TOKEN_URL:-https://oauth.fatsecret.com/connect/token}
       FATSECRET_API_BASE_URL: ${FATSECRET_API_BASE_URL:-}
+    extra_hosts:
+      - "oauth.fatsecret.com:54.236.165.9"
+      - "oauth.fatsecret.com:3.223.162.41"
+      - "platform.fatsecret.com:54.236.165.9"
+      - "platform.fatsecret.com:3.223.162.41"
     expose:
       - '3000'
     healthcheck:
@@ -57,6 +62,7 @@ services:
       retries: 12
     networks:
       - backend_internal
+      - caddy_external
 
   caddy:
     image: caddy:2.9-alpine
