@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { z } from 'zod';
 
 import { APP_VERSION } from '../lib/version.js';
@@ -45,6 +47,33 @@ const parseTrustProxy = (value: unknown): boolean | number | string[] => {
     .filter(Boolean);
 };
 
+const parseEnvFile = (filePath = join(process.cwd(), '.env')): NodeJS.ProcessEnv => {
+  if (!existsSync(filePath)) {
+    return {};
+  }
+
+  const entries: NodeJS.ProcessEnv = {};
+  const content = readFileSync(filePath, 'utf8');
+
+  for (const line of content.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) {
+      continue;
+    }
+
+    const equalsIndex = trimmed.indexOf('=');
+    if (equalsIndex <= 0) {
+      continue;
+    }
+
+    const key = trimmed.slice(0, equalsIndex).trim();
+    const rawValue = trimmed.slice(equalsIndex + 1).trim();
+    entries[key] = rawValue.replace(/^['"]|['"]$/g, '');
+  }
+
+  return entries;
+};
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
@@ -78,8 +107,9 @@ export type AppConfig = AppEnv & {
   TRUST_PROXY?: boolean | number | string[];
 };
 
-export const loadEnv = (source: NodeJS.ProcessEnv = process.env): AppEnv => {
-  const parsed = envSchema.parse(source);
+export const loadEnv = (source?: NodeJS.ProcessEnv): AppEnv => {
+  const envSource = source ?? { ...parseEnvFile(), ...process.env };
+  const parsed = envSchema.parse(envSource);
 
   return {
     ...parsed,
