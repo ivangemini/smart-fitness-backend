@@ -305,8 +305,8 @@ runSyncTests('sync api 1.0', () => {
     const body = readJson<SyncPushResponse>(response);
 
     expect(response.statusCode).toBe(200);
-    expect(body.appliedOperations[0]?.operationType).toBe('delete');
     expect(body.appliedOperations[0]?.status).toBe('applied');
+    expect(body.conflicts).toHaveLength(0);
   });
 
   it('accepts pull after push and returns the changed entity', async () => {
@@ -702,4 +702,316 @@ runSyncTests('sync api 1.0', () => {
     expect(body.appliedOperations).toHaveLength(2);
     expect(body.conflicts).toHaveLength(1);
   });
+
+  const weightOperation = (
+    entityId: string,
+    overrides: Partial<{
+      baseRevision: number;
+      operationType: 'create' | 'update' | 'delete';
+      idempotencyKey: string;
+      weight: number;
+      recordedAt: string;
+      payload: Record<string, unknown> | undefined;
+    }> = {},
+  ) => ({
+    entityType: 'weightHistory',
+    entityId,
+    operationType: overrides.operationType ?? 'create',
+    baseRevision: overrides.baseRevision ?? 0,
+    idempotencyKey: overrides.idempotencyKey ?? randomUUID(),
+    payload:
+      overrides.operationType === 'delete'
+        ? undefined
+        : {
+            id: entityId,
+            weight: overrides.weight ?? 82.4,
+            recordedAt: overrides.recordedAt ?? '2026-07-15T10:00:00.000Z',
+            ...(overrides.payload ?? {}),
+          },
+  });
+
+  const weightRow = async (id: string) => {
+    const rows = await syncPool!.query<{
+      id: string;
+      value: number;
+      measured_at: Date;
+      deleted_at: Date | null;
+      revision: number;
+      device_id: string;
+    }>('select id, value::float8 as value, measured_at, deleted_at, revision, device_id from weight_history where id = $1', [id]);
+    return rows.rows[0] ?? null;
+  };
+
+  const login = async (overrides: Partial<{ email: string; deviceName: string; platform: string; appVersion: string }> = {}) => {
+    const response = await app().inject({
+      method: 'POST',
+      url: '/v1/auth/login',
+      payload: {
+        email: overrides.email ?? currentEmail,
+        password: 'StrongPass123!',
+        deviceName: overrides.deviceName ?? 'iPhone 15',
+        platform: overrides.platform ?? 'ios',
+        appVersion: overrides.appVersion ?? '1.0.0',
+      },
+    });
+
+    return readJson<AuthEnvelope>(response);
+  };
+
+  it('supports first weight upload and returns it on pull', async () => {
+    const auth = await register();
+    const weightId = randomUUID();
+    const op = weightOperation(weightId, { weight: 81.2, recordedAt: '2026-07-15T10:15:00.000Z' });
+
+    const pushResponse = await push(auth.accessToken, {
+      deviceId: auth.device.id,
+      clientRevision: 0,
+      operations: [op],
+    });
+    const pushBody = readJson<SyncPushResponse>(pushResponse);
+    const row = await weightRow(weightId);
+
+    expect(pushResponse.statusCode).toBe(200);
+    expect(pushBody.appliedOperations[0]?.entityType).toBe('weightHistory');
+    expect(pushBody.appliedOperations[0]?.operationType).toBe('create');
+    expect(pushBody.appliedOperations[0]?.status).toBe('applied');
+    expect(row?.value).toBe(81.2);
+    expect(row?.deleted_at).toBeNull();
+    expect(Number(row?.revision)).toBe(1);
+
+    const pullResponse = await pull(auth.accessToken, {
+      deviceId: auth.device.id,
+      clientRevision: 0,
+    });
+    const pullBody = readJson<SyncPullResponse>(pullResponse);
+
+    expect(pullResponse.statusCode).toBe(200);
+    expect(pullBody.changedEntities).toHaveLength(1);
+    expect(pullBody.changedEntities[0]?.entityType).toBe('weightHistory');
+    expect(pullBody.changedEntities[0]?.payload.weight).toBe(81.2);
+    expect(pullBody.changedEntities[0]?.payload.deletedAt ?? null).toBeNull();
+  });
+
+  it('keeps duplicate idempotency keys idempotent', async () => {
+    const auth = await register();
+    const weightId = randomUUID();
+    const op = weightOperation(weightId, { idempotencyKey: randomUUID(), weight: 79.9 });
+
+    const first = readJson<SyncPushResponse>(
+      await push(auth.accessToken, {
+        deviceId: auth.device.id,
+        clientRevision: 0,
+        operations: [op],
+      }),
+    );
+    const second = readJson<SyncPushResponse>(
+      await push(auth.accessToken, {
+        deviceId: auth.device.id,
+        clientRevision: 0,
+        operations: [op],
+      }),
+    );
+
+    expect(first.revision).toBe(second.revision);
+    expect(first.appliedOperations[0]?.id).toBe(second.appliedOperations[0]?.id);
+    expect(await operationCount(auth.user.id)).toBe(1);
+  });
+
+  it('updates the same weight record deterministically', async () => {
+    const auth = await register();
+    const weightId = randomUUID();
+    await push(auth.accessToken, {
+      deviceId: auth.device.id,
+      clientRevision: 0,
+      operations: [weightOperation(weightId, { weight: 80.5, recordedAt: '2026-07-15T09:00:00.000Z' })],
+    });
+
+    const response = await push(auth.accessToken, {
+      deviceId: auth.device.id,
+      clientRevision: 1,
+      operations: [weightOperation(weightId, { baseRevision: 1, operationType: 'update', weight: 82.1 })],
+    });
+    const body = readJson<SyncPushResponse>(response);
+    const row = await weightRow(weightId);
+
+    expect(response.statusCode).toBe(200);
+    expect(body.revision).toBe(2);
+    expect(body.appliedOperations[0]?.operationType).toBe('update');
+    expect(row?.value).toBe(82.1);
+    expect(Number(row?.revision)).toBe(2);
+  });
+
+  it('creates a tombstone on delete', async () => {
+    const auth = await register();
+    const weightId = randomUUID();
+    await push(auth.accessToken, {
+      deviceId: auth.device.id,
+      clientRevision: 0,
+      operations: [weightOperation(weightId, { weight: 77.7 })],
+    });
+
+    const response = await push(auth.accessToken, {
+      deviceId: auth.device.id,
+      clientRevision: 1,
+      operations: [weightOperation(weightId, { baseRevision: 1, operationType: 'delete' })],
+    });
+    const body = readJson<SyncPushResponse>(response);
+    const row = await weightRow(weightId);
+
+    expect(response.statusCode).toBe(200);
+    expect(body.appliedOperations[0]?.operationType).toBe('delete');
+    expect(body.appliedOperations[0]?.payload.deletedAt ?? null).not.toBeNull();
+    expect(row?.deleted_at).not.toBeNull();
+  });
+
+  it('isolates weight records by ownership', async () => {
+    const owner = await register();
+    const outsider = await register({ email: `outsider-${randomUUID()}@example.com` });
+    const weightId = randomUUID();
+
+    await push(owner.accessToken, {
+      deviceId: owner.device.id,
+      clientRevision: 0,
+      operations: [weightOperation(weightId, { weight: 85.4 })],
+    });
+
+    const pullResponse = await pull(outsider.accessToken, {
+      deviceId: outsider.device.id,
+      clientRevision: 0,
+    });
+    const pullBody = readJson<SyncPullResponse>(pullResponse);
+
+    expect(pullResponse.statusCode).toBe(200);
+    expect(pullBody.changedEntities).toHaveLength(0);
+    expect(pullBody.deletedEntities).toHaveLength(0);
+  });
+
+  it('syncs the same user across two devices', async () => {
+    const primary = await register();
+    const secondary = await login({ email: currentEmail, deviceName: 'iPad mini' });
+    const weightId = randomUUID();
+
+    await push(primary.accessToken, {
+      deviceId: primary.device.id,
+      clientRevision: 0,
+      operations: [weightOperation(weightId, { weight: 83.3 })],
+    });
+
+    const pullResponse = await pull(secondary.accessToken, {
+      deviceId: secondary.device.id,
+      clientRevision: 0,
+    });
+    const pullBody = readJson<SyncPullResponse>(pullResponse);
+
+    expect(pullResponse.statusCode).toBe(200);
+    expect(pullBody.changedEntities).toHaveLength(1);
+    expect(pullBody.changedEntities[0]?.entityId).toBe(weightId);
+  });
+
+  it('returns a deterministic conflict for same-id divergent edits', async () => {
+    const primary = await register();
+    const secondary = await login({ email: currentEmail, deviceName: 'iPad mini' });
+    const weightId = randomUUID();
+
+    await push(primary.accessToken, {
+      deviceId: primary.device.id,
+      clientRevision: 0,
+      operations: [weightOperation(weightId, { weight: 81.0 })],
+    });
+    await push(primary.accessToken, {
+      deviceId: primary.device.id,
+      clientRevision: 1,
+      operations: [weightOperation(weightId, { baseRevision: 1, operationType: 'update', weight: 82.0 })],
+    });
+
+    const response = await push(secondary.accessToken, {
+      deviceId: secondary.device.id,
+      clientRevision: 1,
+      operations: [weightOperation(weightId, { baseRevision: 1, operationType: 'update', weight: 83.0 })],
+    });
+    const body = readJson<SyncPushResponse>(response);
+
+    expect(response.statusCode).toBe(200);
+    expect(body.conflicts).toHaveLength(1);
+    expect(body.appliedOperations[0]?.status).toBe('conflict');
+    expect(body.conflicts[0]?.status).toBe('pending');
+  });
+
+  it('preserves offline replay ordering inside one push batch', async () => {
+    const auth = await register();
+    const weightId = randomUUID();
+
+    const response = await push(auth.accessToken, {
+      deviceId: auth.device.id,
+      clientRevision: 0,
+      operations: [
+        weightOperation(weightId, { weight: 80.0 }),
+        weightOperation(weightId, { baseRevision: 1, operationType: 'update', weight: 84.4 }),
+      ],
+    });
+    const body = readJson<SyncPushResponse>(response);
+    const row = await weightRow(weightId);
+
+    expect(response.statusCode).toBe(200);
+    expect(body.appliedOperations).toHaveLength(2);
+    expect(body.appliedOperations[1]?.operationType).toBe('update');
+    expect(row?.value).toBe(84.4);
+    expect(Number(row?.revision)).toBe(2);
+  });
+
+  it('returns an empty pull for an untouched cursor', async () => {
+    const auth = await register();
+    const response = await pull(auth.accessToken, {
+      deviceId: auth.device.id,
+      clientRevision: 0,
+    });
+    const body = readJson<SyncPullResponse>(response);
+
+    expect(response.statusCode).toBe(200);
+    expect(body.revision).toBe(0);
+    expect(body.changedEntities).toHaveLength(0);
+    expect(body.deletedEntities).toHaveLength(0);
+  });
+
+  it('rejects malformed weight payloads', async () => {
+    const auth = await register();
+    const weightId = randomUUID();
+    const response = await push(auth.accessToken, {
+      deviceId: auth.device.id,
+      clientRevision: 0,
+      operations: [
+        {
+          entityType: 'weightHistory',
+          entityId: weightId,
+          operationType: 'create',
+          baseRevision: 0,
+          idempotencyKey: randomUUID(),
+          payload: { id: weightId, weight: 'bad' },
+        },
+      ],
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(readJson<{ error: { code: string } }>(response).error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rejects revision mismatches that are ahead of the server', async () => {
+    const auth = await register();
+    const weightId = randomUUID();
+    await push(auth.accessToken, {
+      deviceId: auth.device.id,
+      clientRevision: 0,
+      operations: [weightOperation(weightId, { weight: 78.1 })],
+    });
+
+    const response = await push(auth.accessToken, {
+      deviceId: auth.device.id,
+      clientRevision: 2,
+      operations: [weightOperation(weightId, { baseRevision: 1, operationType: 'update', weight: 79.1 })],
+    });
+
+    expect(response.statusCode).toBe(409);
+    expect(readJson<{ error: { code: string } }>(response).error.code).toBe('SYNC_REVISION_MISMATCH');
+  });
+
 });

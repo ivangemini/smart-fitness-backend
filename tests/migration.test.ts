@@ -6,19 +6,41 @@ import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 
 const databaseUrl = process.env.DATABASE_URL;
 const runDbTests = databaseUrl ? describe : describe.skip;
-
 const migrationCommand = 'npm run db:migrate';
 
 runDbTests('database migration integration', () => {
-  const pool = new Pool({ connectionString: databaseUrl });
+  const bootstrapUrl = databaseUrl ? new URL(databaseUrl) : null;
+  if (bootstrapUrl) {
+    bootstrapUrl.pathname = '/postgres';
+  }
+
+  const adminPool = bootstrapUrl ? new Pool({ connectionString: bootstrapUrl.toString() }) : null;
+  const migrationDatabaseName = `smart_fitness_backend_migration_${randomUUID().replaceAll('-', '')}`;
+  const migrationDatabaseUrl = databaseUrl ? new URL(databaseUrl) : null;
+  if (migrationDatabaseUrl) {
+    migrationDatabaseUrl.pathname = `/${migrationDatabaseName}`;
+  }
+  const pool = new Pool({ connectionString: migrationDatabaseUrl?.toString() ?? '' });
 
   beforeAll(async () => {
-    await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    if (!adminPool || !migrationDatabaseUrl) {
+      return;
+    }
+
+    const { rows } = await adminPool.query<{ exists: boolean }>(
+      'select exists (select 1 from pg_database where datname = $1) as exists;',
+      [migrationDatabaseName],
+    );
+
+    if (!rows[0]?.exists) {
+      await adminPool.query(`create database ${migrationDatabaseName};`);
+    }
+
     execSync(migrationCommand, {
       cwd: process.cwd(),
       env: {
         ...process.env,
-        DATABASE_URL: databaseUrl,
+        DATABASE_URL: migrationDatabaseUrl.toString(),
       },
       stdio: 'inherit',
     });
@@ -26,6 +48,7 @@ runDbTests('database migration integration', () => {
 
   afterAll(async () => {
     await pool.end();
+    await adminPool?.end();
   });
 
   it('creates the expected tables', async () => {

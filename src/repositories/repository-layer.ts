@@ -4,6 +4,7 @@ import { DeviceRepository } from './device-repository.js';
 import { SessionRepository } from './session-repository.js';
 import { SyncRepository } from './sync-repository.js';
 import { UserRepository } from './user-repository.js';
+import { WeightHistoryRepository } from './weight-history-repository.js';
 
 export class RepositoryLayer {
   readonly users: UserRepository;
@@ -14,11 +15,14 @@ export class RepositoryLayer {
 
   readonly sync: SyncRepository;
 
+  readonly weightHistory: WeightHistoryRepository;
+
   constructor(readonly db: RepositoryDb) {
     this.users = new UserRepository(db);
     this.devices = new DeviceRepository(db);
     this.sessions = new SessionRepository(db);
     this.sync = new SyncRepository(db);
+    this.weightHistory = new WeightHistoryRepository(db);
   }
 
   async runInTransaction<T>(operation: (repositories: RepositoryLayer) => Promise<T>): Promise<T> {

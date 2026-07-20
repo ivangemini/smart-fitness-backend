@@ -1,4 +1,4 @@
-export type SyncOperationType = 'upsert' | 'delete';
+export type SyncOperationType = 'create' | 'update' | 'upsert' | 'delete';
 
 export type SyncOperationInput = {
   entityType: string;

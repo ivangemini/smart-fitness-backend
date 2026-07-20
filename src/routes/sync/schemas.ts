@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const operationTypeSchema = z.enum(['upsert', 'delete']);
+const operationTypeSchema = z.enum(['create', 'update', 'upsert', 'delete']);
 
 const syncOperationSchema = z
   .object({

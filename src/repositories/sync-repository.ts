@@ -4,13 +4,14 @@ import { BaseRepository } from './base.js';
 import { ConflictRepositoryError, ValidationRepositoryError } from '../lib/repository-errors.js';
 import { conflicts, type ConflictRow } from '../schema/sync/conflicts.js';
 import { syncOperations, type SyncOperationRow } from '../schema/sync/sync-operations.js';
+import type { SyncOperationType } from '../lib/sync.js';
 
 export type CreateSyncOperationInput = {
   userId: string;
   deviceId: string | null;
   entityType: string;
   entityId: string;
-  operationType: 'upsert' | 'delete';
+  operationType: SyncOperationType;
   status: 'applied' | 'conflict';
   baseRevision: number;
   revision: number;

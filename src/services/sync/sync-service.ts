@@ -14,6 +14,7 @@ import type {
   SyncStatusResult,
 } from '../../lib/sync.js';
 import { toSyncRevision } from '../../lib/sync.js';
+import { normalizeWeightHistoryInput, toWeightHistoryPayload } from '../weight-history/index.js';
 import type { SyncOperationRow } from '../../schema/sync/sync-operations.js';
 import type { ConflictRow } from '../../schema/sync/conflicts.js';
 
@@ -24,6 +25,7 @@ export type SyncService = {
 };
 
 const forbiddenOwnershipKeys = ['userId', 'ownerId', 'accountId'] as const;
+const isWeightHistoryEntity = (entityType: string): boolean => entityType === 'weightHistory' || entityType === 'weight_history';
 
 const toIsoString = (value: Date | string | null | undefined): string | null => {
   if (value === null || value === undefined) {
@@ -149,6 +151,159 @@ export const createSyncService = (db: Database): SyncService => {
 
         nextRevision += 1;
         const revision = nextRevision;
+        const normalizedOperationType = operation.operationType === 'create' || operation.operationType === 'update' ? 'upsert' : operation.operationType;
+
+        if (isWeightHistoryEntity(operation.entityType)) {
+          const parsedWeight = normalizedOperationType === 'delete'
+            ? null
+            : (() => {
+                try {
+                  return normalizeWeightHistoryInput(operation.payload ?? {}, operation.entityId);
+                } catch (error) {
+                  throw new AppError(400, 'VALIDATION_ERROR', 'Invalid weight history payload', { cause: error });
+                }
+              })();
+
+          const current = await repositories.weightHistory.getById(userId, operation.entityId, { includeDeleted: true });
+          const currentRevision = current?.revision ?? 0;
+          const currentDeleted = Boolean(current?.deletedAt);
+
+          if (normalizedOperationType === 'delete' && !current) {
+            const appliedAt = new Date();
+            const row = await repositories.sync.createOperation({
+              userId,
+              deviceId: device.id,
+              entityType: operation.entityType,
+              entityId: operation.entityId,
+              operationType: operation.operationType,
+              status: 'applied',
+              baseRevision: operation.baseRevision,
+              revision,
+              payload: {
+                id: operation.entityId,
+                deletedAt: appliedAt.toISOString(),
+                revision,
+                deviceId: device.id,
+              },
+              error: null,
+              idempotencyKey: operation.idempotencyKey,
+              appliedAt,
+            });
+            appliedOperations.push(toOperationDto(row));
+            continue;
+          }
+
+          const revisionMismatch = currentRevision !== operation.baseRevision;
+          const createConflict = normalizedOperationType !== 'delete' && Boolean(current && !currentDeleted) && operation.operationType === 'create';
+          const missingTargetConflict = normalizedOperationType !== 'upsert' && !current && operation.operationType !== 'create';
+          const staleConflict = revisionMismatch || createConflict || missingTargetConflict;
+
+          if (staleConflict) {
+            const conflictDraft = resolver.createConflictRecord(
+              {
+                userId,
+                deviceId: device.id,
+                entityType: operation.entityType,
+                entityId: operation.entityId,
+                baseRevision: operation.baseRevision,
+                localRevision: operation.baseRevision,
+                remoteRevision: currentRevision,
+                localPayload: operation.payload ?? null,
+                remotePayload: current ? toWeightHistoryPayload(current) : null,
+                reason: 'Weight history revision conflict',
+              },
+              revision,
+            );
+            const conflictRow = await repositories.sync.createConflict({
+              userId,
+              deviceId: device.id,
+              entityType: operation.entityType,
+              entityId: operation.entityId,
+              conflictType: conflictDraft.conflictType,
+              status: conflictDraft.status,
+              baseRevision: operation.baseRevision,
+              localRevision: operation.baseRevision,
+              remoteRevision: currentRevision,
+              localPayload: operation.payload ?? null,
+              remotePayload: current ? toWeightHistoryPayload(current) : null,
+              resolutionStrategy: conflictDraft.resolutionStrategy,
+              reason: conflictDraft.reason,
+              revision,
+            });
+            const row = await repositories.sync.createOperation({
+              userId,
+              deviceId: device.id,
+              entityType: operation.entityType,
+              entityId: operation.entityId,
+              operationType: operation.operationType,
+              status: 'conflict',
+              baseRevision: operation.baseRevision,
+              revision,
+              payload: operation.payload ?? null,
+              error: {
+                code: 'SYNC_REVISION_MISMATCH',
+                message: 'Client revision does not match the server revision',
+                clientRevision: baseRevision,
+                serverRevision: currentRevision,
+              },
+              idempotencyKey: operation.idempotencyKey,
+              appliedAt: null,
+            });
+            conflicts.push(toConflictDto(conflictRow));
+            appliedOperations.push(toOperationDto(row));
+            continue;
+          }
+
+          const appliedRecord =
+            normalizedOperationType === 'delete'
+              ? await repositories.weightHistory.delete({
+                  id: operation.entityId,
+                  userId,
+                  deviceId: device.id,
+                  expectedRevision: currentRevision,
+                  revision,
+                })
+              : current && !currentDeleted
+                ? await repositories.weightHistory.update({
+                    id: operation.entityId,
+                    userId,
+                    deviceId: device.id,
+                    expectedRevision: currentRevision,
+                    weight: parsedWeight!.weight,
+                    recordedAt: parsedWeight!.recordedAt,
+                    revision,
+                    ...(parsedWeight!.updatedAt ? { updatedAt: parsedWeight!.updatedAt } : {}),
+                  })
+                : await repositories.weightHistory.create({
+                    id: operation.entityId,
+                    userId,
+                    deviceId: device.id,
+                    weight: parsedWeight!.weight,
+                    recordedAt: parsedWeight!.recordedAt,
+                    revision,
+                    ...(parsedWeight!.createdAt ? { createdAt: parsedWeight!.createdAt } : {}),
+                    ...(parsedWeight!.updatedAt ? { updatedAt: parsedWeight!.updatedAt } : {}),
+                  });
+
+          const row = await repositories.sync.createOperation({
+            userId,
+            deviceId: device.id,
+            entityType: operation.entityType,
+            entityId: operation.entityId,
+            operationType: operation.operationType,
+            status: 'applied',
+            baseRevision: operation.baseRevision,
+            revision,
+            payload: toWeightHistoryPayload(appliedRecord),
+            error: null,
+            idempotencyKey: operation.idempotencyKey,
+            appliedAt: new Date(),
+          });
+
+          appliedOperations.push(toOperationDto(row));
+          continue;
+        }
+
         const staleRevision = operation.baseRevision !== baseRevision;
         const status = staleRevision ? 'conflict' : 'applied';
         const error = staleRevision
