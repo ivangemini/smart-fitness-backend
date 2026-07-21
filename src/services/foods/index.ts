@@ -1,4 +1,5 @@
 export { createFoodService, FoodService } from './food-service.js';
+export type { CustomBarcodeProductInput } from './food-service.js';
 export { FatSecretProvider, createFatSecretProvider } from './fatsecret-provider.js';
 export { FatSecretOAuthClient } from './fatsecret-oauth-client.js';
 export { FoodRepository } from './food-repository.js';

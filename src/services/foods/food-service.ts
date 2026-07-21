@@ -2,7 +2,7 @@ import { AppError } from '../../lib/errors.js';
 import type { Database } from '../../db/client.js';
 import { FoodRepository } from './food-repository.js';
 import { FoodCacheRepository } from './food-cache-repository.js';
-import { isSupportedBarcode, normalizeBarcode, pickBarcodeSearchOrder } from './food-normalization.js';
+import { buildFoodItem, isSupportedBarcode, normalizeBarcode, pickBarcodeSearchOrder } from './food-normalization.js';
 import { createFatSecretProvider, type FatSecretProvider } from './fatsecret-provider.js';
 import { LocalFoodProvider } from './local-food-provider.js';
 import { createOpenFoodFactsProvider, type OpenFoodFactsProvider } from './openfoodfacts-provider.js';
@@ -29,9 +29,21 @@ export type FoodServiceLogger = {
 export type FoodServiceDependencies = {
   repository: FoodRepository;
   cacheRepository?: FoodCacheRepository | undefined;
+  cacheEnabled: boolean;
   providers: Partial<Record<FoodProviderName, FoodProvider>>;
   primaryTimeoutMs: number;
   logger?: FoodServiceLogger | undefined;
+};
+
+export type CustomBarcodeProductInput = {
+  name: string;
+  brand?: string | undefined;
+  servingUnit?: 'g' | 'ml';
+  caloriesPer100g: number;
+  proteinPer100g: number;
+  fatPer100g: number;
+  carbsPer100g: number;
+  imageUrl?: string | undefined;
 };
 
 const isAppError = (error: unknown): error is AppError => error instanceof AppError;
@@ -64,7 +76,7 @@ export class FoodService {
       throw new AppError(400, 'INVALID_BARCODE', 'Unsupported barcode format');
     }
 
-    const cacheHit = await this.deps.cacheRepository?.findByBarcode(barcode);
+    const cacheHit = this.deps.cacheEnabled && this.deps.cacheRepository && (await this.deps.cacheRepository.findByBarcode(barcode));
     if (cacheHit) {
       this.deps.logger?.debug?.({ barcode, source: 'cache' }, 'Food cache hit');
       return cacheHit;
@@ -93,7 +105,7 @@ export class FoodService {
         attempts.push({ provider: providerName, status: 'success', durationMs });
         this.deps.logger?.debug?.({ barcode, provider: providerName, status: 'success', durationMs }, 'Food barcode lookup attempt');
 
-        if (providerName !== 'local' && this.deps.cacheRepository) {
+        if (this.deps.cacheEnabled && providerName !== 'local' && this.deps.cacheRepository) {
           await this.deps.cacheRepository.upsert(result, {
             confidence: result.verified ? 'high' : 'medium',
           }).catch((error) => {
@@ -129,6 +141,81 @@ export class FoodService {
     this.deps.logger?.info?.({ barcode, attempts }, 'Food barcode lookup exhausted');
     return null;
   }
+
+  async saveCustomBarcodeProduct(rawBarcode: string, input: CustomBarcodeProductInput): Promise<FoodItem> {
+    const barcode = normalizeBarcode(rawBarcode);
+    if (!isSupportedBarcode(barcode)) {
+      throw new AppError(400, 'INVALID_BARCODE', 'Unsupported barcode format');
+    }
+
+    const cacheRepository = this.deps.cacheRepository;
+    if (!cacheRepository) {
+      throw new AppError(503, 'FOOD_CACHE_UNAVAILABLE', 'Food cache unavailable');
+    }
+
+    const name = input.name.trim();
+    const brand = input.brand?.trim();
+    const servingUnit = input.servingUnit ?? 'g';
+    const servingBase = servingUnit === 'ml' ? '100ml' : '100g';
+    const nutrients = {
+      calories: input.caloriesPer100g,
+      protein: input.proteinPer100g,
+      carbs: input.carbsPer100g,
+      fat: input.fatPer100g,
+    };
+
+    const food =
+      servingBase === '100ml'
+        ? buildFoodItem({
+            source: {
+              provider: 'custom',
+              sourceId: barcode,
+              barcode,
+            },
+            barcode,
+            name,
+            ...(brand ? { brand } : {}),
+            servingBase,
+            nutrientsPer100ml: nutrients,
+            servings: [{ id: '100ml', label: '100 ml', quantity: 100, unit: 'ml', milliliters: 100 }],
+            verified: true,
+            confidence: 'high',
+          })
+        : buildFoodItem({
+            source: {
+              provider: 'custom',
+              sourceId: barcode,
+              barcode,
+            },
+            barcode,
+            name,
+            ...(brand ? { brand } : {}),
+            servingBase,
+            nutrientsPer100g: nutrients,
+            servings: [{ id: '100g', label: '100 g', quantity: 100, unit: 'g', grams: 100 }],
+            verified: true,
+            confidence: 'high',
+          });
+
+    await cacheRepository.upsert(food, {
+      confidence: 'high',
+      rawPayload: {
+        kind: 'custom-barcode-product',
+        barcode,
+        name,
+        ...(brand ? { brand } : {}),
+        servingUnit,
+        caloriesPer100g: input.caloriesPer100g,
+        proteinPer100g: input.proteinPer100g,
+        fatPer100g: input.fatPer100g,
+        carbsPer100g: input.carbsPer100g,
+        ...(input.imageUrl ? { imageUrl: input.imageUrl } : {}),
+      },
+      ...(input.imageUrl ? { imageUrl: input.imageUrl } : {}),
+    });
+
+    return food;
+  }
 }
 
 export const createFoodService = (config: FoodServiceConfig, db: Database, logger?: FoodServiceLogger): FoodService => {
@@ -157,10 +244,11 @@ export const createFoodService = (config: FoodServiceConfig, db: Database, logge
       : null;
 
   const searchRepository = new FoodRepository([localProvider, ...(fatSecretProvider ? [fatSecretProvider] : [])]);
-  const cacheRepository = config.FOOD_CACHE_ENABLED ? new FoodCacheRepository({ enabled: true, db }) : undefined;
+  const cacheRepository = new FoodCacheRepository({ enabled: true, db });
 
   const dependencies: FoodServiceDependencies = {
     repository: searchRepository,
+    cacheEnabled: config.FOOD_CACHE_ENABLED,
     providers: {
       local: localProvider,
       ...(fatSecretProvider ? { fatsecret: fatSecretProvider } : {}),
@@ -168,7 +256,7 @@ export const createFoodService = (config: FoodServiceConfig, db: Database, logge
     },
     primaryTimeoutMs: config.FOOD_PROVIDER_PRIMARY_TIMEOUT_MS,
     logger,
-    ...(cacheRepository ? { cacheRepository } : {}),
+    cacheRepository,
   };
 
   return new FoodService(dependencies);

@@ -16,6 +16,21 @@ export const foodBarcodeParamsSchema = z.object({
   barcode: z.string().trim().min(1).max(64),
 });
 
+export const foodCustomBarcodeParamsSchema = z.object({
+  barcode: z.string().trim().regex(/^\d{12,13}$/, 'Barcode must be 12 or 13 digits'),
+});
+
+export const foodCustomBarcodeRequestSchema = z.object({
+  name: z.string().trim().min(1).max(160),
+  brand: z.string().trim().min(1).max(160).optional(),
+  servingUnit: z.enum(['g', 'ml']).default('g'),
+  caloriesPer100g: z.number().finite().min(0).max(1000),
+  proteinPer100g: z.number().finite().min(0).max(100),
+  fatPer100g: z.number().finite().min(0).max(100),
+  carbsPer100g: z.number().finite().min(0).max(100),
+  imageUrl: z.string().url().optional(),
+});
+
 const foodProviderSchema = z.enum(['cache', 'local', 'fatsecret', 'openfoodfacts', 'custom']);
 const foodOriginalProviderSchema = z.enum(['local', 'fatsecret', 'openfoodfacts', 'custom']);
 
@@ -72,3 +87,4 @@ export const foodAutocompleteResponseSchema = z.object({
 });
 
 export type FoodSearchQuery = z.infer<typeof foodSearchQuerySchema>;
+export type FoodCustomBarcodeRequest = z.infer<typeof foodCustomBarcodeRequestSchema>;

@@ -8,6 +8,8 @@ import {
   foodAutocompleteQuerySchema,
   foodAutocompleteResponseSchema,
   foodBarcodeParamsSchema,
+  foodCustomBarcodeParamsSchema,
+  foodCustomBarcodeRequestSchema,
   foodIdParamsSchema,
   foodItemSchema,
   foodSearchQuerySchema,
@@ -27,6 +29,13 @@ export const registerFoodRoutes = (app: FastifyInstance): void => {
   app.get('/foods/autocomplete', async (request) => {
     const query = foodAutocompleteQuerySchema.parse(request.query);
     return foodAutocompleteResponseSchema.parse({ suggestions: await foodService.autocomplete(query.q) });
+  });
+
+  app.post('/foods/barcode/:barcode/custom', async (request) => {
+    const params = foodCustomBarcodeParamsSchema.parse(request.params);
+    const body = foodCustomBarcodeRequestSchema.parse(request.body);
+    const food = await foodService.saveCustomBarcodeProduct(params.barcode, body);
+    return foodItemSchema.parse(food);
   });
 
   app.get('/foods/barcode/:barcode', async (request) => {

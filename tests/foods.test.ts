@@ -420,6 +420,7 @@ describe('food provider cascade and normalization', () => {
     openFoodFactsResult?: ReturnType<typeof makeFoodItem> | null;
     cacheUpsert?: ReturnType<typeof vi.fn>;
     timeoutMs?: number;
+    cacheEnabled?: boolean;
   } = {}) => {
     const cacheRepo = {
       findByBarcode: vi.fn(async () => overrides.cacheHit ?? null),
@@ -454,6 +455,7 @@ describe('food provider cascade and normalization', () => {
       service: new FoodService({
         repository: new FoodRepository([localProvider]),
         cacheRepository: cacheRepo as never,
+        cacheEnabled: overrides.cacheEnabled ?? false,
         providers: {
           local: localProvider as never,
           fatsecret: fatsecretProvider as never,
@@ -480,6 +482,7 @@ describe('food provider cascade and normalization', () => {
     };
     const { service, cacheRepo, fatsecretProvider, openFoodFactsProvider, localProvider } = createService({
       cacheHit: cached,
+      cacheEnabled: true,
     });
 
     const result = await service.getByBarcode('0123456789012');
@@ -497,7 +500,10 @@ describe('food provider cascade and normalization', () => {
 
   it('saves FatSecret UPC-12 results into cache', async () => {
     const fatsecretItem = makeFoodItem('fatsecret', '456', '0123456789012');
-    const { service, cacheRepo, fatsecretProvider } = createService({ fatsecretResult: fatsecretItem });
+    const { service, cacheRepo, fatsecretProvider } = createService({
+      fatsecretResult: fatsecretItem,
+      cacheEnabled: true,
+    });
 
     const result = await service.getByBarcode('0123456789012');
 
@@ -542,6 +548,49 @@ describe('food provider cascade and normalization', () => {
   it('rejects invalid barcodes', async () => {
     const { service } = createService();
     await expect(service.getByBarcode('abc123')).rejects.toMatchObject({ statusCode: 400, code: 'INVALID_BARCODE' });
+  });
+
+  it('saves a custom barcode product and serves it from cache on later scans', async () => {
+    const { service, cacheRepo } = createService({ cacheEnabled: true });
+    const saved = await service.saveCustomBarcodeProduct('4603934000250', {
+      name: 'Custom Cola',
+      brand: 'Peptonio',
+      servingUnit: 'g',
+      caloriesPer100g: 42,
+      proteinPer100g: 0,
+      fatPer100g: 0,
+      carbsPer100g: 10.5,
+      imageUrl: 'https://example.com/custom-cola.png',
+    });
+
+    expect(saved).toMatchObject({
+      barcode: '4603934000250',
+      name: 'Custom Cola',
+      source: { provider: 'custom', sourceId: '4603934000250' },
+      servingBase: '100g',
+      nutrientsPer100g: {
+        calories: 42,
+        protein: 0,
+        fat: 0,
+        carbs: 10.5,
+      },
+    });
+    expect(cacheRepo.upsert).toHaveBeenCalledTimes(1);
+
+    const cached = {
+      ...saved,
+      source: {
+        provider: 'cache' as const,
+        sourceId: '4603934000250',
+        originalProvider: 'custom' as const,
+        originalSourceId: '4603934000250',
+      },
+    };
+    const { service: cacheService } = createService({ cacheHit: cached as never, cacheEnabled: true });
+    await expect(cacheService.getByBarcode('4603934000250')).resolves.toMatchObject({
+      source: { provider: 'cache', originalProvider: 'custom' },
+      name: 'Custom Cola',
+    });
   });
 
   it('normalizes Open Food Facts per-100g nutrition fields', async () => {
@@ -612,5 +661,45 @@ describe('food provider cascade and normalization', () => {
     });
 
     await expect(provider.getByBarcode('1234567890123')).resolves.toBeNull();
+  });
+});
+
+describe('custom barcode product endpoint', () => {
+  it('validates barcode and macro payloads', async () => {
+    const app = createApp({ config: { ...testConfig, FOOD_CACHE_ENABLED: true } });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/foods/barcode/not-a-barcode/custom',
+      payload: {
+        name: 'Custom Product',
+        caloriesPer100g: 10,
+        proteinPer100g: 1,
+        fatPer100g: 1,
+        carbsPer100g: 1,
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    await app.close();
+  });
+
+  it('rejects invalid macro values', async () => {
+    const app = createApp({ config: { ...testConfig, FOOD_CACHE_ENABLED: true } });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/foods/barcode/4603934000250/custom',
+      payload: {
+        name: 'Bad Product',
+        caloriesPer100g: 1200,
+        proteinPer100g: 1,
+        fatPer100g: 1,
+        carbsPer100g: 1,
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    await app.close();
   });
 });
