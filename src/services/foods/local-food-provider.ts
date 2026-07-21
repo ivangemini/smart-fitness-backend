@@ -104,4 +104,17 @@ export class LocalFoodProvider implements FoodProvider {
   async getById(id: string): Promise<FoodItem | null> {
     return localFoods.find((food) => food.id === id || food.source.sourceId === id) ?? null;
   }
+
+  async autocomplete(query: string): Promise<string[]> {
+    const normalizedQuery = normalize(query);
+    if (!normalizedQuery) {
+      return [];
+    }
+
+    const suggestions = localFoods
+      .filter((food) => normalize([food.name, food.brand, food.barcode, food.source.sourceId].filter(Boolean).join(' ')).includes(normalizedQuery))
+      .map((food) => food.name);
+
+    return Array.from(new Set(suggestions));
+  }
 }

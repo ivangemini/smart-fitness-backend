@@ -4,6 +4,10 @@ export const foodSearchQuerySchema = z.object({
   q: z.string().trim().max(160).default(''),
 });
 
+export const foodAutocompleteQuerySchema = z.object({
+  q: z.string().trim().max(160).default(''),
+});
+
 export const foodIdParamsSchema = z.object({
   id: z.string().trim().min(1).max(240),
 });
@@ -58,6 +62,10 @@ export const foodItemSchema = z.object({
 
 export const foodSearchResponseSchema = z.object({
   foods: z.array(foodItemSchema),
+});
+
+export const foodAutocompleteResponseSchema = z.object({
+  suggestions: z.array(z.string()),
 });
 
 export type FoodSearchQuery = z.infer<typeof foodSearchQuerySchema>;

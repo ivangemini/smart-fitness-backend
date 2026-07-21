@@ -45,4 +45,5 @@ export type FoodProvider = {
   search(query: string): Promise<FoodItem[]>;
   getByBarcode(barcode: string): Promise<FoodItem | null>;
   getById(id: string): Promise<FoodItem | null>;
+  autocomplete(query: string): Promise<string[]>;
 };

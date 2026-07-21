@@ -14,10 +14,10 @@ type FatSecretFoodResponse = {
   brand_name?: string;
   food_url?: string;
   barcode?: string;
+  food_description?: string;
   servings?: {
     serving?: FatSecretServingResponse | FatSecretServingResponse[];
   };
-  food_description?: string;
 };
 
 type FatSecretServingResponse = {
@@ -47,6 +47,22 @@ const toNumber = (value: unknown): number | undefined => {
   return undefined;
 };
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const normalizeStringArray = (value: unknown): string[] => {
+  if (Array.isArray(value)) {
+    return value.filter((entry): entry is string => typeof entry === 'string').map((entry) => entry.trim()).filter(Boolean);
+  }
+
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed ? [trimmed] : [];
+  }
+
+  return [];
+};
+
 const firstServing = (food: FatSecretFoodResponse): FatSecretServingResponse | undefined => {
   const serving = food.servings?.serving;
   if (Array.isArray(serving)) {
@@ -56,26 +72,54 @@ const firstServing = (food: FatSecretFoodResponse): FatSecretServingResponse | u
   return serving;
 };
 
-const asFoodArray = (payload: unknown): FatSecretFoodResponse[] => {
+const extractFoodRecords = (payload: unknown): FatSecretFoodResponse[] => {
   if (!isRecord(payload)) {
     return [];
   }
 
-  const foods = payload.foods;
-  if (!isRecord(foods)) {
+  if (isRecord(payload.food)) {
+    return [payload.food as FatSecretFoodResponse];
+  }
+
+  if (isRecord(payload.foods)) {
+    const foods = payload.foods.food;
+    if (Array.isArray(foods)) {
+      return foods.filter(isRecord) as FatSecretFoodResponse[];
+    }
+
+    if (isRecord(foods)) {
+      return [foods as FatSecretFoodResponse];
+    }
+  }
+
+  return [];
+};
+
+const extractSuggestions = (payload: unknown): string[] => {
+  if (!isRecord(payload) || !isRecord(payload.suggestions)) {
     return [];
   }
 
-  const food = foods.food;
-  if (Array.isArray(food)) {
-    return food.filter(isRecord) as FatSecretFoodResponse[];
-  }
-
-  return isRecord(food) ? [food as FatSecretFoodResponse] : [];
+  return normalizeStringArray(payload.suggestions.suggestion);
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+const extractErrorCode = (payload: unknown): number | string | undefined => {
+  if (!isRecord(payload)) {
+    return undefined;
+  }
+
+  const candidate = isRecord(payload.error)
+    ? payload.error
+    : isRecord(payload.errors)
+      ? (isRecord(payload.errors.error) ? payload.errors.error : payload.errors)
+      : undefined;
+
+  if (!isRecord(candidate)) {
+    return undefined;
+  }
+
+  return candidate.code as number | string | undefined;
+};
 
 const parseDescriptionNutrients = (description: string | undefined): FoodNutrients | null => {
   if (!description) {
@@ -125,15 +169,19 @@ export class FatSecretProvider implements FoodProvider {
     this.fetchImpl = config.fetchImpl ?? globalThis.fetch.bind(globalThis);
   }
 
-  async search(query: string): Promise<FoodItem[]> {
-    // TODO: Add provider-level response caching only after FatSecret cache limits are confirmed.
-    // TODO: Keep Basic/Premier feature differences isolated before adding barcode or richer detail lookups.
-    const token = await this.config.oauthClient.getAccessToken();
+  private async requestJson(
+    method: string,
+    params: Record<string, string>,
+    scopeOverride?: string | string[],
+  ): Promise<unknown> {
+    const token = await this.config.oauthClient.getAccessToken(scopeOverride);
     const url = new URL(this.config.apiBaseUrl);
-    url.searchParams.set('method', 'foods.search');
-    url.searchParams.set('search_expression', query);
+    url.searchParams.set('method', method);
     url.searchParams.set('format', 'json');
-    url.searchParams.set('max_results', '20');
+
+    for (const [key, value] of Object.entries(params)) {
+      url.searchParams.set(key, value);
+    }
 
     let response: Response;
     try {
@@ -145,29 +193,76 @@ export class FatSecretProvider implements FoodProvider {
         },
       });
     } catch (error) {
-      throw new AppError(502, 'FATSECRET_SEARCH_FAILED', 'Food provider search failed', {
+      throw new AppError(502, 'FATSECRET_REQUEST_FAILED', 'Food provider request failed', {
         cause: error instanceof Error ? error.name : 'unknown',
       });
     }
 
     if (!response.ok) {
-      throw new AppError(502, 'FATSECRET_SEARCH_FAILED', 'Food provider search failed', {
+      throw new AppError(502, 'FATSECRET_REQUEST_FAILED', 'Food provider request failed', {
         statusCode: response.status,
       });
     }
 
     const payload = (await response.json().catch(() => null)) as unknown;
-    return asFoodArray(payload).map((food) => this.mapFoodResponse(food));
+    const errorCode = extractErrorCode(payload);
+    if (errorCode !== undefined && `${errorCode}` !== '211') {
+      throw new AppError(502, 'FATSECRET_REQUEST_FAILED', 'Food provider request failed', {
+        code: `${errorCode}`,
+      });
+    }
+
+    return payload;
   }
 
-  async getByBarcode(): Promise<FoodItem | null> {
-    // TODO: Wire barcode lookup only after the FatSecret feature tier and response contract are confirmed.
-    return null;
+  async search(query: string): Promise<FoodItem[]> {
+    // TODO: Add provider-level response caching only after FatSecret cache limits are confirmed.
+    const payload = await this.requestJson('foods.search', {
+      search_expression: query,
+      max_results: '20',
+    });
+
+    return extractFoodRecords(payload).map((food) => this.mapFoodResponse(food));
   }
 
-  async getById(): Promise<FoodItem | null> {
+  async getByBarcode(barcode: string): Promise<FoodItem | null> {
+    const payload = await this.requestJson(
+      'food.find_id_for_barcode.v2',
+      {
+        barcode,
+      },
+      'barcode',
+    );
+
+    if (extractErrorCode(payload) !== undefined) {
+      return null;
+    }
+
+    const food = extractFoodRecords(payload)[0];
+    return food ? this.mapFoodResponse(food) : null;
+  }
+
+  async getById(id: string): Promise<FoodItem | null> {
+    void id;
     // TODO: Wire food detail lookup through the isolated FatSecret client without exposing credentials.
     return null;
+  }
+
+  async autocomplete(query: string): Promise<string[]> {
+    const payload = await this.requestJson(
+      'foods.autocomplete.v2',
+      {
+        expression: query,
+        max_results: '10',
+      },
+      'premier',
+    );
+
+    if (extractErrorCode(payload) !== undefined) {
+      return [];
+    }
+
+    return extractSuggestions(payload);
   }
 
   mapFoodResponse(food: FatSecretFoodResponse): FoodItem {

@@ -194,6 +194,168 @@ describe('foods API', () => {
     });
   });
 
+  it('returns FatSecret barcode lookup results', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.includes('/connect/token')) {
+        return new Response(JSON.stringify({ access_token: 'barcode-token', expires_in: 3600, token_type: 'Bearer' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      return new Response(
+        JSON.stringify({
+          food: {
+            food_id: '777',
+            food_name: 'Premier Chicken Breast',
+            brand_name: 'FatSecret',
+            barcode: '0123456789012',
+            food_description: 'Per 100g - Calories: 165kcal | Fat: 3.60g | Carbs: 0.00g | Protein: 31.00g',
+            food_url: 'https://www.fatsecret.com/calories-nutrition/generic/chicken-breast',
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const app = createApp({
+      config: {
+        ...testConfig,
+        FATSECRET_CLIENT_ID: 'test-client-id',
+        FATSECRET_CLIENT_SECRET: 'test-client-secret',
+        FATSECRET_SCOPE: 'basic',
+        FATSECRET_TOKEN_URL: 'https://oauth.fatsecret.test/connect/token',
+        FATSECRET_API_BASE_URL: 'https://platform.fatsecret.test/rest/server.api',
+      },
+    });
+    apps.push(app);
+
+    const response = await app.inject({ method: 'GET', url: '/foods/barcode/0123456789012' });
+    const body = response.json() as { id: string; source: { provider: string }; barcode?: string; attribution?: { provider: string; text: string; url?: string } };
+
+    expect(response.statusCode).toBe(200);
+    expect(body).toMatchObject({
+      id: 'fatsecret:777',
+      source: { provider: 'fatsecret' },
+      barcode: '0123456789012',
+      attribution: {
+        provider: 'fatsecret',
+        text: 'Food data provided by FatSecret. Attribution required where displayed.',
+        url: 'https://www.fatsecret.com/calories-nutrition/generic/chicken-breast',
+      },
+    });
+  });
+
+  it('returns 404 when FatSecret barcode lookup reports not found', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.includes('/connect/token')) {
+        return new Response(JSON.stringify({ access_token: 'barcode-token', expires_in: 3600, token_type: 'Bearer' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      return new Response(JSON.stringify({ error: { code: 211, message: 'No food matches the barcode' } }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const app = createApp({
+      config: {
+        ...testConfig,
+        FATSECRET_CLIENT_ID: 'test-client-id',
+        FATSECRET_CLIENT_SECRET: 'test-client-secret',
+        FATSECRET_SCOPE: 'basic',
+        FATSECRET_TOKEN_URL: 'https://oauth.fatsecret.test/connect/token',
+        FATSECRET_API_BASE_URL: 'https://platform.fatsecret.test/rest/server.api',
+      },
+    });
+    apps.push(app);
+
+    const response = await app.inject({ method: 'GET', url: '/foods/barcode/9999999999999' });
+    const body = response.json() as { error: { code: string; message: string } };
+
+    expect(response.statusCode).toBe(404);
+    expect(body.error).toEqual({
+      code: 'FOOD_NOT_FOUND',
+      message: 'Food not found for barcode',
+    });
+  });
+
+  it('returns autocomplete suggestions from FatSecret', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.includes('/connect/token')) {
+        return new Response(JSON.stringify({ access_token: 'autocomplete-token', expires_in: 3600, token_type: 'Bearer' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      return new Response(JSON.stringify({ suggestions: { suggestion: ['chicken', 'chicken breast', 'chicken salad'] } }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const app = createApp({
+      config: {
+        ...testConfig,
+        FATSECRET_CLIENT_ID: 'test-client-id',
+        FATSECRET_CLIENT_SECRET: 'test-client-secret',
+        FATSECRET_SCOPE: 'basic',
+        FATSECRET_TOKEN_URL: 'https://oauth.fatsecret.test/connect/token',
+        FATSECRET_API_BASE_URL: 'https://platform.fatsecret.test/rest/server.api',
+      },
+    });
+    apps.push(app);
+
+    const response = await app.inject({ method: 'GET', url: '/foods/autocomplete?q=chi' });
+    const body = response.json() as { suggestions: string[] };
+
+    expect(response.statusCode).toBe(200);
+    expect(body).toEqual({ suggestions: ['Chicken breast', 'chicken', 'chicken breast', 'chicken salad'] });
+  });
+
+  it('falls back to local autocomplete when FatSecret fails', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.includes('/connect/token')) {
+        return new Response(JSON.stringify({ access_token: 'autocomplete-token', expires_in: 3600, token_type: 'Bearer' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      return new Response('upstream failure', { status: 500, headers: { 'Content-Type': 'text/plain' } });
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const app = createApp({
+      config: {
+        ...testConfig,
+        FATSECRET_CLIENT_ID: 'test-client-id',
+        FATSECRET_CLIENT_SECRET: 'test-client-secret',
+        FATSECRET_SCOPE: 'basic',
+        FATSECRET_TOKEN_URL: 'https://oauth.fatsecret.test/connect/token',
+        FATSECRET_API_BASE_URL: 'https://platform.fatsecret.test/rest/server.api',
+      },
+    });
+    apps.push(app);
+
+    const response = await app.inject({ method: 'GET', url: '/foods/autocomplete?q=oat' });
+    const body = response.json() as { suggestions: string[] };
+
+    expect(response.statusCode).toBe(200);
+    expect(body.suggestions).toContain('Oats');
+  });
+
   it('keeps the response schema stable', async () => {
     const app = createApp({ config: testConfig });
     apps.push(app);

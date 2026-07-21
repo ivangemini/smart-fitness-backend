@@ -41,6 +41,15 @@ export class FoodService {
 
     return result;
   }
+
+  async autocomplete(query: string): Promise<string[]> {
+    const trimmedQuery = query.trim();
+    if (!trimmedQuery) {
+      return [];
+    }
+
+    return this.repository.autocomplete(trimmedQuery);
+  }
 }
 
 export const createFoodService = (config: FoodServiceConfig): FoodService => {

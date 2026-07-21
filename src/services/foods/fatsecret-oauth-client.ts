@@ -22,8 +22,13 @@ const TOKEN_EXPIRY_BUFFER_MS = 60_000;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const normalizeScope = (scope: string | string[]): string => {
+  const scopes = Array.isArray(scope) ? scope : scope.split(/\s+/);
+  return Array.from(new Set(scopes.map((entry) => entry.trim()).filter(Boolean))).join(' ');
+};
+
 export class FatSecretOAuthClient {
-  private tokenCache: TokenCache | null = null;
+  private readonly tokenCache = new Map<string, TokenCache>();
   private readonly fetchImpl: typeof fetch;
   private readonly now: () => number;
 
@@ -35,14 +40,16 @@ export class FatSecretOAuthClient {
     this.now = options.now ?? Date.now;
   }
 
-  async getAccessToken(): Promise<string> {
-    if (this.tokenCache && this.tokenCache.expiresAtMs > this.now() + TOKEN_EXPIRY_BUFFER_MS) {
-      return this.tokenCache.accessToken;
+  async getAccessToken(scopeOverride?: string | string[]): Promise<string> {
+    const scope = normalizeScope(scopeOverride ?? this.config.scope);
+    const cachedToken = this.tokenCache.get(scope);
+    if (cachedToken && cachedToken.expiresAtMs > this.now() + TOKEN_EXPIRY_BUFFER_MS) {
+      return cachedToken.accessToken;
     }
 
     const body = new URLSearchParams({
       grant_type: 'client_credentials',
-      scope: this.config.scope,
+      scope,
     });
     const basicCredentials = Buffer.from(`${this.config.clientId}:${this.config.clientSecret}`).toString('base64');
 
@@ -75,11 +82,12 @@ export class FatSecretOAuthClient {
     }
 
     const expiresInSeconds = typeof payload.expires_in === 'number' && Number.isFinite(payload.expires_in) ? payload.expires_in : 3600;
-    this.tokenCache = {
+    const cacheEntry = {
       accessToken: payload.access_token,
       expiresAtMs: this.now() + expiresInSeconds * 1000,
     };
+    this.tokenCache.set(scope, cacheEntry);
 
-    return this.tokenCache.accessToken;
+    return cacheEntry.accessToken;
   }
 }
