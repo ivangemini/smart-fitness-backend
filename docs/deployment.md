@@ -50,6 +50,10 @@ Optional FatSecret Basic settings:
 - `FATSECRET_SCOPE=basic`
 - `FATSECRET_TOKEN_URL=https://oauth.fatsecret.com/connect/token`
 - `FATSECRET_API_BASE_URL=https://platform.fatsecret.com/rest/server.api`
+- `OPEN_FOOD_FACTS_BASE_URL=https://world.openfoodfacts.org`
+- `OPEN_FOOD_FACTS_USER_AGENT=Peptonio - Backend - Version 1.0.1`
+- `FOOD_PROVIDER_PRIMARY_TIMEOUT_MS=1500`
+- `FOOD_CACHE_ENABLED=true`
 
 FatSecret credentials live only in backend environment files. They must not be added to the Expo app or returned in API responses.
 
@@ -80,6 +84,10 @@ FATSECRET_CLIENT_SECRET=
 FATSECRET_SCOPE=basic
 FATSECRET_TOKEN_URL=https://oauth.fatsecret.com/connect/token
 FATSECRET_API_BASE_URL=https://platform.fatsecret.com/rest/server.api
+OPEN_FOOD_FACTS_BASE_URL=https://world.openfoodfacts.org
+OPEN_FOOD_FACTS_USER_AGENT=Peptonio - Backend - Version 1.0.1
+FOOD_PROVIDER_PRIMARY_TIMEOUT_MS=1500
+FOOD_CACHE_ENABLED=true
 ```
 
 ## Verify env without printing secrets

@@ -1,4 +1,5 @@
 export type FoodProviderName = 'local' | 'fatsecret' | 'openfoodfacts' | 'custom';
+export type FoodSourceProviderName = FoodProviderName | 'cache';
 
 export type FoodNutrients = {
   calories: number;
@@ -22,8 +23,10 @@ export type FoodServing = {
 export type FoodItem = {
   id: string;
   source: {
-    provider: FoodProviderName;
+    provider: FoodSourceProviderName;
     sourceId: string;
+    originalProvider?: FoodProviderName;
+    originalSourceId?: string;
   };
   barcode?: string;
   name: string;

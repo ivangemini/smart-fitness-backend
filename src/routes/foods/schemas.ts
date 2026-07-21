@@ -16,7 +16,8 @@ export const foodBarcodeParamsSchema = z.object({
   barcode: z.string().trim().min(1).max(64),
 });
 
-const foodProviderSchema = z.enum(['local', 'fatsecret', 'openfoodfacts', 'custom']);
+const foodProviderSchema = z.enum(['cache', 'local', 'fatsecret', 'openfoodfacts', 'custom']);
+const foodOriginalProviderSchema = z.enum(['local', 'fatsecret', 'openfoodfacts', 'custom']);
 
 const foodNutrientsSchema = z.object({
   calories: z.number(),
@@ -42,6 +43,8 @@ export const foodItemSchema = z.object({
   source: z.object({
     provider: foodProviderSchema,
     sourceId: z.string(),
+    originalProvider: foodOriginalProviderSchema.optional(),
+    originalSourceId: z.string().optional(),
   }),
   barcode: z.string().optional(),
   name: z.string(),

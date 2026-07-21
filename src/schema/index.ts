@@ -15,6 +15,7 @@ import { workoutTemplates } from './fitness/workout-templates.js';
 import { devices } from './devices.js';
 import { exerciseCatalog } from './catalog/exercise-catalog.js';
 import { foodCatalog } from './catalog/food-catalog.js';
+import { foodCache } from './catalog/food-cache.js';
 import { sessions } from './sessions.js';
 import { conflicts } from './sync/conflicts.js';
 import { syncOperations } from './sync/sync-operations.js';
@@ -34,6 +35,7 @@ export const schema = {
   trainingPrograms,
   exerciseCatalog,
   foodCatalog,
+  foodCache,
   syncOperations,
   conflicts,
 } as const;

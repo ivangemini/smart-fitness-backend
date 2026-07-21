@@ -10,6 +10,7 @@ describe('database schema foundation', () => {
       'conflicts',
       'devices',
       'exerciseCatalog',
+      'foodCache',
       'foodCatalog',
       'foodEntries',
       'nutritionTargets',

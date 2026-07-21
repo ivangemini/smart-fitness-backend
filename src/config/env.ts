@@ -47,6 +47,22 @@ const parseTrustProxy = (value: unknown): boolean | number | string[] => {
     .filter(Boolean);
 };
 
+const parseBoolean = (value: unknown): boolean => {
+  if (value === true || value === 'true' || value === '1' || value === 1) {
+    return true;
+  }
+
+  if (value === false || value === 'false' || value === '0' || value === 0 || value === '' || value === undefined || value === null) {
+    return false;
+  }
+
+  if (typeof value === 'string') {
+    return ['yes', 'y', 'on'].includes(value.trim().toLowerCase());
+  }
+
+  return Boolean(value);
+};
+
 const parseEnvFile = (filePath = join(process.cwd(), '.env')): NodeJS.ProcessEnv => {
   if (!existsSync(filePath)) {
     return {};
@@ -92,6 +108,10 @@ const envSchema = z.object({
   FATSECRET_SCOPE: z.string().default('basic'),
   FATSECRET_TOKEN_URL: z.string().url().default('https://oauth.fatsecret.com/connect/token'),
   FATSECRET_API_BASE_URL: z.string().optional(),
+  OPEN_FOOD_FACTS_BASE_URL: z.string().url().optional(),
+  OPEN_FOOD_FACTS_USER_AGENT: z.string().optional(),
+  FOOD_PROVIDER_PRIMARY_TIMEOUT_MS: z.coerce.number().int().positive().default(1500),
+  FOOD_CACHE_ENABLED: z.preprocess((value: unknown) => parseBoolean(value), z.boolean().default(true)),
   TRUST_PROXY: z.preprocess(
     (value: unknown) => parseTrustProxy(value),
     z.union([z.boolean(), z.number().int().nonnegative(), z.array(z.string().min(1))]).default(false),
@@ -101,6 +121,8 @@ const envSchema = z.object({
 export type LogLevel = z.infer<typeof envSchema>['LOG_LEVEL'];
 export type AppEnv = z.infer<typeof envSchema> & {
   APP_VERSION: string;
+  OPEN_FOOD_FACTS_BASE_URL: string;
+  OPEN_FOOD_FACTS_USER_AGENT: string;
 };
 export type AppConfig = AppEnv & {
   CORS_ALLOWLIST?: string[];
@@ -113,6 +135,8 @@ export const loadEnv = (source?: NodeJS.ProcessEnv): AppEnv => {
 
   return {
     ...parsed,
+    OPEN_FOOD_FACTS_BASE_URL: parsed.OPEN_FOOD_FACTS_BASE_URL?.trim() || 'https://world.openfoodfacts.org',
+    OPEN_FOOD_FACTS_USER_AGENT: parsed.OPEN_FOOD_FACTS_USER_AGENT?.trim() || `Peptonio - Backend - Version ${APP_VERSION}`,
     APP_VERSION,
   };
 };

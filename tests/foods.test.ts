@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../src/app/createApp.js';
-import { FatSecretProvider } from '../src/services/foods/index.js';
+import { FatSecretProvider, FoodRepository, FoodService, OpenFoodFactsProvider } from '../src/services/foods/index.js';
 
 const testConfig = {
   NODE_ENV: 'test' as const,
@@ -10,6 +10,7 @@ const testConfig = {
   DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/smart_fitness_backend_test',
   LOG_LEVEL: 'silent' as const,
   APP_VERSION: '1.0.0-test',
+  FOOD_CACHE_ENABLED: false,
 };
 
 describe('foods API', () => {
@@ -50,10 +51,10 @@ describe('foods API', () => {
     const response = await app.inject({ method: 'GET', url: '/foods/barcode/does-not-exist' });
     const body = response.json() as { error: { code: string; message: string } };
 
-    expect(response.statusCode).toBe(404);
+    expect(response.statusCode).toBe(400);
     expect(body.error).toEqual({
-      code: 'FOOD_NOT_FOUND',
-      message: 'Food not found for barcode',
+      code: 'INVALID_BARCODE',
+      message: 'Unsupported barcode format',
     });
   });
 
@@ -283,7 +284,7 @@ describe('foods API', () => {
     expect(response.statusCode).toBe(404);
     expect(body.error).toEqual({
       code: 'FOOD_NOT_FOUND',
-      message: 'Food not found for barcode',
+      message: 'Food not found',
     });
   });
 
@@ -385,5 +386,231 @@ describe('foods API', () => {
       servingBase: '100g',
       verified: true,
     });
+  });
+});
+
+
+describe('food provider cascade and normalization', () => {
+  const makeFoodItem = (provider: 'fatsecret' | 'openfoodfacts' | 'local', sourceId: string, barcode: string) => ({
+    id: `${provider}:${sourceId}`,
+    source: {
+      provider,
+      sourceId,
+    },
+    barcode,
+    name: `${provider} food`,
+    servingBase: '100g' as const,
+    nutrientsPer100g: {
+      calories: 100,
+      protein: 10,
+      carbs: 20,
+      fat: 5,
+    },
+    servings: [{ id: '100g', label: '100 g', quantity: 100, unit: 'g', grams: 100 }],
+    verified: provider === 'local',
+    attribution: {
+      provider,
+      text: `${provider} attribution`,
+    },
+  });
+
+  const createService = (overrides: {
+    cacheHit?: ReturnType<typeof makeFoodItem> | null;
+    fatsecretResult?: ReturnType<typeof makeFoodItem> | null | Promise<ReturnType<typeof makeFoodItem> | null>;
+    openFoodFactsResult?: ReturnType<typeof makeFoodItem> | null;
+    cacheUpsert?: ReturnType<typeof vi.fn>;
+    timeoutMs?: number;
+  } = {}) => {
+    const cacheRepo = {
+      findByBarcode: vi.fn(async () => overrides.cacheHit ?? null),
+      upsert: overrides.cacheUpsert ?? vi.fn(async () => undefined),
+    };
+
+    const localProvider = {
+      name: 'local' as const,
+      search: vi.fn(async () => []),
+      autocomplete: vi.fn(async () => []),
+      getById: vi.fn(async () => null),
+      getByBarcode: vi.fn(async () => null),
+    };
+
+    const fatsecretProvider = {
+      name: 'fatsecret' as const,
+      search: vi.fn(async () => []),
+      autocomplete: vi.fn(async () => []),
+      getById: vi.fn(async () => null),
+      getByBarcode: vi.fn(async () => overrides.fatsecretResult ?? null),
+    };
+
+    const openFoodFactsProvider = {
+      name: 'openfoodfacts' as const,
+      search: vi.fn(async () => []),
+      autocomplete: vi.fn(async () => []),
+      getById: vi.fn(async () => null),
+      getByBarcode: vi.fn(async () => overrides.openFoodFactsResult ?? null),
+    };
+
+    return {
+      service: new FoodService({
+        repository: new FoodRepository([localProvider]),
+        cacheRepository: cacheRepo as never,
+        providers: {
+          local: localProvider as never,
+          fatsecret: fatsecretProvider as never,
+          openfoodfacts: openFoodFactsProvider as never,
+        },
+        primaryTimeoutMs: overrides.timeoutMs ?? 25,
+      }),
+      cacheRepo,
+      localProvider,
+      fatsecretProvider,
+      openFoodFactsProvider,
+    };
+  };
+
+  it('returns cache hits before touching providers', async () => {
+    const cached = {
+      ...makeFoodItem('fatsecret', '123', '0123456789012'),
+      source: {
+        provider: 'cache' as const,
+        sourceId: '0123456789012',
+        originalProvider: 'fatsecret' as const,
+        originalSourceId: '123',
+      },
+    };
+    const { service, cacheRepo, fatsecretProvider, openFoodFactsProvider, localProvider } = createService({
+      cacheHit: cached,
+    });
+
+    const result = await service.getByBarcode('0123456789012');
+
+    expect(result).toMatchObject({
+      source: { provider: 'cache', originalProvider: 'fatsecret', originalSourceId: '123' },
+      barcode: '0123456789012',
+      name: 'fatsecret food',
+    });
+    expect(cacheRepo.findByBarcode).toHaveBeenCalledWith('0123456789012');
+    expect(fatsecretProvider.getByBarcode).not.toHaveBeenCalled();
+    expect(openFoodFactsProvider.getByBarcode).not.toHaveBeenCalled();
+    expect(localProvider.getByBarcode).not.toHaveBeenCalled();
+  });
+
+  it('saves FatSecret UPC-12 results into cache', async () => {
+    const fatsecretItem = makeFoodItem('fatsecret', '456', '0123456789012');
+    const { service, cacheRepo, fatsecretProvider } = createService({ fatsecretResult: fatsecretItem });
+
+    const result = await service.getByBarcode('0123456789012');
+
+    expect(result).toMatchObject({ source: { provider: 'fatsecret' }, barcode: '0123456789012' });
+    expect(fatsecretProvider.getByBarcode).toHaveBeenCalledTimes(1);
+    expect(cacheRepo.upsert).toHaveBeenCalledWith(fatsecretItem, { confidence: 'medium' });
+  });
+
+  it('falls back from FatSecret timeout to Open Food Facts', async () => {
+    const offItem = makeFoodItem('openfoodfacts', 'off-1', '0123456789012');
+    const { service, fatsecretProvider, openFoodFactsProvider } = createService({
+      fatsecretResult: new Promise<ReturnType<typeof makeFoodItem> | null>(() => {}),
+      openFoodFactsResult: offItem,
+      timeoutMs: 1,
+    });
+
+    const result = await service.getByBarcode('0123456789012');
+
+    expect(result).toMatchObject({ source: { provider: 'openfoodfacts' }, barcode: '0123456789012' });
+    expect(fatsecretProvider.getByBarcode).toHaveBeenCalledTimes(1);
+    expect(openFoodFactsProvider.getByBarcode).toHaveBeenCalledTimes(1);
+  });
+
+  it('routes EAN-13 481 prefixes to Open Food Facts first', async () => {
+    const offItem = makeFoodItem('openfoodfacts', 'off-2', '4811234567890');
+    const { service, fatsecretProvider, openFoodFactsProvider } = createService({
+      openFoodFactsResult: offItem,
+    });
+
+    const result = await service.getByBarcode('4811234567890');
+
+    expect(result).toMatchObject({ source: { provider: 'openfoodfacts' }, barcode: '4811234567890' });
+    expect(openFoodFactsProvider.getByBarcode).toHaveBeenCalledTimes(1);
+    expect(fatsecretProvider.getByBarcode).not.toHaveBeenCalled();
+  });
+
+  it('returns null when all providers miss', async () => {
+    const { service } = createService();
+    await expect(service.getByBarcode('0123456789012')).resolves.toBeNull();
+  });
+
+  it('rejects invalid barcodes', async () => {
+    const { service } = createService();
+    await expect(service.getByBarcode('abc123')).rejects.toMatchObject({ statusCode: 400, code: 'INVALID_BARCODE' });
+  });
+
+  it('normalizes Open Food Facts per-100g nutrition fields', async () => {
+    const provider = new OpenFoodFactsProvider({
+      baseUrl: 'https://world.openfoodfacts.org',
+      userAgent: 'Peptonio - Backend - Version 1.0.1',
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({
+            status: 1,
+            product: {
+              code: '1234567890123',
+              product_name: 'OFF Pasta',
+              brands: 'Brand A, Brand B',
+              nutriments: {
+                'energy-kcal_100g': 350,
+                proteins_100g: 12,
+                fat_100g: 2,
+                carbohydrates_100g: 68,
+              },
+              url: 'https://world.openfoodfacts.org/product/1234567890123',
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+    });
+
+    const result = await provider.getByBarcode('1234567890123');
+
+    expect(result).toMatchObject({
+      source: { provider: 'openfoodfacts', sourceId: '1234567890123' },
+      name: 'OFF Pasta',
+      brand: 'Brand A',
+      servingBase: '100g',
+      nutrientsPer100g: {
+        calories: 350,
+        protein: 12,
+        fat: 2,
+        carbs: 68,
+      },
+      attribution: {
+        provider: 'open_food_facts',
+        text: 'Food data provided by Open Food Facts',
+        url: 'https://world.openfoodfacts.org/product/1234567890123',
+      },
+    });
+  });
+
+  it('returns null for incomplete Open Food Facts nutrition data', async () => {
+    const provider = new OpenFoodFactsProvider({
+      baseUrl: 'https://world.openfoodfacts.org',
+      userAgent: 'Peptonio - Backend - Version 1.0.1',
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({
+            status: 1,
+            product: {
+              code: '1234567890123',
+              product_name: 'Broken OFF Item',
+              nutriments: {
+                proteins_100g: 12,
+                fat_100g: 2,
+              },
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+    });
+
+    await expect(provider.getByBarcode('1234567890123')).resolves.toBeNull();
   });
 });

@@ -15,6 +15,13 @@
       "when": 1784107280287,
       "tag": "0001_medical_shen",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1784109000000,
+      "tag": "0002_food_cache",
+      "breakpoints": true
     }
   ]
 }
