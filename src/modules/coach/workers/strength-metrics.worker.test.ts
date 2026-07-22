@@ -4,13 +4,15 @@ import {
   calculateEstimatedOneRepMax,
   calculateStrengthMetrics,
   calculateVolumeChangePercent,
+  ESTIMATED_ONE_REP_MAX_MAX_REPS,
 } from './strength-metrics.worker.js';
 
 describe('strength metrics worker', () => {
-  it('calculates Epley estimated one-rep max deterministically', () => {
+  it('calculates low-rep Epley estimated one-rep max deterministically', () => {
     expect(calculateEstimatedOneRepMax(100, 1)).toBe(100);
     expect(calculateEstimatedOneRepMax(100, 5)).toBe(116.67);
     expect(calculateEstimatedOneRepMax(0, 10)).toBeNull();
+    expect(calculateEstimatedOneRepMax(100, ESTIMATED_ONE_REP_MAX_MAX_REPS + 1)).toBeNull();
   });
 
   it('aggregates completed volume, reps, e1RM and RPE by exercise', () => {
@@ -47,6 +49,7 @@ describe('strength metrics worker', () => {
 
     expect(metrics).toEqual(
       expect.objectContaining({
+        estimatedOneRepMaxMaxReps: 12,
         completedSets: 3,
         totalReps: 19,
         totalTonnage: 1635,
@@ -79,7 +82,7 @@ describe('strength metrics worker', () => {
     expect(calculateVolumeChangePercent(0, 100)).toBeNull();
   });
 
-  it('rejects invalid numerical inputs instead of silently normalizing them', () => {
+  it('rejects invalid numerical and noncanonical RPE inputs', () => {
     expect(() => calculateEstimatedOneRepMax(-1, 5)).toThrow();
     expect(() =>
       calculateStrengthMetrics([
@@ -91,5 +94,16 @@ describe('strength metrics worker', () => {
         },
       ]),
     ).toThrow('reps must be an integer');
+    expect(() =>
+      calculateStrengthMetrics([
+        {
+          exerciseId: 'bench-press',
+          weight: 80,
+          reps: 8,
+          completed: true,
+          actualRpe: 8.3,
+        },
+      ]),
+    ).toThrow('actualRpe must be between 6 and 10 in 0.5 increments');
   });
 });
