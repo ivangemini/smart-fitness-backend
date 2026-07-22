@@ -2,6 +2,7 @@ import type { RepositoryDb } from '../db/repository.js';
 
 import { CoachRunRepository } from './coach-run-repository.js';
 import { DeviceRepository } from './device-repository.js';
+import { FitnessProfileRepository } from './fitness-profile-repository.js';
 import { FoodEntryRepository } from './food-entry-repository.js';
 import { NutritionContextRepository } from './nutrition-context-repository.js';
 import { NutritionTargetRepository } from './nutrition-target-repository.js';
@@ -29,6 +30,8 @@ export class RepositoryLayer {
 
   readonly nutritionTargets: NutritionTargetRepository;
 
+  readonly fitnessProfiles: FitnessProfileRepository;
+
   readonly coachRuns: CoachRunRepository;
 
   readonly strengthContext: StrengthContextRepository;
@@ -44,6 +47,7 @@ export class RepositoryLayer {
     this.workoutSessions = new WorkoutSessionRepository(db);
     this.foodEntries = new FoodEntryRepository(db);
     this.nutritionTargets = new NutritionTargetRepository(db);
+    this.fitnessProfiles = new FitnessProfileRepository(db);
     this.coachRuns = new CoachRunRepository(db);
     this.strengthContext = new StrengthContextRepository(db);
     this.nutritionContext = new NutritionContextRepository(db);
