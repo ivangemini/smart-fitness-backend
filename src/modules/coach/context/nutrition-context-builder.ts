@@ -36,6 +36,7 @@ export type NutritionCoachContext = {
   };
   target: {
     id: string;
+    revision: number;
     effectiveFrom: string;
     effectiveTo: string | null;
     calories: number;
@@ -75,6 +76,18 @@ const normalizeLookbackDays = (value: number | undefined): number => {
     );
   }
   return value;
+};
+
+const toSafeRevision = (value: bigint): number => {
+  const revision = Number(value);
+  if (!Number.isSafeInteger(revision) || revision < 0) {
+    throw new AppError(
+      500,
+      'COACH_INVALID_TARGET_REVISION',
+      'Nutrition target revision cannot be represented safely',
+    );
+  }
+  return revision;
 };
 
 const startOfUtcDay = (value: Date): Date =>
@@ -130,6 +143,7 @@ export const buildNutritionCoachContext = async (
     target: target
       ? {
           id: target.id,
+          revision: toSafeRevision(target.revision),
           effectiveFrom: target.effectiveFrom.toISOString(),
           effectiveTo: target.effectiveTo?.toISOString() ?? null,
           calories: target.calories,
