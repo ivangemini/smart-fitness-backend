@@ -3,6 +3,7 @@ import type { RepositoryDb } from '../db/repository.js';
 import { CoachRunRepository } from './coach-run-repository.js';
 import { DeviceRepository } from './device-repository.js';
 import { FoodEntryRepository } from './food-entry-repository.js';
+import { NutritionContextRepository } from './nutrition-context-repository.js';
 import { NutritionTargetRepository } from './nutrition-target-repository.js';
 import { SessionRepository } from './session-repository.js';
 import { StrengthContextRepository } from './strength-context-repository.js';
@@ -32,6 +33,8 @@ export class RepositoryLayer {
 
   readonly strengthContext: StrengthContextRepository;
 
+  readonly nutritionContext: NutritionContextRepository;
+
   constructor(readonly db: RepositoryDb) {
     this.users = new UserRepository(db);
     this.devices = new DeviceRepository(db);
@@ -43,6 +46,7 @@ export class RepositoryLayer {
     this.nutritionTargets = new NutritionTargetRepository(db);
     this.coachRuns = new CoachRunRepository(db);
     this.strengthContext = new StrengthContextRepository(db);
+    this.nutritionContext = new NutritionContextRepository(db);
   }
 
   async runInTransaction<T>(operation: (repositories: RepositoryLayer) => Promise<T>): Promise<T> {
