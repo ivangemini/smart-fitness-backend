@@ -10,7 +10,9 @@ import { bodyMeasurements } from './fitness/body-measurements.js';
 import { foodEntries } from './fitness/food-entries.js';
 import { nutritionTargets } from './fitness/nutrition-targets.js';
 import { trainingPrograms } from './fitness/training-programs.js';
+import { workoutSessionExercises } from './fitness/workout-session-exercises.js';
 import { workoutSessions } from './fitness/workout-sessions.js';
+import { workoutSets } from './fitness/workout-sets.js';
 import { workoutTemplates } from './fitness/workout-templates.js';
 import { devices } from './devices.js';
 import { exerciseCatalog } from './catalog/exercise-catalog.js';
@@ -28,6 +30,8 @@ export const schema = {
   sessions,
   workoutTemplates,
   workoutSessions,
+  workoutSessionExercises,
+  workoutSets,
   foodEntries,
   nutritionTargets,
   weightHistory,
