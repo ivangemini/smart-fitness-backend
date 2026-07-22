@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   runStructuredSubagent,
   STRUCTURED_SUBAGENT_REJECTED_CODE,
-  StructuredSubagentRejectedError,
 } from './run-structured-subagent.js';
 import {
   StructuredModelClientError,
@@ -164,5 +163,3 @@ describe('structured subagent runner', () => {
     expect(generateStructured).not.toHaveBeenCalled();
   });
 });
-
-void StructuredSubagentRejectedError;
