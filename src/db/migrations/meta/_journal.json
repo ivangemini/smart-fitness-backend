@@ -43,6 +43,13 @@
       "when": 1784746800000,
       "tag": "0005_food_entry_sync_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1784750400000,
+      "tag": "0006_fitness_profiles",
+      "breakpoints": true
     }
   ]
 }
