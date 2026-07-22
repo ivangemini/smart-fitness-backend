@@ -46,6 +46,8 @@ export class StructuredModelClientError extends Error {
     this.name = 'StructuredModelClientError';
     this.code = input.code;
     this.retryable = input.retryable;
-    this.details = input.details;
+    if (input.details !== undefined) {
+      this.details = input.details;
+    }
   }
 }
