@@ -6,6 +6,7 @@ import { registerCors } from '../plugins/cors.js';
 import { registerDatabase } from '../plugins/database.js';
 import { registerErrorHandling } from '../plugins/errors.js';
 import { createFastifyLoggerOptions } from '../plugins/logger.js';
+import type { Database } from '../db/client.js';
 import { registerHealthRoutes } from '../routes/health.js';
 import { registerAuthRoutes } from '../routes/auth/index.js';
 import { registerFoodRoutes } from '../routes/foods/index.js';
@@ -13,6 +14,7 @@ import { registerSyncRoutes } from '../routes/sync/index.js';
 
 export type CreateAppOptions = {
   config?: Partial<AppConfig>;
+  db?: Database;
 };
 
 export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
@@ -23,7 +25,11 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   });
 
   app.decorate('config', config as AppConfig);
-  registerDatabase(app, config as AppConfig);
+  if (options.db) {
+    app.decorate('db', options.db);
+  } else {
+    registerDatabase(app, config as AppConfig);
+  }
   registerCors(app, { allowlist: config.CORS_ALLOWLIST ?? [] });
   registerErrorHandling(app);
   registerAuthDecorators();

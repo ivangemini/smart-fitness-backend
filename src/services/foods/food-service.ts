@@ -255,7 +255,15 @@ export class FoodService {
             confidence: 'high',
           });
 
-    await cacheRepository.upsert(food, {
+    const customFood = {
+      ...food,
+      source: {
+        ...food.source,
+        originalProvider: 'custom' as const,
+      },
+    } as FoodItem;
+
+    await cacheRepository.upsert(customFood, {
       confidence: 'high',
       rawPayload: {
         kind: 'custom-barcode-product',
@@ -272,7 +280,7 @@ export class FoodService {
       ...(input.imageUrl ? { imageUrl: input.imageUrl } : {}),
     });
 
-    return food;
+    return customFood;
   }
 }
 

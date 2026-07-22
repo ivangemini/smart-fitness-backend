@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../src/app/createApp.js';
-import { FatSecretProvider, FoodRepository, FoodService, OpenFoodFactsProvider } from '../src/services/foods/index.js';
+import { FatSecretProvider, FoodRepository, FoodService, OpenFoodFactsProvider, type FoodItem } from '../src/services/foods/index.js';
 
 const testConfig = {
   NODE_ENV: 'test' as const,
@@ -391,7 +391,7 @@ describe('foods API', () => {
 
 
 describe('food provider cascade and normalization', () => {
-  const makeFoodItem = (provider: 'fatsecret' | 'openfoodfacts' | 'local', sourceId: string, barcode: string) => ({
+  const makeFoodItem = (provider: 'fatsecret' | 'openfoodfacts' | 'local' | 'custom', sourceId: string, barcode: string): FoodItem => ({
     id: `${provider}:${sourceId}`,
     source: {
       provider,
@@ -399,7 +399,7 @@ describe('food provider cascade and normalization', () => {
     },
     barcode,
     name: `${provider} food`,
-    servingBase: '100g' as const,
+    servingBase: '100g',
     nutrientsPer100g: {
       calories: 100,
       protein: 10,
@@ -408,10 +408,14 @@ describe('food provider cascade and normalization', () => {
     },
     servings: [{ id: '100g', label: '100 g', quantity: 100, unit: 'g', grams: 100 }],
     verified: provider === 'local',
-    attribution: {
-      provider,
-      text: `${provider} attribution`,
-    },
+    ...(provider === 'custom'
+      ? {}
+      : {
+          attribution: {
+            provider,
+            text: `${provider} attribution`,
+          },
+        }),
   });
 
   const createService = (overrides: {
@@ -596,6 +600,24 @@ describe('food provider cascade and normalization', () => {
       source: { provider: 'cache', originalProvider: 'custom' },
       name: 'Custom Cola',
     });
+  });
+
+  it('includes cache-backed custom products in text search', async () => {
+    const customItem = makeFoodItem('custom', 'custom-1', '3210987654321');
+    const { service, cacheRepo } = createService({
+      cacheSearchResults: [customItem],
+      cacheEnabled: true,
+    });
+
+    const results = await service.search('CacheFizz');
+
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({
+      source: { provider: 'custom' },
+      barcode: '3210987654321',
+      name: customItem.name,
+    });
+    expect(cacheRepo.search).toHaveBeenCalledWith('CacheFizz');
   });
 
   it('normalizes Open Food Facts per-100g nutrition fields', async () => {
@@ -961,42 +983,200 @@ describe('food provider cascade and normalization', () => {
   });
 });
 
+const createInMemoryFoodCacheDb = () => {
+  let storedRow: Record<string, unknown> | null = null;
+
+  return {
+    insert: () => ({
+      values: (values: Record<string, unknown>) => ({
+        onConflictDoUpdate: async ({ set }: { set: Record<string, unknown> }) => {
+          storedRow = { ...values, ...set };
+        },
+      }),
+    }),
+    select: () => ({
+      from: () => ({
+        where: () => ({
+          limit: async (limit: number) => (limit > 0 && storedRow ? [storedRow] : []),
+        }),
+      }),
+    }),
+  } as never;
+};
+
 describe('custom barcode product endpoint', () => {
+  it('creates a custom EAN-13 barcode product and serves it from cache', async () => {
+    const app = createApp({
+      config: { ...testConfig, FOOD_CACHE_ENABLED: true },
+      db: createInMemoryFoodCacheDb(),
+    });
+
+    try {
+      const createResponse = await app.inject({
+        method: 'POST',
+        url: '/foods/barcode/1234567890123/custom',
+        payload: {
+          name: 'Custom Protein Bar',
+          brand: 'Peptonio',
+          caloriesPer100g: 250,
+          proteinPer100g: 20,
+          fatPer100g: 8,
+          carbsPer100g: 18,
+          imageUrl: 'https://example.com/custom-bar.png',
+        },
+      });
+
+      const created = createResponse.json() as {
+        source: { provider: string; sourceId: string; originalProvider?: string };
+        barcode: string;
+        name: string;
+        brand?: string;
+        servingBase: string;
+        nutrientsPer100g?: { calories: number; protein: number; fat: number; carbs: number };
+        attribution?: unknown;
+      };
+
+      expect(createResponse.statusCode).toBe(200);
+      expect(created).toMatchObject({
+        barcode: '1234567890123',
+        name: 'Custom Protein Bar',
+        brand: 'Peptonio',
+        servingBase: '100g',
+        source: { provider: 'custom', sourceId: '1234567890123', originalProvider: 'custom' },
+        nutrientsPer100g: {
+          calories: 250,
+          protein: 20,
+          fat: 8,
+          carbs: 18,
+        },
+      });
+      expect(created.attribution).toBeUndefined();
+
+      const cachedResponse = await app.inject({ method: 'GET', url: '/foods/barcode/1234567890123' });
+      const cached = cachedResponse.json() as {
+        source: { provider: string; originalProvider?: string };
+        barcode: string;
+        name: string;
+      };
+
+      expect(cachedResponse.statusCode).toBe(200);
+      expect(cached).toMatchObject({
+        barcode: '1234567890123',
+        name: 'Custom Protein Bar',
+        source: { provider: 'cache', originalProvider: 'custom' },
+      });
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('creates a custom UPC-A barcode product with ml serving base', async () => {
+    const app = createApp({
+      config: { ...testConfig, FOOD_CACHE_ENABLED: true },
+      db: createInMemoryFoodCacheDb(),
+    });
+
+    try {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/foods/barcode/123456789012/custom',
+        payload: {
+          name: 'Custom Juice',
+          servingUnit: 'ml',
+          caloriesPer100g: 45,
+          proteinPer100g: 0,
+          fatPer100g: 0,
+          carbsPer100g: 11,
+        },
+      });
+
+      const body = response.json() as {
+        barcode: string;
+        servingBase: string;
+        source: { provider: string; originalProvider?: string };
+        nutrientsPer100ml?: { calories: number; protein: number; fat: number; carbs: number };
+      };
+
+      expect(response.statusCode).toBe(200);
+      expect(body).toMatchObject({
+        barcode: '123456789012',
+        servingBase: '100ml',
+        source: { provider: 'custom', originalProvider: 'custom' },
+        nutrientsPer100ml: {
+          calories: 45,
+          protein: 0,
+          fat: 0,
+          carbs: 11,
+        },
+      });
+    } finally {
+      await app.close();
+    }
+  });
+
   it('validates barcode and macro payloads', async () => {
     const app = createApp({ config: { ...testConfig, FOOD_CACHE_ENABLED: true } });
 
-    const response = await app.inject({
-      method: 'POST',
-      url: '/foods/barcode/not-a-barcode/custom',
-      payload: {
-        name: 'Custom Product',
-        caloriesPer100g: 10,
-        proteinPer100g: 1,
-        fatPer100g: 1,
-        carbsPer100g: 1,
-      },
-    });
+    try {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/foods/barcode/not-a-barcode/custom',
+        payload: {
+          name: 'Custom Product',
+          caloriesPer100g: 10,
+          proteinPer100g: 1,
+          fatPer100g: 1,
+          carbsPer100g: 1,
+        },
+      });
 
-    expect(response.statusCode).toBe(400);
-    await app.close();
+      expect(response.statusCode).toBe(400);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('rejects empty custom product names', async () => {
+    const app = createApp({ config: { ...testConfig, FOOD_CACHE_ENABLED: true } });
+
+    try {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/foods/barcode/4603934000250/custom',
+        payload: {
+          name: '   ',
+          caloriesPer100g: 10,
+          proteinPer100g: 1,
+          fatPer100g: 1,
+          carbsPer100g: 1,
+        },
+      });
+
+      expect(response.statusCode).toBe(400);
+    } finally {
+      await app.close();
+    }
   });
 
   it('rejects invalid macro values', async () => {
     const app = createApp({ config: { ...testConfig, FOOD_CACHE_ENABLED: true } });
 
-    const response = await app.inject({
-      method: 'POST',
-      url: '/foods/barcode/4603934000250/custom',
-      payload: {
-        name: 'Bad Product',
-        caloriesPer100g: 1200,
-        proteinPer100g: 1,
-        fatPer100g: 1,
-        carbsPer100g: 1,
-      },
-    });
+    try {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/foods/barcode/4603934000250/custom',
+        payload: {
+          name: 'Bad Product',
+          caloriesPer100g: 1200,
+          proteinPer100g: 1,
+          fatPer100g: 1,
+          carbsPer100g: 1,
+        },
+      });
 
-    expect(response.statusCode).toBe(400);
-    await app.close();
+      expect(response.statusCode).toBe(400);
+    } finally {
+      await app.close();
+    }
   });
 });
