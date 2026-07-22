@@ -14,8 +14,44 @@ const weightPayloadSchema = z
   })
   .strip();
 
+const workoutRpeSchema = z
+  .number()
+  .refine((value) => [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].includes(value), {
+    message: 'RPE must be between 6 and 10 in 0.5 increments',
+  });
+
+const workoutSetSchema = z
+  .object({
+    id: z.string().uuid(),
+    exerciseId: z.string().trim().min(1).max(255),
+    exerciseName: z.string().trim().min(1).max(255),
+    weight: z.coerce.number().finite().nonnegative(),
+    reps: z.coerce.number().int().nonnegative().max(1000),
+    completed: z.boolean().optional(),
+    targetRpe: workoutRpeSchema.optional(),
+    actualRpe: workoutRpeSchema.optional(),
+  })
+  .strip();
+
+const workoutSessionPayloadSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    id: z.string().uuid().optional(),
+    workoutId: z.string().trim().min(1).max(255),
+    workoutTitle: z.string().trim().min(1).max(255),
+    startedAt: z.string().min(1),
+    finishedAt: z.string().min(1),
+    sets: z.array(workoutSetSchema).max(1000),
+    notes: z.string().trim().max(5000).optional(),
+    updatedAt: z.string().min(1).optional(),
+  })
+  .strip();
+
 const isWeightHistoryEntity = (entityType: string): boolean =>
   entityType === 'weightHistory' || entityType === 'weight_history';
+
+const isWorkoutSessionEntity = (entityType: string): boolean =>
+  entityType === 'workoutSessions' || entityType === 'workout_sessions';
 
 const parseDate = (value: string, field: string): Date => {
   const parsed = new Date(value);
@@ -25,8 +61,35 @@ const parseDate = (value: string, field: string): Date => {
   return parsed;
 };
 
+const assertPayloadId = (payloadId: string | undefined, entityId: string): void => {
+  if (payloadId && payloadId !== entityId) {
+    throw new AppError(400, 'SYNC_ENTITY_ID_MISMATCH', 'Payload id does not match entityId');
+  }
+};
+
+const parseWorkoutSessionPayload = (operation: SyncOperationInput) => {
+  const payload = workoutSessionPayloadSchema.parse(operation.payload ?? {});
+  assertPayloadId(payload.id, operation.entityId);
+  const startedAt = parseDate(payload.startedAt, 'startedAt');
+  const finishedAt = parseDate(payload.finishedAt, 'finishedAt');
+
+  if (finishedAt.getTime() < startedAt.getTime()) {
+    throw new AppError(
+      400,
+      'SYNC_INVALID_ENTITY_PAYLOAD',
+      'finishedAt must not be before startedAt',
+    );
+  }
+
+  if (payload.updatedAt) {
+    parseDate(payload.updatedAt, 'updatedAt');
+  }
+
+  return { payload, startedAt, finishedAt };
+};
+
 export function validateSyncEntityOperation(operation: SyncOperationInput): void {
-  if (!isWeightHistoryEntity(operation.entityType)) {
+  if (!isWeightHistoryEntity(operation.entityType) && !isWorkoutSessionEntity(operation.entityType)) {
     throw new AppError(422, 'SYNC_UNSUPPORTED_ENTITY_TYPE', 'Sync entity type is not supported', {
       entityType: operation.entityType,
     });
@@ -36,37 +99,45 @@ export function validateSyncEntityOperation(operation: SyncOperationInput): void
     return;
   }
 
-  const payload = weightPayloadSchema.parse(operation.payload ?? {});
-  if (payload.id && payload.id !== operation.entityId) {
-    throw new AppError(400, 'SYNC_ENTITY_ID_MISMATCH', 'Payload id does not match entityId');
+  if (isWeightHistoryEntity(operation.entityType)) {
+    const payload = weightPayloadSchema.parse(operation.payload ?? {});
+    assertPayloadId(payload.id, operation.entityId);
+    parseDate(payload.recordedAt, 'recordedAt');
+    if (payload.createdAt) {
+      parseDate(payload.createdAt, 'createdAt');
+    }
+    if (payload.updatedAt) {
+      parseDate(payload.updatedAt, 'updatedAt');
+    }
+    return;
   }
-  parseDate(payload.recordedAt, 'recordedAt');
-  if (payload.createdAt) {
-    parseDate(payload.createdAt, 'createdAt');
-  }
-  if (payload.updatedAt) {
-    parseDate(payload.updatedAt, 'updatedAt');
-  }
+
+  parseWorkoutSessionPayload(operation);
 }
 
-export async function applySyncEntityOperation(
-  repositories: RepositoryLayer,
+const assertEntityOwnership = (
+  existingUserId: string | undefined,
   userId: string,
-  deviceId: string,
-  revision: number,
-  operation: SyncOperationInput,
-  appliedAt: Date,
-): Promise<void> {
-  validateSyncEntityOperation(operation);
-
-  const existing = await repositories.weightHistory.getById(operation.entityId);
-  if (existing && existing.userId !== userId) {
+): void => {
+  if (existingUserId && existingUserId !== userId) {
     throw new AppError(
       403,
       'SYNC_OWNERSHIP_VIOLATION',
       'Entity does not belong to the authenticated user',
     );
   }
+};
+
+const applyWeightHistoryOperation = async (
+  repositories: RepositoryLayer,
+  userId: string,
+  deviceId: string,
+  revision: number,
+  operation: SyncOperationInput,
+  appliedAt: Date,
+): Promise<void> => {
+  const existing = await repositories.weightHistory.getById(operation.entityId);
+  assertEntityOwnership(existing?.userId, userId);
 
   if (operation.operationType === 'delete') {
     await repositories.weightHistory.softDelete({
@@ -92,4 +163,85 @@ export async function applySyncEntityOperation(
     createdAt: payload.createdAt ? parseDate(payload.createdAt, 'createdAt') : appliedAt,
     updatedAt: payload.updatedAt ? parseDate(payload.updatedAt, 'updatedAt') : appliedAt,
   });
+};
+
+const applyWorkoutSessionOperation = async (
+  repositories: RepositoryLayer,
+  userId: string,
+  deviceId: string,
+  revision: number,
+  operation: SyncOperationInput,
+  appliedAt: Date,
+): Promise<void> => {
+  const existing = await repositories.workoutSessions.getById(operation.entityId);
+  assertEntityOwnership(existing?.userId, userId);
+
+  if (operation.operationType === 'delete') {
+    await repositories.workoutSessions.softDelete({
+      id: operation.entityId,
+      userId,
+      deviceId,
+      revision,
+      deletedAt: appliedAt,
+    });
+    return;
+  }
+
+  const { payload, startedAt, finishedAt } = parseWorkoutSessionPayload(operation);
+  const durationMinutes = Math.max(
+    0,
+    Math.floor((finishedAt.getTime() - startedAt.getTime()) / 60_000),
+  );
+
+  await repositories.workoutSessions.upsert({
+    id: operation.entityId,
+    userId,
+    startedAt,
+    endedAt: finishedAt,
+    durationMinutes,
+    status: 'completed',
+    notes: payload.notes ?? null,
+    sessionData: {
+      schemaVersion: payload.schemaVersion,
+      workoutId: payload.workoutId,
+      workoutTitle: payload.workoutTitle,
+      sets: payload.sets,
+    },
+    deviceId,
+    revision,
+    createdAt: appliedAt,
+    updatedAt: payload.updatedAt ? parseDate(payload.updatedAt, 'updatedAt') : appliedAt,
+  });
+};
+
+export async function applySyncEntityOperation(
+  repositories: RepositoryLayer,
+  userId: string,
+  deviceId: string,
+  revision: number,
+  operation: SyncOperationInput,
+  appliedAt: Date,
+): Promise<void> {
+  validateSyncEntityOperation(operation);
+
+  if (isWeightHistoryEntity(operation.entityType)) {
+    await applyWeightHistoryOperation(
+      repositories,
+      userId,
+      deviceId,
+      revision,
+      operation,
+      appliedAt,
+    );
+    return;
+  }
+
+  await applyWorkoutSessionOperation(
+    repositories,
+    userId,
+    deviceId,
+    revision,
+    operation,
+    appliedAt,
+  );
 }
