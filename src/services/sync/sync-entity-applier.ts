@@ -27,7 +27,7 @@ const workoutSetSchema = z
     exerciseName: z.string().trim().min(1).max(200),
     weight: z.coerce.number().finite().nonnegative(),
     reps: z.coerce.number().int().nonnegative().max(1000),
-    completed: z.boolean().optional(),
+    completed: z.boolean().default(true),
     targetRpe: workoutRpeSchema.optional(),
     actualRpe: workoutRpeSchema.optional(),
   })
