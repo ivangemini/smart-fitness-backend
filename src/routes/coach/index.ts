@@ -4,12 +4,27 @@ import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import { repositoryErrorToAppError } from '../../lib/repository-errors.js';
 import { requireAuth } from '../../plugins/auth.js';
-import { createStrengthCoachOrchestrator } from '../../services/coach/index.js';
-import { coachRunParamsSchema, startStrengthCoachRunBodySchema } from './schemas.js';
+import {
+  createNutritionCoachOrchestrator,
+  createStrengthCoachOrchestrator,
+} from '../../services/coach/index.js';
+import {
+  coachRunParamsSchema,
+  startNutritionCoachRunBodySchema,
+  startStrengthCoachRunBodySchema,
+} from './schemas.js';
 
 type RequestWithDb = { db: Database };
 
 const getDb = (server: unknown): Database => ((server as unknown) as RequestWithDb).db;
+
+const rethrowRepositoryError = (error: unknown): never => {
+  const appError = repositoryErrorToAppError(error);
+  if (appError) {
+    throw appError;
+  }
+  throw error;
+};
 
 export const registerCoachRoutes = (app: FastifyInstance): void => {
   app.post('/v1/coach/strength/runs', { preHandler: requireAuth }, async (request, reply) => {
@@ -29,11 +44,27 @@ export const registerCoachRoutes = (app: FastifyInstance): void => {
       });
       return reply.code(201).send(run);
     } catch (error) {
-      const appError = repositoryErrorToAppError(error);
-      if (appError) {
-        throw appError;
-      }
-      throw error;
+      return rethrowRepositoryError(error);
+    }
+  });
+
+  app.post('/v1/coach/nutrition/runs', { preHandler: requireAuth }, async (request, reply) => {
+    if (!request.auth) {
+      throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
+    }
+
+    const body = startNutritionCoachRunBodySchema.parse(request.body);
+    const orchestrator = createNutritionCoachOrchestrator(getDb(request.server));
+
+    try {
+      const run = await orchestrator.startRun(request.auth.user.id, {
+        requestType: body.requestType,
+        ...(body.lookbackDays === undefined ? {} : { lookbackDays: body.lookbackDays }),
+        ...(body.idempotencyKey ? { idempotencyKey: body.idempotencyKey } : {}),
+      });
+      return reply.code(201).send(run);
+    } catch (error) {
+      return rethrowRepositoryError(error);
     }
   });
 
@@ -48,11 +79,7 @@ export const registerCoachRoutes = (app: FastifyInstance): void => {
     try {
       return await orchestrator.getRun(request.auth.user.id, params.runId);
     } catch (error) {
-      const appError = repositoryErrorToAppError(error);
-      if (appError) {
-        throw appError;
-      }
-      throw error;
+      return rethrowRepositoryError(error);
     }
   });
 };
