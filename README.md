@@ -32,6 +32,7 @@ Run `npm run db:migrate` before starting a deployment that includes new schema m
 
 - Agent/development instructions: [AGENTS.md](AGENTS.md)
 - AI Coach architecture: [docs/architecture/ai-coach.md](docs/architecture/ai-coach.md)
+- Coach proposal confirmation: [docs/architecture/coach-proposal-confirmation.md](docs/architecture/coach-proposal-confirmation.md)
 - Production deployment: [docs/deployment.md](docs/deployment.md)
 
 The AI Coach must use the deterministic-first pipeline documented above:
@@ -82,6 +83,23 @@ Supported request types:
 - `next_workout_proposal`
 
 The request may include `requestedSessionId`, `historyLimit` from 1 to 20, and an `idempotencyKey`. Strength context is built from completed normalized workout sessions and sets. Apply migration `0004_coach_runs` before using these endpoints.
+
+## Deterministic Nutrition Coach
+
+- `POST /v1/coach/nutrition/runs`
+- `POST /v1/coach/runs/:runId/confirm`
+- `GET /v1/coach/runs/:runId`
+
+Supported request types:
+
+- `nutrition_review`
+- `nutrition_target_proposal`
+
+`nutrition_review` calculates deterministic intake, completeness, target-comparison and protein-per-kilogram metrics from synchronized records.
+
+`nutrition_target_proposal` currently performs calorie-neutral macro reconciliation only. It checks the active target against `4 × protein + 4 × carbohydrates + 9 × fats`, produces the smallest permitted macro correction, and validates the proposal with versioned deterministic guardrails. It does not infer a new calorie target from observed eating behaviour.
+
+A proposal is never applied during generation. Confirmation requires a separate authenticated request with an idempotency key. The backend reloads the persisted run, verifies the target ID and revision snapshot, reruns the guardrail, and applies the result through `SyncService`. Direct writes from a coach route to `nutrition_targets` are not allowed. A stale target or sync conflict returns a typed `409` response rather than overwriting newer data.
 
 ## Foods
 
