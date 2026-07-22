@@ -9,6 +9,14 @@ export const startStrengthCoachRunBodySchema = z
   })
   .strip();
 
+export const startNutritionCoachRunBodySchema = z
+  .object({
+    requestType: z.literal('nutrition_review').default('nutrition_review'),
+    lookbackDays: z.coerce.number().int().min(1).max(31).optional(),
+    idempotencyKey: z.string().trim().min(1).max(200).optional(),
+  })
+  .strip();
+
 export const coachRunParamsSchema = z
   .object({
     runId: z.string().uuid(),
@@ -16,4 +24,5 @@ export const coachRunParamsSchema = z
   .strip();
 
 export type StartStrengthCoachRunBody = z.infer<typeof startStrengthCoachRunBodySchema>;
+export type StartNutritionCoachRunBody = z.infer<typeof startNutritionCoachRunBodySchema>;
 export type CoachRunParams = z.infer<typeof coachRunParamsSchema>;
