@@ -17,6 +17,8 @@ import {
 import {
   createNutritionTargetProposal,
   NUTRITION_TARGET_PROPOSAL_POLICY_VERSION,
+  NutritionTargetProposalRejectedError,
+  type NutritionTargetProposal,
 } from '../../modules/coach/workers/nutrition-target-proposal.worker.js';
 import {
   NUTRITION_TARGET_GUARDRAIL_POLICY_VERSION,
@@ -45,6 +47,13 @@ const toJsonRecord = (value: unknown): Record<string, unknown> => {
 };
 
 const toCoachRunError = (error: unknown): CoachRunError => {
+  if (error instanceof NutritionTargetProposalRejectedError) {
+    return {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+    };
+  }
   if (isAppError(error)) {
     return {
       code: error.code,
@@ -159,7 +168,12 @@ export const createNutritionCoachOrchestrator = (
 
     const executeAgent = async <T>(
       inputSnapshot: Record<string, unknown>,
-      definition: { name: string; policyVersion: string; execute(): T },
+      definition: {
+        name: string;
+        policyVersion: string;
+        execute(): T;
+        classifyError?(error: unknown): 'rejected' | 'failed';
+      },
     ): Promise<T> => {
       sequence += 1;
       const agentRun = await repositories.coachRuns.createAgentRun({
@@ -188,7 +202,7 @@ export const createNutritionCoachOrchestrator = (
         await repositories.coachRuns.updateAgentRun({
           id: agentRun.id,
           userId,
-          status: 'failed',
+          status: definition.classifyError?.(error) ?? 'failed',
           error: toCoachRunError(error),
           completedAt: now(),
           updatedAt: now(),
@@ -267,18 +281,39 @@ export const createNutritionCoachOrchestrator = (
       }
 
       const currentTargets = toNutritionTarget(context.target);
-      const proposal = await executeAgent(
-        {
-          currentTargets,
-          targetId: context.target.id,
-          targetRevision: context.target.revision,
-        },
-        {
-          name: 'nutrition-target-proposal',
-          policyVersion: NUTRITION_TARGET_PROPOSAL_POLICY_VERSION,
-          execute: () => createNutritionTargetProposal(currentTargets),
-        },
-      );
+      let proposal: NutritionTargetProposal;
+      try {
+        proposal = await executeAgent(
+          {
+            currentTargets,
+            targetId: context.target.id,
+            targetRevision: context.target.revision,
+          },
+          {
+            name: 'nutrition-target-proposal',
+            policyVersion: NUTRITION_TARGET_PROPOSAL_POLICY_VERSION,
+            execute: () => createNutritionTargetProposal(currentTargets),
+            classifyError: (error) =>
+              error instanceof NutritionTargetProposalRejectedError ? 'rejected' : 'failed',
+          },
+        );
+      } catch (error) {
+        if (!(error instanceof NutritionTargetProposalRejectedError)) {
+          throw error;
+        }
+        await transitionRun('rejected', {
+          result: toJsonRecord({
+            kind: 'nutrition-run-rejected',
+            metrics,
+            reason: 'nutrition_target_unreconcilable',
+            code: error.code,
+            details: error.details,
+          }),
+          completedAt: now(),
+        });
+        return getRun(userId, run.id);
+      }
+
       const guardrail = await executeAgent(
         {
           currentTargets: proposal.currentTargets,
