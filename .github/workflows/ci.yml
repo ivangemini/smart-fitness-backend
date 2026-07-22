@@ -42,4 +42,14 @@ jobs:
           retention-days: 3
 
       - name: Test
-        run: npm test
+        id: test
+        run: npm test > test.log 2>&1
+
+      - name: Upload Vitest log
+        if: failure() && steps.test.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-log
+          path: test.log
+          if-no-files-found: error
+          retention-days: 3
