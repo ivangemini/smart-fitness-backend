@@ -28,6 +28,7 @@ describe('nutrition context builder', () => {
       ]),
       getActiveTarget: vi.fn(async () => ({
         id: '33333333-3333-4333-8333-333333333333',
+        revision: 7n,
         effectiveFrom: new Date('2026-07-01T00:00:00.000Z'),
         effectiveTo: null,
         calories: 2400,
@@ -70,7 +71,7 @@ describe('nutrition context builder', () => {
       carbs: 66,
       fats: 1,
     });
-    expect(context.target).toMatchObject({ calories: 2400, protein: 180 });
+    expect(context.target).toMatchObject({ revision: 7, calories: 2400, protein: 180 });
     expect(context.latestWeight).toEqual({
       value: 70,
       unit: 'kg',
