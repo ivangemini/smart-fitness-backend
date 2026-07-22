@@ -11,7 +11,9 @@ export const startStrengthCoachRunBodySchema = z
 
 export const startNutritionCoachRunBodySchema = z
   .object({
-    requestType: z.literal('nutrition_review').default('nutrition_review'),
+    requestType: z
+      .enum(['nutrition_review', 'nutrition_target_proposal'])
+      .default('nutrition_review'),
     lookbackDays: z.coerce.number().int().min(1).max(31).optional(),
     idempotencyKey: z.string().trim().min(1).max(200).optional(),
   })
