@@ -2,6 +2,8 @@ import type { NutritionTotals } from './nutrition-math.worker.js';
 
 export const NUTRITION_TARGET_PROPOSAL_POLICY_VERSION = 'nutrition-target-proposal-v1';
 export const NUTRITION_TARGET_MATH_TOLERANCE_KCAL = 25;
+export const NUTRITION_TARGET_UNRECONCILABLE_CODE =
+  'NUTRITION_TARGET_UNRECONCILABLE' as const;
 
 export type NutritionTargetProposal = {
   policyVersion: typeof NUTRITION_TARGET_PROPOSAL_POLICY_VERSION;
@@ -17,6 +19,20 @@ export type NutritionTargetProposal = {
   reason: 'already_consistent' | 'macro_calorie_mismatch';
   requiresConfirmation: true;
 };
+
+export class NutritionTargetProposalRejectedError extends Error {
+  readonly code = NUTRITION_TARGET_UNRECONCILABLE_CODE;
+  readonly details: {
+    currentTargets: NutritionTotals;
+    calorieMathMismatch: number;
+  };
+
+  constructor(currentTargets: NutritionTotals, calorieMathMismatch: number) {
+    super('Nutrition target mismatch cannot be reconciled without negative macros');
+    this.name = 'NutritionTargetProposalRejectedError';
+    this.details = { currentTargets, calorieMathMismatch };
+  }
+}
 
 type MacroField = 'protein' | 'carbs' | 'fats';
 
@@ -125,7 +141,10 @@ export const createNutritionTargetProposal = (
     );
   const selected = candidates[0];
   if (!selected) {
-    throw new Error('Nutrition target mismatch cannot be reconciled without negative macros');
+    throw new NutritionTargetProposalRejectedError(
+      currentTargets,
+      calorieMathMismatchBefore,
+    );
   }
 
   return {
