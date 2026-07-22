@@ -19,6 +19,12 @@ export const startNutritionCoachRunBodySchema = z
   })
   .strip();
 
+export const confirmCoachRunBodySchema = z
+  .object({
+    idempotencyKey: z.string().trim().min(1).max(120),
+  })
+  .strip();
+
 export const coachRunParamsSchema = z
   .object({
     runId: z.string().uuid(),
@@ -27,4 +33,5 @@ export const coachRunParamsSchema = z
 
 export type StartStrengthCoachRunBody = z.infer<typeof startStrengthCoachRunBodySchema>;
 export type StartNutritionCoachRunBody = z.infer<typeof startNutritionCoachRunBodySchema>;
+export type ConfirmCoachRunBody = z.infer<typeof confirmCoachRunBodySchema>;
 export type CoachRunParams = z.infer<typeof coachRunParamsSchema>;
