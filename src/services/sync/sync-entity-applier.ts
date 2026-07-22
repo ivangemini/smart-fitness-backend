@@ -23,8 +23,8 @@ const workoutRpeSchema = z
 const workoutSetSchema = z
   .object({
     id: z.string().uuid(),
-    exerciseId: z.string().trim().min(1).max(255),
-    exerciseName: z.string().trim().min(1).max(255),
+    exerciseId: z.string().trim().min(1).max(160),
+    exerciseName: z.string().trim().min(1).max(200),
     weight: z.coerce.number().finite().nonnegative(),
     reps: z.coerce.number().int().nonnegative().max(1000),
     completed: z.boolean().optional(),
