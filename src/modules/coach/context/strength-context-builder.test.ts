@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type {
+  StrengthContextSessionRecord,
+  StrengthContextSetRecord,
+  StrengthContextWeightRecord,
+} from '../../../repositories/index.js';
 import { buildStrengthCoachContext } from './strength-context-builder.js';
 
 const userId = '11111111-1111-4111-8111-111111111111';
@@ -7,7 +12,7 @@ const requestedSessionId = '22222222-2222-4222-8222-222222222222';
 const recentSessionId = '33333333-3333-4333-8333-333333333333';
 
 const makeReader = () => ({
-  listRecentCompletedSessions: vi.fn(async () => [
+  listRecentCompletedSessions: vi.fn<() => Promise<StrengthContextSessionRecord[]>>(async () => [
     {
       id: recentSessionId,
       startedAt: new Date('2026-07-20T10:00:00.000Z'),
@@ -17,7 +22,7 @@ const makeReader = () => ({
       sessionData: { workoutId: 'push-a', workoutTitle: 'Push A' },
     },
   ]),
-  getCompletedSessionById: vi.fn(async () => ({
+  getCompletedSessionById: vi.fn<() => Promise<StrengthContextSessionRecord | null>>(async () => ({
     id: requestedSessionId,
     startedAt: new Date('2026-07-18T10:00:00.000Z'),
     endedAt: new Date('2026-07-18T11:30:00.000Z'),
@@ -25,7 +30,7 @@ const makeReader = () => ({
     notes: 'Requested session',
     sessionData: { workoutId: 'full-body', workoutTitle: 'Full Body' },
   })),
-  listSetsForSessions: vi.fn(async () => [
+  listSetsForSessions: vi.fn<() => Promise<StrengthContextSetRecord[]>>(async () => [
     {
       id: '44444444-4444-4444-8444-444444444444',
       workoutSessionId: requestedSessionId,
@@ -53,7 +58,7 @@ const makeReader = () => ({
       actualRpe: 8,
     },
   ]),
-  getLatestWeight: vi.fn(async () => ({
+  getLatestWeight: vi.fn<() => Promise<StrengthContextWeightRecord | null>>(async () => ({
     value: 69.5,
     unit: 'kg',
     measuredAt: new Date('2026-07-22T08:00:00.000Z'),
