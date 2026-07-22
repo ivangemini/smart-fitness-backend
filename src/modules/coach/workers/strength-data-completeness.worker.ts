@@ -1,6 +1,6 @@
 import type { StrengthCoachContext } from '../context/strength-context-builder.js';
 
-export const STRENGTH_DATA_COMPLETENESS_POLICY_VERSION = 'strength-data-completeness-v1';
+export const STRENGTH_DATA_COMPLETENESS_POLICY_VERSION = 'strength-data-completeness-v2';
 
 export type StrengthDataCompletenessSeverity = 'blocking' | 'warning';
 
@@ -16,6 +16,7 @@ export type StrengthDataCompletenessPolicy = {
   minimumCompletedSessions: number;
   minimumCompletedSets: number;
   minimumDistinctExercises: number;
+  minimumPrimarySessionCompletedSets: number;
   requirePrimarySession: boolean;
 };
 
@@ -28,6 +29,7 @@ export type StrengthDataCompletenessResult = {
     completedSets: number;
     distinctExercises: number;
     hasPrimarySession: boolean;
+    primarySessionCompletedSets: number;
     hasBodyWeight: boolean;
   };
 };
@@ -36,6 +38,7 @@ export const DEFAULT_STRENGTH_DATA_COMPLETENESS_POLICY: StrengthDataCompleteness
   minimumCompletedSessions: 1,
   minimumCompletedSets: 3,
   minimumDistinctExercises: 1,
+  minimumPrimarySessionCompletedSets: 1,
   requirePrimarySession: true,
 };
 
@@ -49,6 +52,12 @@ const assertPolicy = (policy: StrengthDataCompletenessPolicy): void => {
   if (!Number.isInteger(policy.minimumDistinctExercises) || policy.minimumDistinctExercises < 0) {
     throw new Error('minimumDistinctExercises must be a nonnegative integer');
   }
+  if (
+    !Number.isInteger(policy.minimumPrimarySessionCompletedSets) ||
+    policy.minimumPrimarySessionCompletedSets < 0
+  ) {
+    throw new Error('minimumPrimarySessionCompletedSets must be a nonnegative integer');
+  }
 };
 
 export const evaluateStrengthDataCompleteness = (
@@ -57,12 +66,16 @@ export const evaluateStrengthDataCompleteness = (
 ): StrengthDataCompletenessResult => {
   assertPolicy(policy);
 
+  const primarySession = context.sessions.find((session) => session.id === context.primarySessionId);
+  const primarySessionCompletedSets =
+    primarySession?.sets.filter((set) => set.completed).length ?? 0;
   const issues: StrengthDataCompletenessIssue[] = [];
   const summary = {
     completedSessions: context.history.sessionCount,
     completedSets: context.history.completedSetCount,
     distinctExercises: context.history.distinctExerciseCount,
-    hasPrimarySession: Boolean(context.primarySessionId),
+    hasPrimarySession: Boolean(primarySession),
+    primarySessionCompletedSets,
     hasBodyWeight: Boolean(context.latestWeight),
   };
 
@@ -100,6 +113,16 @@ export const evaluateStrengthDataCompleteness = (
       message: 'A primary completed workout session is required.',
       actual: null,
       required: 'completed workout session',
+    });
+  } else if (
+    summary.primarySessionCompletedSets < policy.minimumPrimarySessionCompletedSets
+  ) {
+    issues.push({
+      code: 'PRIMARY_SESSION_HAS_INSUFFICIENT_COMPLETED_SETS',
+      severity: 'blocking',
+      message: 'The primary workout session does not contain enough completed sets.',
+      actual: summary.primarySessionCompletedSets,
+      required: policy.minimumPrimarySessionCompletedSets,
     });
   }
   if (!summary.hasBodyWeight) {
