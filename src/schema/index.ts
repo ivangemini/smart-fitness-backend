@@ -5,6 +5,7 @@ export * from './sessions.js';
 export * from './fitness/index.js';
 export * from './catalog/index.js';
 export * from './sync/index.js';
+export * from './coach/index.js';
 
 import { bodyMeasurements } from './fitness/body-measurements.js';
 import { foodEntries } from './fitness/food-entries.js';
@@ -23,6 +24,8 @@ import { conflicts } from './sync/conflicts.js';
 import { syncOperations } from './sync/sync-operations.js';
 import { users } from './users.js';
 import { weightHistory } from './fitness/weight-history.js';
+import { coachRuns } from './coach/coach-runs.js';
+import { coachAgentRuns } from './coach/coach-agent-runs.js';
 
 export const schema = {
   users,
@@ -42,4 +45,6 @@ export const schema = {
   foodCache,
   syncOperations,
   conflicts,
+  coachRuns,
+  coachAgentRuns,
 } as const;
