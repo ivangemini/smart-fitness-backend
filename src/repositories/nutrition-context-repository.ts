@@ -22,6 +22,7 @@ export type NutritionContextFoodEntryRecord = {
 
 export type NutritionContextTargetRecord = {
   id: string;
+  revision: bigint;
   effectiveFrom: Date;
   effectiveTo: Date | null;
   calories: number;
@@ -83,6 +84,7 @@ export class NutritionContextRepository extends BaseRepository {
       const [row] = await this.db
         .select({
           id: nutritionTargets.id,
+          revision: nutritionTargets.revision,
           effectiveFrom: nutritionTargets.effectiveFrom,
           effectiveTo: nutritionTargets.effectiveTo,
           calories: nutritionTargets.calories,
