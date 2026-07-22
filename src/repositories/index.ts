@@ -14,6 +14,11 @@ export type {
   DeleteFoodEntryInput,
   UpsertFoodEntryInput,
 } from './food-entry-repository.js';
+export { NutritionTargetRepository } from './nutrition-target-repository.js';
+export type {
+  DeleteNutritionTargetInput,
+  UpsertNutritionTargetInput,
+} from './nutrition-target-repository.js';
 export { SessionRepository } from './session-repository.js';
 export { StrengthContextRepository } from './strength-context-repository.js';
 export type {
