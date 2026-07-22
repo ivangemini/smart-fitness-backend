@@ -192,6 +192,16 @@ const applyWorkoutSessionOperation = async (
     0,
     Math.floor((finishedAt.getTime() - startedAt.getTime()) / 60_000),
   );
+  const normalizedSets = payload.sets.map((set) => ({
+    id: set.id,
+    exerciseId: set.exerciseId,
+    exerciseName: set.exerciseName,
+    weight: set.weight,
+    reps: set.reps,
+    completed: set.completed,
+    ...(set.targetRpe === undefined ? {} : { targetRpe: set.targetRpe }),
+    ...(set.actualRpe === undefined ? {} : { actualRpe: set.actualRpe }),
+  }));
 
   await repositories.workoutSessions.upsert({
     id: operation.entityId,
@@ -205,7 +215,7 @@ const applyWorkoutSessionOperation = async (
       schemaVersion: payload.schemaVersion,
       workoutId: payload.workoutId,
       workoutTitle: payload.workoutTitle,
-      sets: payload.sets,
+      sets: normalizedSets,
     },
     deviceId,
     revision,
