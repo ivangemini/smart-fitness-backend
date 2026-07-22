@@ -17,7 +17,7 @@ export type FoodEntryData = {
   attribution?: {
     provider: string;
     text: string;
-    url?: string;
+    url?: string | undefined;
   };
   baseCalories?: number;
   baseProtein?: number;
