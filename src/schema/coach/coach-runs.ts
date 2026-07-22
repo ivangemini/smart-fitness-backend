@@ -5,7 +5,11 @@ import { users } from '../users.js';
 
 export type CoachRunStatus = 'queued' | 'running' | 'completed' | 'rejected' | 'failed';
 export type CoachDomain = 'strength' | 'nutrition';
-export type CoachRequestType = 'session_review' | 'next_workout_proposal' | 'nutrition_review';
+export type CoachRequestType =
+  | 'session_review'
+  | 'next_workout_proposal'
+  | 'nutrition_review'
+  | 'nutrition_target_proposal';
 
 export type CoachRunError = {
   code: string;
