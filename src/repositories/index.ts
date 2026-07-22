@@ -8,6 +8,11 @@ export type {
   DeleteWeightHistoryInput,
   UpsertWeightHistoryInput,
 } from './weight-history-repository.js';
+export { WorkoutSessionRepository } from './workout-session-repository.js';
+export type {
+  DeleteWorkoutSessionInput,
+  UpsertWorkoutSessionInput,
+} from './workout-session-repository.js';
 export {
   normalizeEmail,
   UserRepository,
