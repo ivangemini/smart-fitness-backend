@@ -4,6 +4,11 @@ export {
   type StartNutritionCoachRunInput,
 } from './nutrition-coach-orchestrator.js';
 export {
+  createNutritionTargetConfirmationService,
+  type ConfirmNutritionTargetInput,
+  type NutritionTargetConfirmationService,
+} from './nutrition-target-confirmation-service.js';
+export {
   createStrengthCoachOrchestrator,
   type StartStrengthCoachRunInput,
   type StrengthCoachOrchestrator,
