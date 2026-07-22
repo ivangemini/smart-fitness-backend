@@ -203,9 +203,7 @@ export const createSyncService = (db: Database): SyncService => {
         const latestEntityRevision = latestEntityOperation
           ? Number(latestEntityOperation.revision)
           : 0;
-        const hasUnseenEntityChange = latestEntityRevision > input.clientRevision;
-        const baseMatchesLatestEntity = operation.baseRevision === latestEntityRevision;
-        const staleRevision = hasUnseenEntityChange && !baseMatchesLatestEntity;
+        const staleRevision = operation.baseRevision !== latestEntityRevision;
 
         nextRevision += 1;
         const revision = nextRevision;
@@ -213,7 +211,7 @@ export const createSyncService = (db: Database): SyncService => {
         const error = staleRevision
           ? {
               code: 'SYNC_REVISION_MISMATCH',
-              message: 'Entity changed after the client revision',
+              message: 'Entity base revision does not match the latest server revision',
               clientRevision: input.clientRevision,
               serverRevision,
               baseRevision: operation.baseRevision,
@@ -248,7 +246,7 @@ export const createSyncService = (db: Database): SyncService => {
               remoteRevision: latestEntityRevision,
               localPayload: operation.payload ?? null,
               remotePayload: latestEntityOperation?.payload ?? null,
-              reason: 'Entity changed after the client revision',
+              reason: 'Entity base revision does not match the latest server revision',
             },
             revision,
           );
