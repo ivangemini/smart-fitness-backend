@@ -58,6 +58,34 @@ const proposalResult = (changed = true) => {
   };
 };
 
+const recoveredOperation = (payloadOverrides: Record<string, unknown> = {}) => ({
+  id: '55555555-5555-4555-8555-555555555555',
+  userId,
+  deviceId,
+  entityType: 'nutritionTargets',
+  entityId: targetId,
+  operationType: 'upsert',
+  status: 'applied',
+  baseRevision: 11n,
+  revision: 21n,
+  payload: {
+    schemaVersion: 1,
+    id: targetId,
+    calories: 2200,
+    protein: 170,
+    carbs: 222,
+    fats: 70,
+    ...payloadOverrides,
+  },
+  error: null,
+  idempotencyKey: `coach-confirm:${runId}:confirm-1`,
+  appliedAt: now,
+  createdAt: now,
+  updatedAt: now,
+  deletedAt: null,
+  updatedBy: userId,
+});
+
 const createHarness = (options: {
   changed?: boolean;
   currentRevision?: bigint;
@@ -94,7 +122,7 @@ const createHarness = (options: {
     };
     return run;
   });
-  const currentTargets = options.changed ?? true
+  const currentTargets = (options.changed ?? true)
     ? { calories: 2200, proteinGrams: 170, carbsGrams: 250, fatGrams: 70 }
     : { calories: 2200, proteinGrams: 170, carbsGrams: 222, fatGrams: 70 };
   const getById = vi.fn(async () => ({
@@ -150,7 +178,7 @@ const createHarness = (options: {
     now: () => now,
   });
 
-  return { service, push, getById, updateRun, getState: () => run };
+  return { service, push, getById };
 };
 
 describe('nutrition target confirmation service', () => {
@@ -219,16 +247,8 @@ describe('nutrition target confirmation service', () => {
     );
   });
 
-  it('recovers when the sync operation already succeeded before the run was marked', async () => {
-    const harness = createHarness({
-      existingOperation: {
-        status: 'applied',
-        entityType: 'nutritionTargets',
-        entityId: targetId,
-        revision: 21n,
-        appliedAt: now,
-      },
-    });
+  it('recovers when the exact sync operation already succeeded before the run was marked', async () => {
+    const harness = createHarness({ existingOperation: recoveredOperation() });
 
     const result = await harness.service.confirm({
       runId,
@@ -242,5 +262,17 @@ describe('nutrition target confirmation service', () => {
     expect(result.run.result).toEqual(
       expect.objectContaining({ applied: true, appliedRevision: 21 }),
     );
+  });
+
+  it('rejects a pre-created confirmation key with a different payload', async () => {
+    const harness = createHarness({
+      existingOperation: recoveredOperation({ carbs: 300 }),
+    });
+
+    await expect(
+      harness.service.confirm({ runId, userId, deviceId, idempotencyKey: 'confirm-1' }),
+    ).rejects.toMatchObject({ code: 'COACH_CONFIRMATION_IDEMPOTENCY_CONFLICT' });
+    expect(harness.getById).not.toHaveBeenCalled();
+    expect(harness.push).not.toHaveBeenCalled();
   });
 });
