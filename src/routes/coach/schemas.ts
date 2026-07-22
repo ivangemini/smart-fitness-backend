@@ -12,16 +12,14 @@ export const startStrengthCoachRunBodySchema = z
 export const startNutritionCoachRunBodySchema = z
   .object({
     requestType: z
-      .enum(['nutrition_review', 'nutrition_target_proposal'])
+      .enum([
+        'nutrition_review',
+        'nutrition_target_proposal',
+        'nutrition_strategy_proposal',
+      ])
       .default('nutrition_review'),
     lookbackDays: z.coerce.number().int().min(1).max(31).optional(),
     idempotencyKey: z.string().trim().min(1).max(200).optional(),
-  })
-  .strip();
-
-export const confirmCoachRunBodySchema = z
-  .object({
-    idempotencyKey: z.string().trim().min(1).max(120),
   })
   .strip();
 
@@ -31,7 +29,13 @@ export const coachRunParamsSchema = z
   })
   .strip();
 
+export const confirmCoachRunBodySchema = z
+  .object({
+    idempotencyKey: z.string().trim().min(1).max(200),
+  })
+  .strip();
+
 export type StartStrengthCoachRunBody = z.infer<typeof startStrengthCoachRunBodySchema>;
 export type StartNutritionCoachRunBody = z.infer<typeof startNutritionCoachRunBodySchema>;
-export type ConfirmCoachRunBody = z.infer<typeof confirmCoachRunBodySchema>;
 export type CoachRunParams = z.infer<typeof coachRunParamsSchema>;
+export type ConfirmCoachRunBody = z.infer<typeof confirmCoachRunBodySchema>;
