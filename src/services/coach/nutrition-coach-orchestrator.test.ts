@@ -138,6 +138,7 @@ const createHarness = (trackedDays: number, targetAvailable = true) => {
         targetAvailable
           ? {
               id: '55555555-5555-4555-8555-555555555555',
+              revision: 11n,
               effectiveFrom: new Date('2026-07-01T00:00:00.000Z'),
               effectiveTo: null,
               calories: 2_200,
@@ -209,6 +210,7 @@ describe('nutrition coach orchestrator', () => {
     expect(result.run.result).toEqual(
       expect.objectContaining({
         kind: 'nutrition-target-proposal',
+        targetRevision: 11,
         requiresConfirmation: true,
         applied: false,
         guardrail: expect.objectContaining({
