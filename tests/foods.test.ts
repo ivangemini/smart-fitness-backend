@@ -416,6 +416,10 @@ describe('food provider cascade and normalization', () => {
 
   const createService = (overrides: {
     cacheHit?: ReturnType<typeof makeFoodItem> | null;
+    cacheSearchResults?: ReturnType<typeof makeFoodItem>[];
+    localSearchResults?: ReturnType<typeof makeFoodItem>[];
+    fatsecretSearchResults?: ReturnType<typeof makeFoodItem>[];
+    openFoodFactsSearchResults?: ReturnType<typeof makeFoodItem>[];
     fatsecretResult?: ReturnType<typeof makeFoodItem> | null | Promise<ReturnType<typeof makeFoodItem> | null>;
     openFoodFactsResult?: ReturnType<typeof makeFoodItem> | null;
     cacheUpsert?: ReturnType<typeof vi.fn>;
@@ -424,12 +428,13 @@ describe('food provider cascade and normalization', () => {
   } = {}) => {
     const cacheRepo = {
       findByBarcode: vi.fn(async () => overrides.cacheHit ?? null),
+      search: vi.fn(async () => overrides.cacheSearchResults ?? []),
       upsert: overrides.cacheUpsert ?? vi.fn(async () => undefined),
     };
 
     const localProvider = {
       name: 'local' as const,
-      search: vi.fn(async () => []),
+      search: vi.fn(async () => overrides.localSearchResults ?? []),
       autocomplete: vi.fn(async () => []),
       getById: vi.fn(async () => null),
       getByBarcode: vi.fn(async () => null),
@@ -437,7 +442,7 @@ describe('food provider cascade and normalization', () => {
 
     const fatsecretProvider = {
       name: 'fatsecret' as const,
-      search: vi.fn(async () => []),
+      search: vi.fn(async () => overrides.fatsecretSearchResults ?? []),
       autocomplete: vi.fn(async () => []),
       getById: vi.fn(async () => null),
       getByBarcode: vi.fn(async () => overrides.fatsecretResult ?? null),
@@ -445,7 +450,7 @@ describe('food provider cascade and normalization', () => {
 
     const openFoodFactsProvider = {
       name: 'openfoodfacts' as const,
-      search: vi.fn(async () => []),
+      search: vi.fn(async () => overrides.openFoodFactsSearchResults ?? []),
       autocomplete: vi.fn(async () => []),
       getById: vi.fn(async () => null),
       getByBarcode: vi.fn(async () => overrides.openFoodFactsResult ?? null),
@@ -478,7 +483,7 @@ describe('food provider cascade and normalization', () => {
         sourceId: '0123456789012',
         originalProvider: 'fatsecret' as const,
         originalSourceId: '123',
-      },
+      } as ReturnType<typeof makeFoodItem>['source'],
     };
     const { service, cacheRepo, fatsecretProvider, openFoodFactsProvider, localProvider } = createService({
       cacheHit: cached,
@@ -639,7 +644,72 @@ describe('food provider cascade and normalization', () => {
     });
   });
 
-  it('returns null for incomplete Open Food Facts nutrition data', async () => {
+  it('routes Cyrillic search queries to Open Food Facts first', async () => {
+    const offItem = makeFoodItem('openfoodfacts', 'off-cyr-1', '4603934000250');
+    const { service, openFoodFactsProvider, fatsecretProvider } = createService({
+      openFoodFactsSearchResults: [offItem],
+      fatsecretSearchResults: [makeFoodItem('fatsecret', 'fat-1', '9999999999999')],
+      cacheEnabled: true,
+    });
+
+    const results = await service.search('гречка');
+
+    expect(results[0]).toMatchObject({
+      source: { provider: 'openfoodfacts' },
+      name: offItem.name,
+    });
+    expect(openFoodFactsProvider.search).toHaveBeenCalledTimes(1);
+    expect(fatsecretProvider.search).not.toHaveBeenCalled();
+  });
+
+  it('falls back from Cyrillic OFF search to FatSecret when OFF is empty', async () => {
+    const fatItem = makeFoodItem('fatsecret', 'fat-cyr-1', '9999999999999');
+    const { service, openFoodFactsProvider, fatsecretProvider } = createService({
+      openFoodFactsSearchResults: [],
+      fatsecretSearchResults: [fatItem],
+      cacheEnabled: true,
+    });
+
+    const results = await service.search('гречка');
+
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({ source: { provider: 'fatsecret' }, name: fatItem.name });
+    expect(openFoodFactsProvider.search).toHaveBeenCalledTimes(1);
+    expect(fatsecretProvider.search).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps FatSecret primary for Latin search queries', async () => {
+    const fatItem = makeFoodItem('fatsecret', 'fat-latin-1', '1111111111111');
+    const { service, fatsecretProvider, openFoodFactsProvider } = createService({
+      fatsecretSearchResults: [fatItem],
+      openFoodFactsSearchResults: [makeFoodItem('openfoodfacts', 'off-latin-1', '2222222222222')],
+      cacheEnabled: true,
+    });
+
+    const results = await service.search('buckwheat');
+
+    expect(results[0]).toMatchObject({ source: { provider: 'fatsecret' }, name: fatItem.name });
+    expect(fatsecretProvider.search).toHaveBeenCalledTimes(1);
+    expect(openFoodFactsProvider.search).not.toHaveBeenCalled();
+  });
+
+  it('falls back from FatSecret search to Open Food Facts when FatSecret is empty', async () => {
+    const offItem = makeFoodItem('openfoodfacts', 'off-latin-fallback', '3333333333333');
+    const { service, fatsecretProvider, openFoodFactsProvider } = createService({
+      fatsecretSearchResults: [],
+      openFoodFactsSearchResults: [offItem],
+      cacheEnabled: true,
+    });
+
+    const results = await service.search('buckwheat');
+
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({ source: { provider: 'openfoodfacts' }, name: offItem.name });
+    expect(fatsecretProvider.search).toHaveBeenCalledTimes(1);
+    expect(openFoodFactsProvider.search).toHaveBeenCalledTimes(1);
+  });
+
+  it('normalizes Open Food Facts search results with product_name_ru priority', async () => {
     const provider = new OpenFoodFactsProvider({
       baseUrl: 'https://world.openfoodfacts.org',
       userAgent: 'Peptonio - Backend - Version 1.0.1',
@@ -647,20 +717,135 @@ describe('food provider cascade and normalization', () => {
         new Response(
           JSON.stringify({
             status: 1,
-            product: {
-              code: '1234567890123',
-              product_name: 'Broken OFF Item',
-              nutriments: {
-                proteins_100g: 12,
-                fat_100g: 2,
+            products: [
+              {
+                code: '4603934000250',
+                product_name_ru: 'Гречневая крупа',
+                product_name: 'Buckwheat groats',
+                generic_name: 'Buckwheat',
+                brands: 'Русское поле',
+                nutriments: {
+                  'energy-kcal_100g': 330,
+                  proteins_100g: 12,
+                  fat_100g: 3,
+                  carbohydrates_100g: 68,
+                },
+                url: 'https://world.openfoodfacts.org/product/4603934000250',
               },
-            },
+            ],
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         ),
     });
 
-    await expect(provider.getByBarcode('1234567890123')).resolves.toBeNull();
+    const results = await provider.search('гречка');
+
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({
+      source: { provider: 'openfoodfacts', sourceId: '4603934000250' },
+      name: 'Гречневая крупа',
+      brand: 'Русское поле',
+      servingBase: '100g',
+      nutrientsPer100g: {
+        calories: 330,
+        protein: 12,
+        fat: 3,
+        carbs: 68,
+      },
+    });
+  });
+
+  it('skips Open Food Facts search hits without enough nutrition data', async () => {
+    const provider = new OpenFoodFactsProvider({
+      baseUrl: 'https://world.openfoodfacts.org',
+      userAgent: 'Peptonio - Backend - Version 1.0.1',
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({
+            status: 1,
+            products: [
+              {
+                code: '4603934000250',
+                product_name_ru: 'Плохой продукт',
+                nutriments: {
+                  proteins_100g: 12,
+                  fat_100g: 3,
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+    });
+
+    await expect(provider.search('гречка')).resolves.toEqual([]);
+  });
+
+  it('logs safe Open Food Facts barcode diagnostics for not-found lookups', async () => {
+    const logger = {
+      info: vi.fn(),
+      warn: vi.fn(),
+      debug: vi.fn(),
+    };
+    const provider = new OpenFoodFactsProvider({
+      baseUrl: 'https://world.openfoodfacts.org',
+      userAgent: 'Peptonio - Backend - Version 1.0.1',
+      logger,
+      fetchImpl: async () => new Response('', { status: 404 }),
+    });
+
+    await expect(provider.getByBarcode('4603934000250')).resolves.toBeNull();
+
+    expect(logger.info).toHaveBeenCalled();
+    const [payload] = logger.info.mock.calls[0];
+    expect(payload).toMatchObject({
+      provider: 'open_food_facts',
+      operation: 'barcode_lookup',
+      barcodeType: 'ean13',
+      barcodePrefix: '460',
+      result: 'not_found',
+      normalizedReason: 'upstream_404',
+    });
+    expect(JSON.stringify(payload)).not.toContain('secret');
+  });
+
+  it('logs safe FatSecret barcode diagnostics for not-found lookups', async () => {
+    const logger = {
+      info: vi.fn(),
+      warn: vi.fn(),
+      debug: vi.fn(),
+    };
+    const provider = new FatSecretProvider({
+      apiBaseUrl: 'https://platform.fatsecret.test/rest/server.api',
+      oauthClient: { getAccessToken: async () => 'test-token' },
+      logger,
+      fetchImpl: async (input) => {
+        const url = String(input);
+        if (url.includes('/connect/token')) {
+          return new Response(JSON.stringify({ access_token: 'test-token', expires_in: 3600, token_type: 'Bearer' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        return new Response(JSON.stringify({ error: { code: 211, message: 'No food matches the barcode' } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      },
+    });
+
+    await expect(provider.getByBarcode('4603934000250')).resolves.toBeNull();
+
+    expect(logger.info).toHaveBeenCalled();
+    const [payload] = logger.info.mock.calls[0];
+    expect(payload).toMatchObject({
+      provider: 'fatsecret',
+      operation: 'barcode_lookup',
+      result: 'not_found',
+      normalizedReason: 'upstream_error_211',
+    });
+    expect(JSON.stringify(payload)).not.toContain('test-token');
   });
 });
 

@@ -2,10 +2,17 @@ import type { FoodItem, FoodNutrients, FoodProvider, FoodProviderName } from './
 import { FatSecretOAuthClient, type FatSecretOAuthClientConfig } from './fatsecret-oauth-client.js';
 import { AppError } from '../../lib/errors.js';
 
+type ProviderLogger = {
+  debug?: (payload: Record<string, unknown>, message?: string) => void;
+  info?: (payload: Record<string, unknown>, message?: string) => void;
+  warn?: (payload: Record<string, unknown>, message?: string) => void;
+};
+
 export type FatSecretProviderConfig = {
   apiBaseUrl: string;
   oauthClient: Pick<FatSecretOAuthClient, 'getAccessToken'>;
   fetchImpl?: typeof fetch;
+  logger?: ProviderLogger | undefined;
 };
 
 type FatSecretFoodResponse = {
@@ -173,7 +180,7 @@ export class FatSecretProvider implements FoodProvider {
     method: string,
     params: Record<string, string>,
     scopeOverride?: string | string[],
-  ): Promise<unknown> {
+  ): Promise<{ status: number; payload: unknown }> {
     const token = await this.config.oauthClient.getAccessToken(scopeOverride);
     const url = new URL(this.config.apiBaseUrl);
     url.searchParams.set('method', method);
@@ -198,6 +205,12 @@ export class FatSecretProvider implements FoodProvider {
       });
     }
 
+    if (response.status === 429) {
+      throw new AppError(429, 'FATSECRET_RATE_LIMITED', 'Food provider rate limited', {
+        statusCode: response.status,
+      });
+    }
+
     if (!response.ok) {
       throw new AppError(502, 'FATSECRET_REQUEST_FAILED', 'Food provider request failed', {
         statusCode: response.status,
@@ -212,12 +225,12 @@ export class FatSecretProvider implements FoodProvider {
       });
     }
 
-    return payload;
+    return { status: response.status, payload };
   }
 
   async search(query: string): Promise<FoodItem[]> {
     // TODO: Add provider-level response caching only after FatSecret cache limits are confirmed.
-    const payload = await this.requestJson('foods.search', {
+    const { payload } = await this.requestJson('foods.search', {
       search_expression: query,
       max_results: '20',
     });
@@ -226,20 +239,74 @@ export class FatSecretProvider implements FoodProvider {
   }
 
   async getByBarcode(barcode: string): Promise<FoodItem | null> {
-    const payload = await this.requestJson(
-      'food.find_id_for_barcode.v2',
-      {
-        barcode,
-      },
-      'barcode',
-    );
+    const startedAt = Date.now();
+    try {
+      const { status, payload } = await this.requestJson(
+        'food.find_id_for_barcode.v2',
+        {
+          barcode,
+        },
+        'barcode',
+      );
 
-    if (extractErrorCode(payload) !== undefined) {
-      return null;
+      if (extractErrorCode(payload) !== undefined) {
+        this.config.logger?.info?.(
+          {
+            provider: 'fatsecret',
+            operation: 'barcode_lookup',
+            upstreamStatusCode: status,
+            durationMs: Date.now() - startedAt,
+            result: 'not_found',
+            normalizedReason: 'upstream_error_211',
+          },
+          'FatSecret barcode lookup',
+        );
+        return null;
+      }
+
+      const food = extractFoodRecords(payload)[0];
+      if (!food) {
+        this.config.logger?.info?.(
+          {
+            provider: 'fatsecret',
+            operation: 'barcode_lookup',
+            upstreamStatusCode: status,
+            durationMs: Date.now() - startedAt,
+            result: 'not_found',
+            normalizedReason: 'empty_food_result',
+          },
+          'FatSecret barcode lookup',
+        );
+        return null;
+      }
+
+      this.config.logger?.info?.(
+        {
+          provider: 'fatsecret',
+          operation: 'barcode_lookup',
+          upstreamStatusCode: status,
+          durationMs: Date.now() - startedAt,
+          result: 'success',
+          normalizedReason: 'normalized',
+        },
+        'FatSecret barcode lookup',
+      );
+
+      return this.mapFoodResponse(food);
+    } catch (error) {
+      this.config.logger?.warn?.(
+        {
+          provider: 'fatsecret',
+          operation: 'barcode_lookup',
+          durationMs: Date.now() - startedAt,
+          result: error instanceof AppError && error.code === 'FATSECRET_RATE_LIMITED' ? 'rate_limited' : 'error',
+          normalizedReason: error instanceof AppError ? error.code : 'request_failed',
+          upstreamStatusCode: error instanceof AppError ? error.statusCode : undefined,
+        },
+        'FatSecret barcode lookup',
+      );
+      throw error;
     }
-
-    const food = extractFoodRecords(payload)[0];
-    return food ? this.mapFoodResponse(food) : null;
   }
 
   async getById(id: string): Promise<FoodItem | null> {
@@ -249,7 +316,7 @@ export class FatSecretProvider implements FoodProvider {
   }
 
   async autocomplete(query: string): Promise<string[]> {
-    const payload = await this.requestJson(
+    const { payload } = await this.requestJson(
       'foods.autocomplete.v2',
       {
         expression: query,
@@ -326,6 +393,7 @@ export const createFatSecretProvider = (config: {
   FATSECRET_SCOPE?: string | undefined;
   FATSECRET_TOKEN_URL?: string | undefined;
   FATSECRET_API_BASE_URL?: string | undefined;
+  logger?: ProviderLogger | undefined;
 }): FatSecretProvider | null => {
   const clientId = config.FATSECRET_CLIENT_ID?.trim();
   const clientSecret = config.FATSECRET_CLIENT_SECRET?.trim();
@@ -344,5 +412,5 @@ export const createFatSecretProvider = (config: {
     tokenUrl,
   };
 
-  return new FatSecretProvider({ apiBaseUrl, oauthClient: new FatSecretOAuthClient(oauthConfig) });
+  return new FatSecretProvider({ apiBaseUrl, oauthClient: new FatSecretOAuthClient(oauthConfig), logger: config.logger });
 };

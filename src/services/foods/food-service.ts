@@ -55,11 +55,69 @@ const timeoutAfter = (timeoutMs: number): Promise<never> =>
     }, timeoutMs);
   });
 
+const containsCyrillic = (value: string): boolean => /[А-Яа-яЁё]/.test(value);
+
+const isLikelyBarcodeQuery = (value: string): boolean => /^\d{12,13}$/.test(value);
+
+const normalizeSearchKey = (value: string): string => value.toLowerCase().replace(/\s+/g, ' ').trim();
+
+const dedupeFoodItems = (items: FoodItem[]): FoodItem[] => {
+  const seen = new Set<string>();
+  const result: FoodItem[] = [];
+
+  for (const item of items) {
+    const keys = [
+      item.barcode ? `barcode:${item.barcode}` : null,
+      `source:${item.source.provider}:${item.source.sourceId}`,
+      `namebrand:${normalizeSearchKey(item.name)}|${normalizeSearchKey(item.brand ?? '')}`,
+    ].filter((key): key is string => Boolean(key));
+
+    if (keys.some((key) => seen.has(key))) {
+      continue;
+    }
+
+    for (const key of keys) {
+      seen.add(key);
+    }
+
+    result.push(item);
+  }
+
+  return result;
+};
+
 export class FoodService {
   constructor(private readonly deps: FoodServiceDependencies) {}
 
-  async search(query: string): Promise<FoodItem[]> {
-    return this.deps.repository.search(query);
+  async search(rawQuery: string): Promise<FoodItem[]> {
+    const query = rawQuery.trim();
+    if (!query) {
+      return [];
+    }
+
+    if (isLikelyBarcodeQuery(query)) {
+      const food = await this.getByBarcode(query);
+      return food ? [food] : [];
+    }
+
+    const cacheResults = this.deps.cacheEnabled && this.deps.cacheRepository ? await this.deps.cacheRepository.search(query).catch(() => []) : [];
+    const localProvider = this.deps.providers.local;
+    const localResults = localProvider ? await localProvider.search(query).catch(() => []) : [];
+    const seededResults = dedupeFoodItems([...cacheResults, ...localResults]);
+
+    const isCyrillic = containsCyrillic(query);
+    const primaryProviderName: FoodProviderName = isCyrillic ? 'openfoodfacts' : 'fatsecret';
+    const secondaryProviderName: FoodProviderName = isCyrillic ? 'fatsecret' : 'openfoodfacts';
+
+    const primaryProvider = this.deps.providers[primaryProviderName];
+    const primaryResults = primaryProvider ? await primaryProvider.search(query).catch(() => []) : [];
+    if (primaryResults.length > 0) {
+      return dedupeFoodItems([...seededResults, ...primaryResults]);
+    }
+
+    const secondaryProvider = this.deps.providers[secondaryProviderName];
+    const secondaryResults = secondaryProvider ? await secondaryProvider.search(query).catch(() => []) : [];
+    return dedupeFoodItems([...seededResults, ...primaryResults, ...secondaryResults]);
   }
 
   async autocomplete(query: string): Promise<string[]> {
@@ -232,6 +290,7 @@ export const createFoodService = (config: FoodServiceConfig, db: Database, logge
           FATSECRET_SCOPE: config.FATSECRET_SCOPE,
           FATSECRET_TOKEN_URL: config.FATSECRET_TOKEN_URL,
           FATSECRET_API_BASE_URL: config.FATSECRET_API_BASE_URL,
+          logger,
         })
       : null;
 
@@ -240,6 +299,7 @@ export const createFoodService = (config: FoodServiceConfig, db: Database, logge
       ? createOpenFoodFactsProvider({
           OPEN_FOOD_FACTS_BASE_URL: config.OPEN_FOOD_FACTS_BASE_URL,
           OPEN_FOOD_FACTS_USER_AGENT: config.OPEN_FOOD_FACTS_USER_AGENT,
+          logger,
         })
       : null;
 

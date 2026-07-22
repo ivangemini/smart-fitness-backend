@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
@@ -25,6 +25,31 @@ const asRecordArray = (value: unknown): Record<string, unknown>[] | undefined =>
   }
 
   return value.filter((entry): entry is Record<string, unknown> => typeof entry === 'object' && entry !== null && !Array.isArray(entry));
+};
+
+type FoodCacheRow = typeof foodCache.$inferSelect;
+
+const mapRowToFoodItem = (row: FoodCacheRow): FoodItem => {
+  const source = {
+    provider: 'cache',
+    sourceId: row.barcode,
+    ...(row.sourceProvider ? { originalProvider: row.sourceProvider as FoodItem['source']['originalProvider'] } : {}),
+    ...(row.sourceId ? { originalSourceId: row.sourceId } : {}),
+  } as FoodItem['source'];
+
+  return {
+    id: `cache:${row.barcode}`,
+    source,
+    barcode: row.barcode,
+    name: row.name,
+    ...(row.brand ? { brand: row.brand } : {}),
+    servingBase: row.servingBase as FoodItem['servingBase'],
+    ...(row.nutrientsPer100g ? { nutrientsPer100g: row.nutrientsPer100g as NonNullable<FoodItem['nutrientsPer100g']> } : {}),
+    ...(row.nutrientsPer100ml ? { nutrientsPer100ml: row.nutrientsPer100ml as NonNullable<FoodItem['nutrientsPer100ml']> } : {}),
+    servings: asRecordArray(row.servings) ?? [],
+    verified: row.verified,
+    ...(row.attribution ? { attribution: row.attribution as NonNullable<FoodItem['attribution']> } : {}),
+  } as FoodItem;
 };
 
 export class FoodCacheRepository {
@@ -61,6 +86,33 @@ export class FoodCacheRepository {
         verified: row.verified,
         ...(row.attribution ? { attribution: row.attribution as NonNullable<FoodItem['attribution']> } : {}),
       } as FoodItem;
+    } catch (error) {
+      throw new AppError(500, 'FOOD_CACHE_READ_FAILED', 'Food cache read failed', {
+        cause: error instanceof Error ? error.name : 'unknown',
+      });
+    }
+  }
+
+  async search(query: string): Promise<FoodItem[]> {
+    if (!this.config.enabled) {
+      return [];
+    }
+
+    const normalizedQuery = query.trim().toLowerCase();
+    if (!normalizedQuery) {
+      return [];
+    }
+
+    const pattern = `%${normalizedQuery}%`;
+
+    try {
+      const rows = await this.config.db
+        .select()
+        .from(foodCache)
+        .where(sql`lower(${foodCache.name}) like ${pattern} or lower(coalesce(${foodCache.brand}, '')) like ${pattern} or lower(${foodCache.barcode}) like ${pattern} or lower(coalesce(${foodCache.sourceId}, '')) like ${pattern}`)
+        .limit(20);
+
+      return rows.map(mapRowToFoodItem);
     } catch (error) {
       throw new AppError(500, 'FOOD_CACHE_READ_FAILED', 'Food cache read failed', {
         cause: error instanceof Error ? error.name : 'unknown',
