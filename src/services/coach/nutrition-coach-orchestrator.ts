@@ -1,0 +1,243 @@
+import type { Database } from '../../db/client.js';
+import { AppError, isAppError } from '../../lib/errors.js';
+import {
+  createRepositoryLayer,
+  type CoachRunWithAgents,
+  type RepositoryLayer,
+} from '../../repositories/index.js';
+import {
+  buildNutritionCoachContext,
+  NUTRITION_CONTEXT_SCHEMA_VERSION,
+} from '../../modules/coach/context/nutrition-context-builder.js';
+import {
+  calculateNutritionMetrics,
+  NUTRITION_MATH_POLICY_VERSION,
+} from '../../modules/coach/workers/nutrition-math.worker.js';
+import type { CoachRunError, CoachRunStatus } from '../../schema/coach/index.js';
+
+export type StartNutritionCoachRunInput = {
+  requestType: 'nutrition_review';
+  lookbackDays?: number;
+  idempotencyKey?: string;
+};
+
+export type NutritionCoachOrchestrator = {
+  startRun(userId: string, input: StartNutritionCoachRunInput): Promise<CoachRunWithAgents>;
+  getRun(userId: string, runId: string): Promise<CoachRunWithAgents>;
+};
+
+const NUTRITION_CONTEXT_POLICY_VERSION = `nutrition-context-v${NUTRITION_CONTEXT_SCHEMA_VERSION}`;
+
+const toJsonRecord = (value: unknown): Record<string, unknown> => {
+  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  return { value };
+};
+
+const toCoachRunError = (error: unknown): CoachRunError => {
+  if (isAppError(error)) {
+    return {
+      code: error.code,
+      message: error.message,
+      ...(error.details === undefined ? {} : { details: error.details }),
+    };
+  }
+  return {
+    code: 'COACH_RUN_FAILED',
+    message: error instanceof Error ? error.message : 'Coach run failed',
+  };
+};
+
+const assertRunTransition = (current: CoachRunStatus, next: CoachRunStatus): void => {
+  const allowed: Record<CoachRunStatus, readonly CoachRunStatus[]> = {
+    queued: ['running', 'failed'],
+    running: ['completed', 'rejected', 'failed'],
+    completed: [],
+    rejected: [],
+    failed: [],
+  };
+  if (!allowed[current].includes(next)) {
+    throw new Error(`Invalid coach run transition: ${current} -> ${next}`);
+  }
+};
+
+export const createNutritionCoachOrchestrator = (
+  db: Database,
+  options: {
+    repositories?: RepositoryLayer;
+    now?: () => Date;
+  } = {},
+): NutritionCoachOrchestrator => {
+  const repositories = options.repositories ?? createRepositoryLayer(db);
+  const now = options.now ?? (() => new Date());
+
+  const getRun = async (userId: string, runId: string): Promise<CoachRunWithAgents> => {
+    const run = await repositories.coachRuns.getWithAgents(runId, userId);
+    if (!run) {
+      throw new AppError(404, 'COACH_RUN_NOT_FOUND', 'Coach run was not found');
+    }
+    return run;
+  };
+
+  const startRun = async (
+    userId: string,
+    input: StartNutritionCoachRunInput,
+  ): Promise<CoachRunWithAgents> => {
+    if (input.idempotencyKey) {
+      const existing = await repositories.coachRuns.findByIdempotencyKey(
+        userId,
+        input.idempotencyKey,
+      );
+      if (existing) {
+        return getRun(userId, existing.id);
+      }
+    }
+
+    const policyVersions = {
+      context: NUTRITION_CONTEXT_POLICY_VERSION,
+      math: NUTRITION_MATH_POLICY_VERSION,
+    };
+    const requestData = {
+      requestType: input.requestType,
+      ...(input.lookbackDays === undefined ? {} : { lookbackDays: input.lookbackDays }),
+    };
+    let run = await repositories.coachRuns.createRun({
+      userId,
+      domain: 'nutrition',
+      requestType: input.requestType,
+      ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+      requestData,
+      policyVersions,
+      requestedAt: now(),
+    });
+    let sequence = 0;
+
+    const transitionRun = async (
+      status: CoachRunStatus,
+      patch: {
+        contextSnapshot?: Record<string, unknown> | null;
+        result?: Record<string, unknown> | null;
+        error?: CoachRunError | null;
+        startedAt?: Date | null;
+        completedAt?: Date | null;
+      } = {},
+    ) => {
+      assertRunTransition(run.status, status);
+      run = await repositories.coachRuns.updateRun({
+        id: run.id,
+        userId,
+        status,
+        ...patch,
+        updatedAt: now(),
+      });
+      return run;
+    };
+
+    const executeAgent = async <T>(
+      inputSnapshot: Record<string, unknown>,
+      definition: { name: string; policyVersion: string; execute(): T },
+    ): Promise<T> => {
+      sequence += 1;
+      const agentRun = await repositories.coachRuns.createAgentRun({
+        coachRunId: run.id,
+        userId,
+        sequence,
+        agentName: definition.name,
+        status: 'running',
+        policyVersion: definition.policyVersion,
+        inputSnapshot,
+        startedAt: now(),
+      });
+
+      try {
+        const output = definition.execute();
+        await repositories.coachRuns.updateAgentRun({
+          id: agentRun.id,
+          userId,
+          status: 'completed',
+          output: toJsonRecord(output),
+          completedAt: now(),
+          updatedAt: now(),
+        });
+        return output;
+      } catch (error) {
+        await repositories.coachRuns.updateAgentRun({
+          id: agentRun.id,
+          userId,
+          status: 'failed',
+          error: toCoachRunError(error),
+          completedAt: now(),
+          updatedAt: now(),
+        });
+        throw error;
+      }
+    };
+
+    try {
+      await transitionRun('running', { startedAt: now() });
+      const context = await buildNutritionCoachContext(
+        repositories.nutritionContext,
+        {
+          userId,
+          ...(input.lookbackDays === undefined ? {} : { lookbackDays: input.lookbackDays }),
+        },
+        now(),
+      );
+      run = await repositories.coachRuns.updateRun({
+        id: run.id,
+        userId,
+        status: 'running',
+        contextSnapshot: toJsonRecord(context),
+        updatedAt: now(),
+      });
+
+      const metrics = await executeAgent(
+        {
+          entryCount: context.entries.length,
+          lookbackDays: context.period.lookbackDays,
+          targetAvailable: Boolean(context.target),
+          latestWeightAvailable: Boolean(context.latestWeight),
+        },
+        {
+          name: 'nutrition-math',
+          policyVersion: NUTRITION_MATH_POLICY_VERSION,
+          execute: () => calculateNutritionMetrics(context),
+        },
+      );
+
+      if (metrics.dataCompleteness.status === 'insufficient') {
+        await transitionRun('rejected', {
+          result: toJsonRecord({
+            kind: 'nutrition-run-rejected',
+            metrics,
+            reason: 'insufficient_logged_days',
+          }),
+          completedAt: now(),
+        });
+        return getRun(userId, run.id);
+      }
+
+      await transitionRun('completed', {
+        result: toJsonRecord({
+          kind: 'nutrition-review',
+          metrics,
+          targetAvailable: Boolean(context.target),
+          latestWeightAvailable: Boolean(context.latestWeight),
+        }),
+        completedAt: now(),
+      });
+      return getRun(userId, run.id);
+    } catch (error) {
+      if (run.status === 'queued' || run.status === 'running') {
+        await transitionRun('failed', {
+          error: toCoachRunError(error),
+          completedAt: now(),
+        });
+      }
+      throw error;
+    }
+  };
+
+  return { startRun, getRun };
+};
