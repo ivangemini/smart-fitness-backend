@@ -9,6 +9,11 @@ export type {
   UpdateCoachRunInput,
 } from './coach-run-repository.js';
 export { DeviceRepository } from './device-repository.js';
+export { FoodEntryRepository } from './food-entry-repository.js';
+export type {
+  DeleteFoodEntryInput,
+  UpsertFoodEntryInput,
+} from './food-entry-repository.js';
 export { SessionRepository } from './session-repository.js';
 export { StrengthContextRepository } from './strength-context-repository.js';
 export type {
