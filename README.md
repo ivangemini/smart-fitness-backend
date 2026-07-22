@@ -26,6 +26,8 @@ Production backend foundation for `smart-fitness-app`.
 - `npm run db:migrate`
 - `npm run start:production`
 
+Run `npm run db:migrate` before starting a deployment that includes new schema migrations.
+
 ## Architecture
 
 - Agent/development instructions: [AGENTS.md](AGENTS.md)
@@ -66,6 +68,20 @@ A monolithic LLM prompt is not an accepted implementation.
 - `GET /v1/sync/status`
 
 The sync layer is a foundation and is being expanded one entity type at a time. Do not assume every mobile `AppState` entity is already synchronized.
+
+## Deterministic Strength Coach
+
+- `POST /v1/coach/strength/runs`
+- `GET /v1/coach/runs/:runId`
+
+The current strength coach is a deterministic mock pipeline rather than an LLM integration. A run persists the lifecycle `queued → running → completed/rejected/failed` in `coach_runs`, while each context/completeness/metrics/proposal/guardrail step is audited in `coach_agent_runs`.
+
+Supported request types:
+
+- `session_review`
+- `next_workout_proposal`
+
+The request may include `requestedSessionId`, `historyLimit` from 1 to 20, and an `idempotencyKey`. Strength context is built from completed normalized workout sessions and sets. Apply migration `0004_coach_runs` before using these endpoints.
 
 ## Foods
 
