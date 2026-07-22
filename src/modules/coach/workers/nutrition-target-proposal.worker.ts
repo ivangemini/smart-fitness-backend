@@ -35,9 +35,9 @@ const MACRO_KCAL_PER_GRAM: Record<MacroField, number> = {
 };
 
 const CHANGE_PENALTY: Record<MacroField, number> = {
-  protein: 2,
+  protein: 4,
   carbs: 1,
-  fats: 2,
+  fats: 4,
 };
 
 const assertTarget = (target: NutritionTotals): NutritionTotals => {
