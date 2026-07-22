@@ -29,6 +29,13 @@
       "when": 1784739600000,
       "tag": "0003_normalized_workout_sets",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1784742000000,
+      "tag": "0004_coach_runs",
+      "breakpoints": true
     }
   ]
 }
