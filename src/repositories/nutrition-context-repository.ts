@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, isNull, lt, lte, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, isNull, lt, lte, or } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
 import { foodEntries } from '../schema/fitness/food-entries.js';
@@ -66,8 +66,8 @@ export class NutritionContextRepository extends BaseRepository {
             and(
               eq(foodEntries.userId, userId),
               isNull(foodEntries.deletedAt),
-              lte(foodEntries.consumedAt, endExclusive),
-              gt(foodEntries.consumedAt, startInclusive),
+              gte(foodEntries.consumedAt, startInclusive),
+              lt(foodEntries.consumedAt, endExclusive),
             ),
           )
           .orderBy(asc(foodEntries.consumedAt), asc(foodEntries.id)),
