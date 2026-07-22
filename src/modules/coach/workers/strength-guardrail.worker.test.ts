@@ -23,19 +23,19 @@ describe('strength guardrail worker', () => {
     expect(result.issues).toEqual([]);
   });
 
-  it('requests modification when volume, set count or RPE exceeds policy', () => {
+  it('requests modification for invalid RPE scale, configured range, volume or set count', () => {
     const result = validateStrengthProposal(
       500,
       [
-        { exerciseId: 'bench-press', weight: 100, reps: 5, targetRpe: 11 },
-        { exerciseId: 'bench-press', weight: 100, reps: 5, targetRpe: 9 },
+        { exerciseId: 'bench-press', weight: 100, reps: 5, targetRpe: 8.3 },
+        { exerciseId: 'bench-press', weight: 100, reps: 5, targetRpe: 10 },
         { exerciseId: 'bench-press', weight: 100, reps: 5, targetRpe: 9 },
       ],
       {
         maxVolumeIncreasePercent: 15,
         maxSetsPerExercise: 2,
         minTargetRpe: 6,
-        maxTargetRpe: 10,
+        maxTargetRpe: 9.5,
         forbiddenExerciseIds: [],
       },
     );
@@ -43,6 +43,7 @@ describe('strength guardrail worker', () => {
     expect(result.status).toBe('modify');
     expect(result.issues.map((issue) => issue.code)).toEqual(
       expect.arrayContaining([
+        'TARGET_RPE_INVALID_SCALE',
         'TARGET_RPE_OUT_OF_RANGE',
         'EXERCISE_SET_LIMIT_EXCEEDED',
         'VOLUME_INCREASE_LIMIT_EXCEEDED',
@@ -70,5 +71,33 @@ describe('strength guardrail worker', () => {
         severity: 'hard_block',
       }),
     );
+  });
+
+  it('returns a warning without forcing modification when no volume baseline exists', () => {
+    const result = validateStrengthProposal(
+      0,
+      [{ exerciseId: 'bench-press', weight: 60, reps: 8, targetRpe: 7 }],
+    );
+
+    expect(result.status).toBe('valid');
+    expect(result.volumeChangePercent).toBeNull();
+    expect(result.issues).toContainEqual(
+      expect.objectContaining({
+        code: 'VOLUME_BASELINE_UNAVAILABLE',
+        severity: 'warning',
+      }),
+    );
+  });
+
+  it('rejects a noncanonical policy RPE range', () => {
+    expect(() =>
+      validateStrengthProposal(1000, [], {
+        maxVolumeIncreasePercent: 15,
+        maxSetsPerExercise: 5,
+        minTargetRpe: 6.25,
+        maxTargetRpe: 10,
+        forbiddenExerciseIds: [],
+      }),
+    ).toThrow('target RPE range must use the canonical 6-10 scale');
   });
 });
