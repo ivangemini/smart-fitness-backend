@@ -14,6 +14,12 @@ export type {
   DeleteFoodEntryInput,
   UpsertFoodEntryInput,
 } from './food-entry-repository.js';
+export { NutritionContextRepository } from './nutrition-context-repository.js';
+export type {
+  NutritionContextFoodEntryRecord,
+  NutritionContextTargetRecord,
+  NutritionContextWeightRecord,
+} from './nutrition-context-repository.js';
 export { NutritionTargetRepository } from './nutrition-target-repository.js';
 export type {
   DeleteNutritionTargetInput,
