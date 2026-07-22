@@ -99,6 +99,8 @@ Supported request types:
 
 `nutrition_review` calculates deterministic intake, completeness, target-comparison and protein-per-kilogram metrics from synchronized records.
 
+When the synchronized fitness profile passes the readiness gate, the Nutrition Orchestrator also runs a versioned energy worker before any future model stage. It calculates age, converts body weight to kilograms, applies Mifflin–St Jeor BMR, a configured activity factor, an explicitly requested weekly weight-change rate, deterministic deficit/surplus clamps, and protein/fat ranges. The structured Nutrition Agent receives these validated metrics and is not permitted to calculate or expand them itself.
+
 `nutrition_target_proposal` currently performs calorie-neutral macro reconciliation only. It checks the active target against `4 × protein + 4 × carbohydrates + 9 × fats`, produces the smallest permitted macro correction, and validates the proposal with versioned deterministic guardrails. It does not infer a new calorie target from observed eating behaviour.
 
 A proposal is never applied during generation. Confirmation requires a separate authenticated request with an idempotency key. The backend reloads the persisted run, verifies the target ID and revision snapshot, reruns the guardrail, and applies the result through `SyncService`. Direct writes from a coach route to `nutrition_targets` are not allowed. A stale target or sync conflict returns a typed `409` response rather than overwriting newer data.
@@ -107,7 +109,7 @@ A proposal is never applied during generation. Confirmation requires a separate 
 
 The provider-neutral structured subagent runtime and strict Nutrition Agent contract are present, but no real model provider is enabled yet. The readiness worker requires an adult profile with date of birth, calculation sex, height, goal, activity level, latest weight, and sufficient tracked nutrition history. Fat-loss and muscle-gain goals also require an explicit target weekly weight-change rate.
 
-Missing data returns `needs_input`; unsupported context returns `blocked`. The model must never infer these fields. Deterministic BMR/TDEE and policy-range workers must run before the Nutrition Agent is connected.
+Missing data returns `needs_input`; unsupported context returns `blocked`. The model must never infer these fields. Deterministic BMR/TDEE and policy-range workers run before the Nutrition Agent is connected.
 
 ## Foods
 
