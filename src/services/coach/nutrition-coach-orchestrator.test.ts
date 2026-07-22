@@ -27,6 +27,7 @@ const createHarness = (
   trackedDays: number,
   targetAvailable = true,
   targetOverrides: TargetOverrides = {},
+  fitnessProfileAvailable = false,
 ) => {
   let run: CoachRunRow | null = null;
   let agentRuns: CoachAgentRunRow[] = [];
@@ -167,7 +168,23 @@ const createHarness = (
         unit: 'kg',
         measuredAt: new Date('2026-07-21T08:00:00.000Z'),
       })),
-      getFitnessProfile: vi.fn(async () => null),
+      getFitnessProfile: vi.fn(async () =>
+        fitnessProfileAvailable
+          ? {
+              id: '66666666-6666-4666-8666-666666666666',
+              revision: 4n,
+              dateOfBirth: new Date('2000-05-12T00:00:00.000Z'),
+              calculationSex: 'male',
+              heightCm: 175,
+              goal: 'fat_loss',
+              activityLevel: 'moderate',
+              trainingExperience: 'intermediate',
+              trainingDaysPerWeek: 4,
+              targetWeightKg: 68,
+              targetWeeklyWeightChangeKg: -0.4,
+            }
+          : null,
+      ),
     },
   } as unknown as RepositoryLayer;
 
@@ -175,7 +192,7 @@ const createHarness = (
 };
 
 describe('nutrition coach orchestrator', () => {
-  it('persists one deterministic nutrition math run and reuses idempotency', async () => {
+  it('persists a deterministic review and reuses idempotency when profile input is missing', async () => {
     const harness = createHarness(3);
     const orchestrator = createNutritionCoachOrchestrator({} as Database, {
       repositories: harness.repositories,
@@ -190,8 +207,17 @@ describe('nutrition coach orchestrator', () => {
 
     expect(result.run.status).toBe('completed');
     expect(result.run.domain).toBe('nutrition');
-    expect(result.agentRuns.map((agentRun) => agentRun.agentName)).toEqual(['nutrition-math']);
-    expect(result.run.result).toEqual(expect.objectContaining({ kind: 'nutrition-review' }));
+    expect(result.agentRuns.map((agentRun) => agentRun.agentName)).toEqual([
+      'nutrition-math',
+      'nutrition-agent-readiness',
+    ]);
+    expect(result.run.result).toEqual(
+      expect.objectContaining({
+        kind: 'nutrition-review',
+        agentReadiness: expect.objectContaining({ status: 'needs_input' }),
+        energyMetrics: null,
+      }),
+    );
 
     const duplicate = await orchestrator.startRun(userId, {
       requestType: 'nutrition_review',
@@ -200,6 +226,43 @@ describe('nutrition coach orchestrator', () => {
     });
     expect(duplicate.run.id).toBe(runId);
     expect(harness.createRun).toHaveBeenCalledTimes(1);
+  });
+
+  it('calculates deterministic energy metrics when the fitness profile is ready', async () => {
+    const harness = createHarness(3, true, {}, true);
+    const orchestrator = createNutritionCoachOrchestrator({} as Database, {
+      repositories: harness.repositories,
+      now: () => baseTime,
+    });
+
+    const result = await orchestrator.startRun(userId, {
+      requestType: 'nutrition_review',
+      lookbackDays: 3,
+    });
+
+    expect(result.run.status).toBe('completed');
+    expect(result.agentRuns.map((agentRun) => agentRun.agentName)).toEqual([
+      'nutrition-math',
+      'nutrition-agent-readiness',
+      'nutrition-energy',
+    ]);
+    expect(result.run.result).toEqual(
+      expect.objectContaining({
+        kind: 'nutrition-review',
+        agentReadiness: expect.objectContaining({
+          status: 'ready',
+          ageYears: 26,
+          profileRevision: 4,
+        }),
+        energyMetrics: expect.objectContaining({
+          formulaVersion: 'mifflin-st-jeor-v1',
+          bmrCalories: 1669,
+          tdeeCalories: 2587,
+          goalAdjustedCalories: 2147,
+          permissibleCalories: { min: 2047, max: 2247 },
+        }),
+      }),
+    );
   });
 
   it('persists a guarded target proposal without applying it', async () => {
@@ -217,12 +280,15 @@ describe('nutrition coach orchestrator', () => {
     expect(result.run.status).toBe('completed');
     expect(result.agentRuns.map((agentRun) => agentRun.agentName)).toEqual([
       'nutrition-math',
+      'nutrition-agent-readiness',
       'nutrition-target-proposal',
       'nutrition-target-guardrail',
     ]);
     expect(result.run.result).toEqual(
       expect.objectContaining({
         kind: 'nutrition-target-proposal',
+        agentReadiness: expect.objectContaining({ status: 'needs_input' }),
+        energyMetrics: null,
         targetRevision: 11,
         requiresConfirmation: true,
         applied: false,
@@ -254,9 +320,10 @@ describe('nutrition coach orchestrator', () => {
     expect(result.run.status).toBe('rejected');
     expect(result.agentRuns.map((agentRun) => agentRun.agentName)).toEqual([
       'nutrition-math',
+      'nutrition-agent-readiness',
       'nutrition-target-proposal',
     ]);
-    expect(result.agentRuns[1]).toMatchObject({
+    expect(result.agentRuns[2]).toMatchObject({
       status: 'rejected',
       error: { code: 'NUTRITION_TARGET_UNRECONCILABLE' },
     });
@@ -282,7 +349,10 @@ describe('nutrition coach orchestrator', () => {
     });
 
     expect(result.run.status).toBe('rejected');
-    expect(result.agentRuns.map((agentRun) => agentRun.agentName)).toEqual(['nutrition-math']);
+    expect(result.agentRuns.map((agentRun) => agentRun.agentName)).toEqual([
+      'nutrition-math',
+      'nutrition-agent-readiness',
+    ]);
     expect(result.run.result).toEqual(
       expect.objectContaining({
         kind: 'nutrition-run-rejected',
@@ -291,7 +361,7 @@ describe('nutrition coach orchestrator', () => {
     );
   });
 
-  it('rejects a run with insufficient logged days', async () => {
+  it('rejects a run with insufficient logged days before readiness evaluation', async () => {
     const harness = createHarness(1);
     const orchestrator = createNutritionCoachOrchestrator({} as Database, {
       repositories: harness.repositories,
@@ -304,6 +374,9 @@ describe('nutrition coach orchestrator', () => {
     });
 
     expect(result.run.status).toBe('rejected');
+    expect(result.agentRuns.map((agentRun) => agentRun.agentName)).toEqual([
+      'nutrition-math',
+    ]);
     expect(result.run.result).toEqual(
       expect.objectContaining({
         kind: 'nutrition-run-rejected',
