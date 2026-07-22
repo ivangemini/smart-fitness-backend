@@ -43,16 +43,21 @@ describe('nutrition target guardrail worker', () => {
     expect(result.requiresConfirmation).toBe(true);
   });
 
-  it('requires modification when a proposal crosses a soft change limit', () => {
+  it('requires modification when a proposal crosses only a soft change limit', () => {
     const result = validateNutritionTargetProposal(
       makeProposal(
         { calories: 2_000, protein: 150, carbs: 200, fats: 60 },
-        { calories: 2_000, protein: 150, carbs: 245, fats: 40 },
+        { calories: 2_000, protein: 171, carbs: 194, fats: 60 },
       ),
     );
 
     expect(result.status).toBe('modify');
-    expect(result.issues.some((issue) => issue.severity === 'warning')).toBe(true);
+    expect(result.issues).toEqual([
+      expect.objectContaining({
+        code: 'NUTRITION_PROTEIN_CHANGE_REVIEW',
+        severity: 'warning',
+      }),
+    ]);
   });
 
   it('blocks aggressive target changes and large macro-calorie mismatches', () => {
