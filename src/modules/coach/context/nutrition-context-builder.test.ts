@@ -43,6 +43,19 @@ describe('nutrition context builder', () => {
         unit: 'kg',
         measuredAt: new Date('2026-07-21T08:00:00.000Z'),
       })),
+      getFitnessProfile: vi.fn(async () => ({
+        id: '44444444-4444-4444-8444-444444444444',
+        revision: 9n,
+        dateOfBirth: new Date('2000-05-12T00:00:00.000Z'),
+        calculationSex: 'male',
+        heightCm: 175,
+        goal: 'fat_loss',
+        activityLevel: 'moderate',
+        trainingExperience: 'intermediate',
+        trainingDaysPerWeek: 4,
+        targetWeightKg: 68,
+        targetWeeklyWeightChangeKg: -0.4,
+      })),
     };
 
     const context = await buildNutritionCoachContext(
@@ -71,6 +84,19 @@ describe('nutrition context builder', () => {
       carbs: 66,
       fats: 1,
     });
+    expect(context.fitnessProfile).toEqual({
+      id: '44444444-4444-4444-8444-444444444444',
+      revision: 9,
+      dateOfBirth: '2000-05-12',
+      calculationSex: 'male',
+      heightCm: 175,
+      goal: 'fat_loss',
+      activityLevel: 'moderate',
+      trainingExperience: 'intermediate',
+      trainingDaysPerWeek: 4,
+      targetWeightKg: 68,
+      targetWeeklyWeightChangeKg: -0.4,
+    });
     expect(context.target).toMatchObject({ revision: 7, calories: 2400, protein: 180 });
     expect(context.latestWeight).toEqual({
       value: 70,
@@ -79,11 +105,29 @@ describe('nutrition context builder', () => {
     });
   });
 
+  it('keeps the profile nullable for deterministic review flows', async () => {
+    const reader = {
+      listFoodEntries: vi.fn(async () => []),
+      getActiveTarget: vi.fn(async () => null),
+      getLatestWeight: vi.fn(async () => null),
+      getFitnessProfile: vi.fn(async () => null),
+    };
+
+    const context = await buildNutritionCoachContext(
+      reader as never,
+      { userId, lookbackDays: 1 },
+      new Date('2026-07-22T15:30:00.000Z'),
+    );
+
+    expect(context.fitnessProfile).toBeNull();
+  });
+
   it('rejects out-of-range lookback windows', async () => {
     const reader = {
       listFoodEntries: vi.fn(),
       getActiveTarget: vi.fn(),
       getLatestWeight: vi.fn(),
+      getFitnessProfile: vi.fn(),
     };
 
     await expect(
