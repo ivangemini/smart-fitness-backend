@@ -6,10 +6,12 @@ import { repositoryErrorToAppError } from '../../lib/repository-errors.js';
 import { requireAuth } from '../../plugins/auth.js';
 import {
   createNutritionCoachOrchestrator,
+  createNutritionTargetConfirmationService,
   createStrengthCoachOrchestrator,
 } from '../../services/coach/index.js';
 import {
   coachRunParamsSchema,
+  confirmCoachRunBodySchema,
   startNutritionCoachRunBodySchema,
   startStrengthCoachRunBodySchema,
 } from './schemas.js';
@@ -63,6 +65,27 @@ export const registerCoachRoutes = (app: FastifyInstance): void => {
         ...(body.idempotencyKey ? { idempotencyKey: body.idempotencyKey } : {}),
       });
       return reply.code(201).send(run);
+    } catch (error) {
+      return rethrowRepositoryError(error);
+    }
+  });
+
+  app.post('/v1/coach/runs/:runId/confirm', { preHandler: requireAuth }, async (request) => {
+    if (!request.auth) {
+      throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
+    }
+
+    const params = coachRunParamsSchema.parse(request.params);
+    const body = confirmCoachRunBodySchema.parse(request.body);
+    const confirmationService = createNutritionTargetConfirmationService(getDb(request.server));
+
+    try {
+      return await confirmationService.confirm({
+        runId: params.runId,
+        userId: request.auth.user.id,
+        deviceId: request.auth.device.id,
+        idempotencyKey: body.idempotencyKey,
+      });
     } catch (error) {
       return rethrowRepositoryError(error);
     }
