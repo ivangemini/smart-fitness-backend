@@ -1,0 +1,152 @@
+import { AppError } from '../../../lib/errors.js';
+import type {
+  NutritionContextFoodEntryRecord,
+  NutritionContextRepository,
+} from '../../../repositories/index.js';
+
+export const NUTRITION_CONTEXT_SCHEMA_VERSION = 1 as const;
+export const DEFAULT_NUTRITION_LOOKBACK_DAYS = 14;
+
+export type NutritionCoachEntryContext = {
+  id: string;
+  name: string;
+  brandName: string | null;
+  source: string;
+  consumedAt: string;
+  date: string;
+  mealType: string;
+  quantity: number;
+  unit: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+};
+
+export type NutritionCoachContext = {
+  schemaVersion: typeof NUTRITION_CONTEXT_SCHEMA_VERSION;
+  generatedAt: string;
+  userId: string;
+  period: {
+    lookbackDays: number;
+    startDate: string;
+    endDate: string;
+    startInclusive: string;
+    endExclusive: string;
+  };
+  target: {
+    id: string;
+    effectiveFrom: string;
+    effectiveTo: string | null;
+    calories: number;
+    protein: number;
+    carbs: number;
+    fats: number;
+    fiber: number | null;
+    waterMl: number | null;
+  } | null;
+  latestWeight: {
+    value: number;
+    unit: string;
+    measuredAt: string;
+  } | null;
+  entries: NutritionCoachEntryContext[];
+};
+
+export type BuildNutritionContextInput = {
+  userId: string;
+  lookbackDays?: number;
+};
+
+type NutritionContextReader = Pick<
+  NutritionContextRepository,
+  'getActiveTarget' | 'getLatestWeight' | 'listFoodEntries'
+>;
+
+const normalizeLookbackDays = (value: number | undefined): number => {
+  if (value === undefined) {
+    return DEFAULT_NUTRITION_LOOKBACK_DAYS;
+  }
+  if (!Number.isInteger(value) || value < 1 || value > 31) {
+    throw new AppError(
+      400,
+      'COACH_INVALID_NUTRITION_LOOKBACK',
+      'lookbackDays must be an integer between 1 and 31',
+    );
+  }
+  return value;
+};
+
+const startOfUtcDay = (value: Date): Date =>
+  new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()));
+
+const addUtcDays = (value: Date, days: number): Date =>
+  new Date(value.getTime() + days * 86_400_000);
+
+const mapEntry = (entry: NutritionContextFoodEntryRecord): NutritionCoachEntryContext => ({
+  id: entry.id,
+  name: entry.name,
+  brandName: entry.brandName,
+  source: entry.source,
+  consumedAt: entry.consumedAt.toISOString(),
+  date: entry.consumedAt.toISOString().slice(0, 10),
+  mealType: entry.mealType,
+  quantity: entry.quantity,
+  unit: entry.unit,
+  calories: entry.calories,
+  protein: entry.proteinGrams,
+  carbs: entry.carbsGrams,
+  fats: entry.fatGrams,
+});
+
+export const buildNutritionCoachContext = async (
+  reader: NutritionContextReader,
+  input: BuildNutritionContextInput,
+  now = new Date(),
+): Promise<NutritionCoachContext> => {
+  const lookbackDays = normalizeLookbackDays(input.lookbackDays);
+  const endDateStart = startOfUtcDay(now);
+  const endExclusive = addUtcDays(endDateStart, 1);
+  const startInclusive = addUtcDays(endExclusive, -lookbackDays);
+  const activeAt = new Date(endExclusive.getTime() - 1);
+
+  const [entries, target, latestWeight] = await Promise.all([
+    reader.listFoodEntries(input.userId, startInclusive, endExclusive),
+    reader.getActiveTarget(input.userId, activeAt),
+    reader.getLatestWeight(input.userId, activeAt),
+  ]);
+
+  return {
+    schemaVersion: NUTRITION_CONTEXT_SCHEMA_VERSION,
+    generatedAt: now.toISOString(),
+    userId: input.userId,
+    period: {
+      lookbackDays,
+      startDate: startInclusive.toISOString().slice(0, 10),
+      endDate: endDateStart.toISOString().slice(0, 10),
+      startInclusive: startInclusive.toISOString(),
+      endExclusive: endExclusive.toISOString(),
+    },
+    target: target
+      ? {
+          id: target.id,
+          effectiveFrom: target.effectiveFrom.toISOString(),
+          effectiveTo: target.effectiveTo?.toISOString() ?? null,
+          calories: target.calories,
+          protein: target.proteinGrams,
+          carbs: target.carbsGrams,
+          fats: target.fatGrams,
+          fiber: target.fiberGrams,
+          waterMl: target.waterMl,
+        }
+      : null,
+    latestWeight: latestWeight
+      ? {
+          value: latestWeight.value,
+          unit: latestWeight.unit,
+          measuredAt: latestWeight.measuredAt.toISOString(),
+        }
+      : null,
+    entries: entries.map(mapEntry),
+  };
+};
