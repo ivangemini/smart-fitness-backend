@@ -19,7 +19,7 @@ const baseTime = new Date('2026-07-22T12:00:00.000Z');
 
 const createHarness = (setCount: number) => {
   let run: CoachRunRow | null = null;
-  let agentRuns: CoachAgentRunRow[] = [];
+  const agentRuns: CoachAgentRunRow[] = [];
 
   const createRun = vi.fn(async (input: CreateCoachRunInput): Promise<CoachRunRow> => {
     run = {
