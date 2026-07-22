@@ -68,7 +68,9 @@ A monolithic LLM prompt is not an accepted implementation.
 - `POST /v1/sync/pull`
 - `GET /v1/sync/status`
 
-The sync layer is a foundation and is being expanded one entity type at a time. Do not assume every mobile `AppState` entity is already synchronized.
+Normalized sync currently materializes weight history, workout sessions, food entries, nutrition targets, and fitness profiles. Each operation carries an entity revision and an idempotency key. The server must not accept ownership fields from the client payload.
+
+Apply migration `0006_fitness_profiles` before enabling fitness-profile synchronization. The table stores one revisioned profile per user. Date of birth is authoritative; a mutable numeric age is intentionally not stored. `calculationSex` is a formula input rather than an identity field. Limitations and injuries remain outside this table and will use a separate normalized model.
 
 ## Deterministic Strength Coach
 
@@ -100,6 +102,12 @@ Supported request types:
 `nutrition_target_proposal` currently performs calorie-neutral macro reconciliation only. It checks the active target against `4 × protein + 4 × carbohydrates + 9 × fats`, produces the smallest permitted macro correction, and validates the proposal with versioned deterministic guardrails. It does not infer a new calorie target from observed eating behaviour.
 
 A proposal is never applied during generation. Confirmation requires a separate authenticated request with an idempotency key. The backend reloads the persisted run, verifies the target ID and revision snapshot, reruns the guardrail, and applies the result through `SyncService`. Direct writes from a coach route to `nutrition_targets` are not allowed. A stale target or sync conflict returns a typed `409` response rather than overwriting newer data.
+
+## Structured Nutrition Agent foundation
+
+The provider-neutral structured subagent runtime and strict Nutrition Agent contract are present, but no real model provider is enabled yet. The readiness worker requires an adult profile with date of birth, calculation sex, height, goal, activity level, latest weight, and sufficient tracked nutrition history. Fat-loss and muscle-gain goals also require an explicit target weekly weight-change rate.
+
+Missing data returns `needs_input`; unsupported context returns `blocked`. The model must never infer these fields. Deterministic BMR/TDEE and policy-range workers must run before the Nutrition Agent is connected.
 
 ## Foods
 
