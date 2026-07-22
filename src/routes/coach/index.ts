@@ -1,0 +1,58 @@
+import type { FastifyInstance } from 'fastify';
+
+import type { Database } from '../../db/client.js';
+import { AppError } from '../../lib/errors.js';
+import { repositoryErrorToAppError } from '../../lib/repository-errors.js';
+import { requireAuth } from '../../plugins/auth.js';
+import { createStrengthCoachOrchestrator } from '../../services/coach/index.js';
+import { coachRunParamsSchema, startStrengthCoachRunBodySchema } from './schemas.js';
+
+type RequestWithDb = { db: Database };
+
+const getDb = (server: unknown): Database => ((server as unknown) as RequestWithDb).db;
+
+export const registerCoachRoutes = (app: FastifyInstance): void => {
+  app.post('/v1/coach/strength/runs', { preHandler: requireAuth }, async (request, reply) => {
+    if (!request.auth) {
+      throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
+    }
+
+    const body = startStrengthCoachRunBodySchema.parse(request.body);
+    const orchestrator = createStrengthCoachOrchestrator(getDb(request.server));
+
+    try {
+      const run = await orchestrator.startRun(request.auth.user.id, {
+        requestType: body.requestType,
+        ...(body.requestedSessionId ? { requestedSessionId: body.requestedSessionId } : {}),
+        ...(body.historyLimit === undefined ? {} : { historyLimit: body.historyLimit }),
+        ...(body.idempotencyKey ? { idempotencyKey: body.idempotencyKey } : {}),
+      });
+      return reply.code(201).send(run);
+    } catch (error) {
+      const appError = repositoryErrorToAppError(error);
+      if (appError) {
+        throw appError;
+      }
+      throw error;
+    }
+  });
+
+  app.get('/v1/coach/runs/:runId', { preHandler: requireAuth }, async (request) => {
+    if (!request.auth) {
+      throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
+    }
+
+    const params = coachRunParamsSchema.parse(request.params);
+    const orchestrator = createStrengthCoachOrchestrator(getDb(request.server));
+
+    try {
+      return await orchestrator.getRun(request.auth.user.id, params.runId);
+    } catch (error) {
+      const appError = repositoryErrorToAppError(error);
+      if (appError) {
+        throw appError;
+      }
+      throw error;
+    }
+  });
+};
