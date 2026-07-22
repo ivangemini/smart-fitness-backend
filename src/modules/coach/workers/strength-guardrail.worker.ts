@@ -1,6 +1,8 @@
 import { calculateVolumeChangePercent } from './strength-metrics.worker.js';
 
-export const STRENGTH_GUARDRAIL_POLICY_VERSION = 'strength-guardrail-v1';
+export const STRENGTH_GUARDRAIL_POLICY_VERSION = 'strength-guardrail-v2';
+
+const CANONICAL_RPE_VALUES = new Set([6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]);
 
 export type StrengthGuardrailSeverity = 'hard_block' | 'modify' | 'warning';
 
@@ -52,11 +54,11 @@ const assertPolicy = (policy: StrengthGuardrailPolicy): void => {
     throw new Error('maxSetsPerExercise must be a positive integer');
   }
   if (
-    !Number.isFinite(policy.minTargetRpe) ||
-    !Number.isFinite(policy.maxTargetRpe) ||
+    !CANONICAL_RPE_VALUES.has(policy.minTargetRpe) ||
+    !CANONICAL_RPE_VALUES.has(policy.maxTargetRpe) ||
     policy.minTargetRpe > policy.maxTargetRpe
   ) {
-    throw new Error('target RPE range is invalid');
+    throw new Error('target RPE range must use the canonical 6-10 scale in 0.5 increments');
   }
 };
 
@@ -102,19 +104,29 @@ export const validateStrengthProposal = (
       });
     }
 
-    if (
-      set.targetRpe !== undefined &&
-      set.targetRpe !== null &&
-      (set.targetRpe < policy.minTargetRpe || set.targetRpe > policy.maxTargetRpe)
-    ) {
-      issues.push({
-        code: 'TARGET_RPE_OUT_OF_RANGE',
-        severity: 'modify',
-        path: `sets.${index}.targetRpe`,
-        message: 'Target RPE is outside the configured range.',
-        actual: set.targetRpe,
-        limit: `${policy.minTargetRpe}-${policy.maxTargetRpe}`,
-      });
+    if (set.targetRpe !== undefined && set.targetRpe !== null) {
+      if (!Number.isFinite(set.targetRpe) || !CANONICAL_RPE_VALUES.has(set.targetRpe)) {
+        issues.push({
+          code: 'TARGET_RPE_INVALID_SCALE',
+          severity: 'modify',
+          path: `sets.${index}.targetRpe`,
+          message: 'Target RPE must use the 6-10 scale in 0.5 increments.',
+          actual: String(set.targetRpe),
+          limit: '6-10, step 0.5',
+        });
+      } else if (
+        set.targetRpe < policy.minTargetRpe ||
+        set.targetRpe > policy.maxTargetRpe
+      ) {
+        issues.push({
+          code: 'TARGET_RPE_OUT_OF_RANGE',
+          severity: 'modify',
+          path: `sets.${index}.targetRpe`,
+          message: 'Target RPE is outside the configured range.',
+          actual: set.targetRpe,
+          limit: `${policy.minTargetRpe}-${policy.maxTargetRpe}`,
+        });
+      }
     }
   });
 
@@ -133,7 +145,15 @@ export const validateStrengthProposal = (
 
   const roundedTonnage = Math.round((proposedTonnage + Number.EPSILON) * 100) / 100;
   const volumeChangePercent = calculateVolumeChangePercent(previousTonnage, roundedTonnage);
-  if (
+  if (previousTonnage === 0 && roundedTonnage > 0) {
+    issues.push({
+      code: 'VOLUME_BASELINE_UNAVAILABLE',
+      severity: 'warning',
+      path: 'previousTonnage',
+      message: 'Volume increase cannot be calculated because no positive baseline exists.',
+      actual: previousTonnage,
+    });
+  } else if (
     volumeChangePercent !== null &&
     volumeChangePercent > policy.maxVolumeIncreasePercent
   ) {
@@ -149,7 +169,7 @@ export const validateStrengthProposal = (
 
   const status = issues.some((issue) => issue.severity === 'hard_block')
     ? 'blocked'
-    : issues.length > 0
+    : issues.some((issue) => issue.severity === 'modify')
       ? 'modify'
       : 'valid';
 
