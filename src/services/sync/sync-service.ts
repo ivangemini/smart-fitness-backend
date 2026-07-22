@@ -16,7 +16,10 @@ import type {
 import { toSyncRevision } from '../../lib/sync.js';
 import type { SyncOperationRow } from '../../schema/sync/sync-operations.js';
 import type { ConflictRow } from '../../schema/sync/conflicts.js';
-import { applySyncEntityOperation } from './sync-entity-applier.js';
+import {
+  applySyncEntityOperation,
+  validateSyncEntityOperation,
+} from './sync-entity-applier.js';
 
 export type SyncService = {
   push: (userId: string, input: SyncPushInput) => Promise<SyncPushResult>;
@@ -112,6 +115,35 @@ const dedupeKeys = (operations: SyncOperationInput[]): void => {
   }
 };
 
+const validateNewOperation = (
+  operation: SyncOperationInput,
+  serverRevision: number,
+): void => {
+  if (hasForbiddenOwnershipField(operation.payload)) {
+    throw new AppError(
+      403,
+      'SYNC_OWNERSHIP_VIOLATION',
+      'Operation payload contains ownership fields',
+    );
+  }
+
+  if (operation.baseRevision > serverRevision) {
+    throw new AppError(
+      409,
+      'SYNC_REVISION_MISMATCH',
+      'Operation base revision is ahead of the server',
+      {
+        entityType: operation.entityType,
+        entityId: operation.entityId,
+        baseRevision: operation.baseRevision,
+        serverRevision,
+      },
+    );
+  }
+
+  validateSyncEntityOperation(operation);
+};
+
 export const createSyncService = (db: Database): SyncService => {
   const repositories = createRepositoryLayer(db);
   const resolver = new CloudConflictResolver();
@@ -150,34 +182,18 @@ export const createSyncService = (db: Database): SyncService => {
         }
       }
 
+      for (const operation of input.operations) {
+        if (!existingByIdempotency.has(operation.idempotencyKey)) {
+          validateNewOperation(operation, serverRevision);
+        }
+      }
+
       const appliedOperations: SyncOperationDto[] = [];
       const conflicts: ConflictRecord[] = [];
       const duplicateIdempotencyKeys: string[] = [];
       let nextRevision = serverRevision;
 
       for (const operation of input.operations) {
-        if (hasForbiddenOwnershipField(operation.payload)) {
-          throw new AppError(
-            403,
-            'SYNC_OWNERSHIP_VIOLATION',
-            'Operation payload contains ownership fields',
-          );
-        }
-
-        if (operation.baseRevision > serverRevision) {
-          throw new AppError(
-            409,
-            'SYNC_REVISION_MISMATCH',
-            'Operation base revision is ahead of the server',
-            {
-              entityType: operation.entityType,
-              entityId: operation.entityId,
-              baseRevision: operation.baseRevision,
-              serverRevision,
-            },
-          );
-        }
-
         const existing = existingByIdempotency.get(operation.idempotencyKey);
         if (existing) {
           duplicateIdempotencyKeys.push(operation.idempotencyKey);
