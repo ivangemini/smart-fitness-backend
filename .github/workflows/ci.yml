@@ -29,7 +29,17 @@ jobs:
         run: npm run lint
 
       - name: Build
-        run: npm run build
+        id: build
+        run: npm run build > build.log 2>&1
+
+      - name: Upload TypeScript build log
+        if: failure() && steps.build.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: typescript-build-log
+          path: build.log
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Test
         run: npm test
