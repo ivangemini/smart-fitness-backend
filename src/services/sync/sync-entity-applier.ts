@@ -4,13 +4,18 @@ import { AppError } from '../../lib/errors.js';
 import type { SyncOperationInput } from '../../lib/sync.js';
 import type { RepositoryLayer } from '../../repositories/index.js';
 
-const weightPayloadSchema = z.object({
-  id: z.string().uuid().optional(),
-  weight: z.coerce.number().positive(),
-  recordedAt: z.string().min(1),
-  createdAt: z.string().min(1).optional(),
-  updatedAt: z.string().min(1).optional(),
-}).strip();
+const weightPayloadSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    weight: z.coerce.number().positive(),
+    recordedAt: z.string().min(1),
+    createdAt: z.string().min(1).optional(),
+    updatedAt: z.string().min(1).optional(),
+  })
+  .strip();
+
+const isWeightHistoryEntity = (entityType: string): boolean =>
+  entityType === 'weightHistory' || entityType === 'weight_history';
 
 const parseDate = (value: string, field: string): Date => {
   const parsed = new Date(value);
@@ -20,6 +25,30 @@ const parseDate = (value: string, field: string): Date => {
   return parsed;
 };
 
+export function validateSyncEntityOperation(operation: SyncOperationInput): void {
+  if (!isWeightHistoryEntity(operation.entityType)) {
+    throw new AppError(422, 'SYNC_UNSUPPORTED_ENTITY_TYPE', 'Sync entity type is not supported', {
+      entityType: operation.entityType,
+    });
+  }
+
+  if (operation.operationType === 'delete') {
+    return;
+  }
+
+  const payload = weightPayloadSchema.parse(operation.payload ?? {});
+  if (payload.id && payload.id !== operation.entityId) {
+    throw new AppError(400, 'SYNC_ENTITY_ID_MISMATCH', 'Payload id does not match entityId');
+  }
+  parseDate(payload.recordedAt, 'recordedAt');
+  if (payload.createdAt) {
+    parseDate(payload.createdAt, 'createdAt');
+  }
+  if (payload.updatedAt) {
+    parseDate(payload.updatedAt, 'updatedAt');
+  }
+}
+
 export async function applySyncEntityOperation(
   repositories: RepositoryLayer,
   userId: string,
@@ -28,15 +57,15 @@ export async function applySyncEntityOperation(
   operation: SyncOperationInput,
   appliedAt: Date,
 ): Promise<void> {
-  if (operation.entityType !== 'weightHistory' && operation.entityType !== 'weight_history') {
-    throw new AppError(422, 'SYNC_UNSUPPORTED_ENTITY_TYPE', 'Sync entity type is not supported', {
-      entityType: operation.entityType,
-    });
-  }
+  validateSyncEntityOperation(operation);
 
   const existing = await repositories.weightHistory.getById(operation.entityId);
   if (existing && existing.userId !== userId) {
-    throw new AppError(403, 'SYNC_OWNERSHIP_VIOLATION', 'Entity does not belong to the authenticated user');
+    throw new AppError(
+      403,
+      'SYNC_OWNERSHIP_VIOLATION',
+      'Entity does not belong to the authenticated user',
+    );
   }
 
   if (operation.operationType === 'delete') {
@@ -51,10 +80,6 @@ export async function applySyncEntityOperation(
   }
 
   const payload = weightPayloadSchema.parse(operation.payload ?? {});
-  if (payload.id && payload.id !== operation.entityId) {
-    throw new AppError(400, 'SYNC_ENTITY_ID_MISMATCH', 'Payload id does not match entityId');
-  }
-
   await repositories.weightHistory.upsert({
     id: operation.entityId,
     userId,
