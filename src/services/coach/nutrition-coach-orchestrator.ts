@@ -268,7 +268,11 @@ export const createNutritionCoachOrchestrator = (
 
       const currentTargets = toNutritionTarget(context.target);
       const proposal = await executeAgent(
-        { currentTargets, targetId: context.target.id },
+        {
+          currentTargets,
+          targetId: context.target.id,
+          targetRevision: context.target.revision,
+        },
         {
           name: 'nutrition-target-proposal',
           policyVersion: NUTRITION_TARGET_PROPOSAL_POLICY_VERSION,
@@ -296,6 +300,7 @@ export const createNutritionCoachOrchestrator = (
           proposal,
           guardrail,
           targetId: context.target.id,
+          targetRevision: context.target.revision,
           requiresConfirmation: true,
           applied: false,
         }),
