@@ -70,16 +70,27 @@ const toConflictDto = (row: ConflictRow): ConflictRecord => ({
   revision: Number(row.revision),
 });
 
-const hasForbiddenOwnershipField = (payload: Record<string, unknown> | undefined): boolean =>
-  !!payload && forbiddenOwnershipKeys.some((key) => Object.prototype.hasOwnProperty.call(payload, key));
+const hasForbiddenOwnershipField = (
+  payload: Record<string, unknown> | undefined,
+): boolean =>
+  !!payload &&
+  forbiddenOwnershipKeys.some((key) => Object.prototype.hasOwnProperty.call(payload, key));
 
-const assertDeviceOwnership = (device: DeviceRow | null, userId: string, deviceId: string): DeviceRow => {
+const assertDeviceOwnership = (
+  device: DeviceRow | null,
+  userId: string,
+  deviceId: string,
+): DeviceRow => {
   if (!device) {
     throw new AppError(404, 'SYNC_DEVICE_NOT_FOUND', 'Device not found', { deviceId });
   }
 
   if (device.userId !== userId) {
-    throw new AppError(403, 'SYNC_OWNERSHIP_VIOLATION', 'Device does not belong to the authenticated user');
+    throw new AppError(
+      403,
+      'SYNC_OWNERSHIP_VIOLATION',
+      'Device does not belong to the authenticated user',
+    );
   }
 
   return device;
@@ -89,9 +100,12 @@ const dedupeKeys = (operations: SyncOperationInput[]): void => {
   const keys = new Set<string>();
   for (const op of operations) {
     if (keys.has(op.idempotencyKey)) {
-      throw new AppError(400, 'SYNC_DUPLICATE_IDEMPOTENCY_KEY', 'Duplicate idempotencyKey in batch', {
-        idempotencyKey: op.idempotencyKey,
-      });
+      throw new AppError(
+        400,
+        'SYNC_DUPLICATE_IDEMPOTENCY_KEY',
+        'Duplicate idempotencyKey in batch',
+        { idempotencyKey: op.idempotencyKey },
+      );
     }
     keys.add(op.idempotencyKey);
   }
@@ -109,21 +123,37 @@ export const createSyncService = (db: Database): SyncService => {
 
       dedupeKeys(input.operations);
 
-      const device = assertDeviceOwnership(await repositories.devices.getById(input.deviceId), userId, input.deviceId);
+      const device = assertDeviceOwnership(
+        await repositories.devices.getById(input.deviceId),
+        userId,
+        input.deviceId,
+      );
       const serverRevision = Number(await repositories.sync.getServerRevision(userId));
       if (input.clientRevision > serverRevision) {
-        throw new AppError(409, 'SYNC_REVISION_MISMATCH', 'Client revision is ahead of the server', {
-          clientRevision: input.clientRevision,
-          serverRevision,
-        });
+        throw new AppError(
+          409,
+          'SYNC_REVISION_MISMATCH',
+          'Client revision is ahead of the server',
+          {
+            clientRevision: input.clientRevision,
+            serverRevision,
+          },
+        );
       }
 
       const existingByIdempotency = new Map<string, SyncOperationRow>();
       for (const operation of input.operations) {
-        const existing = await repositories.sync.findOperationByIdempotencyKey(userId, operation.idempotencyKey);
+        const existing = await repositories.sync.findOperationByIdempotencyKey(
+          userId,
+          operation.idempotencyKey,
+        );
         if (existing) {
           if (existing.userId !== userId) {
-            throw new AppError(403, 'SYNC_OWNERSHIP_VIOLATION', 'Operation belongs to another user');
+            throw new AppError(
+              403,
+              'SYNC_OWNERSHIP_VIOLATION',
+              'Operation belongs to another user',
+            );
           }
           existingByIdempotency.set(operation.idempotencyKey, existing);
         }
@@ -132,12 +162,29 @@ export const createSyncService = (db: Database): SyncService => {
       const appliedOperations: SyncOperationDto[] = [];
       const conflicts: ConflictRecord[] = [];
       const duplicateIdempotencyKeys: string[] = [];
-      const baseRevision = input.clientRevision;
       let nextRevision = serverRevision;
 
       for (const operation of input.operations) {
         if (hasForbiddenOwnershipField(operation.payload)) {
-          throw new AppError(403, 'SYNC_OWNERSHIP_VIOLATION', 'Operation payload contains ownership fields');
+          throw new AppError(
+            403,
+            'SYNC_OWNERSHIP_VIOLATION',
+            'Operation payload contains ownership fields',
+          );
+        }
+
+        if (operation.baseRevision > serverRevision) {
+          throw new AppError(
+            409,
+            'SYNC_REVISION_MISMATCH',
+            'Operation base revision is ahead of the server',
+            {
+              entityType: operation.entityType,
+              entityId: operation.entityId,
+              baseRevision: operation.baseRevision,
+              serverRevision,
+            },
+          );
         }
 
         const existing = existingByIdempotency.get(operation.idempotencyKey);
@@ -147,16 +194,30 @@ export const createSyncService = (db: Database): SyncService => {
           continue;
         }
 
+        const latestEntityOperation =
+          await repositories.sync.getLatestAppliedOperationForEntity(
+            userId,
+            operation.entityType,
+            operation.entityId,
+          );
+        const latestEntityRevision = latestEntityOperation
+          ? Number(latestEntityOperation.revision)
+          : 0;
+        const hasUnseenEntityChange = latestEntityRevision > input.clientRevision;
+        const baseMatchesLatestEntity = operation.baseRevision === latestEntityRevision;
+        const staleRevision = hasUnseenEntityChange && !baseMatchesLatestEntity;
+
         nextRevision += 1;
         const revision = nextRevision;
-        const staleRevision = operation.baseRevision !== baseRevision;
         const status = staleRevision ? 'conflict' : 'applied';
         const error = staleRevision
           ? {
               code: 'SYNC_REVISION_MISMATCH',
-              message: 'Client revision does not match the server revision',
-              clientRevision: baseRevision,
+              message: 'Entity changed after the client revision',
+              clientRevision: input.clientRevision,
               serverRevision,
+              baseRevision: operation.baseRevision,
+              remoteRevision: latestEntityRevision,
             }
           : null;
 
@@ -184,10 +245,10 @@ export const createSyncService = (db: Database): SyncService => {
               entityId: operation.entityId,
               baseRevision: operation.baseRevision,
               localRevision: operation.baseRevision,
-              remoteRevision: serverRevision,
+              remoteRevision: latestEntityRevision,
               localPayload: operation.payload ?? null,
-              remotePayload: null,
-              reason: 'Client revision does not match the server revision',
+              remotePayload: latestEntityOperation?.payload ?? null,
+              reason: 'Entity changed after the client revision',
             },
             revision,
           );
@@ -200,9 +261,9 @@ export const createSyncService = (db: Database): SyncService => {
             status: conflictDraft.status,
             baseRevision: operation.baseRevision,
             localRevision: operation.baseRevision,
-            remoteRevision: serverRevision,
+            remoteRevision: latestEntityRevision,
             localPayload: operation.payload ?? null,
-            remotePayload: null,
+            remotePayload: latestEntityOperation?.payload ?? null,
             resolutionStrategy: conflictDraft.resolutionStrategy,
             reason: conflictDraft.reason,
             revision,
@@ -223,16 +284,27 @@ export const createSyncService = (db: Database): SyncService => {
     },
 
     pull: async (userId: string, input: SyncPullInput): Promise<SyncPullResult> => {
-      const device = assertDeviceOwnership(await repositories.devices.getById(input.deviceId), userId, input.deviceId);
+      const device = assertDeviceOwnership(
+        await repositories.devices.getById(input.deviceId),
+        userId,
+        input.deviceId,
+      );
       const serverRevision = Number(await repositories.sync.getServerRevision(userId));
       if (input.clientRevision > serverRevision) {
-        throw new AppError(409, 'SYNC_REVISION_MISMATCH', 'Client revision is ahead of the server', {
-          clientRevision: input.clientRevision,
-          serverRevision,
-        });
+        throw new AppError(
+          409,
+          'SYNC_REVISION_MISMATCH',
+          'Client revision is ahead of the server',
+          {
+            clientRevision: input.clientRevision,
+            serverRevision,
+          },
+        );
       }
 
-      const changedEntities = (await repositories.sync.listOperationsSinceRevision(userId, input.clientRevision))
+      const changedEntities = (
+        await repositories.sync.listOperationsSinceRevision(userId, input.clientRevision)
+      )
         .filter((row) => row.status === 'applied')
         .map(toOperationDto);
       const deletedEntities = changedEntities
@@ -245,7 +317,9 @@ export const createSyncService = (db: Database): SyncService => {
           idempotencyKey,
           appliedAt,
         }));
-      const conflicts = (await repositories.sync.listConflictsSinceRevision(userId, input.clientRevision)).map(toConflictDto);
+      const conflicts = (
+        await repositories.sync.listConflictsSinceRevision(userId, input.clientRevision)
+      ).map(toConflictDto);
 
       return {
         revision: serverRevision,
@@ -255,7 +329,9 @@ export const createSyncService = (db: Database): SyncService => {
         metadata: {
           deviceId: device.id,
           clientRevision: input.clientRevision,
-          lastSuccessfulSync: toIsoString(await repositories.sync.getLastSuccessfulSync(userId)),
+          lastSuccessfulSync: toIsoString(
+            await repositories.sync.getLastSuccessfulSync(userId),
+          ),
           pendingConflicts: await repositories.sync.countPendingConflicts(userId),
         },
         serverTimestamp: new Date().toISOString(),
@@ -265,7 +341,9 @@ export const createSyncService = (db: Database): SyncService => {
     status: async (userId: string): Promise<SyncStatusResult> => ({
       serverRevision: Number(await repositories.sync.getServerRevision(userId)),
       pendingConflicts: await repositories.sync.countPendingConflicts(userId),
-      lastSuccessfulSync: toIsoString(await repositories.sync.getLastSuccessfulSync(userId)),
+      lastSuccessfulSync: toIsoString(
+        await repositories.sync.getLastSuccessfulSync(userId),
+      ),
       serverTimestamp: new Date().toISOString(),
     }),
   };
