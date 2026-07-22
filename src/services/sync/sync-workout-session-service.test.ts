@@ -16,6 +16,7 @@ const userId = '11111111-1111-4111-8111-111111111111';
 const deviceId = '22222222-2222-4222-8222-222222222222';
 const sessionId = '33333333-3333-4333-8333-333333333333';
 const setId = '44444444-4444-4444-8444-444444444444';
+const idempotencyKey = 'queue:workoutSessions:session:create:unique';
 const now = new Date('2026-07-22T12:00:00.000Z');
 
 const payload = {
@@ -48,7 +49,7 @@ const input = {
       entityId: sessionId,
       operationType: 'upsert' as const,
       baseRevision: 0,
-      idempotencyKey: 'queue:workoutSessions:session:create:unique',
+      idempotencyKey,
       payload,
     },
   ],
@@ -66,7 +67,7 @@ const makeOperationRow = (status: 'applied' | 'conflict', revision: number) => (
   revision: BigInt(revision),
   payload,
   error: status === 'conflict' ? { code: 'SYNC_REVISION_MISMATCH' } : null,
-  idempotencyKey: input.operations[0].idempotencyKey,
+  idempotencyKey,
   appliedAt: status === 'applied' ? now : null,
   createdAt: now,
   updatedAt: now,
