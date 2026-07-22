@@ -261,51 +261,80 @@ export class OpenFoodFactsProvider implements FoodProvider {
 
     const startedAt = Date.now();
     const diagnostics = toSearchDiagnosticBase(trimmedQuery);
+    const maxAttempts = 3;
+    let lastError: unknown;
 
-    try {
-      const { status, payload } = await this.requestJson(buildSearchUrl(this.config.baseUrl, trimmedQuery));
-      const response = payload as OpenFoodFactsSearchResponse | null;
-      const products = Array.isArray(response?.products) ? response.products : [];
-      const normalized = products
-        .map((product) => normalizeOpenFoodFactsProduct(product))
-        .filter((product): product is NormalizedFoodProduct => Boolean(product))
-        .map((product) => buildFoodItem(product));
-      const skippedCount = Math.max(0, products.length - normalized.length);
-      const result = normalized.length > 0 ? 'success' : 'empty';
-      const normalizedReason = normalized.length > 0 ? 'normalized' : products.length > 0 ? 'missing_nutrients' : 'no_products';
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        const { status, payload } = await this.requestJson(buildSearchUrl(this.config.baseUrl, trimmedQuery));
+        const response = payload as OpenFoodFactsSearchResponse | null;
+        const products = Array.isArray(response?.products) ? response.products : [];
+        const normalized = products
+          .map((product) => normalizeOpenFoodFactsProduct(product))
+          .filter((product): product is NormalizedFoodProduct => Boolean(product))
+          .map((product) => buildFoodItem(product));
+        const skippedCount = Math.max(0, products.length - normalized.length);
+        const result = normalized.length > 0 ? 'success' : 'empty';
+        const normalizedReason = normalized.length > 0 ? 'normalized' : products.length > 0 ? 'missing_nutrients' : 'no_products';
 
-      this.log('info',
-        {
-          ...diagnostics,
-          upstreamStatusCode: status,
-          durationMs: Date.now() - startedAt,
-          result,
-          returnedCount: normalized.length,
-          skippedCount,
-          normalizedReason,
-        },
-        'Open Food Facts text search',
-      );
+        this.log(
+          'info',
+          {
+            ...diagnostics,
+            upstreamStatusCode: status,
+            durationMs: Date.now() - startedAt,
+            attemptCount: attempt,
+            result,
+            returnedCount: normalized.length,
+            skippedCount,
+            normalizedReason,
+          },
+          'Open Food Facts text search',
+        );
 
-      return normalized;
-    } catch (error) {
-      const durationMs = Date.now() - startedAt;
-      const result = error instanceof AppError && error.code === 'OPENFOODFACTS_RATE_LIMITED' ? 'rate_limited' : error instanceof AppError && error.code === 'OPENFOODFACTS_REQUEST_FAILED' ? 'error' : 'error';
-      const normalizedReason = error instanceof AppError && error.statusCode === 503 ? 'upstream_503' : error instanceof AppError && error.code === 'OPENFOODFACTS_RATE_LIMITED' ? 'rate_limited' : error instanceof AppError ? error.code : 'request_failed';
-      this.log('warn',
-        {
-          ...diagnostics,
-          durationMs,
-          result,
-          returnedCount: 0,
-          skippedCount: 0,
-          normalizedReason,
-          upstreamStatusCode: error instanceof AppError ? error.statusCode : undefined,
-        },
-        'Open Food Facts text search',
-      );
-      throw error;
+        return normalized;
+      } catch (error) {
+        lastError = error;
+        const retryable =
+          error instanceof AppError &&
+          error.code === 'OPENFOODFACTS_REQUEST_FAILED' &&
+          (error.statusCode === 502 || error.statusCode === 503 || error.statusCode === 429 || error.statusCode === undefined);
+        const rateLimited = error instanceof AppError && error.code === 'OPENFOODFACTS_RATE_LIMITED';
+
+        if (attempt < maxAttempts && (retryable || rateLimited)) {
+          await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
+          continue;
+        }
+
+        const durationMs = Date.now() - startedAt;
+        const result = rateLimited ? 'rate_limited' : 'error';
+        const normalizedReason = rateLimited
+          ? 'rate_limited'
+          : error instanceof AppError
+            ? error.code === 'OPENFOODFACTS_REQUEST_FAILED' && (error.statusCode === 502 || error.statusCode === 503)
+              ? `upstream_${error.statusCode}`
+              : error.code
+            : 'request_failed';
+
+        this.log(
+          'warn',
+          {
+            ...diagnostics,
+            durationMs,
+            attemptCount: attempt,
+            result,
+            returnedCount: 0,
+            skippedCount: 0,
+            normalizedReason,
+            upstreamStatusCode: error instanceof AppError ? error.statusCode : undefined,
+          },
+          'Open Food Facts text search',
+        );
+        throw error;
+      }
     }
+
+    throw lastError instanceof Error ? lastError : new AppError(502, 'OPENFOODFACTS_REQUEST_FAILED', 'Food provider request failed');
   }
 
   async autocomplete(query: string): Promise<string[]> {

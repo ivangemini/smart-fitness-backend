@@ -812,6 +812,61 @@ describe('food provider cascade and normalization', () => {
     });
   });
 
+  it('retries Open Food Facts search once on transient 503 and returns results', async () => {
+    const logger = {
+      info: vi.fn(),
+      warn: vi.fn(),
+      debug: vi.fn(),
+    };
+    const fetchImpl = vi.fn(async () => {
+      if (fetchImpl.mock.calls.length === 1) {
+        return new Response('<html>temporarily unavailable</html>', {
+          status: 503,
+          headers: { 'Content-Type': 'text/html' },
+        });
+      }
+
+      return new Response(
+        JSON.stringify({
+          status: 1,
+          products: [
+            {
+              code: '4603934000250',
+              product_name_ru: 'Гречка',
+              nutriments: {
+                'energy-kcal_100g': 330,
+                proteins_100g: 12,
+                fat_100g: 3,
+                carbohydrates_100g: 68,
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+
+    const provider = new OpenFoodFactsProvider({
+      baseUrl: 'https://world.openfoodfacts.org',
+      userAgent: 'Peptonio - Backend - Version 1.0.1',
+      logger,
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+
+    const results = await provider.search('гречка');
+
+    expect(results).toHaveLength(1);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(logger.warn).not.toHaveBeenCalled();
+    expect(logger.info).toHaveBeenCalled();
+    expect(logger.info.mock.calls[0][0]).toMatchObject({
+      provider: 'open_food_facts',
+      operation: 'text_search',
+      result: 'success',
+      returnedCount: 1,
+    });
+  });
+
   it('skips Open Food Facts search hits without enough nutrition data', async () => {
     const provider = new OpenFoodFactsProvider({
       baseUrl: 'https://world.openfoodfacts.org',
