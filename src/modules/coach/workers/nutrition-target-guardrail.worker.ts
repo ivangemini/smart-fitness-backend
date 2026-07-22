@@ -27,8 +27,6 @@ export type NutritionTargetGuardrailResult = {
   approvedForAutomaticApply: false;
 };
 
-type MacroField = 'protein' | 'carbs' | 'fats';
-
 type FieldLimit = {
   softAbsolute: number;
   hardAbsolute: number;
