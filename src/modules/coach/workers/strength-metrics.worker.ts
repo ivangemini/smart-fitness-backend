@@ -1,5 +1,8 @@
-export const STRENGTH_METRICS_POLICY_VERSION = 'strength-metrics-v1';
-export const ESTIMATED_ONE_REP_MAX_FORMULA = 'epley-v1';
+export const STRENGTH_METRICS_POLICY_VERSION = 'strength-metrics-v2';
+export const ESTIMATED_ONE_REP_MAX_FORMULA = 'epley-low-rep-v1';
+export const ESTIMATED_ONE_REP_MAX_MAX_REPS = 12;
+
+const VALID_RPE_VALUES = new Set([6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]);
 
 export type StrengthMetricSet = {
   exerciseId: string;
@@ -21,6 +24,7 @@ export type ExerciseStrengthMetrics = {
 export type StrengthMetrics = {
   policyVersion: typeof STRENGTH_METRICS_POLICY_VERSION;
   estimatedOneRepMaxFormula: typeof ESTIMATED_ONE_REP_MAX_FORMULA;
+  estimatedOneRepMaxMaxReps: typeof ESTIMATED_ONE_REP_MAX_MAX_REPS;
   completedSets: number;
   totalReps: number;
   totalTonnage: number;
@@ -39,6 +43,12 @@ const assertFiniteNonnegative = (value: number, field: string): void => {
   }
 };
 
+const assertValidActualRpe = (value: number): void => {
+  if (!Number.isFinite(value) || !VALID_RPE_VALUES.has(value)) {
+    throw new Error('actualRpe must be between 6 and 10 in 0.5 increments');
+  }
+};
+
 export const calculateEstimatedOneRepMax = (
   weight: number,
   reps: number,
@@ -49,7 +59,7 @@ export const calculateEstimatedOneRepMax = (
   if (!Number.isInteger(reps)) {
     throw new Error('reps must be an integer');
   }
-  if (weight === 0 || reps === 0) {
+  if (weight === 0 || reps === 0 || reps > ESTIMATED_ONE_REP_MAX_MAX_REPS) {
     return null;
   }
   if (reps === 1) {
@@ -101,9 +111,7 @@ export const calculateStrengthMetrics = (
       throw new Error('exerciseId is required');
     }
     if (set.actualRpe !== undefined && set.actualRpe !== null) {
-      if (!Number.isFinite(set.actualRpe) || set.actualRpe < 0 || set.actualRpe > 10) {
-        throw new Error('actualRpe must be between 0 and 10');
-      }
+      assertValidActualRpe(set.actualRpe);
     }
     if (!set.completed) {
       continue;
@@ -159,6 +167,7 @@ export const calculateStrengthMetrics = (
   return {
     policyVersion: STRENGTH_METRICS_POLICY_VERSION,
     estimatedOneRepMaxFormula: ESTIMATED_ONE_REP_MAX_FORMULA,
+    estimatedOneRepMaxMaxReps: ESTIMATED_ONE_REP_MAX_MAX_REPS,
     completedSets,
     totalReps,
     totalTonnage: round(totalTonnage),
