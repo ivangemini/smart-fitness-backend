@@ -167,6 +167,7 @@ const createHarness = (
         unit: 'kg',
         measuredAt: new Date('2026-07-21T08:00:00.000Z'),
       })),
+      getFitnessProfile: vi.fn(async () => null),
     },
   } as unknown as RepositoryLayer;
 
