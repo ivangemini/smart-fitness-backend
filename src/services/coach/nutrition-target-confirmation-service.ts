@@ -12,7 +12,7 @@ import {
   type NutritionTargetProposal,
 } from '../../modules/coach/workers/nutrition-target-proposal.worker.js';
 import { validateNutritionTargetProposal } from '../../modules/coach/workers/nutrition-target-guardrail.worker.js';
-import { createSyncService } from '../sync/index.js';
+import { createSyncService, type SyncService } from '../sync/index.js';
 
 const targetSchema = z.object({
   calories: z.number().int().positive(),
@@ -47,11 +47,13 @@ const persistedResultSchema = z
   .object({
     kind: z.literal('nutrition-target-proposal'),
     proposal: persistedProposalSchema,
-    guardrail: z.object({
-      status: z.literal('valid'),
-      requiresConfirmation: z.literal(true),
-      approvedForAutomaticApply: z.literal(false),
-    }).passthrough(),
+    guardrail: z
+      .object({
+        status: z.literal('valid'),
+        requiresConfirmation: z.literal(true),
+        approvedForAutomaticApply: z.literal(false),
+      })
+      .passthrough(),
     targetId: z.string().uuid(),
     targetRevision: z.number().int().nonnegative(),
     requiresConfirmation: z.literal(true),
@@ -113,12 +115,13 @@ export const createNutritionTargetConfirmationService = (
   db: Database,
   options: {
     repositories?: RepositoryLayer;
+    syncService?: SyncService;
     now?: () => Date;
   } = {},
 ): NutritionTargetConfirmationService => {
   const repositories = options.repositories ?? createRepositoryLayer(db);
+  const syncService = options.syncService ?? createSyncService(db);
   const now = options.now ?? (() => new Date());
-  const syncService = createSyncService(db);
 
   const loadRun = async (userId: string, runId: string): Promise<CoachRunWithAgents> => {
     const run = await repositories.coachRuns.getWithAgents(runId, userId);
@@ -134,7 +137,7 @@ export const createNutritionTargetConfirmationService = (
     appliedRevision: number,
     confirmationIdempotencyKey: string,
   ): Promise<CoachRunWithAgents> => {
-    const result = persistedResultSchema.parse(runWithAgents.run.result);
+    persistedResultSchema.parse(runWithAgents.run.result);
     await repositories.coachRuns.updateRun({
       id: runWithAgents.run.id,
       userId: runWithAgents.run.userId,
