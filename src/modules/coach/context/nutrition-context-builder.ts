@@ -4,7 +4,7 @@ import type {
   NutritionContextRepository,
 } from '../../../repositories/index.js';
 
-export const NUTRITION_CONTEXT_SCHEMA_VERSION = 1 as const;
+export const NUTRITION_CONTEXT_SCHEMA_VERSION = 2 as const;
 export const DEFAULT_NUTRITION_LOOKBACK_DAYS = 14;
 
 export type NutritionCoachEntryContext = {
@@ -34,6 +34,19 @@ export type NutritionCoachContext = {
     startInclusive: string;
     endExclusive: string;
   };
+  fitnessProfile: {
+    id: string;
+    revision: number;
+    dateOfBirth: string | null;
+    calculationSex: string | null;
+    heightCm: number | null;
+    goal: string | null;
+    activityLevel: string | null;
+    trainingExperience: string | null;
+    trainingDaysPerWeek: number | null;
+    targetWeightKg: number | null;
+    targetWeeklyWeightChangeKg: number | null;
+  } | null;
   target: {
     id: string;
     revision: number;
@@ -61,7 +74,7 @@ export type BuildNutritionContextInput = {
 
 type NutritionContextReader = Pick<
   NutritionContextRepository,
-  'getActiveTarget' | 'getLatestWeight' | 'listFoodEntries'
+  'getActiveTarget' | 'getFitnessProfile' | 'getLatestWeight' | 'listFoodEntries'
 >;
 
 const normalizeLookbackDays = (value: number | undefined): number => {
@@ -78,13 +91,13 @@ const normalizeLookbackDays = (value: number | undefined): number => {
   return value;
 };
 
-const toSafeRevision = (value: bigint): number => {
+const toSafeRevision = (value: bigint, entity: 'target' | 'fitness profile'): number => {
   const revision = Number(value);
   if (!Number.isSafeInteger(revision) || revision < 0) {
     throw new AppError(
       500,
-      'COACH_INVALID_TARGET_REVISION',
-      'Nutrition target revision cannot be represented safely',
+      'COACH_INVALID_CONTEXT_REVISION',
+      `Nutrition ${entity} revision cannot be represented safely`,
     );
   }
   return revision;
@@ -123,10 +136,11 @@ export const buildNutritionCoachContext = async (
   const startInclusive = addUtcDays(endExclusive, -lookbackDays);
   const activeAt = new Date(endExclusive.getTime() - 1);
 
-  const [entries, target, latestWeight] = await Promise.all([
+  const [entries, target, latestWeight, fitnessProfile] = await Promise.all([
     reader.listFoodEntries(input.userId, startInclusive, endExclusive),
     reader.getActiveTarget(input.userId, activeAt),
     reader.getLatestWeight(input.userId, activeAt),
+    reader.getFitnessProfile(input.userId),
   ]);
 
   return {
@@ -140,10 +154,25 @@ export const buildNutritionCoachContext = async (
       startInclusive: startInclusive.toISOString(),
       endExclusive: endExclusive.toISOString(),
     },
+    fitnessProfile: fitnessProfile
+      ? {
+          id: fitnessProfile.id,
+          revision: toSafeRevision(fitnessProfile.revision, 'fitness profile'),
+          dateOfBirth: fitnessProfile.dateOfBirth?.toISOString().slice(0, 10) ?? null,
+          calculationSex: fitnessProfile.calculationSex,
+          heightCm: fitnessProfile.heightCm,
+          goal: fitnessProfile.goal,
+          activityLevel: fitnessProfile.activityLevel,
+          trainingExperience: fitnessProfile.trainingExperience,
+          trainingDaysPerWeek: fitnessProfile.trainingDaysPerWeek,
+          targetWeightKg: fitnessProfile.targetWeightKg,
+          targetWeeklyWeightChangeKg: fitnessProfile.targetWeeklyWeightChangeKg,
+        }
+      : null,
     target: target
       ? {
           id: target.id,
-          revision: toSafeRevision(target.revision),
+          revision: toSafeRevision(target.revision, 'target'),
           effectiveFrom: target.effectiveFrom.toISOString(),
           effectiveTo: target.effectiveTo?.toISOString() ?? null,
           calories: target.calories,
