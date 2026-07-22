@@ -36,6 +36,13 @@
       "when": 1784742000000,
       "tag": "0004_coach_runs",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1784746800000,
+      "tag": "0005_food_entry_sync_identity",
+      "breakpoints": true
     }
   ]
 }
