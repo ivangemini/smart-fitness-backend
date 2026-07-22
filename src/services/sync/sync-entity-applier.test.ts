@@ -133,10 +133,8 @@ describe('workout session sync entity applier', () => {
   it('soft-deletes a workout session without requiring an upsert payload', async () => {
     const { repositories, softDeleteWorkoutSession, upsertWorkoutSession } =
       makeRepositories();
-    const operation = makeWorkoutOperation({
-      operationType: 'delete',
-      payload: undefined,
-    });
+    const operation = makeWorkoutOperation({ operationType: 'delete' });
+    delete operation.payload;
 
     await applySyncEntityOperation(
       repositories,
