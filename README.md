@@ -26,18 +26,53 @@ Production backend foundation for `smart-fitness-app`.
 - `npm run db:migrate`
 - `npm run start:production`
 
-## Deployment
+## Architecture
 
-See [docs/deployment.md](docs/deployment.md) for the production Docker/Caddy setup.
+- Agent/development instructions: [AGENTS.md](AGENTS.md)
+- AI Coach architecture: [docs/architecture/ai-coach.md](docs/architecture/ai-coach.md)
+- Production deployment: [docs/deployment.md](docs/deployment.md)
+
+The AI Coach must use the deterministic-first pipeline documented above:
+
+```text
+Fastify endpoint
+→ Orchestrator
+→ typed specialized Subagents
+→ deterministic TypeScript Workers / Validation
+→ Output Engine
+→ PostgreSQL / Drizzle
+```
+
+A monolithic LLM prompt is not an accepted implementation.
 
 ## Health
 
 - `GET /health`
 
+## Authentication and profile
+
+- `POST /v1/auth/register`
+- `POST /v1/auth/login`
+- `POST /v1/auth/refresh`
+- `POST /v1/auth/logout`
+- `GET /v1/auth/me`
+- `GET /v1/user`
+- `PATCH /v1/user`
+
+## Synchronization
+
+- `POST /v1/sync/push`
+- `POST /v1/sync/pull`
+- `GET /v1/sync/status`
+
+The sync layer is a foundation and is being expanded one entity type at a time. Do not assume every mobile `AppState` entity is already synchronized.
+
 ## Foods
 
 - `GET /foods/search?q=`
+- `GET /foods/autocomplete?q=`
 - `GET /foods/barcode/:barcode`
+- `POST /foods/barcode/:barcode/custom`
 - `GET /foods/:id`
 
 Food database integrations are backend-proxied. FatSecret credentials must live only in backend environment variables:
