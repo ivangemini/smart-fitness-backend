@@ -16,7 +16,7 @@ const userId = '11111111-1111-4111-8111-111111111111';
 const runId = '22222222-2222-4222-8222-222222222222';
 const baseTime = new Date('2026-07-22T12:00:00.000Z');
 
-const createHarness = (trackedDays: number) => {
+const createHarness = (trackedDays: number, targetAvailable = true) => {
   let run: CoachRunRow | null = null;
   let agentRuns: CoachAgentRunRow[] = [];
 
@@ -57,44 +57,53 @@ const createHarness = (trackedDays: number) => {
     return run;
   });
 
-  const createAgentRun = vi.fn(async (input: CreateCoachAgentRunInput): Promise<CoachAgentRunRow> => {
-    const row: CoachAgentRunRow = {
-      id: '33333333-3333-4333-8333-333333333333',
-      coachRunId: input.coachRunId,
-      userId: input.userId,
-      sequence: input.sequence,
-      agentName: input.agentName,
-      status: input.status,
-      policyVersion: input.policyVersion ?? null,
-      inputSnapshot: input.inputSnapshot,
-      output: null,
-      error: null,
-      startedAt: input.startedAt ?? null,
-      completedAt: null,
-      createdAt: input.startedAt ?? baseTime,
-      updatedAt: input.startedAt ?? baseTime,
-    };
-    agentRuns.push(row);
-    return row;
-  });
+  const createAgentRun = vi.fn(
+    async (input: CreateCoachAgentRunInput): Promise<CoachAgentRunRow> => {
+      const row: CoachAgentRunRow = {
+        id: `33333333-3333-4333-8333-${String(input.sequence).padStart(12, '0')}`,
+        coachRunId: input.coachRunId,
+        userId: input.userId,
+        sequence: input.sequence,
+        agentName: input.agentName,
+        status: input.status,
+        policyVersion: input.policyVersion ?? null,
+        inputSnapshot: input.inputSnapshot,
+        output: null,
+        error: null,
+        startedAt: input.startedAt ?? null,
+        completedAt: null,
+        createdAt: input.startedAt ?? baseTime,
+        updatedAt: input.startedAt ?? baseTime,
+      };
+      agentRuns.push(row);
+      return row;
+    },
+  );
 
-  const updateAgentRun = vi.fn(async (input: UpdateCoachAgentRunInput): Promise<CoachAgentRunRow> => {
-    const existing = agentRuns.find((agentRun) => agentRun.id === input.id);
-    if (!existing) throw new Error('Agent run was not created');
-    const updated: CoachAgentRunRow = {
-      ...existing,
-      status: input.status,
-      ...(input.output === undefined ? {} : { output: input.output }),
-      ...(input.error === undefined ? {} : { error: input.error }),
-      ...(input.completedAt === undefined ? {} : { completedAt: input.completedAt }),
-      updatedAt: input.updatedAt ?? baseTime,
-    };
-    agentRuns = agentRuns.map((agentRun) => agentRun.id === updated.id ? updated : agentRun);
-    return updated;
-  });
+  const updateAgentRun = vi.fn(
+    async (input: UpdateCoachAgentRunInput): Promise<CoachAgentRunRow> => {
+      const existing = agentRuns.find((agentRun) => agentRun.id === input.id);
+      if (!existing) throw new Error('Agent run was not created');
+      const updated: CoachAgentRunRow = {
+        ...existing,
+        status: input.status,
+        ...(input.output === undefined ? {} : { output: input.output }),
+        ...(input.error === undefined ? {} : { error: input.error }),
+        ...(input.completedAt === undefined ? {} : { completedAt: input.completedAt }),
+        updatedAt: input.updatedAt ?? baseTime,
+      };
+      agentRuns = agentRuns.map((agentRun) => (agentRun.id === updated.id ? updated : agentRun));
+      return updated;
+    },
+  );
 
   const getWithAgents = vi.fn(async (): Promise<CoachRunWithAgents | null> =>
-    run ? { run, agentRuns } : null,
+    run
+      ? {
+          run,
+          agentRuns: [...agentRuns].sort((left, right) => left.sequence - right.sequence),
+        }
+      : null,
   );
 
   const entries = Array.from({ length: trackedDays }, (_, index) => ({
@@ -106,7 +115,7 @@ const createHarness = (trackedDays: number) => {
     mealType: 'lunch',
     quantity: 1,
     unit: 'serving',
-    calories: 2200,
+    calories: 2_200,
     proteinGrams: 170,
     carbsGrams: 250,
     fatGrams: 70,
@@ -125,17 +134,21 @@ const createHarness = (trackedDays: number) => {
     },
     nutritionContext: {
       listFoodEntries: vi.fn(async () => entries),
-      getActiveTarget: vi.fn(async () => ({
-        id: '55555555-5555-4555-8555-555555555555',
-        effectiveFrom: new Date('2026-07-01T00:00:00.000Z'),
-        effectiveTo: null,
-        calories: 2200,
-        proteinGrams: 170,
-        carbsGrams: 250,
-        fatGrams: 70,
-        fiberGrams: null,
-        waterMl: null,
-      })),
+      getActiveTarget: vi.fn(async () =>
+        targetAvailable
+          ? {
+              id: '55555555-5555-4555-8555-555555555555',
+              effectiveFrom: new Date('2026-07-01T00:00:00.000Z'),
+              effectiveTo: null,
+              calories: 2_200,
+              proteinGrams: 170,
+              carbsGrams: 250,
+              fatGrams: 70,
+              fiberGrams: null,
+              waterMl: null,
+            }
+          : null,
+      ),
       getLatestWeight: vi.fn(async () => ({
         value: 70,
         unit: 'kg',
@@ -173,6 +186,59 @@ describe('nutrition coach orchestrator', () => {
     });
     expect(duplicate.run.id).toBe(runId);
     expect(harness.createRun).toHaveBeenCalledTimes(1);
+  });
+
+  it('persists a guarded target proposal without applying it', async () => {
+    const harness = createHarness(3);
+    const orchestrator = createNutritionCoachOrchestrator({} as Database, {
+      repositories: harness.repositories,
+      now: () => baseTime,
+    });
+
+    const result = await orchestrator.startRun(userId, {
+      requestType: 'nutrition_target_proposal',
+      lookbackDays: 3,
+    });
+
+    expect(result.run.status).toBe('completed');
+    expect(result.agentRuns.map((agentRun) => agentRun.agentName)).toEqual([
+      'nutrition-math',
+      'nutrition-target-proposal',
+      'nutrition-target-guardrail',
+    ]);
+    expect(result.run.result).toEqual(
+      expect.objectContaining({
+        kind: 'nutrition-target-proposal',
+        requiresConfirmation: true,
+        applied: false,
+        guardrail: expect.objectContaining({
+          status: 'valid',
+          approvedForAutomaticApply: false,
+        }),
+      }),
+    );
+  });
+
+  it('rejects a target proposal when no active target exists', async () => {
+    const harness = createHarness(3, false);
+    const orchestrator = createNutritionCoachOrchestrator({} as Database, {
+      repositories: harness.repositories,
+      now: () => baseTime,
+    });
+
+    const result = await orchestrator.startRun(userId, {
+      requestType: 'nutrition_target_proposal',
+      lookbackDays: 3,
+    });
+
+    expect(result.run.status).toBe('rejected');
+    expect(result.agentRuns.map((agentRun) => agentRun.agentName)).toEqual(['nutrition-math']);
+    expect(result.run.result).toEqual(
+      expect.objectContaining({
+        kind: 'nutrition-run-rejected',
+        reason: 'nutrition_target_unavailable',
+      }),
+    );
   });
 
   it('rejects a run with insufficient logged days', async () => {
