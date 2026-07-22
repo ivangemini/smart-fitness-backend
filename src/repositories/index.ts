@@ -21,6 +21,7 @@ export type {
 } from './food-entry-repository.js';
 export { NutritionContextRepository } from './nutrition-context-repository.js';
 export type {
+  NutritionContextFitnessProfileRecord,
   NutritionContextFoodEntryRecord,
   NutritionContextTargetRecord,
   NutritionContextWeightRecord,
