@@ -230,12 +230,51 @@ export class FatSecretProvider implements FoodProvider {
 
   async search(query: string): Promise<FoodItem[]> {
     // TODO: Add provider-level response caching only after FatSecret cache limits are confirmed.
-    const { payload } = await this.requestJson('foods.search', {
-      search_expression: query,
-      max_results: '20',
-    });
+    const startedAt = Date.now();
+    const queryKind = /^\d+$/.test(query.trim()) ? 'numeric' : /[А-Яа-яЁё]/.test(query) ? 'cyrillic' : 'latin';
 
-    return extractFoodRecords(payload).map((food) => this.mapFoodResponse(food));
+    try {
+      const { status, payload } = await this.requestJson('foods.search', {
+        search_expression: query,
+        max_results: '20',
+      });
+
+      const foods = extractFoodRecords(payload).map((food) => this.mapFoodResponse(food));
+      this.config.logger?.info?.(
+        {
+          provider: 'fatsecret',
+          operation: 'text_search',
+          queryKind,
+          queryLength: query.trim().length,
+          upstreamStatusCode: status,
+          durationMs: Date.now() - startedAt,
+          result: foods.length > 0 ? 'success' : 'empty',
+          returnedCount: foods.length,
+          skippedCount: 0,
+          normalizedReason: foods.length > 0 ? 'normalized' : 'no_results',
+        },
+        'FatSecret text search',
+      );
+
+      return foods;
+    } catch (error) {
+      this.config.logger?.warn?.(
+        {
+          provider: 'fatsecret',
+          operation: 'text_search',
+          queryKind,
+          queryLength: query.trim().length,
+          durationMs: Date.now() - startedAt,
+          result: error instanceof AppError && error.code === 'FATSECRET_RATE_LIMITED' ? 'rate_limited' : 'error',
+          returnedCount: 0,
+          skippedCount: 0,
+          normalizedReason: error instanceof AppError && error.statusCode === 429 ? 'rate_limited' : error instanceof AppError ? error.code : 'request_failed',
+          upstreamStatusCode: error instanceof AppError ? error.statusCode : undefined,
+        },
+        'FatSecret text search',
+      );
+      throw error;
+    }
   }
 
   async getByBarcode(barcode: string): Promise<FoodItem | null> {

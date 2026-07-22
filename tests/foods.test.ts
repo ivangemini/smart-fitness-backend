@@ -709,6 +709,63 @@ describe('food provider cascade and normalization', () => {
     expect(openFoodFactsProvider.search).toHaveBeenCalledTimes(1);
   });
 
+  it('requests Open Food Facts search with encoded Cyrillic query and logs diagnostics', async () => {
+    const logger = {
+      info: vi.fn(),
+      warn: vi.fn(),
+      debug: vi.fn(),
+    };
+    let requestedUrl = '';
+    let requestedUserAgent = '';
+    const provider = new OpenFoodFactsProvider({
+      baseUrl: 'https://world.openfoodfacts.org',
+      userAgent: 'Peptonio - Backend - Version 1.0.1',
+      logger,
+      fetchImpl: async (input, init) => {
+        requestedUrl = String(input);
+        requestedUserAgent = new Headers(init?.headers as HeadersInit | undefined).get('user-agent') ?? '';
+        return new Response(
+          JSON.stringify({
+            status: 1,
+            products: [
+              {
+                code: '4603934000250',
+                product_name_ru: 'Гречка',
+                nutriments: {
+                  'energy-kcal_100g': 330,
+                  proteins_100g: 12,
+                  fat_100g: 3,
+                  carbohydrates_100g: 68,
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      },
+    });
+
+    const results = await provider.search('гречка');
+
+    expect(results).toHaveLength(1);
+    const url = new URL(requestedUrl);
+    expect(url.pathname).toBe('/cgi/search.pl');
+    expect(url.searchParams.get('search_terms')).toBe('гречка');
+    expect(url.searchParams.get('page_size')).toBe('5');
+    expect(url.searchParams.get('fields')).toContain('product_name_ru');
+    expect(requestedUserAgent).toBe('Peptonio - Backend - Version 1.0.1');
+    expect(logger.info).toHaveBeenCalled();
+    expect(logger.warn).not.toHaveBeenCalled();
+    expect(logger.info.mock.calls[0][0]).toMatchObject({
+      provider: 'open_food_facts',
+      operation: 'text_search',
+      queryKind: 'cyrillic',
+      result: 'success',
+      returnedCount: 1,
+      skippedCount: 0,
+    });
+  });
+
   it('normalizes Open Food Facts search results with product_name_ru priority', async () => {
     const provider = new OpenFoodFactsProvider({
       baseUrl: 'https://world.openfoodfacts.org',

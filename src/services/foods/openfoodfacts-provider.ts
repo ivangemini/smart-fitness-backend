@@ -155,7 +155,7 @@ const buildSearchUrl = (baseUrl: string, query: string): string => {
   url.searchParams.set('search_simple', '1');
   url.searchParams.set('action', 'process');
   url.searchParams.set('json', '1');
-  url.searchParams.set('page_size', '20');
+  url.searchParams.set('page_size', '5');
   url.searchParams.set(
     'fields',
     [
@@ -182,6 +182,25 @@ const toDiagnosticBase = (barcode: string) => ({
   operation: 'barcode_lookup',
   barcodeType: detectBarcodeKind(barcode) ?? 'unknown',
   barcodePrefix: barcode.slice(0, 3),
+});
+
+const detectQueryKind = (query: string): 'cyrillic' | 'latin' | 'numeric' => {
+  if (/^\d+$/.test(query)) {
+    return 'numeric';
+  }
+
+  if (/[А-Яа-яЁё]/.test(query)) {
+    return 'cyrillic';
+  }
+
+  return 'latin';
+};
+
+const toSearchDiagnosticBase = (query: string) => ({
+  provider: 'open_food_facts',
+  operation: 'text_search',
+  queryKind: detectQueryKind(query),
+  queryLength: query.length,
 });
 
 export class OpenFoodFactsProvider implements FoodProvider {
@@ -240,13 +259,53 @@ export class OpenFoodFactsProvider implements FoodProvider {
       return [];
     }
 
-    const { payload } = await this.requestJson(buildSearchUrl(this.config.baseUrl, trimmedQuery));
-    const response = payload as OpenFoodFactsSearchResponse | null;
-    const products = Array.isArray(response?.products) ? response.products : [];
-    return products
-      .map((product) => normalizeOpenFoodFactsProduct(product))
-      .filter((product): product is NormalizedFoodProduct => Boolean(product))
-      .map((product) => buildFoodItem(product));
+    const startedAt = Date.now();
+    const diagnostics = toSearchDiagnosticBase(trimmedQuery);
+
+    try {
+      const { status, payload } = await this.requestJson(buildSearchUrl(this.config.baseUrl, trimmedQuery));
+      const response = payload as OpenFoodFactsSearchResponse | null;
+      const products = Array.isArray(response?.products) ? response.products : [];
+      const normalized = products
+        .map((product) => normalizeOpenFoodFactsProduct(product))
+        .filter((product): product is NormalizedFoodProduct => Boolean(product))
+        .map((product) => buildFoodItem(product));
+      const skippedCount = Math.max(0, products.length - normalized.length);
+      const result = normalized.length > 0 ? 'success' : 'empty';
+      const normalizedReason = normalized.length > 0 ? 'normalized' : products.length > 0 ? 'missing_nutrients' : 'no_products';
+
+      this.log('info',
+        {
+          ...diagnostics,
+          upstreamStatusCode: status,
+          durationMs: Date.now() - startedAt,
+          result,
+          returnedCount: normalized.length,
+          skippedCount,
+          normalizedReason,
+        },
+        'Open Food Facts text search',
+      );
+
+      return normalized;
+    } catch (error) {
+      const durationMs = Date.now() - startedAt;
+      const result = error instanceof AppError && error.code === 'OPENFOODFACTS_RATE_LIMITED' ? 'rate_limited' : error instanceof AppError && error.code === 'OPENFOODFACTS_REQUEST_FAILED' ? 'error' : 'error';
+      const normalizedReason = error instanceof AppError && error.statusCode === 503 ? 'upstream_503' : error instanceof AppError && error.code === 'OPENFOODFACTS_RATE_LIMITED' ? 'rate_limited' : error instanceof AppError ? error.code : 'request_failed';
+      this.log('warn',
+        {
+          ...diagnostics,
+          durationMs,
+          result,
+          returnedCount: 0,
+          skippedCount: 0,
+          normalizedReason,
+          upstreamStatusCode: error instanceof AppError ? error.statusCode : undefined,
+        },
+        'Open Food Facts text search',
+      );
+      throw error;
+    }
   }
 
   async autocomplete(query: string): Promise<string[]> {
