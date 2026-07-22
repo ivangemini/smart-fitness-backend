@@ -47,11 +47,61 @@ const workoutSessionPayloadSchema = z
   })
   .strip();
 
+const foodSourceSchema = z.enum([
+  'manual',
+  'local',
+  'fatsecret',
+  'openfoodfacts',
+  'custom',
+  'usda',
+]);
+
+const mealTypeSchema = z.enum(['breakfast', 'lunch', 'dinner', 'snack']);
+
+const foodAttributionSchema = z
+  .object({
+    provider: z.string().trim().min(1).max(100),
+    text: z.string().trim().min(1).max(500),
+    url: z.string().url().max(1000).optional(),
+  })
+  .strip();
+
+const foodEntryPayloadSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    id: z.string().uuid().optional(),
+    name: z.string().trim().min(1).max(200),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    consumedAt: z.string().min(1),
+    mealType: mealTypeSchema,
+    brandName: z.string().trim().min(1).max(160).optional(),
+    calories: z.coerce.number().int().nonnegative().max(100_000),
+    protein: z.coerce.number().finite().nonnegative().max(10_000),
+    carbs: z.coerce.number().finite().nonnegative().max(10_000),
+    fats: z.coerce.number().finite().nonnegative().max(10_000),
+    baseCalories: z.coerce.number().finite().nonnegative().max(100_000).optional(),
+    baseProtein: z.coerce.number().finite().nonnegative().max(10_000).optional(),
+    baseCarbs: z.coerce.number().finite().nonnegative().max(10_000).optional(),
+    baseFats: z.coerce.number().finite().nonnegative().max(10_000).optional(),
+    source: foodSourceSchema,
+    externalId: z.string().trim().min(1).max(200).optional(),
+    attribution: foodAttributionSchema.optional(),
+    servingSize: z.coerce.number().finite().positive().max(1_000_000).optional(),
+    servingUnit: z.string().trim().min(1).max(32).optional(),
+    quantity: z.coerce.number().finite().positive().max(1_000_000).optional(),
+    createdAt: z.string().min(1),
+    updatedAt: z.string().min(1).optional(),
+  })
+  .strip();
+
 const isWeightHistoryEntity = (entityType: string): boolean =>
   entityType === 'weightHistory' || entityType === 'weight_history';
 
 const isWorkoutSessionEntity = (entityType: string): boolean =>
   entityType === 'workoutSessions' || entityType === 'workout_sessions';
+
+const isFoodEntryEntity = (entityType: string): boolean =>
+  entityType === 'foodEntries' || entityType === 'food_entries';
 
 const parseDate = (value: string, field: string): Date => {
   const parsed = new Date(value);
@@ -88,8 +138,32 @@ const parseWorkoutSessionPayload = (operation: SyncOperationInput) => {
   return { payload, startedAt, finishedAt };
 };
 
+const parseFoodEntryPayload = (operation: SyncOperationInput) => {
+  const payload = foodEntryPayloadSchema.parse(operation.payload ?? {});
+  assertPayloadId(payload.id, operation.entityId);
+  const consumedAt = parseDate(payload.consumedAt, 'consumedAt');
+  const createdAt = parseDate(payload.createdAt, 'createdAt');
+  const updatedAt = payload.updatedAt
+    ? parseDate(payload.updatedAt, 'updatedAt')
+    : createdAt;
+
+  if (payload.consumedAt.slice(0, 10) !== payload.date) {
+    throw new AppError(
+      400,
+      'SYNC_INVALID_ENTITY_PAYLOAD',
+      'Food entry date must match consumedAt',
+    );
+  }
+
+  return { payload, consumedAt, createdAt, updatedAt };
+};
+
 export function validateSyncEntityOperation(operation: SyncOperationInput): void {
-  if (!isWeightHistoryEntity(operation.entityType) && !isWorkoutSessionEntity(operation.entityType)) {
+  if (
+    !isWeightHistoryEntity(operation.entityType) &&
+    !isWorkoutSessionEntity(operation.entityType) &&
+    !isFoodEntryEntity(operation.entityType)
+  ) {
     throw new AppError(422, 'SYNC_UNSUPPORTED_ENTITY_TYPE', 'Sync entity type is not supported', {
       entityType: operation.entityType,
     });
@@ -112,7 +186,12 @@ export function validateSyncEntityOperation(operation: SyncOperationInput): void
     return;
   }
 
-  parseWorkoutSessionPayload(operation);
+  if (isWorkoutSessionEntity(operation.entityType)) {
+    parseWorkoutSessionPayload(operation);
+    return;
+  }
+
+  parseFoodEntryPayload(operation);
 }
 
 const assertEntityOwnership = (
@@ -224,6 +303,59 @@ const applyWorkoutSessionOperation = async (
   });
 };
 
+const applyFoodEntryOperation = async (
+  repositories: RepositoryLayer,
+  userId: string,
+  deviceId: string,
+  revision: number,
+  operation: SyncOperationInput,
+  appliedAt: Date,
+): Promise<void> => {
+  const existing = await repositories.foodEntries.getById(operation.entityId);
+  assertEntityOwnership(existing?.userId, userId);
+
+  if (operation.operationType === 'delete') {
+    await repositories.foodEntries.softDelete({
+      id: operation.entityId,
+      userId,
+      deviceId,
+      revision,
+      deletedAt: appliedAt,
+    });
+    return;
+  }
+
+  const { payload, consumedAt, createdAt, updatedAt } = parseFoodEntryPayload(operation);
+  await repositories.foodEntries.upsert({
+    id: operation.entityId,
+    userId,
+    name: payload.name,
+    brandName: payload.brandName ?? null,
+    source: payload.source,
+    externalId: payload.externalId ?? null,
+    consumedAt,
+    mealType: payload.mealType,
+    quantity: payload.quantity ?? payload.servingSize ?? 1,
+    unit: payload.servingUnit ?? 'serving',
+    calories: payload.calories,
+    proteinGrams: payload.protein,
+    carbsGrams: payload.carbs,
+    fatGrams: payload.fats,
+    entryData: {
+      schemaVersion: payload.schemaVersion,
+      ...(payload.attribution ? { attribution: payload.attribution } : {}),
+      ...(payload.baseCalories === undefined ? {} : { baseCalories: payload.baseCalories }),
+      ...(payload.baseProtein === undefined ? {} : { baseProtein: payload.baseProtein }),
+      ...(payload.baseCarbs === undefined ? {} : { baseCarbs: payload.baseCarbs }),
+      ...(payload.baseFats === undefined ? {} : { baseFats: payload.baseFats }),
+    },
+    deviceId,
+    revision,
+    createdAt,
+    updatedAt,
+  });
+};
+
 export async function applySyncEntityOperation(
   repositories: RepositoryLayer,
   userId: string,
@@ -246,7 +378,19 @@ export async function applySyncEntityOperation(
     return;
   }
 
-  await applyWorkoutSessionOperation(
+  if (isWorkoutSessionEntity(operation.entityType)) {
+    await applyWorkoutSessionOperation(
+      repositories,
+      userId,
+      deviceId,
+      revision,
+      operation,
+      appliedAt,
+    );
+    return;
+  }
+
+  await applyFoodEntryOperation(
     repositories,
     userId,
     deviceId,
