@@ -7,7 +7,7 @@ import {
 } from './nutrition-math.worker.js';
 
 const context: NutritionCoachContext = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   generatedAt: '2026-07-22T15:30:00.000Z',
   userId: '11111111-1111-4111-8111-111111111111',
   period: {
@@ -17,6 +17,7 @@ const context: NutritionCoachContext = {
     startInclusive: '2026-07-20T00:00:00.000Z',
     endExclusive: '2026-07-23T00:00:00.000Z',
   },
+  fitnessProfile: null,
   target: {
     id: '22222222-2222-4222-8222-222222222222',
     revision: 9,
