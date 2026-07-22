@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gt, gte, isNull, lt, lte, or } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
+import { fitnessProfiles } from '../schema/fitness/fitness-profiles.js';
 import { foodEntries } from '../schema/fitness/food-entries.js';
 import { nutritionTargets } from '../schema/fitness/nutrition-targets.js';
 import { weightHistory } from '../schema/fitness/weight-history.js';
@@ -37,6 +38,20 @@ export type NutritionContextWeightRecord = {
   value: number;
   unit: string;
   measuredAt: Date;
+};
+
+export type NutritionContextFitnessProfileRecord = {
+  id: string;
+  revision: bigint;
+  dateOfBirth: Date | null;
+  calculationSex: string | null;
+  heightCm: number | null;
+  goal: string | null;
+  activityLevel: string | null;
+  trainingExperience: string | null;
+  trainingDaysPerWeek: number | null;
+  targetWeightKg: number | null;
+  targetWeeklyWeightChangeKg: number | null;
 };
 
 export class NutritionContextRepository extends BaseRepository {
@@ -132,5 +147,28 @@ export class NutritionContextRepository extends BaseRepository {
         .limit(1);
       return row ?? null;
     }, 'Failed to load nutrition context body weight');
+  }
+
+  async getFitnessProfile(userId: string): Promise<NutritionContextFitnessProfileRecord | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select({
+          id: fitnessProfiles.id,
+          revision: fitnessProfiles.revision,
+          dateOfBirth: fitnessProfiles.dateOfBirth,
+          calculationSex: fitnessProfiles.calculationSex,
+          heightCm: fitnessProfiles.heightCm,
+          goal: fitnessProfiles.goal,
+          activityLevel: fitnessProfiles.activityLevel,
+          trainingExperience: fitnessProfiles.trainingExperience,
+          trainingDaysPerWeek: fitnessProfiles.trainingDaysPerWeek,
+          targetWeightKg: fitnessProfiles.targetWeightKg,
+          targetWeeklyWeightChangeKg: fitnessProfiles.targetWeeklyWeightChangeKg,
+        })
+        .from(fitnessProfiles)
+        .where(and(eq(fitnessProfiles.userId, userId), isNull(fitnessProfiles.deletedAt)))
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to load nutrition fitness profile');
   }
 }
