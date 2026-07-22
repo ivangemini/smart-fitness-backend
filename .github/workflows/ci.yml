@@ -26,7 +26,17 @@ jobs:
         run: npm ci
 
       - name: Lint
-        run: npm run lint
+        id: lint
+        run: npm run lint > lint.log 2>&1
+
+      - name: Upload ESLint log
+        if: failure() && steps.lint.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-eslint-log
+          path: lint.log
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Build
         id: build
