@@ -1,7 +1,9 @@
 import type { RepositoryDb } from '../db/repository.js';
 
+import { CoachRunRepository } from './coach-run-repository.js';
 import { DeviceRepository } from './device-repository.js';
 import { SessionRepository } from './session-repository.js';
+import { StrengthContextRepository } from './strength-context-repository.js';
 import { SyncRepository } from './sync-repository.js';
 import { UserRepository } from './user-repository.js';
 import { WeightHistoryRepository } from './weight-history-repository.js';
@@ -20,6 +22,10 @@ export class RepositoryLayer {
 
   readonly workoutSessions: WorkoutSessionRepository;
 
+  readonly coachRuns: CoachRunRepository;
+
+  readonly strengthContext: StrengthContextRepository;
+
   constructor(readonly db: RepositoryDb) {
     this.users = new UserRepository(db);
     this.devices = new DeviceRepository(db);
@@ -27,6 +33,8 @@ export class RepositoryLayer {
     this.sync = new SyncRepository(db);
     this.weightHistory = new WeightHistoryRepository(db);
     this.workoutSessions = new WorkoutSessionRepository(db);
+    this.coachRuns = new CoachRunRepository(db);
+    this.strengthContext = new StrengthContextRepository(db);
   }
 
   async runInTransaction<T>(operation: (repositories: RepositoryLayer) => Promise<T>): Promise<T> {
