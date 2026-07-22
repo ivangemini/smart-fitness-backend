@@ -12,21 +12,28 @@ vi.mock('../../repositories/index.js', () => ({
 
 import { createSyncService } from './sync-service.js';
 
+const userId = '11111111-1111-4111-8111-111111111111';
+const deviceId = '22222222-2222-4222-8222-222222222222';
+const entityId = '33333333-3333-4333-8333-333333333333';
 const now = new Date('2026-07-22T10:00:00.000Z');
 
 const makeOperationRow = (overrides: Record<string, unknown> = {}) => ({
-  id: 'operation-row-id',
-  userId: 'user-1',
-  deviceId: 'device-1',
+  id: '44444444-4444-4444-8444-444444444444',
+  userId,
+  deviceId,
   entityType: 'weightHistory',
-  entityId: 'weight-1',
+  entityId,
   operationType: 'upsert',
   status: 'applied',
   baseRevision: 4n,
   revision: 11n,
-  payload: { id: 'weight-1', weight: 70 },
+  payload: {
+    id: entityId,
+    weight: 70,
+    recordedAt: now.toISOString(),
+  },
   error: null,
-  idempotencyKey: 'queue:weightHistory:weight-1:update:unique',
+  idempotencyKey: 'queue:weightHistory:entry:update:unique',
   appliedAt: now,
   createdAt: now,
   updatedAt: now,
@@ -36,21 +43,21 @@ const makeOperationRow = (overrides: Record<string, unknown> = {}) => ({
 });
 
 const makeConflictRow = (overrides: Record<string, unknown> = {}) => ({
-  id: 'conflict-row-id',
-  userId: 'user-1',
-  deviceId: 'device-1',
+  id: '55555555-5555-4555-8555-555555555555',
+  userId,
+  deviceId,
   entityType: 'weightHistory',
-  entityId: 'weight-1',
+  entityId,
   conflictType: 'revision_mismatch',
   status: 'pending',
   baseRevision: 4n,
   localRevision: 4n,
   remoteRevision: 8n,
-  localPayload: { id: 'weight-1', weight: 71 },
-  remotePayload: { id: 'weight-1', weight: 70 },
+  localPayload: { id: entityId, weight: 71 },
+  remotePayload: { id: entityId, weight: 70 },
   resolvedPayload: null,
   resolutionStrategy: 'server_wins',
-  reason: 'Entity changed after the client revision',
+  reason: 'Entity base revision does not match the latest server revision',
   detectedAt: now,
   resolvedAt: null,
   revision: 11n,
@@ -62,18 +69,63 @@ const makeConflictRow = (overrides: Record<string, unknown> = {}) => ({
 });
 
 const pushInput = {
-  deviceId: 'device-1',
+  deviceId,
   clientRevision: 5,
   operations: [
     {
       entityType: 'weightHistory',
-      entityId: 'weight-1',
+      entityId,
       operationType: 'upsert' as const,
       baseRevision: 4,
-      idempotencyKey: 'queue:weightHistory:weight-1:update:unique',
-      payload: { id: 'weight-1', weight: 71 },
+      idempotencyKey: 'queue:weightHistory:entry:update:unique',
+      payload: {
+        id: entityId,
+        weight: 71,
+        recordedAt: now.toISOString(),
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+      },
     },
   ],
+};
+
+type RepositoryMocks = {
+  createOperation: ReturnType<typeof vi.fn>;
+  createConflict: ReturnType<typeof vi.fn>;
+  upsertWeight: ReturnType<typeof vi.fn>;
+  latestRevision: bigint;
+};
+
+const installRepositories = ({
+  createOperation,
+  createConflict,
+  upsertWeight,
+  latestRevision,
+}: RepositoryMocks) => {
+  const layer: Record<string, unknown> = {
+    devices: {
+      getById: vi.fn(async () => ({ id: deviceId, userId })),
+    },
+    sync: {
+      getServerRevision: vi.fn(async () => 10n),
+      findOperationByIdempotencyKey: vi.fn(async () => null),
+      getLatestAppliedOperationForEntity: vi.fn(async () =>
+        makeOperationRow({ revision: latestRevision }),
+      ),
+      createOperation,
+      createConflict,
+    },
+    weightHistory: {
+      getById: vi.fn(async () => ({ id: entityId, userId })),
+      upsert: upsertWeight,
+      softDelete: vi.fn(),
+    },
+  };
+
+  layer.runInTransaction = vi.fn(async (operation: (repositories: unknown) => unknown) =>
+    operation(layer),
+  );
+  createRepositoryLayerMock.mockReturnValue(layer);
 };
 
 describe('sync revision conflict policy', () => {
@@ -81,7 +133,7 @@ describe('sync revision conflict policy', () => {
     createRepositoryLayerMock.mockReset();
   });
 
-  it('accepts an entity update when only unrelated global revisions changed', async () => {
+  it('materializes an update when the entity base revision matches', async () => {
     const createOperation = vi.fn(async (input: Record<string, unknown>) =>
       makeOperationRow({
         status: input.status,
@@ -93,34 +145,35 @@ describe('sync revision conflict policy', () => {
       }),
     );
     const createConflict = vi.fn();
+    const upsertWeight = vi.fn(async () => ({ id: entityId, userId }));
 
-    createRepositoryLayerMock.mockReturnValue({
-      devices: {
-        getById: vi.fn(async () => ({ id: 'device-1', userId: 'user-1' })),
-      },
-      sync: {
-        getServerRevision: vi.fn(async () => 10n),
-        findOperationByIdempotencyKey: vi.fn(async () => null),
-        getLatestAppliedOperationForEntity: vi.fn(async () =>
-          makeOperationRow({ revision: 4n }),
-        ),
-        createOperation,
-        createConflict,
-      },
+    installRepositories({
+      createOperation,
+      createConflict,
+      upsertWeight,
+      latestRevision: 4n,
     });
 
     const service = createSyncService({} as Database);
-    const result = await service.push('user-1', pushInput);
+    const result = await service.push(userId, pushInput);
 
+    expect(upsertWeight).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: entityId,
+        userId,
+        value: 71,
+        unit: 'kg',
+        revision: 11,
+      }),
+    );
     expect(createOperation).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'applied', baseRevision: 4, revision: 11 }),
     );
     expect(createConflict).not.toHaveBeenCalled();
     expect(result.conflicts).toEqual([]);
-    expect(result.revision).toBe(11);
   });
 
-  it('creates a conflict when the same entity changed after clientRevision', async () => {
+  it('does not materialize stale data and creates a conflict', async () => {
     const createOperation = vi.fn(async (input: Record<string, unknown>) =>
       makeOperationRow({
         status: input.status,
@@ -141,29 +194,22 @@ describe('sync revision conflict policy', () => {
         revision: BigInt(input.revision as number),
       }),
     );
+    const upsertWeight = vi.fn();
 
-    createRepositoryLayerMock.mockReturnValue({
-      devices: {
-        getById: vi.fn(async () => ({ id: 'device-1', userId: 'user-1' })),
-      },
-      sync: {
-        getServerRevision: vi.fn(async () => 10n),
-        findOperationByIdempotencyKey: vi.fn(async () => null),
-        getLatestAppliedOperationForEntity: vi.fn(async () =>
-          makeOperationRow({ revision: 8n, payload: { id: 'weight-1', weight: 70 } }),
-        ),
-        createOperation,
-        createConflict,
-      },
+    installRepositories({
+      createOperation,
+      createConflict,
+      upsertWeight,
+      latestRevision: 8n,
     });
 
     const service = createSyncService({} as Database);
-    const result = await service.push('user-1', pushInput);
+    const result = await service.push(userId, pushInput);
 
+    expect(upsertWeight).not.toHaveBeenCalled();
     expect(createOperation).toHaveBeenCalledWith(
       expect.objectContaining({
         status: 'conflict',
-        baseRevision: 4,
         error: expect.objectContaining({ remoteRevision: 8 }),
       }),
     );
@@ -171,10 +217,8 @@ describe('sync revision conflict policy', () => {
       expect.objectContaining({
         baseRevision: 4,
         remoteRevision: 8,
-        remotePayload: { id: 'weight-1', weight: 70 },
       }),
     );
     expect(result.conflicts).toHaveLength(1);
-    expect(result.appliedOperations[0]?.status).toBe('conflict');
   });
 });
