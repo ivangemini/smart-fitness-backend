@@ -74,7 +74,7 @@ The sync layer is a foundation and is being expanded one entity type at a time. 
 - `POST /v1/coach/strength/runs`
 - `GET /v1/coach/runs/:runId`
 
-The current strength coach is a deterministic mock pipeline rather than an LLM integration. A run persists the lifecycle `queued → running → completed/rejected/failed` in `coach_runs`, while each context/completeness/metrics/proposal/guardrail step is audited in `coach_agent_runs`.
+The current strength coach is a deterministic mock pipeline rather than an LLM integration. A run persists the lifecycle `queued → running → completed/rejected/failed` in `coach_runs`. Its immutable strength context is stored in `coach_runs.context_snapshot`, while completeness, metrics, proposal, and guardrail worker executions are audited in `coach_agent_runs`.
 
 Supported request types:
 
