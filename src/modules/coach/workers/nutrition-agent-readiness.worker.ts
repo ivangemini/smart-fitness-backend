@@ -1,5 +1,5 @@
 import type { NutritionCoachContext } from '../context/nutrition-context-builder.js';
-import type { NutritionMetrics } from './nutrition-math.worker.js';
+import type { NutritionMathMetrics } from './nutrition-math.worker.js';
 
 export const NUTRITION_AGENT_READINESS_POLICY_VERSION = 'nutrition-agent-readiness-v1';
 
@@ -55,7 +55,7 @@ const calculateAge = (dateOfBirth: string, asOfDate: string): number | null => {
 
 export const evaluateNutritionAgentReadiness = (
   context: NutritionCoachContext,
-  metrics: Pick<NutritionMetrics, 'dataCompleteness'>,
+  metrics: Pick<NutritionMathMetrics, 'dataCompleteness'>,
 ): NutritionAgentReadiness => {
   const missingFields: string[] = [];
   const profile = context.fitnessProfile;
