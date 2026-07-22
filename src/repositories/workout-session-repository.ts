@@ -16,7 +16,7 @@ export type NormalizedWorkoutSetInput = {
   exerciseName: string;
   weight: number;
   reps: number;
-  completed: boolean;
+  completed?: boolean;
   targetRpe?: number;
   actualRpe?: number;
 };
@@ -29,8 +29,7 @@ export type UpsertWorkoutSessionInput = {
   durationMinutes: number;
   status: string;
   notes?: string | null;
-  sessionData: Record<string, unknown>;
-  sets: NormalizedWorkoutSetInput[];
+  sessionData: Record<string, unknown> & { sets?: NormalizedWorkoutSetInput[] };
   deviceId?: string | null;
   revision: number;
   createdAt?: Date;
@@ -73,9 +72,10 @@ export class WorkoutSessionRepository extends BaseRepository {
       .delete(workoutSessionExercises)
       .where(eq(workoutSessionExercises.workoutSessionId, input.id));
 
+    const sets = input.sessionData.sets ?? [];
     const exerciseOrder = new Map<string, number>();
     const exerciseNames = new Map<string, string>();
-    for (const set of input.sets) {
+    for (const set of sets) {
       if (!exerciseOrder.has(set.exerciseId)) {
         exerciseOrder.set(set.exerciseId, exerciseOrder.size);
         exerciseNames.set(set.exerciseId, set.exerciseName);
@@ -101,7 +101,7 @@ export class WorkoutSessionRepository extends BaseRepository {
       exerciseRows.map((exercise) => [exercise.exerciseId, exercise.id]),
     );
     const setOrderByExercise = new Map<string, number>();
-    const setRows = input.sets.map((set) => {
+    const setRows = sets.map((set) => {
       const setOrder = setOrderByExercise.get(set.exerciseId) ?? 0;
       setOrderByExercise.set(set.exerciseId, setOrder + 1);
       const workoutSessionExerciseId = exerciseRowIds.get(set.exerciseId);
@@ -119,7 +119,7 @@ export class WorkoutSessionRepository extends BaseRepository {
         setOrder,
         weight: set.weight,
         reps: set.reps,
-        completed: set.completed,
+        completed: set.completed !== false,
         targetRpe: set.targetRpe ?? null,
         actualRpe: set.actualRpe ?? null,
         createdAt: input.createdAt ?? updatedAt,
