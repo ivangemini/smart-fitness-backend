@@ -7,6 +7,8 @@ describe('database schema foundation', () => {
   it('exports the canonical table map', () => {
     expect(Object.keys(schema).sort()).toEqual([
       'bodyMeasurements',
+      'coachAgentRuns',
+      'coachRuns',
       'conflicts',
       'devices',
       'exerciseCatalog',
@@ -19,7 +21,9 @@ describe('database schema foundation', () => {
       'trainingPrograms',
       'users',
       'weightHistory',
+      'workoutSessionExercises',
       'workoutSessions',
+      'workoutSets',
       'workoutTemplates',
     ]);
   });
