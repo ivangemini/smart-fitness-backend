@@ -50,7 +50,10 @@ export class SyncRepository extends BaseRepository {
         .from(conflicts)
         .where(eq(conflicts.userId, userId));
 
-      const maxRevision = [opMax[0]?.revision, conflictMax[0]?.revision].filter((value): value is bigint => value !== null && value !== undefined).sort((a, b) => (a > b ? 1 : -1)).at(-1);
+      const maxRevision = [opMax[0]?.revision, conflictMax[0]?.revision]
+        .filter((value): value is bigint => value !== null && value !== undefined)
+        .sort((a, b) => (a > b ? 1 : -1))
+        .at(-1);
       return maxRevision ?? 0n;
     }, 'Failed to load server revision');
   }
@@ -69,6 +72,29 @@ export class SyncRepository extends BaseRepository {
         .limit(1);
       return row ?? null;
     }, 'Failed to load latest sync operation');
+  }
+
+  async getLatestAppliedOperationForEntity(
+    userId: string,
+    entityType: string,
+    entityId: string,
+  ): Promise<SyncOperationRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(syncOperations)
+        .where(
+          and(
+            eq(syncOperations.userId, userId),
+            eq(syncOperations.entityType, entityType),
+            eq(syncOperations.entityId, entityId),
+            eq(syncOperations.status, 'applied'),
+          ),
+        )
+        .orderBy(desc(syncOperations.revision), desc(syncOperations.createdAt))
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to load latest sync operation for entity');
   }
 
   async getLastSuccessfulSync(userId: string): Promise<Date | null> {
@@ -91,35 +117,54 @@ export class SyncRepository extends BaseRepository {
     }, 'Failed to count pending conflicts');
   }
 
-  async findOperationByIdempotencyKey(userId: string, idempotencyKey: string): Promise<SyncOperationRow | null> {
+  async findOperationByIdempotencyKey(
+    userId: string,
+    idempotencyKey: string,
+  ): Promise<SyncOperationRow | null> {
     return this.execute(async () => {
       const [row] = await this.db
         .select()
         .from(syncOperations)
-        .where(and(eq(syncOperations.userId, userId), eq(syncOperations.idempotencyKey, idempotencyKey)))
+        .where(
+          and(
+            eq(syncOperations.userId, userId),
+            eq(syncOperations.idempotencyKey, idempotencyKey),
+          ),
+        )
         .limit(1);
       return row ?? null;
     }, 'Failed to load sync operation by idempotency key');
   }
 
   async listOperationsSinceRevision(userId: string, revision: number): Promise<SyncOperationRow[]> {
-    return this.execute(async () =>
-      this.db
-        .select()
-        .from(syncOperations)
-        .where(and(eq(syncOperations.userId, userId), gt(syncOperations.revision, BigInt(revision))))
-        .orderBy(asc(syncOperations.revision), asc(syncOperations.createdAt)),
-    'Failed to list sync operations since revision');
+    return this.execute(
+      async () =>
+        this.db
+          .select()
+          .from(syncOperations)
+          .where(
+            and(
+              eq(syncOperations.userId, userId),
+              gt(syncOperations.revision, BigInt(revision)),
+            ),
+          )
+          .orderBy(asc(syncOperations.revision), asc(syncOperations.createdAt)),
+      'Failed to list sync operations since revision',
+    );
   }
 
   async listConflictsSinceRevision(userId: string, revision: number): Promise<ConflictRow[]> {
-    return this.execute(async () =>
-      this.db
-        .select()
-        .from(conflicts)
-        .where(and(eq(conflicts.userId, userId), gt(conflicts.revision, BigInt(revision))))
-        .orderBy(asc(conflicts.revision), asc(conflicts.createdAt)),
-    'Failed to list conflicts since revision');
+    return this.execute(
+      async () =>
+        this.db
+          .select()
+          .from(conflicts)
+          .where(
+            and(eq(conflicts.userId, userId), gt(conflicts.revision, BigInt(revision))),
+          )
+          .orderBy(asc(conflicts.revision), asc(conflicts.createdAt)),
+      'Failed to list conflicts since revision',
+    );
   }
 
   async createOperation(input: CreateSyncOperationInput): Promise<SyncOperationRow> {
@@ -148,9 +193,14 @@ export class SyncRepository extends BaseRepository {
         return row;
       }
 
-      const existing = await this.findOperationByIdempotencyKey(input.userId, input.idempotencyKey);
+      const existing = await this.findOperationByIdempotencyKey(
+        input.userId,
+        input.idempotencyKey,
+      );
       if (!existing) {
-        throw new ValidationRepositoryError('Failed to create sync operation', { idempotencyKey: input.idempotencyKey });
+        throw new ValidationRepositoryError('Failed to create sync operation', {
+          idempotencyKey: input.idempotencyKey,
+        });
       }
 
       return existing;
@@ -196,12 +246,24 @@ export class SyncRepository extends BaseRepository {
     }, 'Failed to create conflict');
   }
 
-  async getConflictByEntity(userId: string, entityType: string, entityId: string, baseRevision: number): Promise<ConflictRow | null> {
+  async getConflictByEntity(
+    userId: string,
+    entityType: string,
+    entityId: string,
+    baseRevision: number,
+  ): Promise<ConflictRow | null> {
     return this.execute(async () => {
       const [row] = await this.db
         .select()
         .from(conflicts)
-        .where(and(eq(conflicts.userId, userId), eq(conflicts.entityType, entityType), eq(conflicts.entityId, entityId), eq(conflicts.baseRevision, BigInt(baseRevision))))
+        .where(
+          and(
+            eq(conflicts.userId, userId),
+            eq(conflicts.entityType, entityType),
+            eq(conflicts.entityId, entityId),
+            eq(conflicts.baseRevision, BigInt(baseRevision)),
+          ),
+        )
         .limit(1);
       return row ?? null;
     }, 'Failed to load conflict');
