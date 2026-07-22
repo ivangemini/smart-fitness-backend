@@ -1,7 +1,21 @@
 export { BaseRepository } from './base.js';
 export { createRepositoryLayer, RepositoryLayer } from './repository-layer.js';
+export { CoachRunRepository } from './coach-run-repository.js';
+export type {
+  CoachRunWithAgents,
+  CreateCoachAgentRunInput,
+  CreateCoachRunInput,
+  UpdateCoachAgentRunInput,
+  UpdateCoachRunInput,
+} from './coach-run-repository.js';
 export { DeviceRepository } from './device-repository.js';
 export { SessionRepository } from './session-repository.js';
+export { StrengthContextRepository } from './strength-context-repository.js';
+export type {
+  StrengthContextSessionRecord,
+  StrengthContextSetRecord,
+  StrengthContextWeightRecord,
+} from './strength-context-repository.js';
 export { SyncRepository } from './sync-repository.js';
 export { WeightHistoryRepository } from './weight-history-repository.js';
 export type {
