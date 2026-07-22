@@ -12,6 +12,7 @@ import {
   type NutritionTargetProposal,
 } from '../../modules/coach/workers/nutrition-target-proposal.worker.js';
 import { validateNutritionTargetProposal } from '../../modules/coach/workers/nutrition-target-guardrail.worker.js';
+import type { SyncOperationRow } from '../../schema/sync/sync-operations.js';
 import { createSyncService, type SyncService } from '../sync/index.js';
 
 const targetSchema = z.object({
@@ -64,6 +65,8 @@ const persistedResultSchema = z
   })
   .passthrough();
 
+type PersistedProposalResult = z.infer<typeof persistedResultSchema>;
+
 export type ConfirmNutritionTargetInput = {
   runId: string;
   userId: string;
@@ -108,6 +111,36 @@ const rowTargets = (row: {
   fats: row.fatGrams,
 });
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const recoveredOperationMatches = (
+  operation: SyncOperationRow,
+  result: PersistedProposalResult,
+): boolean => {
+  const payload = operation.payload;
+  if (
+    operation.status !== 'applied' ||
+    operation.operationType !== 'upsert' ||
+    operation.entityType !== 'nutritionTargets' ||
+    operation.entityId !== result.targetId ||
+    operation.baseRevision === null ||
+    toSafeRevision(operation.baseRevision) !== result.targetRevision ||
+    !isRecord(payload)
+  ) {
+    return false;
+  }
+
+  const proposed = result.proposal.proposedTargets;
+  return (
+    payload.id === result.targetId &&
+    payload.calories === proposed.calories &&
+    payload.protein === proposed.protein &&
+    payload.carbs === proposed.carbs &&
+    payload.fats === proposed.fats
+  );
+};
+
 const createConfirmationKey = (runId: string, idempotencyKey: string): string =>
   `coach-confirm:${runId}:${idempotencyKey}`;
 
@@ -137,13 +170,13 @@ export const createNutritionTargetConfirmationService = (
     appliedRevision: number,
     confirmationIdempotencyKey: string,
   ): Promise<CoachRunWithAgents> => {
-    persistedResultSchema.parse(runWithAgents.run.result);
+    const result = persistedResultSchema.parse(runWithAgents.run.result);
     await repositories.coachRuns.updateRun({
       id: runWithAgents.run.id,
       userId: runWithAgents.run.userId,
       status: 'completed',
       result: {
-        ...runWithAgents.run.result,
+        ...result,
         applied: true,
         appliedAt: appliedAt.toISOString(),
         appliedRevision,
@@ -180,11 +213,7 @@ export const createNutritionTargetConfirmationService = (
       confirmationKey,
     );
     if (existingOperation) {
-      if (
-        existingOperation.status !== 'applied' ||
-        existingOperation.entityType !== 'nutritionTargets' ||
-        existingOperation.entityId !== result.targetId
-      ) {
+      if (!recoveredOperationMatches(existingOperation, result)) {
         throw new AppError(
           409,
           'COACH_CONFIRMATION_IDEMPOTENCY_CONFLICT',
