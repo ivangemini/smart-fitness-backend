@@ -12,11 +12,20 @@ import {
 import {
   calculateNutritionMetrics,
   NUTRITION_MATH_POLICY_VERSION,
+  type NutritionTotals,
 } from '../../modules/coach/workers/nutrition-math.worker.js';
+import {
+  createNutritionTargetProposal,
+  NUTRITION_TARGET_PROPOSAL_POLICY_VERSION,
+} from '../../modules/coach/workers/nutrition-target-proposal.worker.js';
+import {
+  NUTRITION_TARGET_GUARDRAIL_POLICY_VERSION,
+  validateNutritionTargetProposal,
+} from '../../modules/coach/workers/nutrition-target-guardrail.worker.js';
 import type { CoachRunError, CoachRunStatus } from '../../schema/coach/index.js';
 
 export type StartNutritionCoachRunInput = {
-  requestType: 'nutrition_review';
+  requestType: 'nutrition_review' | 'nutrition_target_proposal';
   lookbackDays?: number;
   idempotencyKey?: string;
 };
@@ -62,6 +71,18 @@ const assertRunTransition = (current: CoachRunStatus, next: CoachRunStatus): voi
   }
 };
 
+const toNutritionTarget = (target: {
+  calories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+}): NutritionTotals => ({
+  calories: target.calories,
+  protein: target.protein,
+  carbs: target.carbs,
+  fats: target.fats,
+});
+
 export const createNutritionCoachOrchestrator = (
   db: Database,
   options: {
@@ -97,6 +118,8 @@ export const createNutritionCoachOrchestrator = (
     const policyVersions = {
       context: NUTRITION_CONTEXT_POLICY_VERSION,
       math: NUTRITION_MATH_POLICY_VERSION,
+      proposal: NUTRITION_TARGET_PROPOSAL_POLICY_VERSION,
+      guardrail: NUTRITION_TARGET_GUARDRAIL_POLICY_VERSION,
     };
     const requestData = {
       requestType: input.requestType,
@@ -218,12 +241,63 @@ export const createNutritionCoachOrchestrator = (
         return getRun(userId, run.id);
       }
 
-      await transitionRun('completed', {
+      if (input.requestType === 'nutrition_review') {
+        await transitionRun('completed', {
+          result: toJsonRecord({
+            kind: 'nutrition-review',
+            metrics,
+            targetAvailable: Boolean(context.target),
+            latestWeightAvailable: Boolean(context.latestWeight),
+          }),
+          completedAt: now(),
+        });
+        return getRun(userId, run.id);
+      }
+
+      if (!context.target) {
+        await transitionRun('rejected', {
+          result: toJsonRecord({
+            kind: 'nutrition-run-rejected',
+            metrics,
+            reason: 'nutrition_target_unavailable',
+          }),
+          completedAt: now(),
+        });
+        return getRun(userId, run.id);
+      }
+
+      const currentTargets = toNutritionTarget(context.target);
+      const proposal = await executeAgent(
+        { currentTargets, targetId: context.target.id },
+        {
+          name: 'nutrition-target-proposal',
+          policyVersion: NUTRITION_TARGET_PROPOSAL_POLICY_VERSION,
+          execute: () => createNutritionTargetProposal(currentTargets),
+        },
+      );
+      const guardrail = await executeAgent(
+        {
+          currentTargets: proposal.currentTargets,
+          proposedTargets: proposal.proposedTargets,
+          changed: proposal.changed,
+        },
+        {
+          name: 'nutrition-target-guardrail',
+          policyVersion: NUTRITION_TARGET_GUARDRAIL_POLICY_VERSION,
+          execute: () => validateNutritionTargetProposal(proposal),
+        },
+      );
+      const finalStatus: CoachRunStatus = guardrail.status === 'valid' ? 'completed' : 'rejected';
+
+      await transitionRun(finalStatus, {
         result: toJsonRecord({
-          kind: 'nutrition-review',
+          kind: 'nutrition-target-proposal',
           metrics,
-          targetAvailable: Boolean(context.target),
-          latestWeightAvailable: Boolean(context.latestWeight),
+          proposal,
+          guardrail,
+          targetId: context.target.id,
+          requiresConfirmation: true,
+          applied: false,
         }),
         completedAt: now(),
       });
