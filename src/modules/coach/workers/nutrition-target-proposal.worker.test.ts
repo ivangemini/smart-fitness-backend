@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   calculateMacroCalories,
   createNutritionTargetProposal,
+  NUTRITION_TARGET_UNRECONCILABLE_CODE,
+  NutritionTargetProposalRejectedError,
 } from './nutrition-target-proposal.worker.js';
 
 describe('nutrition target proposal worker', () => {
@@ -37,5 +39,26 @@ describe('nutrition target proposal worker', () => {
     expect(calculateMacroCalories(proposal.proposedTargets)).toBe(2_000);
     expect(proposal.calorieMathMismatchAfter).toBe(0);
     expect(proposal.requiresConfirmation).toBe(true);
+  });
+
+  it('throws a typed rejection when no single macro can absorb the mismatch safely', () => {
+    try {
+      createNutritionTargetProposal({
+        calories: 100,
+        protein: 50,
+        carbs: 50,
+        fats: 10,
+      });
+      throw new Error('Expected nutrition target proposal rejection');
+    } catch (error) {
+      expect(error).toBeInstanceOf(NutritionTargetProposalRejectedError);
+      expect(error).toMatchObject({
+        code: NUTRITION_TARGET_UNRECONCILABLE_CODE,
+        details: {
+          currentTargets: { calories: 100, protein: 50, carbs: 50, fats: 10 },
+          calorieMathMismatch: -390,
+        },
+      });
+    }
   });
 });
