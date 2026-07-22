@@ -16,7 +16,18 @@ const userId = '11111111-1111-4111-8111-111111111111';
 const runId = '22222222-2222-4222-8222-222222222222';
 const baseTime = new Date('2026-07-22T12:00:00.000Z');
 
-const createHarness = (trackedDays: number, targetAvailable = true) => {
+type TargetOverrides = Partial<{
+  calories: number;
+  proteinGrams: number;
+  carbsGrams: number;
+  fatGrams: number;
+}>;
+
+const createHarness = (
+  trackedDays: number,
+  targetAvailable = true,
+  targetOverrides: TargetOverrides = {},
+) => {
   let run: CoachRunRow | null = null;
   let agentRuns: CoachAgentRunRow[] = [];
 
@@ -147,6 +158,7 @@ const createHarness = (trackedDays: number, targetAvailable = true) => {
               fatGrams: 70,
               fiberGrams: null,
               waterMl: null,
+              ...targetOverrides,
             }
           : null,
       ),
@@ -217,6 +229,41 @@ describe('nutrition coach orchestrator', () => {
           status: 'valid',
           approvedForAutomaticApply: false,
         }),
+      }),
+    );
+  });
+
+  it('rejects an unreconcilable target without executing the guardrail', async () => {
+    const harness = createHarness(3, true, {
+      calories: 100,
+      proteinGrams: 50,
+      carbsGrams: 50,
+      fatGrams: 10,
+    });
+    const orchestrator = createNutritionCoachOrchestrator({} as Database, {
+      repositories: harness.repositories,
+      now: () => baseTime,
+    });
+
+    const result = await orchestrator.startRun(userId, {
+      requestType: 'nutrition_target_proposal',
+      lookbackDays: 3,
+    });
+
+    expect(result.run.status).toBe('rejected');
+    expect(result.agentRuns.map((agentRun) => agentRun.agentName)).toEqual([
+      'nutrition-math',
+      'nutrition-target-proposal',
+    ]);
+    expect(result.agentRuns[1]).toMatchObject({
+      status: 'rejected',
+      error: { code: 'NUTRITION_TARGET_UNRECONCILABLE' },
+    });
+    expect(result.run.result).toEqual(
+      expect.objectContaining({
+        kind: 'nutrition-run-rejected',
+        reason: 'nutrition_target_unreconcilable',
+        code: 'NUTRITION_TARGET_UNRECONCILABLE',
       }),
     );
   });
