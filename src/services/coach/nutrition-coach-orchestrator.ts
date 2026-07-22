@@ -10,6 +10,14 @@ import {
   NUTRITION_CONTEXT_SCHEMA_VERSION,
 } from '../../modules/coach/context/nutrition-context-builder.js';
 import {
+  calculateNutritionEnergyMetrics,
+  NUTRITION_ENERGY_POLICY_VERSION,
+} from '../../modules/coach/workers/nutrition-energy.worker.js';
+import {
+  evaluateNutritionAgentReadiness,
+  NUTRITION_AGENT_READINESS_POLICY_VERSION,
+} from '../../modules/coach/workers/nutrition-agent-readiness.worker.js';
+import {
   calculateNutritionMetrics,
   NUTRITION_MATH_POLICY_VERSION,
   type NutritionTotals,
@@ -127,6 +135,8 @@ export const createNutritionCoachOrchestrator = (
     const policyVersions = {
       context: NUTRITION_CONTEXT_POLICY_VERSION,
       math: NUTRITION_MATH_POLICY_VERSION,
+      readiness: NUTRITION_AGENT_READINESS_POLICY_VERSION,
+      energy: NUTRITION_ENERGY_POLICY_VERSION,
       proposal: NUTRITION_TARGET_PROPOSAL_POLICY_VERSION,
       guardrail: NUTRITION_TARGET_GUARDRAIL_POLICY_VERSION,
     };
@@ -255,11 +265,44 @@ export const createNutritionCoachOrchestrator = (
         return getRun(userId, run.id);
       }
 
+      const agentReadiness = await executeAgent(
+        {
+          profileAvailable: Boolean(context.fitnessProfile),
+          profileRevision: context.fitnessProfile?.revision ?? null,
+          latestWeightAvailable: Boolean(context.latestWeight),
+          trackedDays: metrics.dataCompleteness.trackedDays,
+        },
+        {
+          name: 'nutrition-agent-readiness',
+          policyVersion: NUTRITION_AGENT_READINESS_POLICY_VERSION,
+          execute: () => evaluateNutritionAgentReadiness(context, metrics),
+        },
+      );
+      const energyMetrics =
+        agentReadiness.status === 'ready'
+          ? await executeAgent(
+              {
+                profileRevision: agentReadiness.profileRevision,
+                ageYears: agentReadiness.ageYears,
+                goal: context.fitnessProfile?.goal ?? null,
+                activityLevel: context.fitnessProfile?.activityLevel ?? null,
+                latestWeightMeasuredAt: context.latestWeight?.measuredAt ?? null,
+              },
+              {
+                name: 'nutrition-energy',
+                policyVersion: NUTRITION_ENERGY_POLICY_VERSION,
+                execute: () => calculateNutritionEnergyMetrics(context, agentReadiness),
+              },
+            )
+          : null;
+
       if (input.requestType === 'nutrition_review') {
         await transitionRun('completed', {
           result: toJsonRecord({
             kind: 'nutrition-review',
             metrics,
+            agentReadiness,
+            energyMetrics,
             targetAvailable: Boolean(context.target),
             latestWeightAvailable: Boolean(context.latestWeight),
           }),
@@ -273,6 +316,8 @@ export const createNutritionCoachOrchestrator = (
           result: toJsonRecord({
             kind: 'nutrition-run-rejected',
             metrics,
+            agentReadiness,
+            energyMetrics,
             reason: 'nutrition_target_unavailable',
           }),
           completedAt: now(),
@@ -305,6 +350,8 @@ export const createNutritionCoachOrchestrator = (
           result: toJsonRecord({
             kind: 'nutrition-run-rejected',
             metrics,
+            agentReadiness,
+            energyMetrics,
             reason: 'nutrition_target_unreconcilable',
             code: error.code,
             details: error.details,
@@ -332,6 +379,8 @@ export const createNutritionCoachOrchestrator = (
         result: toJsonRecord({
           kind: 'nutrition-target-proposal',
           metrics,
+          agentReadiness,
+          energyMetrics,
           proposal,
           guardrail,
           targetId: context.target.id,
