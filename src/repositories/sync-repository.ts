@@ -39,6 +39,14 @@ export type CreateConflictInput = {
 };
 
 export class SyncRepository extends BaseRepository {
+  async lockUserRevision(userId: string): Promise<void> {
+    await this.execute(async () => {
+      await this.db.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${`smart-fitness-sync:${userId}`}))`,
+      );
+    }, 'Failed to lock user sync revision');
+  }
+
   async getServerRevision(userId: string): Promise<bigint> {
     return this.execute(async () => {
       const opMax = await this.db
