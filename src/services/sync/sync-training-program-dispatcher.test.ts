@@ -155,7 +155,7 @@ describe('training program sync dispatcher', () => {
       userId,
       deviceId,
       8,
-      operation({ operationType: 'delete', payload: undefined }),
+      operation({ operationType: 'delete' }),
       new Date('2026-07-23T13:00:00.000Z'),
     );
     expect(local.softDelete).toHaveBeenCalledWith({
