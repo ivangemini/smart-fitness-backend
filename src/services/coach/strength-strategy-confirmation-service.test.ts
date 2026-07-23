@@ -173,6 +173,8 @@ const makeAppliedOperation = (input: {
   payload: input.payload,
   error: null,
   appliedAt: timestamp,
+  deletedAt: null,
+  updatedBy: userId,
   createdAt: timestamp,
   updatedAt: timestamp,
 });
@@ -281,7 +283,7 @@ describe('Strength Strategy confirmation service', () => {
     ).rejects.toMatchObject({ code: 'COACH_PROPOSAL_REVALIDATION_FAILED' });
   });
 
-  it('recovers an already-applied matching operation without a second push', async () => {
+  it('rejects a mismatched already-applied operation without a second push', async () => {
     const confirmationKey = `coach-strength-confirm:${runId}:confirm-3`;
     const payload = {
       coachMetadata: { runId },
