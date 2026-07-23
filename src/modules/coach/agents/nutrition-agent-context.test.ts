@@ -97,13 +97,18 @@ describe('nutrition agent context', () => {
   });
 
   it('rejects context without a tracked-day average', () => {
+    const metricsWithoutTrackedAverage: NutritionMathMetrics = {
+      ...metrics,
+      averages: {
+        perCalendarDay: metrics.averages.perCalendarDay,
+        perTrackedDay: null,
+      },
+    };
+
     expect(() =>
       buildNutritionAgentContext({
         context,
-        metrics: {
-          ...metrics,
-          averages: { ...metrics.averages, perTrackedDay: null },
-        },
+        metrics: metricsWithoutTrackedAverage,
         readiness,
         energy,
       }),
