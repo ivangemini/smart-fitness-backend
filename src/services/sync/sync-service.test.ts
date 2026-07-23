@@ -16,6 +16,7 @@ const userId = '11111111-1111-4111-8111-111111111111';
 const deviceId = '22222222-2222-4222-8222-222222222222';
 const entityId = '33333333-3333-4333-8333-333333333333';
 const now = new Date('2026-07-22T10:00:00.000Z');
+const operationIdempotencyKey = 'queue:weightHistory:entry:update:unique';
 
 const makeOperationRow = (overrides: Record<string, unknown> = {}) => ({
   id: '44444444-4444-4444-8444-444444444444',
@@ -35,7 +36,7 @@ const makeOperationRow = (overrides: Record<string, unknown> = {}) => ({
     updatedAt: now.toISOString(),
   },
   error: null,
-  idempotencyKey: 'queue:weightHistory:entry:update:unique',
+  idempotencyKey: operationIdempotencyKey,
   appliedAt: now,
   createdAt: now,
   updatedAt: now,
@@ -79,7 +80,7 @@ const pushInput = {
       entityId,
       operationType: 'upsert' as const,
       baseRevision: 4,
-      idempotencyKey: 'queue:weightHistory:entry:update:unique',
+      idempotencyKey: operationIdempotencyKey,
       payload: {
         id: entityId,
         weight: 71,
@@ -256,10 +257,8 @@ describe('sync revision conflict policy', () => {
     expect(lockUserRevision).not.toHaveBeenCalled();
     expect(upsertWeight).not.toHaveBeenCalled();
     expect(createOperation).not.toHaveBeenCalled();
-    expect(result.duplicateIdempotencyKeys).toEqual([pushInput.operations[0].idempotencyKey]);
-    expect(result.appliedOperations[0]?.idempotencyKey).toBe(
-      pushInput.operations[0].idempotencyKey,
-    );
+    expect(result.duplicateIdempotencyKeys).toEqual([operationIdempotencyKey]);
+    expect(result.appliedOperations[0]?.idempotencyKey).toBe(operationIdempotencyKey);
   });
 
   it('rejects reuse of an idempotency key for different content', async () => {
@@ -300,7 +299,7 @@ describe('sync revision conflict policy', () => {
     expect(lockUserRevision).toHaveBeenCalledWith(userId);
     expect(upsertWeight).not.toHaveBeenCalled();
     expect(createOperation).not.toHaveBeenCalled();
-    expect(result.duplicateIdempotencyKeys).toEqual([pushInput.operations[0].idempotencyKey]);
+    expect(result.duplicateIdempotencyKeys).toEqual([operationIdempotencyKey]);
     expect(result.revision).toBe(11);
   });
 });
