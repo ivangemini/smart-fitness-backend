@@ -5,7 +5,7 @@ import { startCombinedCoachRunBodySchema } from './schemas.js';
 const sessionId = '11111111-1111-4111-8111-111111111111';
 
 describe('Combined Coach request schema', () => {
-  it('applies the deterministic request type and accepts bounded selectors', () => {
+  it('applies the deterministic review default and accepts bounded selectors', () => {
     expect(
       startCombinedCoachRunBodySchema.parse({
         requestedSessionId: sessionId,
@@ -21,6 +21,22 @@ describe('Combined Coach request schema', () => {
       nutritionLookbackDays: 7,
       safetyLookbackDays: 14,
       idempotencyKey: 'combined-request-1',
+    });
+  });
+
+  it('accepts the separate read-only proposal review type', () => {
+    expect(
+      startCombinedCoachRunBodySchema.parse({
+        requestType: 'combined_proposal_review',
+        strengthHistoryLimit: 6,
+        nutritionLookbackDays: 14,
+        safetyLookbackDays: 7,
+      }),
+    ).toEqual({
+      requestType: 'combined_proposal_review',
+      strengthHistoryLimit: 6,
+      nutritionLookbackDays: 14,
+      safetyLookbackDays: 7,
     });
   });
 
@@ -48,6 +64,7 @@ describe('Combined Coach request schema', () => {
     ).toThrow();
     expect(() =>
       startCombinedCoachRunBodySchema.parse({
+        requestType: 'combined_proposal_review',
         foodEntries: [{ id: 'food-1' }],
       }),
     ).toThrow();
