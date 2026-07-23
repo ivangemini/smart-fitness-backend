@@ -1,0 +1,39 @@
+name: Coach Model Staging Smoke
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: staging
+    env:
+      COACH_MODEL_ENABLED: 'true'
+      COACH_MODEL_PROVIDER: openai_compatible
+      COACH_MODEL_BASE_URL: ${{ vars.COACH_MODEL_BASE_URL }}
+      COACH_MODEL_API_KEY: ${{ secrets.COACH_MODEL_API_KEY }}
+      COACH_NUTRITION_MODEL: ${{ vars.COACH_NUTRITION_MODEL }}
+      COACH_MODEL_TIMEOUT_MS: ${{ vars.COACH_MODEL_TIMEOUT_MS || '20000' }}
+      COACH_MODEL_MAX_OUTPUT_TOKENS: ${{ vars.COACH_MODEL_MAX_OUTPUT_TOKENS || '256' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Run structured provider smoke check
+        run: npm run coach:model:smoke
