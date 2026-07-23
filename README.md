@@ -142,7 +142,7 @@ The Combined Orchestrator starts the existing deterministic Strength session rev
 
 Final status priority is `blocked → needs_input → modify → ready`. Only an explicit Safety hard block can produce `blocked`; incomplete Strength, Nutrition, or recovery inputs produce `needs_input`. A Safety load reduction produces `modify`. Partial but usable nutrition coverage is retained as a warning. Combined output never approves automatic application and does not create a confirmable proposal.
 
-The endpoint is intentionally not advertised in capability schema v5. Capability v6 will be enabled only after the mobile Combined review parser and UI are deployed.
+Capability schema v6 advertises the read-only Combined review after the strict mobile v6 parser and capability-gated UI were merged. `combined.automaticApplication` is permanently false for this contract.
 
 ## Structured model provider
 
