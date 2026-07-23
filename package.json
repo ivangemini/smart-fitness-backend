@@ -15,6 +15,7 @@
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:migrate": "drizzle-kit migrate",
+    "coach:model:smoke": "node dist/scripts/coach-model-smoke.js",
     "start:production": "node dist/scripts/start-production.js"
   },
   "engines": {
