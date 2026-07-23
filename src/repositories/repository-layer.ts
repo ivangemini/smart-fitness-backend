@@ -1,5 +1,6 @@
 import type { RepositoryDb } from '../db/repository.js';
 
+import { BodyMeasurementRepository } from './body-measurement-repository.js';
 import { CoachRunRepository } from './coach-run-repository.js';
 import { DeviceRepository } from './device-repository.js';
 import { FitnessProfileRepository } from './fitness-profile-repository.js';
@@ -19,35 +20,21 @@ import { WorkoutTemplateRepository } from './workout-template-repository.js';
 
 export class RepositoryLayer {
   readonly users: UserRepository;
-
   readonly devices: DeviceRepository;
-
   readonly sessions: SessionRepository;
-
   readonly sync: SyncRepository;
-
   readonly weightHistory: WeightHistoryRepository;
-
+  readonly bodyMeasurements: BodyMeasurementRepository;
   readonly workoutSessions: WorkoutSessionRepository;
-
   readonly workoutTemplates: WorkoutTemplateRepository;
-
   readonly trainingPrograms: TrainingProgramRepository;
-
   readonly foodEntries: FoodEntryRepository;
-
   readonly nutritionTargets: NutritionTargetRepository;
-
   readonly fitnessProfiles: FitnessProfileRepository;
-
   readonly userLimitations: UserLimitationRepository;
-
   readonly recoveryCheckIns: RecoveryCheckInRepository;
-
   readonly coachRuns: CoachRunRepository;
-
   readonly strengthContext: StrengthContextRepository;
-
   readonly nutritionContext: NutritionContextRepository;
 
   constructor(readonly db: RepositoryDb) {
@@ -56,6 +43,7 @@ export class RepositoryLayer {
     this.sessions = new SessionRepository(db);
     this.sync = new SyncRepository(db);
     this.weightHistory = new WeightHistoryRepository(db);
+    this.bodyMeasurements = new BodyMeasurementRepository(db);
     this.workoutSessions = new WorkoutSessionRepository(db);
     this.workoutTemplates = new WorkoutTemplateRepository(db);
     this.trainingPrograms = new TrainingProgramRepository(db);
