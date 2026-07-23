@@ -4,6 +4,11 @@ export {
   type StartCombinedCoachRunInput,
 } from './combined-coach-orchestrator.js';
 export {
+  createCombinedCoachProposalOrchestrator,
+  type CombinedCoachProposalOrchestrator,
+  type StartCombinedCoachProposalRunInput,
+} from './combined-coach-proposal-orchestrator.js';
+export {
   createNutritionCoachOrchestrator,
   type NutritionCoachOrchestrator,
   type StartNutritionCoachRunInput,

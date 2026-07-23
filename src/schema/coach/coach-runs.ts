@@ -13,7 +13,8 @@ export type CoachRequestType =
   | 'nutrition_target_proposal'
   | 'nutrition_strategy_proposal'
   | 'safety_recovery_review'
-  | 'combined_review';
+  | 'combined_review'
+  | 'combined_proposal_review';
 
 export type CoachRunError = {
   code: string;
