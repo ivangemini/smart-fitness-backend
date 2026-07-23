@@ -1,5 +1,5 @@
 import type { Database } from '../../db/client.js';
-import { AppError, isAppError } from '../../lib/errors.js';
+import { AppError } from '../../lib/errors.js';
 import {
   createRepositoryLayer,
   type CoachRunWithAgents,
@@ -10,17 +10,13 @@ import {
   createNutritionAgentDefinition,
   NUTRITION_AGENT_NAME,
   NUTRITION_AGENT_OUTPUT_SCHEMA_VERSION,
-  NUTRITION_AGENT_PROMPT_VERSION,
   runStructuredSubagent,
   StructuredSubagentRejectedError,
   type NutritionAgentOutput,
   type StructuredModelClient,
   type StructuredSubagentResult,
 } from '../../modules/coach/agents/index.js';
-import {
-  buildNutritionCoachContext,
-  NUTRITION_CONTEXT_SCHEMA_VERSION,
-} from '../../modules/coach/context/nutrition-context-builder.js';
+import { buildNutritionCoachContext } from '../../modules/coach/context/nutrition-context-builder.js';
 import {
   calculateNutritionEnergyMetrics,
   NUTRITION_ENERGY_POLICY_VERSION,
@@ -32,7 +28,6 @@ import {
 import {
   calculateNutritionMetrics,
   NUTRITION_MATH_POLICY_VERSION,
-  type NutritionTotals,
 } from '../../modules/coach/workers/nutrition-math.worker.js';
 import {
   NUTRITION_STRATEGY_GUARDRAIL_POLICY_VERSION,
@@ -48,7 +43,14 @@ import {
   NUTRITION_TARGET_GUARDRAIL_POLICY_VERSION,
   validateNutritionTargetProposal,
 } from '../../modules/coach/workers/nutrition-target-guardrail.worker.js';
-import type { CoachRunError, CoachRunStatus } from '../../schema/coach/index.js';
+import type { CoachRunStatus } from '../../schema/coach/index.js';
+import {
+  assertNutritionCoachRunTransition,
+  createNutritionCoachPolicyVersions,
+  toJsonRecord,
+  toNutritionCoachRunError,
+  toNutritionTarget,
+} from './nutrition-coach-orchestrator-support.js';
 
 export type StartNutritionCoachRunInput = {
   requestType:
@@ -63,72 +65,6 @@ export type NutritionCoachOrchestrator = {
   startRun(userId: string, input: StartNutritionCoachRunInput): Promise<CoachRunWithAgents>;
   getRun(userId: string, runId: string): Promise<CoachRunWithAgents>;
 };
-
-const NUTRITION_CONTEXT_POLICY_VERSION = `nutrition-context-v${NUTRITION_CONTEXT_SCHEMA_VERSION}`;
-
-const toJsonRecord = (value: unknown): Record<string, unknown> => {
-  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-    return value as Record<string, unknown>;
-  }
-  return { value };
-};
-
-const toCoachRunError = (error: unknown): CoachRunError => {
-  if (error instanceof NutritionTargetProposalRejectedError) {
-    return {
-      code: error.code,
-      message: error.message,
-      details: error.details,
-    };
-  }
-  if (error instanceof StructuredSubagentRejectedError) {
-    return {
-      code: error.code,
-      message: error.message,
-      details: {
-        agentName: error.agentName,
-        attempts: error.attempts,
-        issues: error.issues,
-      },
-    };
-  }
-  if (isAppError(error)) {
-    return {
-      code: error.code,
-      message: error.message,
-      ...(error.details === undefined ? {} : { details: error.details }),
-    };
-  }
-  return {
-    code: 'COACH_RUN_FAILED',
-    message: error instanceof Error ? error.message : 'Coach run failed',
-  };
-};
-
-const assertRunTransition = (current: CoachRunStatus, next: CoachRunStatus): void => {
-  const allowed: Record<CoachRunStatus, readonly CoachRunStatus[]> = {
-    queued: ['running', 'failed'],
-    running: ['completed', 'rejected', 'failed'],
-    completed: [],
-    rejected: [],
-    failed: [],
-  };
-  if (!allowed[current].includes(next)) {
-    throw new Error(`Invalid coach run transition: ${current} -> ${next}`);
-  }
-};
-
-const toNutritionTarget = (target: {
-  calories: number;
-  protein: number;
-  carbs: number;
-  fats: number;
-}): NutritionTotals => ({
-  calories: target.calories,
-  protein: target.protein,
-  carbs: target.carbs,
-  fats: target.fats,
-});
 
 export const createNutritionCoachOrchestrator = (
   db: Database,
@@ -164,17 +100,7 @@ export const createNutritionCoachOrchestrator = (
       }
     }
 
-    const policyVersions = {
-      context: NUTRITION_CONTEXT_POLICY_VERSION,
-      math: NUTRITION_MATH_POLICY_VERSION,
-      readiness: NUTRITION_AGENT_READINESS_POLICY_VERSION,
-      energy: NUTRITION_ENERGY_POLICY_VERSION,
-      strategyAgentSchema: NUTRITION_AGENT_OUTPUT_SCHEMA_VERSION,
-      strategyAgentPrompt: NUTRITION_AGENT_PROMPT_VERSION,
-      strategyGuardrail: NUTRITION_STRATEGY_GUARDRAIL_POLICY_VERSION,
-      proposal: NUTRITION_TARGET_PROPOSAL_POLICY_VERSION,
-      guardrail: NUTRITION_TARGET_GUARDRAIL_POLICY_VERSION,
-    };
+    const policyVersions = createNutritionCoachPolicyVersions();
     const requestData = {
       requestType: input.requestType,
       ...(input.lookbackDays === undefined ? {} : { lookbackDays: input.lookbackDays }),
@@ -195,12 +121,12 @@ export const createNutritionCoachOrchestrator = (
       patch: {
         contextSnapshot?: Record<string, unknown> | null;
         result?: Record<string, unknown> | null;
-        error?: CoachRunError | null;
+        error?: ReturnType<typeof toNutritionCoachRunError> | null;
         startedAt?: Date | null;
         completedAt?: Date | null;
       } = {},
     ) => {
-      assertRunTransition(run.status, status);
+      assertNutritionCoachRunTransition(run.status, status);
       run = await repositories.coachRuns.updateRun({
         id: run.id,
         userId,
@@ -248,7 +174,7 @@ export const createNutritionCoachOrchestrator = (
           id: agentRun.id,
           userId,
           status: definition.classifyError?.(error) ?? 'failed',
-          error: toCoachRunError(error),
+          error: toNutritionCoachRunError(error),
           completedAt: now(),
           updatedAt: now(),
         });
@@ -387,21 +313,18 @@ export const createNutritionCoachOrchestrator = (
 
         let strategyAgentResult: StructuredSubagentResult<NutritionAgentOutput>;
         try {
-          strategyAgentResult = await executeAgent(
-            toJsonRecord(agentContext),
-            {
-              name: NUTRITION_AGENT_NAME,
-              policyVersion: NUTRITION_AGENT_OUTPUT_SCHEMA_VERSION,
-              execute: () =>
-                runStructuredSubagent({
-                  client: modelClient,
-                  context: toJsonRecord(agentContext),
-                  definition: createNutritionAgentDefinition(agentContext),
-                }),
-              classifyError: (error) =>
-                error instanceof StructuredSubagentRejectedError ? 'rejected' : 'failed',
-            },
-          );
+          strategyAgentResult = await executeAgent(toJsonRecord(agentContext), {
+            name: NUTRITION_AGENT_NAME,
+            policyVersion: NUTRITION_AGENT_OUTPUT_SCHEMA_VERSION,
+            execute: () =>
+              runStructuredSubagent({
+                client: modelClient,
+                context: toJsonRecord(agentContext),
+                definition: createNutritionAgentDefinition(agentContext),
+              }),
+            classifyError: (error) =>
+              error instanceof StructuredSubagentRejectedError ? 'rejected' : 'failed',
+          });
         } catch (error) {
           if (!(error instanceof StructuredSubagentRejectedError)) {
             throw error;
@@ -523,7 +446,8 @@ export const createNutritionCoachOrchestrator = (
           execute: () => validateNutritionTargetProposal(proposal),
         },
       );
-      const finalStatus: CoachRunStatus = guardrail.status === 'valid' ? 'completed' : 'rejected';
+      const finalStatus: CoachRunStatus =
+        guardrail.status === 'valid' ? 'completed' : 'rejected';
 
       await transitionRun(finalStatus, {
         result: toJsonRecord({
@@ -544,7 +468,7 @@ export const createNutritionCoachOrchestrator = (
     } catch (error) {
       if (run.status === 'queued' || run.status === 'running') {
         await transitionRun('failed', {
-          error: toCoachRunError(error),
+          error: toNutritionCoachRunError(error),
           completedAt: now(),
         });
       }
