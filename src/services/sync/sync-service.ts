@@ -16,6 +16,7 @@ import type {
 import { toSyncRevision } from '../../lib/sync.js';
 import type { SyncOperationRow } from '../../schema/sync/sync-operations.js';
 import type { ConflictRow } from '../../schema/sync/conflicts.js';
+import { assertEquivalentSyncReplay } from './sync-idempotency.js';
 import {
   applyRoutedSyncEntityOperation,
   validateRoutedSyncEntityOperation,
@@ -178,6 +179,7 @@ export const createSyncService = (db: Database): SyncService => {
           operation.idempotencyKey,
         );
         if (existing) {
+          assertEquivalentSyncReplay(existing, operation);
           existingByIdempotency.set(operation.idempotencyKey, existing);
         }
       }
@@ -198,13 +200,27 @@ export const createSyncService = (db: Database): SyncService => {
         if (existing) {
           duplicateIdempotencyKeys.push(operation.idempotencyKey);
           appliedOperations.push(toOperationDto(existing));
+          nextRevision = Math.max(nextRevision, Number(existing.revision));
           continue;
         }
 
-        nextRevision += 1;
-        const revision = nextRevision;
-
         const transactionResult = await repositories.runInTransaction(async (txRepositories) => {
+          await txRepositories.sync.lockUserRevision(userId);
+
+          const replay = await txRepositories.sync.findOperationByIdempotencyKey(
+            userId,
+            operation.idempotencyKey,
+          );
+          if (replay) {
+            assertEquivalentSyncReplay(replay, operation);
+            return { row: replay, conflict: null, duplicate: true };
+          }
+
+          const currentServerRevision = Number(
+            await txRepositories.sync.getServerRevision(userId),
+          );
+          validateNewOperation(operation, currentServerRevision);
+          const revision = currentServerRevision + 1;
           const latestEntityOperation =
             await txRepositories.sync.getLatestAppliedOperationForEntity(
               userId,
@@ -222,7 +238,7 @@ export const createSyncService = (db: Database): SyncService => {
                 code: 'SYNC_REVISION_MISMATCH',
                 message: 'Entity base revision does not match the latest server revision',
                 clientRevision: input.clientRevision,
-                serverRevision,
+                serverRevision: currentServerRevision,
                 baseRevision: operation.baseRevision,
                 remoteRevision: latestEntityRevision,
               }
@@ -255,7 +271,7 @@ export const createSyncService = (db: Database): SyncService => {
           });
 
           if (!staleRevision) {
-            return { row, conflict: null };
+            return { row, conflict: null, duplicate: false };
           }
 
           const conflictDraft = resolver.createConflictRecord(
@@ -290,9 +306,13 @@ export const createSyncService = (db: Database): SyncService => {
             revision,
           });
 
-          return { row, conflict };
+          return { row, conflict, duplicate: false };
         });
 
+        nextRevision = Math.max(nextRevision, Number(transactionResult.row.revision));
+        if (transactionResult.duplicate) {
+          duplicateIdempotencyKeys.push(operation.idempotencyKey);
+        }
         appliedOperations.push(toOperationDto(transactionResult.row));
         if (transactionResult.conflict) {
           conflicts.push(toConflictDto(transactionResult.conflict));
