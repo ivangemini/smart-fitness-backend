@@ -6,9 +6,11 @@ import { FitnessProfileRepository } from './fitness-profile-repository.js';
 import { FoodEntryRepository } from './food-entry-repository.js';
 import { NutritionContextRepository } from './nutrition-context-repository.js';
 import { NutritionTargetRepository } from './nutrition-target-repository.js';
+import { RecoveryCheckInRepository } from './recovery-check-in-repository.js';
 import { SessionRepository } from './session-repository.js';
 import { StrengthContextRepository } from './strength-context-repository.js';
 import { SyncRepository } from './sync-repository.js';
+import { UserLimitationRepository } from './user-limitation-repository.js';
 import { UserRepository } from './user-repository.js';
 import { WeightHistoryRepository } from './weight-history-repository.js';
 import { WorkoutSessionRepository } from './workout-session-repository.js';
@@ -35,6 +37,10 @@ export class RepositoryLayer {
 
   readonly fitnessProfiles: FitnessProfileRepository;
 
+  readonly userLimitations: UserLimitationRepository;
+
+  readonly recoveryCheckIns: RecoveryCheckInRepository;
+
   readonly coachRuns: CoachRunRepository;
 
   readonly strengthContext: StrengthContextRepository;
@@ -52,6 +58,8 @@ export class RepositoryLayer {
     this.foodEntries = new FoodEntryRepository(db);
     this.nutritionTargets = new NutritionTargetRepository(db);
     this.fitnessProfiles = new FitnessProfileRepository(db);
+    this.userLimitations = new UserLimitationRepository(db);
+    this.recoveryCheckIns = new RecoveryCheckInRepository(db);
     this.coachRuns = new CoachRunRepository(db);
     this.strengthContext = new StrengthContextRepository(db);
     this.nutritionContext = new NutritionContextRepository(db);

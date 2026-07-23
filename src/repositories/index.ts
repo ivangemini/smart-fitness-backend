@@ -31,6 +31,11 @@ export type {
   DeleteNutritionTargetInput,
   UpsertNutritionTargetInput,
 } from './nutrition-target-repository.js';
+export { RecoveryCheckInRepository } from './recovery-check-in-repository.js';
+export type {
+  DeleteRecoveryCheckInInput,
+  UpsertRecoveryCheckInInput,
+} from './recovery-check-in-repository.js';
 export { SessionRepository } from './session-repository.js';
 export { StrengthContextRepository } from './strength-context-repository.js';
 export type {
@@ -39,6 +44,11 @@ export type {
   StrengthContextWeightRecord,
 } from './strength-context-repository.js';
 export { SyncRepository } from './sync-repository.js';
+export { UserLimitationRepository } from './user-limitation-repository.js';
+export type {
+  DeleteUserLimitationInput,
+  UpsertUserLimitationInput,
+} from './user-limitation-repository.js';
 export { WeightHistoryRepository } from './weight-history-repository.js';
 export type {
   DeleteWeightHistoryInput,

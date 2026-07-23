@@ -9,6 +9,11 @@ export {
   type NutritionTargetConfirmationService,
 } from './nutrition-target-confirmation-service.js';
 export {
+  createSafetyRecoveryOrchestrator,
+  type SafetyRecoveryOrchestrator,
+  type StartSafetyRecoveryRunInput,
+} from './safety-recovery-orchestrator.js';
+export {
   createStrengthCoachOrchestrator,
   type StartStrengthCoachRunInput,
   type StrengthCoachOrchestrator,

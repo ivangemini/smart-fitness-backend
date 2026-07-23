@@ -25,6 +25,14 @@ export const startNutritionCoachRunBodySchema = z
   })
   .strip();
 
+export const startSafetyRecoveryRunBodySchema = z
+  .object({
+    requestType: z.literal('safety_recovery_review').default('safety_recovery_review'),
+    lookbackDays: z.coerce.number().int().min(1).max(31).optional(),
+    idempotencyKey: z.string().trim().min(1).max(200).optional(),
+  })
+  .strip();
+
 export const coachRunParamsSchema = z
   .object({
     runId: z.string().uuid(),
@@ -39,5 +47,6 @@ export const confirmCoachRunBodySchema = z
 
 export type StartStrengthCoachRunBody = z.infer<typeof startStrengthCoachRunBodySchema>;
 export type StartNutritionCoachRunBody = z.infer<typeof startNutritionCoachRunBodySchema>;
+export type StartSafetyRecoveryRunBody = z.infer<typeof startSafetyRecoveryRunBodySchema>;
 export type CoachRunParams = z.infer<typeof coachRunParamsSchema>;
 export type ConfirmCoachRunBody = z.infer<typeof confirmCoachRunBodySchema>;
