@@ -49,6 +49,12 @@ export type {
   DeleteWorkoutSessionInput,
   UpsertWorkoutSessionInput,
 } from './workout-session-repository.js';
+export { WorkoutTemplateRepository } from './workout-template-repository.js';
+export type {
+  DeleteWorkoutTemplateInput,
+  UpsertWorkoutTemplateInput,
+  WorkoutTemplateSnapshot,
+} from './workout-template-repository.js';
 export {
   normalizeEmail,
   UserRepository,
