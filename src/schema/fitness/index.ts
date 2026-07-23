@@ -3,6 +3,7 @@ export * from './workout-sessions.js';
 export * from './workout-session-exercises.js';
 export * from './workout-sets.js';
 export * from './food-entries.js';
+export * from './meal-templates.js';
 export * from './nutrition-targets.js';
 export * from './weight-history.js';
 export * from './body-measurements.js';
