@@ -6,7 +6,8 @@ import { calculateNutritionWeightTrend } from './nutrition-weight-trend.worker.j
 const makeContext = (
   weightHistory: NutritionCoachContext['weightHistory'],
 ): NutritionCoachContext => ({
-  schemaVersion: 3,
+  schemaVersion: 2,
+  weightContextVersion: 1,
   generatedAt: '2026-07-23T12:00:00.000Z',
   userId: '11111111-1111-4111-8111-111111111111',
   period: {
