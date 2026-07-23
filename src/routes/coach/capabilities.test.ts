@@ -5,8 +5,14 @@ import {
   COACH_CAPABILITIES_SCHEMA_VERSION,
 } from './capabilities.js';
 
+const safetyRecovery = {
+  deterministicReview: true,
+  limitationSync: true,
+  recoveryCheckInSync: true,
+} as const;
+
 describe('coach capabilities', () => {
-  it('keeps structured strategies disabled without a provider', () => {
+  it('keeps structured strategies disabled without a provider while exposing deterministic safety', () => {
     expect(
       buildCoachCapabilities({
         nutritionStructuredStrategyProposal: false,
@@ -28,17 +34,18 @@ describe('coach capabilities', () => {
         structuredStrategyConfirmation: false,
         strategyRequiresConfirmation: true,
       },
+      safetyRecovery,
     });
   });
 
-  it('exposes both revision-safe confirmations when the provider is configured', () => {
+  it('exposes strategy confirmations and Safety Recovery when configured', () => {
     const capabilities = buildCoachCapabilities({
       nutritionStructuredStrategyProposal: true,
       strengthStructuredStrategyProposal: true,
     });
 
     expect(capabilities).toEqual({
-      schemaVersion: 4,
+      schemaVersion: 5,
       nutrition: {
         deterministicReview: true,
         deterministicTargetProposal: true,
@@ -53,6 +60,7 @@ describe('coach capabilities', () => {
         structuredStrategyConfirmation: true,
         strategyRequiresConfirmation: true,
       },
+      safetyRecovery,
     });
     expect(JSON.stringify(capabilities)).not.toContain('apiKey');
     expect(JSON.stringify(capabilities)).not.toContain('model');
