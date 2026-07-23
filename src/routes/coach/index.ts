@@ -7,6 +7,7 @@ import type { StructuredModelClient } from '../../modules/coach/agents/index.js'
 import { requireAuth } from '../../plugins/auth.js';
 import { createRepositoryLayer } from '../../repositories/index.js';
 import {
+  createCombinedCoachOrchestrator,
   createNutritionCoachOrchestrator,
   createNutritionTargetConfirmationService,
   createSafetyRecoveryOrchestrator,
@@ -17,6 +18,7 @@ import { buildCoachCapabilities } from './capabilities.js';
 import {
   coachRunParamsSchema,
   confirmCoachRunBodySchema,
+  startCombinedCoachRunBodySchema,
   startNutritionCoachRunBodySchema,
   startSafetyRecoveryRunBodySchema,
   startStrengthCoachRunBodySchema,
@@ -119,6 +121,38 @@ export const registerCoachRoutes = (
     }
   });
 
+  app.post('/v1/coach/combined/runs', { preHandler: requireAuth }, async (request, reply) => {
+    if (!request.auth) {
+      throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
+    }
+
+    const body = startCombinedCoachRunBodySchema.parse(request.body);
+    const orchestrator = createCombinedCoachOrchestrator(getDb(request.server));
+
+    try {
+      const run = await orchestrator.startRun(request.auth.user.id, {
+        ...(body.requestedSessionId
+          ? { requestedSessionId: body.requestedSessionId }
+          : {}),
+        ...(body.strengthHistoryLimit === undefined
+          ? {}
+          : { strengthHistoryLimit: body.strengthHistoryLimit }),
+        ...(body.nutritionLookbackDays === undefined
+          ? {}
+          : { nutritionLookbackDays: body.nutritionLookbackDays }),
+        ...(body.safetyLookbackDays === undefined
+          ? {}
+          : { safetyLookbackDays: body.safetyLookbackDays }),
+        ...(body.idempotencyKey
+          ? { idempotencyKey: body.idempotencyKey }
+          : {}),
+      });
+      return reply.code(201).send(run);
+    } catch (error) {
+      return rethrowRepositoryError(error);
+    }
+  });
+
   app.post('/v1/coach/runs/:runId/confirm', { preHandler: requireAuth }, async (request) => {
     if (!request.auth) {
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
@@ -136,11 +170,11 @@ export const registerCoachRoutes = (
       if (!run) {
         throw new AppError(404, 'COACH_RUN_NOT_FOUND', 'Coach run was not found');
       }
-      if (run.run.domain === 'safety_recovery') {
+      if (run.run.domain === 'safety_recovery' || run.run.domain === 'combined') {
         throw new AppError(
           409,
           'COACH_PROPOSAL_NOT_CONFIRMABLE',
-          'Safety and Recovery reviews do not create confirmable proposals',
+          'This Coach review does not create a confirmable proposal',
         );
       }
       const service =
