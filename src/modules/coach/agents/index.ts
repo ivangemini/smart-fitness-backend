@@ -19,12 +19,17 @@ export {
   NUTRITION_AGENT_SYSTEM_PROMPT,
 } from './nutrition-agent.js';
 export {
+  OpenAiCompatibleStructuredModelClient,
+  type OpenAiCompatibleStructuredModelClientOptions,
+} from './openai-compatible-structured-model-client.js';
+export {
   runStructuredSubagent,
   STRUCTURED_SUBAGENT_REJECTED_CODE,
   StructuredSubagentRejectedError,
   type StructuredSubagentDefinition,
   type StructuredSubagentResult,
 } from './run-structured-subagent.js';
+export { createConfiguredStructuredModelClient } from './structured-model-client-factory.js';
 export {
   StructuredModelClientError,
   type StructuredModelClient,
