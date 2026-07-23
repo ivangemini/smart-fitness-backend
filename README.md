@@ -33,6 +33,7 @@ Run `npm run db:migrate` before starting a deployment that includes new schema m
 - Agent/development instructions: [AGENTS.md](AGENTS.md)
 - AI Coach architecture: [docs/architecture/ai-coach.md](docs/architecture/ai-coach.md)
 - Coach proposal confirmation: [docs/architecture/coach-proposal-confirmation.md](docs/architecture/coach-proposal-confirmation.md)
+- Safety and Recovery boundary: [docs/architecture/safety-recovery.md](docs/architecture/safety-recovery.md)
 - Production deployment: [docs/deployment.md](docs/deployment.md)
 
 The AI Coach must use the deterministic-first pipeline documented above:
@@ -68,25 +69,27 @@ A monolithic LLM prompt is not an accepted implementation.
 - `POST /v1/sync/pull`
 - `GET /v1/sync/status`
 
-Normalized sync currently materializes weight history, workout sessions, food entries, nutrition targets, and fitness profiles. Each operation carries an entity revision and an idempotency key. The server must not accept ownership fields from the client payload.
+Normalized sync materializes weight history, workout sessions, workout templates, food entries, nutrition targets, fitness profiles, user limitations, and recovery check-ins. Each operation carries an entity revision and an idempotency key. The server must not accept ownership fields from the client payload.
 
-Apply migration `0006_fitness_profiles` before enabling fitness-profile synchronization. The table stores one revisioned profile per user. Date of birth is authoritative; a mutable numeric age is intentionally not stored. `calculationSex` is a formula input rather than an identity field. Limitations and injuries remain outside this table and will use a separate normalized model.
+Apply migration `0006_fitness_profiles` before enabling fitness-profile synchronization. The table stores one revisioned profile per user. Date of birth is authoritative; a mutable numeric age is intentionally not stored. `calculationSex` is a formula input rather than an identity field.
 
-## Deterministic Strength Coach
+Apply migration `0007_safety_recovery` before enabling limitation or recovery synchronization and the Safety Recovery Coach route. Limitations and recovery check-ins are separate normalized records rather than mutable profile fields.
+
+## Strength Coach
 
 - `POST /v1/coach/strength/runs`
+- `POST /v1/coach/runs/:runId/confirm`
 - `GET /v1/coach/runs/:runId`
-
-The current strength coach is a deterministic mock pipeline rather than an LLM integration. A run persists the lifecycle `queued → running → completed/rejected/failed` in `coach_runs`. Its immutable strength context is stored in `coach_runs.context_snapshot`, while completeness, metrics, proposal, and guardrail worker executions are audited in `coach_agent_runs`.
 
 Supported request types:
 
 - `session_review`
 - `next_workout_proposal`
+- `strength_strategy_proposal`
 
-The request may include `requestedSessionId`, `historyLimit` from 1 to 20, and an `idempotencyKey`. Strength context is built from completed normalized workout sessions and sets. Apply migration `0004_coach_runs` before using these endpoints.
+Strength context is built from completed normalized workout sessions and sets. The deterministic mock proposal remains available without a model provider. The structured Strength Strategy path uses a strict source-set contract, bounded repair attempts and deterministic load, repetition, RPE and volume guardrails. Confirmation creates a new prescribed workout template through `SyncService`; completed workout history is never changed.
 
-## Deterministic Nutrition Coach
+## Nutrition Coach
 
 - `POST /v1/coach/nutrition/runs`
 - `POST /v1/coach/runs/:runId/confirm`
@@ -96,20 +99,39 @@ Supported request types:
 
 - `nutrition_review`
 - `nutrition_target_proposal`
+- `nutrition_strategy_proposal`
 
 `nutrition_review` calculates deterministic intake, completeness, target-comparison and protein-per-kilogram metrics from synchronized records.
 
-When the synchronized fitness profile passes the readiness gate, the Nutrition Orchestrator also runs a versioned energy worker before any future model stage. It calculates age, converts body weight to kilograms, applies Mifflin–St Jeor BMR, a configured activity factor, an explicitly requested weekly weight-change rate, deterministic deficit/surplus clamps, and protein/fat ranges. The structured Nutrition Agent receives these validated metrics and is not permitted to calculate or expand them itself.
+When the synchronized fitness profile passes the readiness gate, the Nutrition Orchestrator runs a versioned energy worker before any model stage. It calculates age, converts body weight to kilograms, applies Mifflin–St Jeor BMR, a configured activity factor, an explicitly requested weekly weight-change rate, deterministic deficit/surplus clamps, and protein/fat ranges. The structured Nutrition Agent receives these validated metrics and is not permitted to calculate or expand them itself.
 
-`nutrition_target_proposal` currently performs calorie-neutral macro reconciliation only. It checks the active target against `4 × protein + 4 × carbohydrates + 9 × fats`, produces the smallest permitted macro correction, and validates the proposal with versioned deterministic guardrails. It does not infer a new calorie target from observed eating behaviour.
+`nutrition_target_proposal` performs calorie-neutral macro reconciliation only. It checks the active target against `4 × protein + 4 × carbohydrates + 9 × fats`, produces the smallest permitted macro correction, and validates the proposal with versioned deterministic guardrails. It does not infer a new calorie target from observed eating behaviour.
 
-A proposal is never applied during generation. Confirmation requires a separate authenticated request with an idempotency key. The backend reloads the persisted run, verifies the target ID and revision snapshot, reruns the guardrail, and applies the result through `SyncService`. Direct writes from a coach route to `nutrition_targets` are not allowed. A stale target or sync conflict returns a typed `409` response rather than overwriting newer data.
+A proposal is never applied during generation. Confirmation requires a separate authenticated request with an idempotency key. The backend reloads the persisted run, verifies immutable snapshots, reruns the guardrail, and applies the result through `SyncService`.
 
-## Structured Nutrition Agent foundation
+## Safety and Recovery Coach
 
-The provider-neutral structured subagent runtime and strict Nutrition Agent contract are present, but no real model provider is enabled yet. The readiness worker requires an adult profile with date of birth, calculation sex, height, goal, activity level, latest weight, and sufficient tracked nutrition history. Fat-loss and muscle-gain goals also require an explicit target weekly weight-change rate.
+- `POST /v1/coach/safety/runs`
+- `GET /v1/coach/runs/:runId`
 
-Missing data returns `needs_input`; unsupported context returns `blocked`. The model must never infer these fields. Deterministic BMR/TDEE and policy-range workers run before the Nutrition Agent is connected.
+Supported request type:
+
+- `safety_recovery_review`
+
+This endpoint is deterministic and does not call a model provider. It reads active self-reported limitations and recent recovery check-ins, persists an immutable context without raw notes, and runs the versioned Safety Recovery Readiness Worker.
+
+Possible readiness states:
+
+- `ready`;
+- `modify`;
+- `needs_input`;
+- `blocked`.
+
+A hard block occurs only when an active limitation is explicitly marked `pause_training`. Movement-specific restrictions are returned as typed exclusions rather than globally blocking all training. Recovery signals can only reduce the recommended load multiplier. Automatic application is never approved.
+
+## Structured model provider
+
+The provider-neutral structured subagent runtime supports a server-only OpenAI-compatible adapter behind a feature flag. With no configured provider, structured strategy requests return typed provider-unavailable results while all deterministic reviews continue to work.
 
 ## Foods
 
