@@ -64,6 +64,13 @@
       "when": 1784851200000,
       "tag": "0008_custom_exercises",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1784937600000,
+      "tag": "0009_meal_templates",
+      "breakpoints": true
     }
   ]
 }

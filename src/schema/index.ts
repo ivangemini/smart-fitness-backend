@@ -11,6 +11,7 @@ import { bodyMeasurements } from './fitness/body-measurements.js';
 import { customExercises } from './fitness/custom-exercises.js';
 import { fitnessProfiles } from './fitness/fitness-profiles.js';
 import { foodEntries } from './fitness/food-entries.js';
+import { mealTemplates } from './fitness/meal-templates.js';
 import { nutritionTargets } from './fitness/nutrition-targets.js';
 import { recoveryCheckIns } from './fitness/recovery-check-ins.js';
 import { trainingPrograms } from './fitness/training-programs.js';
@@ -40,6 +41,7 @@ export const schema = {
   workoutSessionExercises,
   workoutSets,
   foodEntries,
+  mealTemplates,
   nutritionTargets,
   fitnessProfiles,
   userLimitations,
