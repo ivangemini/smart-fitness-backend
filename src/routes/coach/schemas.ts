@@ -42,7 +42,7 @@ export const startCombinedCoachRunBodySchema = z
     safetyLookbackDays: z.coerce.number().int().min(1).max(31).optional(),
     idempotencyKey: z.string().trim().min(1).max(200).optional(),
   })
-  .strip();
+  .strict();
 
 export const coachRunParamsSchema = z
   .object({
