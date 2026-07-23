@@ -20,6 +20,11 @@ import {
   validateCustomExerciseOperation,
 } from './sync-custom-exercise-dispatcher.js';
 import {
+  applyMealTemplateOperation,
+  isMealTemplateEntity,
+  validateMealTemplateOperation,
+} from './sync-meal-template-dispatcher.js';
+import {
   applyTrainingProgramOperation,
   isTrainingProgramEntity,
   validateTrainingProgramOperation,
@@ -38,6 +43,10 @@ export const validateRoutedSyncEntityOperation = (
   }
   if (isCustomExerciseEntity(operation.entityType)) {
     validateCustomExerciseOperation(operation);
+    return;
+  }
+  if (isMealTemplateEntity(operation.entityType)) {
+    validateMealTemplateOperation(operation);
     return;
   }
   if (isTrainingProgramEntity(operation.entityType)) {
@@ -79,6 +88,17 @@ export const applyRoutedSyncEntityOperation = async (
   }
   if (isCustomExerciseEntity(operation.entityType)) {
     await applyCustomExerciseOperation(
+      repositories,
+      userId,
+      deviceId,
+      revision,
+      operation,
+      appliedAt,
+    );
+    return;
+  }
+  if (isMealTemplateEntity(operation.entityType)) {
+    await applyMealTemplateOperation(
       repositories,
       userId,
       deviceId,
