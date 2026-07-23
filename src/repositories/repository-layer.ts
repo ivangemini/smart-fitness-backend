@@ -10,6 +10,7 @@ import { RecoveryCheckInRepository } from './recovery-check-in-repository.js';
 import { SessionRepository } from './session-repository.js';
 import { StrengthContextRepository } from './strength-context-repository.js';
 import { SyncRepository } from './sync-repository.js';
+import { TrainingProgramRepository } from './training-program-repository.js';
 import { UserLimitationRepository } from './user-limitation-repository.js';
 import { UserRepository } from './user-repository.js';
 import { WeightHistoryRepository } from './weight-history-repository.js';
@@ -30,6 +31,8 @@ export class RepositoryLayer {
   readonly workoutSessions: WorkoutSessionRepository;
 
   readonly workoutTemplates: WorkoutTemplateRepository;
+
+  readonly trainingPrograms: TrainingProgramRepository;
 
   readonly foodEntries: FoodEntryRepository;
 
@@ -55,6 +58,7 @@ export class RepositoryLayer {
     this.weightHistory = new WeightHistoryRepository(db);
     this.workoutSessions = new WorkoutSessionRepository(db);
     this.workoutTemplates = new WorkoutTemplateRepository(db);
+    this.trainingPrograms = new TrainingProgramRepository(db);
     this.foodEntries = new FoodEntryRepository(db);
     this.nutritionTargets = new NutritionTargetRepository(db);
     this.fitnessProfiles = new FitnessProfileRepository(db);
