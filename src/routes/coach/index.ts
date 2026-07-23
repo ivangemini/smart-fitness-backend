@@ -10,6 +10,7 @@ import {
   createNutritionTargetConfirmationService,
   createStrengthCoachOrchestrator,
 } from '../../services/coach/index.js';
+import { buildCoachCapabilities } from './capabilities.js';
 import {
   coachRunParamsSchema,
   confirmCoachRunBodySchema,
@@ -37,6 +38,16 @@ export const registerCoachRoutes = (
   app: FastifyInstance,
   options: RegisterCoachRoutesOptions = {},
 ): void => {
+  app.get('/v1/coach/capabilities', { preHandler: requireAuth }, async (request) => {
+    if (!request.auth) {
+      throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
+    }
+
+    return buildCoachCapabilities({
+      structuredStrategyProposal: Boolean(options.modelClient),
+    });
+  });
+
   app.post('/v1/coach/strength/runs', { preHandler: requireAuth }, async (request, reply) => {
     if (!request.auth) {
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
