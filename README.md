@@ -134,15 +134,18 @@ A hard block occurs only when an active limitation is explicitly marked `pause_t
 - `POST /v1/coach/combined/runs`
 - `GET /v1/coach/runs/:runId`
 
-Supported request type:
+Supported request types:
 
 - `combined_review`
+- `combined_proposal_review`
 
-The Combined Orchestrator starts the existing deterministic Strength session review, Nutrition review, and Safety Recovery review in parallel with stable child idempotency keys. It stores only child run references and terminal statuses in the parent context, then executes a separate versioned final guardrail.
+`combined_review` starts the deterministic Strength session review, Nutrition review, and Safety Recovery review in parallel with stable child idempotency keys. It stores only child run references and terminal statuses in the parent context, then executes a separate versioned final guardrail.
 
-Final status priority is `blocked → needs_input → modify → ready`. Only an explicit Safety hard block can produce `blocked`; incomplete Strength, Nutrition, or recovery inputs produce `needs_input`. A Safety load reduction produces `modify`. Partial but usable nutrition coverage is retained as a warning. Combined output never approves automatic application and does not create a confirmable proposal.
+`combined_proposal_review` starts deterministic Strength `next_workout_proposal`, Nutrition `nutrition_target_proposal`, and Safety Recovery review children. The final proposal guardrail validates those persisted child outputs, preserves the Safety multiplier as the maximum Strength load ceiling, and returns explicit pending actions. It never rewrites Strength sets, confirms Nutrition targets, creates workout templates, or calls a confirmation service.
 
-Capability schema v6 advertises the read-only Combined review after the strict mobile v6 parser and capability-gated UI were merged. `combined.automaticApplication` is permanently false for this contract.
+Final status priority is `blocked → needs_input → modify → ready`. Every Combined proposal bundle returns `requiresExplicitConfirmation: true` and `automaticApplication: false`. Strength and Nutrition proposals remain confirmable only through their existing domain-specific flows.
+
+Capability schema v6 advertises only the read-only `combined_review`. `combined_proposal_review` remains hidden until a strict mobile proposal parser and separate capability flag are deployed. `combined.automaticApplication` remains permanently false.
 
 ## Structured model provider
 
