@@ -6,6 +6,25 @@ import {
   type WorkoutTemplateRow,
 } from '../schema/fitness/workout-templates.js';
 
+export type WorkoutTemplatePrescriptionSet = {
+  sourceSetId?: string | undefined;
+  exerciseId: string;
+  exerciseName: string;
+  weight: number;
+  reps: number;
+  targetRpe: number;
+  adjustment?: 'decrease' | 'maintain' | 'increase' | undefined;
+  rationaleCode?: string | undefined;
+};
+
+export type WorkoutTemplateCoachMetadata = {
+  schemaVersion: 1;
+  runId: string;
+  sourceSessionId: string;
+  strategy: 'deload' | 'maintain' | 'progress';
+  confirmedAt: string;
+};
+
 export type WorkoutTemplateSnapshot = {
   schemaVersion: 1;
   duration: string;
@@ -16,6 +35,8 @@ export type WorkoutTemplateSnapshot = {
     isCustom: boolean;
     createdAt: string;
   }>;
+  prescription?: WorkoutTemplatePrescriptionSet[] | undefined;
+  coachMetadata?: WorkoutTemplateCoachMetadata | undefined;
   isCustom: boolean;
 };
 
