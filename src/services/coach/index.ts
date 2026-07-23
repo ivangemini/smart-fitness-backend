@@ -1,4 +1,9 @@
 export {
+  createCombinedCoachOrchestrator,
+  type CombinedCoachOrchestrator,
+  type StartCombinedCoachRunInput,
+} from './combined-coach-orchestrator.js';
+export {
   createNutritionCoachOrchestrator,
   type NutritionCoachOrchestrator,
   type StartNutritionCoachRunInput,
