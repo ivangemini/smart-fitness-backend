@@ -129,6 +129,21 @@ Possible readiness states:
 
 A hard block occurs only when an active limitation is explicitly marked `pause_training`. Movement-specific restrictions are returned as typed exclusions rather than globally blocking all training. Recovery signals can only reduce the recommended load multiplier. Automatic application is never approved.
 
+## Combined Coach review
+
+- `POST /v1/coach/combined/runs`
+- `GET /v1/coach/runs/:runId`
+
+Supported request type:
+
+- `combined_review`
+
+The Combined Orchestrator starts the existing deterministic Strength session review, Nutrition review, and Safety Recovery review in parallel with stable child idempotency keys. It stores only child run references and terminal statuses in the parent context, then executes a separate versioned final guardrail.
+
+Final status priority is `blocked → needs_input → modify → ready`. Only an explicit Safety hard block can produce `blocked`; incomplete Strength, Nutrition, or recovery inputs produce `needs_input`. A Safety load reduction produces `modify`. Partial but usable nutrition coverage is retained as a warning. Combined output never approves automatic application and does not create a confirmable proposal.
+
+The endpoint is intentionally not advertised in capability schema v5. Capability v6 will be enabled only after the mobile Combined review parser and UI are deployed.
+
 ## Structured model provider
 
 The provider-neutral structured subagent runtime supports a server-only OpenAI-compatible adapter behind a feature flag. With no configured provider, structured strategy requests return typed provider-unavailable results while all deterministic reviews continue to work.

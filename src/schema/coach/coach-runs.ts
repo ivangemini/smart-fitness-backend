@@ -4,7 +4,7 @@ import { createUuid } from '../common.js';
 import { users } from '../users.js';
 
 export type CoachRunStatus = 'queued' | 'running' | 'completed' | 'rejected' | 'failed';
-export type CoachDomain = 'strength' | 'nutrition' | 'safety_recovery';
+export type CoachDomain = 'strength' | 'nutrition' | 'safety_recovery' | 'combined';
 export type CoachRequestType =
   | 'session_review'
   | 'next_workout_proposal'
@@ -12,7 +12,8 @@ export type CoachRequestType =
   | 'nutrition_review'
   | 'nutrition_target_proposal'
   | 'nutrition_strategy_proposal'
-  | 'safety_recovery_review';
+  | 'safety_recovery_review'
+  | 'combined_review';
 
 export type CoachRunError = {
   code: string;

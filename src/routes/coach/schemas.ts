@@ -33,6 +33,17 @@ export const startSafetyRecoveryRunBodySchema = z
   })
   .strip();
 
+export const startCombinedCoachRunBodySchema = z
+  .object({
+    requestType: z.literal('combined_review').default('combined_review'),
+    requestedSessionId: z.string().uuid().optional(),
+    strengthHistoryLimit: z.coerce.number().int().min(1).max(20).optional(),
+    nutritionLookbackDays: z.coerce.number().int().min(1).max(31).optional(),
+    safetyLookbackDays: z.coerce.number().int().min(1).max(31).optional(),
+    idempotencyKey: z.string().trim().min(1).max(200).optional(),
+  })
+  .strip();
+
 export const coachRunParamsSchema = z
   .object({
     runId: z.string().uuid(),
@@ -48,5 +59,6 @@ export const confirmCoachRunBodySchema = z
 export type StartStrengthCoachRunBody = z.infer<typeof startStrengthCoachRunBodySchema>;
 export type StartNutritionCoachRunBody = z.infer<typeof startNutritionCoachRunBodySchema>;
 export type StartSafetyRecoveryRunBody = z.infer<typeof startSafetyRecoveryRunBodySchema>;
+export type StartCombinedCoachRunBody = z.infer<typeof startCombinedCoachRunBodySchema>;
 export type CoachRunParams = z.infer<typeof coachRunParamsSchema>;
 export type ConfirmCoachRunBody = z.infer<typeof confirmCoachRunBodySchema>;
