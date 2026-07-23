@@ -8,6 +8,7 @@ import { requireAuth } from '../../plugins/auth.js';
 import { createRepositoryLayer } from '../../repositories/index.js';
 import {
   createCombinedCoachOrchestrator,
+  createCombinedCoachProposalOrchestrator,
   createNutritionCoachOrchestrator,
   createNutritionTargetConfirmationService,
   createSafetyRecoveryOrchestrator,
@@ -127,7 +128,11 @@ export const registerCoachRoutes = (
     }
 
     const body = startCombinedCoachRunBodySchema.parse(request.body);
-    const orchestrator = createCombinedCoachOrchestrator(getDb(request.server));
+    const db = getDb(request.server);
+    const orchestrator =
+      body.requestType === 'combined_proposal_review'
+        ? createCombinedCoachProposalOrchestrator(db)
+        : createCombinedCoachOrchestrator(db);
 
     try {
       const run = await orchestrator.startRun(request.auth.user.id, {
