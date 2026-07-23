@@ -35,7 +35,9 @@ export const startSafetyRecoveryRunBodySchema = z
 
 export const startCombinedCoachRunBodySchema = z
   .object({
-    requestType: z.literal('combined_review').default('combined_review'),
+    requestType: z
+      .enum(['combined_review', 'combined_proposal_review'])
+      .default('combined_review'),
     requestedSessionId: z.string().uuid().optional(),
     strengthHistoryLimit: z.coerce.number().int().min(1).max(20).optional(),
     nutritionLookbackDays: z.coerce.number().int().min(1).max(31).optional(),

@@ -1,4 +1,4 @@
-export const COACH_CAPABILITIES_SCHEMA_VERSION = 6 as const;
+export const COACH_CAPABILITIES_SCHEMA_VERSION = 7 as const;
 
 export type CoachCapabilities = {
   schemaVersion: typeof COACH_CAPABILITIES_SCHEMA_VERSION;
@@ -24,6 +24,8 @@ export type CoachCapabilities = {
   };
   combined: {
     deterministicReview: true;
+    deterministicProposalReview: true;
+    proposalRequiresExplicitConfirmation: true;
     automaticApplication: false;
   };
 };
@@ -55,6 +57,8 @@ export const buildCoachCapabilities = (input: {
   },
   combined: {
     deterministicReview: true,
+    deterministicProposalReview: true,
+    proposalRequiresExplicitConfirmation: true,
     automaticApplication: false,
   },
 });
