@@ -6,6 +6,18 @@ import {
   type RepositoryLayer,
 } from '../../repositories/index.js';
 import {
+  buildNutritionAgentContext,
+  createNutritionAgentDefinition,
+  NUTRITION_AGENT_NAME,
+  NUTRITION_AGENT_OUTPUT_SCHEMA_VERSION,
+  NUTRITION_AGENT_PROMPT_VERSION,
+  runStructuredSubagent,
+  StructuredSubagentRejectedError,
+  type NutritionAgentOutput,
+  type StructuredModelClient,
+  type StructuredSubagentResult,
+} from '../../modules/coach/agents/index.js';
+import {
   buildNutritionCoachContext,
   NUTRITION_CONTEXT_SCHEMA_VERSION,
 } from '../../modules/coach/context/nutrition-context-builder.js';
@@ -23,6 +35,10 @@ import {
   type NutritionTotals,
 } from '../../modules/coach/workers/nutrition-math.worker.js';
 import {
+  NUTRITION_STRATEGY_GUARDRAIL_POLICY_VERSION,
+  validateNutritionStrategyProposal,
+} from '../../modules/coach/workers/nutrition-strategy-guardrail.worker.js';
+import {
   createNutritionTargetProposal,
   NUTRITION_TARGET_PROPOSAL_POLICY_VERSION,
   NutritionTargetProposalRejectedError,
@@ -35,7 +51,10 @@ import {
 import type { CoachRunError, CoachRunStatus } from '../../schema/coach/index.js';
 
 export type StartNutritionCoachRunInput = {
-  requestType: 'nutrition_review' | 'nutrition_target_proposal';
+  requestType:
+    | 'nutrition_review'
+    | 'nutrition_target_proposal'
+    | 'nutrition_strategy_proposal';
   lookbackDays?: number;
   idempotencyKey?: string;
 };
@@ -60,6 +79,17 @@ const toCoachRunError = (error: unknown): CoachRunError => {
       code: error.code,
       message: error.message,
       details: error.details,
+    };
+  }
+  if (error instanceof StructuredSubagentRejectedError) {
+    return {
+      code: error.code,
+      message: error.message,
+      details: {
+        agentName: error.agentName,
+        attempts: error.attempts,
+        issues: error.issues,
+      },
     };
   }
   if (isAppError(error)) {
@@ -105,10 +135,12 @@ export const createNutritionCoachOrchestrator = (
   options: {
     repositories?: RepositoryLayer;
     now?: () => Date;
+    modelClient?: StructuredModelClient;
   } = {},
 ): NutritionCoachOrchestrator => {
   const repositories = options.repositories ?? createRepositoryLayer(db);
   const now = options.now ?? (() => new Date());
+  const modelClient = options.modelClient;
 
   const getRun = async (userId: string, runId: string): Promise<CoachRunWithAgents> => {
     const run = await repositories.coachRuns.getWithAgents(runId, userId);
@@ -137,6 +169,9 @@ export const createNutritionCoachOrchestrator = (
       math: NUTRITION_MATH_POLICY_VERSION,
       readiness: NUTRITION_AGENT_READINESS_POLICY_VERSION,
       energy: NUTRITION_ENERGY_POLICY_VERSION,
+      strategyAgentSchema: NUTRITION_AGENT_OUTPUT_SCHEMA_VERSION,
+      strategyAgentPrompt: NUTRITION_AGENT_PROMPT_VERSION,
+      strategyGuardrail: NUTRITION_STRATEGY_GUARDRAIL_POLICY_VERSION,
       proposal: NUTRITION_TARGET_PROPOSAL_POLICY_VERSION,
       guardrail: NUTRITION_TARGET_GUARDRAIL_POLICY_VERSION,
     };
@@ -181,7 +216,7 @@ export const createNutritionCoachOrchestrator = (
       definition: {
         name: string;
         policyVersion: string;
-        execute(): T;
+        execute(): T | Promise<T>;
         classifyError?(error: unknown): 'rejected' | 'failed';
       },
     ): Promise<T> => {
@@ -198,7 +233,7 @@ export const createNutritionCoachOrchestrator = (
       });
 
       try {
-        const output = definition.execute();
+        const output = await definition.execute();
         await repositories.coachRuns.updateAgentRun({
           id: agentRun.id,
           userId,
@@ -305,6 +340,121 @@ export const createNutritionCoachOrchestrator = (
             energyMetrics,
             targetAvailable: Boolean(context.target),
             latestWeightAvailable: Boolean(context.latestWeight),
+          }),
+          completedAt: now(),
+        });
+        return getRun(userId, run.id);
+      }
+
+      if (input.requestType === 'nutrition_strategy_proposal') {
+        if (agentReadiness.status !== 'ready' || !energyMetrics) {
+          await transitionRun('rejected', {
+            result: toJsonRecord({
+              kind: 'nutrition-run-rejected',
+              metrics,
+              agentReadiness,
+              energyMetrics,
+              reason:
+                agentReadiness.status === 'blocked'
+                  ? 'nutrition_agent_context_blocked'
+                  : 'nutrition_agent_needs_input',
+            }),
+            completedAt: now(),
+          });
+          return getRun(userId, run.id);
+        }
+
+        if (!modelClient) {
+          await transitionRun('rejected', {
+            result: toJsonRecord({
+              kind: 'nutrition-run-rejected',
+              metrics,
+              agentReadiness,
+              energyMetrics,
+              reason: 'nutrition_model_provider_unavailable',
+            }),
+            completedAt: now(),
+          });
+          return getRun(userId, run.id);
+        }
+
+        const agentContext = buildNutritionAgentContext({
+          context,
+          metrics,
+          readiness: agentReadiness,
+          energy: energyMetrics,
+        });
+
+        let strategyAgentResult: StructuredSubagentResult<NutritionAgentOutput>;
+        try {
+          strategyAgentResult = await executeAgent(
+            toJsonRecord(agentContext),
+            {
+              name: NUTRITION_AGENT_NAME,
+              policyVersion: NUTRITION_AGENT_OUTPUT_SCHEMA_VERSION,
+              execute: () =>
+                runStructuredSubagent({
+                  client: modelClient,
+                  context: toJsonRecord(agentContext),
+                  definition: createNutritionAgentDefinition(agentContext),
+                }),
+              classifyError: (error) =>
+                error instanceof StructuredSubagentRejectedError ? 'rejected' : 'failed',
+            },
+          );
+        } catch (error) {
+          if (!(error instanceof StructuredSubagentRejectedError)) {
+            throw error;
+          }
+          await transitionRun('rejected', {
+            result: toJsonRecord({
+              kind: 'nutrition-run-rejected',
+              metrics,
+              agentReadiness,
+              energyMetrics,
+              reason: 'nutrition_strategy_invalid_after_retries',
+              code: error.code,
+              attempts: error.attempts,
+              issues: error.issues,
+            }),
+            completedAt: now(),
+          });
+          return getRun(userId, run.id);
+        }
+
+        const strategyGuardrail = await executeAgent(
+          {
+            calorieTarget: strategyAgentResult.output.calorieTarget,
+            macros: strategyAgentResult.output.macros,
+            adjustmentCadenceDays: strategyAgentResult.output.adjustmentCadenceDays,
+          },
+          {
+            name: 'nutrition-strategy-guardrail',
+            policyVersion: NUTRITION_STRATEGY_GUARDRAIL_POLICY_VERSION,
+            execute: () =>
+              validateNutritionStrategyProposal(agentContext, strategyAgentResult.output),
+          },
+        );
+        const finalStatus: CoachRunStatus =
+          strategyGuardrail.status === 'valid' ? 'completed' : 'rejected';
+
+        await transitionRun(finalStatus, {
+          result: toJsonRecord({
+            kind: 'nutrition-strategy-proposal',
+            metrics,
+            agentReadiness,
+            energyMetrics,
+            proposal: strategyAgentResult.output,
+            guardrail: strategyGuardrail,
+            model: {
+              provider: strategyAgentResult.provider,
+              model: strategyAgentResult.model,
+              attempts: strategyAgentResult.attempts,
+              latencyMs: strategyAgentResult.latencyMs,
+              ...(strategyAgentResult.usage ? { usage: strategyAgentResult.usage } : {}),
+            },
+            requiresConfirmation: true,
+            applied: false,
           }),
           completedAt: now(),
         });
