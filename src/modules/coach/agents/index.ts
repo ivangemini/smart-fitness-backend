@@ -19,6 +19,27 @@ export {
   NUTRITION_AGENT_SYSTEM_PROMPT,
 } from './nutrition-agent.js';
 export {
+  buildStrengthAgentContext,
+  STRENGTH_AGENT_MAXIMUM_REPS_DELTA,
+  STRENGTH_AGENT_MAXIMUM_WEIGHT_DECREASE_PERCENT,
+  STRENGTH_AGENT_MAXIMUM_WEIGHT_INCREASE_PERCENT,
+} from './strength-agent-context.js';
+export {
+  canonicalStrengthRpeSchema,
+  STRENGTH_AGENT_CONTEXT_SCHEMA_VERSION,
+  STRENGTH_AGENT_OUTPUT_SCHEMA_VERSION,
+  STRENGTH_AGENT_PROMPT_VERSION,
+  strengthAgentContextSchema,
+  strengthAgentOutputSchema,
+  type StrengthAgentContext,
+  type StrengthAgentOutput,
+} from './strength-agent.contract.js';
+export {
+  createStrengthAgentDefinition,
+  STRENGTH_AGENT_NAME,
+  STRENGTH_AGENT_SYSTEM_PROMPT,
+} from './strength-agent.js';
+export {
   OpenAiCompatibleStructuredModelClient,
   type OpenAiCompatibleStructuredModelClientOptions,
 } from './openai-compatible-structured-model-client.js';
