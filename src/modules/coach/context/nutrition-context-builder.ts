@@ -5,7 +5,8 @@ import type {
   NutritionContextWeightRecord,
 } from '../../../repositories/index.js';
 
-export const NUTRITION_CONTEXT_SCHEMA_VERSION = 3 as const;
+export const NUTRITION_CONTEXT_SCHEMA_VERSION = 2 as const;
+export const NUTRITION_WEIGHT_CONTEXT_SCHEMA_VERSION = 1 as const;
 export const DEFAULT_NUTRITION_LOOKBACK_DAYS = 14;
 export const NUTRITION_WEIGHT_TREND_LOOKBACK_DAYS = 42;
 
@@ -32,7 +33,8 @@ export type NutritionCoachWeightContext = {
 };
 
 export type NutritionCoachContext = {
-  schemaVersion: 2 | typeof NUTRITION_CONTEXT_SCHEMA_VERSION;
+  schemaVersion: typeof NUTRITION_CONTEXT_SCHEMA_VERSION;
+  weightContextVersion?: typeof NUTRITION_WEIGHT_CONTEXT_SCHEMA_VERSION;
   generatedAt: string;
   userId: string;
   period: {
@@ -170,6 +172,7 @@ export const buildNutritionCoachContext = async (
 
   return {
     schemaVersion: NUTRITION_CONTEXT_SCHEMA_VERSION,
+    weightContextVersion: NUTRITION_WEIGHT_CONTEXT_SCHEMA_VERSION,
     generatedAt: now.toISOString(),
     userId: input.userId,
     period: {
