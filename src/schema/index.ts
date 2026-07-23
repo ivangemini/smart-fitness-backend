@@ -8,6 +8,7 @@ export * from './sync/index.js';
 export * from './coach/index.js';
 
 import { bodyMeasurements } from './fitness/body-measurements.js';
+import { customExercises } from './fitness/custom-exercises.js';
 import { fitnessProfiles } from './fitness/fitness-profiles.js';
 import { foodEntries } from './fitness/food-entries.js';
 import { nutritionTargets } from './fitness/nutrition-targets.js';
@@ -46,6 +47,7 @@ export const schema = {
   weightHistory,
   bodyMeasurements,
   trainingPrograms,
+  customExercises,
   exerciseCatalog,
   foodCatalog,
   foodCache,

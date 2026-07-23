@@ -13,6 +13,14 @@ export type {
   UpdateCoachAgentRunInput,
   UpdateCoachRunInput,
 } from './coach-run-repository.js';
+export { CustomExerciseRepository } from './custom-exercise-repository.js';
+export type {
+  CustomExerciseDifficulty,
+  CustomExerciseSnapshot,
+  CustomExerciseType,
+  DeleteCustomExerciseInput,
+  UpsertCustomExerciseInput,
+} from './custom-exercise-repository.js';
 export { DeviceRepository } from './device-repository.js';
 export { FitnessProfileRepository } from './fitness-profile-repository.js';
 export type {

@@ -7,6 +7,7 @@ export * from './nutrition-targets.js';
 export * from './weight-history.js';
 export * from './body-measurements.js';
 export * from './training-programs.js';
+export * from './custom-exercises.js';
 export * from './fitness-profiles.js';
 export * from './user-limitations.js';
 export * from './recovery-check-ins.js';

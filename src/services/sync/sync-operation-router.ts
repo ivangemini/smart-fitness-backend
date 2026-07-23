@@ -15,6 +15,11 @@ import {
   validateBodyMeasurementOperation,
 } from './sync-body-measurement-dispatcher.js';
 import {
+  applyCustomExerciseOperation,
+  isCustomExerciseEntity,
+  validateCustomExerciseOperation,
+} from './sync-custom-exercise-dispatcher.js';
+import {
   applyTrainingProgramOperation,
   isTrainingProgramEntity,
   validateTrainingProgramOperation,
@@ -29,6 +34,10 @@ export const validateRoutedSyncEntityOperation = (
   }
   if (isBodyMeasurementEntity(operation.entityType)) {
     validateBodyMeasurementOperation(operation);
+    return;
+  }
+  if (isCustomExerciseEntity(operation.entityType)) {
+    validateCustomExerciseOperation(operation);
     return;
   }
   if (isTrainingProgramEntity(operation.entityType)) {
@@ -59,6 +68,17 @@ export const applyRoutedSyncEntityOperation = async (
   }
   if (isBodyMeasurementEntity(operation.entityType)) {
     await applyBodyMeasurementOperation(
+      repositories,
+      userId,
+      deviceId,
+      revision,
+      operation,
+      appliedAt,
+    );
+    return;
+  }
+  if (isCustomExerciseEntity(operation.entityType)) {
+    await applyCustomExerciseOperation(
       repositories,
       userId,
       deviceId,
