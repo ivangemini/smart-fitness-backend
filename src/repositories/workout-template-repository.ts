@@ -12,7 +12,7 @@ export type WorkoutTemplateSnapshot = {
   exercises: Array<{
     id: string;
     name: string;
-    muscleGroup?: string;
+    muscleGroup?: string | undefined;
     isCustom: boolean;
     createdAt: string;
   }>;
