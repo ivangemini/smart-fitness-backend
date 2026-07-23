@@ -5,10 +5,12 @@ import { AppError } from '../../lib/errors.js';
 import { repositoryErrorToAppError } from '../../lib/repository-errors.js';
 import type { StructuredModelClient } from '../../modules/coach/agents/index.js';
 import { requireAuth } from '../../plugins/auth.js';
+import { createRepositoryLayer } from '../../repositories/index.js';
 import {
   createNutritionCoachOrchestrator,
   createNutritionTargetConfirmationService,
   createStrengthCoachOrchestrator,
+  createStrengthStrategyConfirmationService,
 } from '../../services/coach/index.js';
 import { buildCoachCapabilities } from './capabilities.js';
 import {
@@ -103,10 +105,21 @@ export const registerCoachRoutes = (
 
     const params = coachRunParamsSchema.parse(request.params);
     const body = confirmCoachRunBodySchema.parse(request.body);
-    const confirmationService = createNutritionTargetConfirmationService(getDb(request.server));
+    const db = getDb(request.server);
 
     try {
-      return await confirmationService.confirm({
+      const run = await createRepositoryLayer(db).coachRuns.getWithAgents(
+        params.runId,
+        request.auth.user.id,
+      );
+      if (!run) {
+        throw new AppError(404, 'COACH_RUN_NOT_FOUND', 'Coach run was not found');
+      }
+      const service =
+        run.run.domain === 'strength'
+          ? createStrengthStrategyConfirmationService(db)
+          : createNutritionTargetConfirmationService(db);
+      return await service.confirm({
         runId: params.runId,
         userId: request.auth.user.id,
         deviceId: request.auth.device.id,
