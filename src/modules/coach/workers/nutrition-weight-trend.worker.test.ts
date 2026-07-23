@@ -4,7 +4,7 @@ import type { NutritionCoachContext } from '../context/nutrition-context-builder
 import { calculateNutritionWeightTrend } from './nutrition-weight-trend.worker.js';
 
 const makeContext = (
-  weightHistory: NutritionCoachContext['weightHistory'],
+  weightHistory: NonNullable<NutritionCoachContext['weightHistory']>,
 ): NutritionCoachContext => ({
   schemaVersion: 2,
   weightContextVersion: 1,
@@ -24,7 +24,7 @@ const makeContext = (
   },
   fitnessProfile: null,
   target: null,
-  latestWeight: weightHistory?.at(-1) ?? null,
+  latestWeight: weightHistory.at(-1) ?? null,
   weightHistory,
   entries: [],
 });
