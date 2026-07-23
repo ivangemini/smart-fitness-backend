@@ -9,7 +9,8 @@ export type CoachRequestType =
   | 'session_review'
   | 'next_workout_proposal'
   | 'nutrition_review'
-  | 'nutrition_target_proposal';
+  | 'nutrition_target_proposal'
+  | 'nutrition_strategy_proposal';
 
 export type CoachRunError = {
   code: string;
