@@ -2,13 +2,20 @@ import { and, eq } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
 import {
-  workoutTemplates,
-  type WorkoutTemplateRow,
-} from '../schema/fitness/workout-templates.js';
+  trainingPrograms,
+  type TrainingProgramRow,
+} from '../schema/fitness/training-programs.js';
 
 export type TrainingProgramDaySnapshot = {
   id: string;
-  weekday: 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+  weekday:
+    | 'monday'
+    | 'tuesday'
+    | 'wednesday'
+    | 'thursday'
+    | 'friday'
+    | 'saturday'
+    | 'sunday';
   workoutTemplateId?: string | undefined;
   workoutTemplateName?: string | undefined;
   notes?: string | undefined;
@@ -55,18 +62,18 @@ export type DeleteTrainingProgramInput = {
 };
 
 export class TrainingProgramRepository extends BaseRepository {
-  async getById(id: string): Promise<WorkoutTemplateRow | null> {
+  async getById(id: string): Promise<TrainingProgramRow | null> {
     return this.execute(async () => {
       const [row] = await this.db
         .select()
-        .from(workoutTemplates)
-        .where(eq(workoutTemplates.id, id))
+        .from(trainingPrograms)
+        .where(eq(trainingPrograms.id, id))
         .limit(1);
       return row ?? null;
     }, 'Failed to load training program');
   }
 
-  async upsert(input: UpsertTrainingProgramInput): Promise<WorkoutTemplateRow> {
+  async upsert(input: UpsertTrainingProgramInput): Promise<TrainingProgramRow> {
     return this.execute(async () => {
       const existing = await this.getById(input.id);
       const updatedAt = input.updatedAt ?? new Date();
@@ -77,8 +84,11 @@ export class TrainingProgramRepository extends BaseRepository {
         goal: input.goal,
         difficulty: input.difficulty,
         durationWeeks: input.durationWeeks,
-        cadencePerWeek: input.cadencePerWeek,
-        templateData: input.snapshot,
+        isActive: true,
+        programData: {
+          ...input.snapshot,
+          cadencePerWeek: input.cadencePerWeek,
+        },
         deviceId: input.deviceId ?? null,
         updatedBy: input.userId,
         revision: BigInt(input.revision),
@@ -88,7 +98,7 @@ export class TrainingProgramRepository extends BaseRepository {
 
       if (!existing) {
         const [created] = await this.db
-          .insert(workoutTemplates)
+          .insert(trainingPrograms)
           .values({
             id: input.id,
             ...values,
@@ -100,12 +110,12 @@ export class TrainingProgramRepository extends BaseRepository {
       }
 
       const [updated] = await this.db
-        .update(workoutTemplates)
+        .update(trainingPrograms)
         .set(values)
         .where(
           and(
-            eq(workoutTemplates.id, input.id),
-            eq(workoutTemplates.userId, input.userId),
+            eq(trainingPrograms.id, input.id),
+            eq(trainingPrograms.userId, input.userId),
           ),
         )
         .returning();
@@ -114,11 +124,12 @@ export class TrainingProgramRepository extends BaseRepository {
     }, 'Failed to upsert training program');
   }
 
-  async softDelete(input: DeleteTrainingProgramInput): Promise<WorkoutTemplateRow | null> {
+  async softDelete(input: DeleteTrainingProgramInput): Promise<TrainingProgramRow | null> {
     return this.execute(async () => {
       const [updated] = await this.db
-        .update(workoutTemplates)
+        .update(trainingPrograms)
         .set({
+          isActive: false,
           deletedAt: input.deletedAt,
           updatedAt: input.deletedAt,
           updatedBy: input.userId,
@@ -127,8 +138,8 @@ export class TrainingProgramRepository extends BaseRepository {
         })
         .where(
           and(
-            eq(workoutTemplates.id, input.id),
-            eq(workoutTemplates.userId, input.userId),
+            eq(trainingPrograms.id, input.id),
+            eq(trainingPrograms.userId, input.userId),
           ),
         )
         .returning();
