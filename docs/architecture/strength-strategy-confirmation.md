@@ -41,3 +41,5 @@ Capability schema version 4 exposes `strength.structuredStrategyConfirmation`. T
 ## Validation
 
 The confirmation boundary is required to pass ESLint, the strict TypeScript build and the complete Vitest suite, including success, deterministic revalidation, idempotent recovery and mismatched-operation conflict cases.
+
+The validation branch contains the exact confirmation implementation head; no runtime behavior is changed solely to trigger CI.
