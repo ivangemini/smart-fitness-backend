@@ -134,15 +134,18 @@ A hard block occurs only when an active limitation is explicitly marked `pause_t
 - `POST /v1/coach/combined/runs`
 - `GET /v1/coach/runs/:runId`
 
-Supported request type:
+Supported request types:
 
 - `combined_review`
+- `combined_proposal_review`
 
-The Combined Orchestrator starts the existing deterministic Strength session review, Nutrition review, and Safety Recovery review in parallel with stable child idempotency keys. It stores only child run references and terminal statuses in the parent context, then executes a separate versioned final guardrail.
+`combined_review` starts deterministic Strength session review, Nutrition review, and Safety Recovery review children in parallel with stable child idempotency keys. It stores only child run references and terminal statuses in the parent context, then executes a separate versioned final guardrail.
 
-Final status priority is `blocked → needs_input → modify → ready`. Only an explicit Safety hard block can produce `blocked`; incomplete Strength, Nutrition, or recovery inputs produce `needs_input`. A Safety load reduction produces `modify`. Partial but usable nutrition coverage is retained as a warning. Combined output never approves automatic application and does not create a confirmable proposal.
+`combined_proposal_review` starts deterministic Strength `next_workout_proposal`, Nutrition `nutrition_target_proposal`, and Safety Recovery review children. Its final guardrail validates the already-validated child results, preserves the Safety recovery multiplier as a maximum Strength load ceiling, and returns explicit pending user actions. It does not rewrite the Strength sets, confirm Nutrition targets, create templates, or call any confirmation service.
 
-The endpoint is intentionally not advertised in capability schema v5. Capability v6 will be enabled only after the mobile Combined review parser and UI are deployed.
+Final status priority is `blocked → needs_input → modify → ready`. The proposal bundle always returns `requiresExplicitConfirmation: true` and `automaticApplication: false`. Strength and Nutrition proposals remain confirmable only through their existing domain-specific flows.
+
+The Combined endpoint is intentionally not advertised in capability schema v5. Capability v6 will be enabled only after compatible mobile Combined parsers and UI are deployed.
 
 ## Structured model provider
 
