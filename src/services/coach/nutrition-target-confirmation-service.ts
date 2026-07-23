@@ -3,10 +3,21 @@ import { z } from 'zod';
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import {
+  NUTRITION_AGENT_NAME,
+  nutritionAgentContextSchema,
+  nutritionAgentOutputSchema,
+  type NutritionAgentContext,
+  type NutritionAgentOutput,
+} from '../../modules/coach/agents/index.js';
+import {
   createRepositoryLayer,
   type CoachRunWithAgents,
   type RepositoryLayer,
 } from '../../repositories/index.js';
+import {
+  NUTRITION_STRATEGY_GUARDRAIL_POLICY_VERSION,
+  validateNutritionStrategyProposal,
+} from '../../modules/coach/workers/nutrition-strategy-guardrail.worker.js';
 import {
   NUTRITION_TARGET_PROPOSAL_POLICY_VERSION,
   type NutritionTargetProposal,
@@ -29,7 +40,14 @@ const changesSchema = z.object({
   fats: z.number().finite(),
 });
 
-const persistedProposalSchema = z.object({
+const appliedMetadataSchema = {
+  applied: z.boolean(),
+  appliedAt: z.string().datetime().optional(),
+  appliedRevision: z.number().int().nonnegative().optional(),
+  confirmationIdempotencyKey: z.string().optional(),
+};
+
+const persistedTargetProposalSchema = z.object({
   policyVersion: z.literal(NUTRITION_TARGET_PROPOSAL_POLICY_VERSION),
   proposalType: z.literal('macro_reconciliation'),
   currentTargets: targetSchema,
@@ -44,10 +62,10 @@ const persistedProposalSchema = z.object({
   requiresConfirmation: z.literal(true),
 });
 
-const persistedResultSchema = z
+const persistedTargetResultSchema = z
   .object({
     kind: z.literal('nutrition-target-proposal'),
-    proposal: persistedProposalSchema,
+    proposal: persistedTargetProposalSchema,
     guardrail: z
       .object({
         status: z.literal('valid'),
@@ -58,14 +76,58 @@ const persistedResultSchema = z
     targetId: z.string().uuid(),
     targetRevision: z.number().int().nonnegative(),
     requiresConfirmation: z.literal(true),
-    applied: z.boolean(),
-    appliedAt: z.string().datetime().optional(),
-    appliedRevision: z.number().int().nonnegative().optional(),
-    confirmationIdempotencyKey: z.string().optional(),
+    ...appliedMetadataSchema,
   })
   .passthrough();
 
-type PersistedProposalResult = z.infer<typeof persistedResultSchema>;
+const persistedStrategyResultSchema = z
+  .object({
+    kind: z.literal('nutrition-strategy-proposal'),
+    proposal: nutritionAgentOutputSchema,
+    guardrail: z
+      .object({
+        policyVersion: z.literal(NUTRITION_STRATEGY_GUARDRAIL_POLICY_VERSION),
+        status: z.literal('valid'),
+        requiresConfirmation: z.literal(true),
+        approvedForAutomaticApply: z.literal(false),
+      })
+      .passthrough(),
+    requiresConfirmation: z.literal(true),
+    ...appliedMetadataSchema,
+  })
+  .passthrough();
+
+const persistedNutritionContextSchema = z
+  .object({
+    schemaVersion: z.literal(2),
+    target: z
+      .object({
+        id: z.string().uuid(),
+        revision: z.number().int().nonnegative(),
+        calories: z.number().int().positive(),
+        protein: z.number().int().nonnegative(),
+        carbs: z.number().int().nonnegative(),
+        fats: z.number().int().nonnegative(),
+      })
+      .passthrough()
+      .nullable(),
+  })
+  .passthrough();
+
+type PersistedTargetResult = z.infer<typeof persistedTargetResultSchema>;
+type PersistedStrategyResult = z.infer<typeof persistedStrategyResultSchema>;
+type PersistedProposalResult = PersistedTargetResult | PersistedStrategyResult;
+type NutritionTargets = z.infer<typeof targetSchema>;
+
+type ConfirmableProposal = {
+  result: PersistedProposalResult;
+  targetId: string;
+  targetRevision: number;
+  currentTargets: NutritionTargets;
+  proposedTargets: NutritionTargets;
+  changed: boolean;
+  revalidate(): void;
+};
 
 export type ConfirmNutritionTargetInput = {
   runId: string;
@@ -90,10 +152,7 @@ const toSafeRevision = (value: bigint): number => {
   return revision;
 };
 
-const targetsEqual = (
-  left: NutritionTargetProposal['currentTargets'],
-  right: NutritionTargetProposal['currentTargets'],
-): boolean =>
+const targetsEqual = (left: NutritionTargets, right: NutritionTargets): boolean =>
   left.calories === right.calories &&
   left.protein === right.protein &&
   left.carbs === right.carbs &&
@@ -104,40 +163,150 @@ const rowTargets = (row: {
   proteinGrams: number;
   carbsGrams: number;
   fatGrams: number;
-}): NutritionTargetProposal['currentTargets'] => ({
+}): NutritionTargets => ({
   calories: row.calories,
   protein: row.proteinGrams,
   carbs: row.carbsGrams,
   fats: row.fatGrams,
 });
 
+const strategyTargets = (proposal: NutritionAgentOutput): NutritionTargets => ({
+  calories: proposal.calorieTarget,
+  protein: proposal.macros.protein,
+  carbs: proposal.macros.carbs,
+  fats: proposal.macros.fats,
+});
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const parsePersistedResult = (runWithAgents: CoachRunWithAgents): PersistedProposalResult => {
+  const { run } = runWithAgents;
+  if (run.requestType === 'nutrition_target_proposal') {
+    return persistedTargetResultSchema.parse(run.result);
+  }
+  if (run.requestType === 'nutrition_strategy_proposal') {
+    return persistedStrategyResultSchema.parse(run.result);
+  }
+  throw new AppError(
+    409,
+    'COACH_PROPOSAL_NOT_CONFIRMABLE',
+    'Coach run is not a confirmable nutrition proposal',
+  );
+};
+
+const getStrategyAgentContext = (runWithAgents: CoachRunWithAgents): NutritionAgentContext => {
+  const agentRun = runWithAgents.agentRuns.find(
+    (item) => item.agentName === NUTRITION_AGENT_NAME && item.status === 'completed',
+  );
+  if (!agentRun) {
+    throw new AppError(
+      409,
+      'COACH_STRATEGY_CONTEXT_UNAVAILABLE',
+      'The persisted Nutrition Strategy context is unavailable',
+    );
+  }
+  return nutritionAgentContextSchema.parse(agentRun.inputSnapshot);
+};
+
+const resolveConfirmableProposal = (
+  runWithAgents: CoachRunWithAgents,
+  result: PersistedProposalResult,
+): ConfirmableProposal => {
+  if (result.kind === 'nutrition-target-proposal') {
+    const proposal = result.proposal as NutritionTargetProposal;
+    return {
+      result,
+      targetId: result.targetId,
+      targetRevision: result.targetRevision,
+      currentTargets: proposal.currentTargets,
+      proposedTargets: proposal.proposedTargets,
+      changed: proposal.changed,
+      revalidate: () => {
+        const guardrail = validateNutritionTargetProposal(proposal);
+        if (guardrail.status !== 'valid') {
+          throw new AppError(
+            409,
+            'COACH_PROPOSAL_REVALIDATION_FAILED',
+            'The nutrition target proposal no longer passes deterministic guardrails',
+            { issues: guardrail.issues },
+          );
+        }
+      },
+    };
+  }
+
+  const contextSnapshot = persistedNutritionContextSchema.parse(
+    runWithAgents.run.contextSnapshot,
+  );
+  if (!contextSnapshot.target) {
+    throw new AppError(
+      409,
+      'COACH_TARGET_UNAVAILABLE',
+      'An active nutrition target is required to apply this strategy',
+    );
+  }
+
+  const agentContext = getStrategyAgentContext(runWithAgents);
+  const currentTargets: NutritionTargets = {
+    calories: contextSnapshot.target.calories,
+    protein: contextSnapshot.target.protein,
+    carbs: contextSnapshot.target.carbs,
+    fats: contextSnapshot.target.fats,
+  };
+  if (!agentContext.currentTarget || !targetsEqual(agentContext.currentTarget, currentTargets)) {
+    throw new AppError(
+      409,
+      'COACH_STRATEGY_CONTEXT_MISMATCH',
+      'The persisted Nutrition Strategy target context is inconsistent',
+    );
+  }
+
+  const proposedTargets = strategyTargets(result.proposal);
+  return {
+    result,
+    targetId: contextSnapshot.target.id,
+    targetRevision: contextSnapshot.target.revision,
+    currentTargets,
+    proposedTargets,
+    changed: !targetsEqual(currentTargets, proposedTargets),
+    revalidate: () => {
+      const guardrail = validateNutritionStrategyProposal(agentContext, result.proposal);
+      if (guardrail.status !== 'valid') {
+        throw new AppError(
+          409,
+          'COACH_PROPOSAL_REVALIDATION_FAILED',
+          'The Nutrition Strategy proposal no longer passes deterministic guardrails',
+          { issues: guardrail.issues },
+        );
+      }
+    },
+  };
+};
+
 const recoveredOperationMatches = (
   operation: SyncOperationRow,
-  result: PersistedProposalResult,
+  proposal: ConfirmableProposal,
 ): boolean => {
   const payload = operation.payload;
   if (
     operation.status !== 'applied' ||
     operation.operationType !== 'upsert' ||
     operation.entityType !== 'nutritionTargets' ||
-    operation.entityId !== result.targetId ||
+    operation.entityId !== proposal.targetId ||
     operation.baseRevision === null ||
-    toSafeRevision(operation.baseRevision) !== result.targetRevision ||
+    toSafeRevision(operation.baseRevision) !== proposal.targetRevision ||
     !isRecord(payload)
   ) {
     return false;
   }
 
-  const proposed = result.proposal.proposedTargets;
   return (
-    payload.id === result.targetId &&
-    payload.calories === proposed.calories &&
-    payload.protein === proposed.protein &&
-    payload.carbs === proposed.carbs &&
-    payload.fats === proposed.fats
+    payload.id === proposal.targetId &&
+    payload.calories === proposal.proposedTargets.calories &&
+    payload.protein === proposal.proposedTargets.protein &&
+    payload.carbs === proposal.proposedTargets.carbs &&
+    payload.fats === proposal.proposedTargets.fats
   );
 };
 
@@ -166,11 +335,11 @@ export const createNutritionTargetConfirmationService = (
 
   const markApplied = async (
     runWithAgents: CoachRunWithAgents,
+    result: PersistedProposalResult,
     appliedAt: Date,
     appliedRevision: number,
     confirmationIdempotencyKey: string,
   ): Promise<CoachRunWithAgents> => {
-    const result = persistedResultSchema.parse(runWithAgents.run.result);
     await repositories.coachRuns.updateRun({
       id: runWithAgents.run.id,
       userId: runWithAgents.run.userId,
@@ -192,28 +361,30 @@ export const createNutritionTargetConfirmationService = (
     const { run } = runWithAgents;
     if (
       run.domain !== 'nutrition' ||
-      run.requestType !== 'nutrition_target_proposal' ||
+      (run.requestType !== 'nutrition_target_proposal' &&
+        run.requestType !== 'nutrition_strategy_proposal') ||
       run.status !== 'completed'
     ) {
       throw new AppError(
         409,
         'COACH_PROPOSAL_NOT_CONFIRMABLE',
-        'Coach run is not a completed nutrition target proposal',
+        'Coach run is not a completed confirmable nutrition proposal',
       );
     }
 
-    const result = persistedResultSchema.parse(run.result);
+    const result = parsePersistedResult(runWithAgents);
     if (result.applied) {
       return runWithAgents;
     }
 
+    const proposal = resolveConfirmableProposal(runWithAgents, result);
     const confirmationKey = createConfirmationKey(input.runId, input.idempotencyKey);
     const existingOperation = await repositories.sync.findOperationByIdempotencyKey(
       input.userId,
       confirmationKey,
     );
     if (existingOperation) {
-      if (!recoveredOperationMatches(existingOperation, result)) {
+      if (!recoveredOperationMatches(existingOperation, proposal)) {
         throw new AppError(
           409,
           'COACH_CONFIRMATION_IDEMPOTENCY_CONFLICT',
@@ -222,13 +393,14 @@ export const createNutritionTargetConfirmationService = (
       }
       return markApplied(
         runWithAgents,
+        result,
         existingOperation.appliedAt ?? now(),
         toSafeRevision(existingOperation.revision),
         confirmationKey,
       );
     }
 
-    const currentTarget = await repositories.nutritionTargets.getById(result.targetId);
+    const currentTarget = await repositories.nutritionTargets.getById(proposal.targetId);
     if (!currentTarget || currentTarget.userId !== input.userId || currentTarget.deletedAt) {
       throw new AppError(
         409,
@@ -239,33 +411,30 @@ export const createNutritionTargetConfirmationService = (
 
     const currentRevision = toSafeRevision(currentTarget.revision);
     if (
-      currentRevision !== result.targetRevision ||
-      !targetsEqual(rowTargets(currentTarget), result.proposal.currentTargets)
+      currentRevision !== proposal.targetRevision ||
+      !targetsEqual(rowTargets(currentTarget), proposal.currentTargets)
     ) {
       throw new AppError(
         409,
         'COACH_TARGET_STALE',
         'The nutrition target changed after this proposal was generated',
         {
-          proposalRevision: result.targetRevision,
+          proposalRevision: proposal.targetRevision,
           currentRevision,
         },
       );
     }
 
-    const proposal = result.proposal as NutritionTargetProposal;
-    const guardrail = validateNutritionTargetProposal(proposal);
-    if (guardrail.status !== 'valid') {
-      throw new AppError(
-        409,
-        'COACH_PROPOSAL_REVALIDATION_FAILED',
-        'The nutrition target proposal no longer passes deterministic guardrails',
-        { issues: guardrail.issues },
-      );
-    }
+    proposal.revalidate();
 
     if (!proposal.changed) {
-      return markApplied(runWithAgents, now(), currentRevision, confirmationKey);
+      return markApplied(
+        runWithAgents,
+        result,
+        now(),
+        currentRevision,
+        confirmationKey,
+      );
     }
 
     const timestamp = now();
@@ -276,13 +445,13 @@ export const createNutritionTargetConfirmationService = (
       operations: [
         {
           entityType: 'nutritionTargets',
-          entityId: result.targetId,
+          entityId: proposal.targetId,
           operationType: 'upsert',
-          baseRevision: result.targetRevision,
+          baseRevision: proposal.targetRevision,
           idempotencyKey: confirmationKey,
           payload: {
             schemaVersion: 1,
-            id: result.targetId,
+            id: proposal.targetId,
             calories: proposal.proposedTargets.calories,
             protein: proposal.proposedTargets.protein,
             carbs: proposal.proposedTargets.carbs,
@@ -314,6 +483,7 @@ export const createNutritionTargetConfirmationService = (
 
     return markApplied(
       runWithAgents,
+      result,
       new Date(operation.appliedAt),
       operation.revision,
       confirmationKey,
