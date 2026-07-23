@@ -136,7 +136,9 @@ describe('OpenAiCompatibleStructuredModelClient', () => {
   });
 
   it('does not retry authentication failures', async () => {
-    const fetchImpl = vi.fn(async () => new Response('unauthorized', { status: 401 })) as unknown as typeof fetch;
+    const fetchImpl = vi.fn(async () =>
+      new Response('unauthorized', { status: 401 }),
+    ) as unknown as typeof fetch;
 
     await expect(createClient(fetchImpl).generateStructured(request)).rejects.toMatchObject({
       code: 'MODEL_PROVIDER_HTTP_401',
@@ -146,7 +148,10 @@ describe('OpenAiCompatibleStructuredModelClient', () => {
 
   it('classifies aborted requests as retryable timeouts', async () => {
     const fetchImpl = vi.fn(
-      (_url: URL | RequestInfo, init?: RequestInit) =>
+      (
+        _url: Parameters<typeof fetch>[0],
+        init?: Parameters<typeof fetch>[1],
+      ) =>
         new Promise<Response>((_resolve, reject) => {
           init?.signal?.addEventListener('abort', () => {
             reject(new DOMException('Aborted', 'AbortError'));
