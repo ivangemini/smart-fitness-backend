@@ -31,14 +31,14 @@ describe('coach capabilities', () => {
     });
   });
 
-  it('exposes nutrition confirmation and strength preview when configured', () => {
+  it('exposes both revision-safe confirmations when the provider is configured', () => {
     const capabilities = buildCoachCapabilities({
       nutritionStructuredStrategyProposal: true,
       strengthStructuredStrategyProposal: true,
     });
 
     expect(capabilities).toEqual({
-      schemaVersion: 3,
+      schemaVersion: 4,
       nutrition: {
         deterministicReview: true,
         deterministicTargetProposal: true,
@@ -50,7 +50,7 @@ describe('coach capabilities', () => {
         deterministicReview: true,
         deterministicMockProposal: true,
         structuredStrategyProposal: true,
-        structuredStrategyConfirmation: false,
+        structuredStrategyConfirmation: true,
         strategyRequiresConfirmation: true,
       },
     });
