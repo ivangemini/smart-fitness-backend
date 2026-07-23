@@ -17,9 +17,9 @@ import { toSyncRevision } from '../../lib/sync.js';
 import type { SyncOperationRow } from '../../schema/sync/sync-operations.js';
 import type { ConflictRow } from '../../schema/sync/conflicts.js';
 import {
-  applyDispatchedSyncEntityOperation,
-  validateDispatchedSyncEntityOperation,
-} from './sync-operation-dispatcher.js';
+  applyRoutedSyncEntityOperation,
+  validateRoutedSyncEntityOperation,
+} from './sync-operation-router.js';
 
 export type SyncService = {
   push: (userId: string, input: SyncPushInput) => Promise<SyncPushResult>;
@@ -141,7 +141,7 @@ const validateNewOperation = (
     );
   }
 
-  validateDispatchedSyncEntityOperation(operation);
+  validateRoutedSyncEntityOperation(operation);
 };
 
 export const createSyncService = (db: Database): SyncService => {
@@ -229,7 +229,7 @@ export const createSyncService = (db: Database): SyncService => {
             : null;
 
           if (!staleRevision) {
-            await applyDispatchedSyncEntityOperation(
+            await applyRoutedSyncEntityOperation(
               txRepositories,
               userId,
               device.id,
