@@ -161,13 +161,16 @@ export const buildNutritionCoachContext = async (
     -NUTRITION_WEIGHT_TREND_LOOKBACK_DAYS,
   );
   const activeAt = new Date(endExclusive.getTime() - 1);
+  const weightHistoryPromise =
+    reader.listWeightHistory?.(input.userId, weightStartInclusive, endExclusive) ??
+    Promise.resolve([]);
 
   const [entries, target, latestWeight, fitnessProfile, weightEntries] = await Promise.all([
     reader.listFoodEntries(input.userId, startInclusive, endExclusive),
     reader.getActiveTarget(input.userId, activeAt),
     reader.getLatestWeight(input.userId, activeAt),
     reader.getFitnessProfile(input.userId),
-    reader.listWeightHistory(input.userId, weightStartInclusive, endExclusive),
+    weightHistoryPromise,
   ]);
 
   return {
