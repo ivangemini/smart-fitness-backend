@@ -44,6 +44,14 @@ export type {
   StrengthContextWeightRecord,
 } from './strength-context-repository.js';
 export { SyncRepository } from './sync-repository.js';
+export { TrainingProgramRepository } from './training-program-repository.js';
+export type {
+  DeleteTrainingProgramInput,
+  TrainingProgramDaySnapshot,
+  TrainingProgramProgressionSnapshot,
+  TrainingProgramSnapshot,
+  UpsertTrainingProgramInput,
+} from './training-program-repository.js';
 export { UserLimitationRepository } from './user-limitation-repository.js';
 export type {
   DeleteUserLimitationInput,

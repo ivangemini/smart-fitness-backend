@@ -9,12 +9,21 @@ import {
   isSafetyRecoveryEntity,
   validateSafetyRecoveryOperation,
 } from './safety-recovery-sync.js';
+import {
+  applyTrainingProgramOperation,
+  isTrainingProgramEntity,
+  validateTrainingProgramOperation,
+} from './sync-training-program-dispatcher.js';
 
 export const validateRoutedSyncEntityOperation = (
   operation: SyncOperationInput,
 ): void => {
   if (isSafetyRecoveryEntity(operation.entityType)) {
     validateSafetyRecoveryOperation(operation);
+    return;
+  }
+  if (isTrainingProgramEntity(operation.entityType)) {
+    validateTrainingProgramOperation(operation);
     return;
   }
   validateDispatchedSyncEntityOperation(operation);
@@ -30,6 +39,17 @@ export const applyRoutedSyncEntityOperation = async (
 ): Promise<void> => {
   if (isSafetyRecoveryEntity(operation.entityType)) {
     await applySafetyRecoveryOperation(
+      repositories,
+      userId,
+      deviceId,
+      revision,
+      operation,
+      appliedAt,
+    );
+    return;
+  }
+  if (isTrainingProgramEntity(operation.entityType)) {
+    await applyTrainingProgramOperation(
       repositories,
       userId,
       deviceId,
