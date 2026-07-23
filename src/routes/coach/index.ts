@@ -8,6 +8,7 @@ import { requireAuth } from '../../plugins/auth.js';
 import { createRepositoryLayer } from '../../repositories/index.js';
 import {
   createCombinedCoachOrchestrator,
+  createCombinedCoachProposalOrchestrator,
   createNutritionCoachOrchestrator,
   createNutritionTargetConfirmationService,
   createSafetyRecoveryOrchestrator,
@@ -34,9 +35,7 @@ const getDb = (server: unknown): Database => ((server as unknown) as RequestWith
 
 const rethrowRepositoryError = (error: unknown): never => {
   const appError = repositoryErrorToAppError(error);
-  if (appError) {
-    throw appError;
-  }
+  if (appError) throw appError;
   throw error;
 };
 
@@ -48,7 +47,6 @@ export const registerCoachRoutes = (
     if (!request.auth) {
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
     }
-
     return buildCoachCapabilities({
       nutritionStructuredStrategyProposal: Boolean(options.modelClient),
       strengthStructuredStrategyProposal: Boolean(options.modelClient),
@@ -59,13 +57,11 @@ export const registerCoachRoutes = (
     if (!request.auth) {
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
     }
-
     const body = startStrengthCoachRunBodySchema.parse(request.body);
     const orchestrator = createStrengthCoachOrchestrator(
       getDb(request.server),
       options.modelClient ? { modelClient: options.modelClient } : {},
     );
-
     try {
       const run = await orchestrator.startRun(request.auth.user.id, {
         requestType: body.requestType,
@@ -83,13 +79,11 @@ export const registerCoachRoutes = (
     if (!request.auth) {
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
     }
-
     const body = startNutritionCoachRunBodySchema.parse(request.body);
     const orchestrator = createNutritionCoachOrchestrator(
       getDb(request.server),
       options.modelClient ? { modelClient: options.modelClient } : {},
     );
-
     try {
       const run = await orchestrator.startRun(request.auth.user.id, {
         requestType: body.requestType,
@@ -106,10 +100,8 @@ export const registerCoachRoutes = (
     if (!request.auth) {
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
     }
-
     const body = startSafetyRecoveryRunBodySchema.parse(request.body);
     const orchestrator = createSafetyRecoveryOrchestrator(getDb(request.server));
-
     try {
       const run = await orchestrator.startRun(request.auth.user.id, {
         ...(body.lookbackDays === undefined ? {} : { lookbackDays: body.lookbackDays }),
@@ -125,10 +117,12 @@ export const registerCoachRoutes = (
     if (!request.auth) {
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
     }
-
     const body = startCombinedCoachRunBodySchema.parse(request.body);
-    const orchestrator = createCombinedCoachOrchestrator(getDb(request.server));
-
+    const db = getDb(request.server);
+    const orchestrator =
+      body.requestType === 'combined_proposal_review'
+        ? createCombinedCoachProposalOrchestrator(db)
+        : createCombinedCoachOrchestrator(db);
     try {
       const run = await orchestrator.startRun(request.auth.user.id, {
         ...(body.requestedSessionId
@@ -143,9 +137,7 @@ export const registerCoachRoutes = (
         ...(body.safetyLookbackDays === undefined
           ? {}
           : { safetyLookbackDays: body.safetyLookbackDays }),
-        ...(body.idempotencyKey
-          ? { idempotencyKey: body.idempotencyKey }
-          : {}),
+        ...(body.idempotencyKey ? { idempotencyKey: body.idempotencyKey } : {}),
       });
       return reply.code(201).send(run);
     } catch (error) {
@@ -157,11 +149,9 @@ export const registerCoachRoutes = (
     if (!request.auth) {
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
     }
-
     const params = coachRunParamsSchema.parse(request.params);
     const body = confirmCoachRunBodySchema.parse(request.body);
     const db = getDb(request.server);
-
     try {
       const run = await createRepositoryLayer(db).coachRuns.getWithAgents(
         params.runId,
@@ -196,10 +186,8 @@ export const registerCoachRoutes = (
     if (!request.auth) {
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
     }
-
     const params = coachRunParamsSchema.parse(request.params);
     const orchestrator = createStrengthCoachOrchestrator(getDb(request.server));
-
     try {
       return await orchestrator.getRun(request.auth.user.id, params.runId);
     } catch (error) {
