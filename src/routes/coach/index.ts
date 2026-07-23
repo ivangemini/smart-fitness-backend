@@ -44,7 +44,8 @@ export const registerCoachRoutes = (
     }
 
     return buildCoachCapabilities({
-      structuredStrategyProposal: Boolean(options.modelClient),
+      nutritionStructuredStrategyProposal: Boolean(options.modelClient),
+      strengthStructuredStrategyProposal: Boolean(options.modelClient),
     });
   });
 
@@ -54,7 +55,10 @@ export const registerCoachRoutes = (
     }
 
     const body = startStrengthCoachRunBodySchema.parse(request.body);
-    const orchestrator = createStrengthCoachOrchestrator(getDb(request.server));
+    const orchestrator = createStrengthCoachOrchestrator(
+      getDb(request.server),
+      options.modelClient ? { modelClient: options.modelClient } : {},
+    );
 
     try {
       const run = await orchestrator.startRun(request.auth.user.id, {

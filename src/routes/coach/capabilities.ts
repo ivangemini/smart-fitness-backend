@@ -1,4 +1,4 @@
-export const COACH_CAPABILITIES_SCHEMA_VERSION = 2 as const;
+export const COACH_CAPABILITIES_SCHEMA_VERSION = 3 as const;
 
 export type CoachCapabilities = {
   schemaVersion: typeof COACH_CAPABILITIES_SCHEMA_VERSION;
@@ -9,17 +9,32 @@ export type CoachCapabilities = {
     structuredStrategyConfirmation: boolean;
     strategyRequiresConfirmation: true;
   };
+  strength: {
+    deterministicReview: true;
+    deterministicMockProposal: true;
+    structuredStrategyProposal: boolean;
+    structuredStrategyConfirmation: false;
+    strategyRequiresConfirmation: true;
+  };
 };
 
 export const buildCoachCapabilities = (input: {
-  structuredStrategyProposal: boolean;
+  nutritionStructuredStrategyProposal: boolean;
+  strengthStructuredStrategyProposal: boolean;
 }): CoachCapabilities => ({
   schemaVersion: COACH_CAPABILITIES_SCHEMA_VERSION,
   nutrition: {
     deterministicReview: true,
     deterministicTargetProposal: true,
-    structuredStrategyProposal: input.structuredStrategyProposal,
-    structuredStrategyConfirmation: input.structuredStrategyProposal,
+    structuredStrategyProposal: input.nutritionStructuredStrategyProposal,
+    structuredStrategyConfirmation: input.nutritionStructuredStrategyProposal,
+    strategyRequiresConfirmation: true,
+  },
+  strength: {
+    deterministicReview: true,
+    deterministicMockProposal: true,
+    structuredStrategyProposal: input.strengthStructuredStrategyProposal,
+    structuredStrategyConfirmation: false,
     strategyRequiresConfirmation: true,
   },
 });

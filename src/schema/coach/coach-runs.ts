@@ -8,6 +8,7 @@ export type CoachDomain = 'strength' | 'nutrition';
 export type CoachRequestType =
   | 'session_review'
   | 'next_workout_proposal'
+  | 'strength_strategy_proposal'
   | 'nutrition_review'
   | 'nutrition_target_proposal'
   | 'nutrition_strategy_proposal';

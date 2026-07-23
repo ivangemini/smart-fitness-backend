@@ -6,6 +6,18 @@ import {
   type RepositoryLayer,
 } from '../../repositories/index.js';
 import {
+  buildStrengthAgentContext,
+  createStrengthAgentDefinition,
+  runStructuredSubagent,
+  STRENGTH_AGENT_NAME,
+  STRENGTH_AGENT_OUTPUT_SCHEMA_VERSION,
+  STRENGTH_AGENT_PROMPT_VERSION,
+  StructuredSubagentRejectedError,
+  type StrengthAgentOutput,
+  type StructuredModelClient,
+  type StructuredSubagentResult,
+} from '../../modules/coach/agents/index.js';
+import {
   buildStrengthCoachContext,
   STRENGTH_CONTEXT_SCHEMA_VERSION,
   type StrengthCoachContext,
@@ -27,10 +39,14 @@ import {
   STRENGTH_GUARDRAIL_POLICY_VERSION,
   validateStrengthProposal,
 } from '../../modules/coach/workers/strength-guardrail.worker.js';
-import type { CoachRequestType, CoachRunError, CoachRunStatus } from '../../schema/coach/index.js';
+import {
+  STRENGTH_STRATEGY_GUARDRAIL_POLICY_VERSION,
+  validateStrengthStrategyProposal,
+} from '../../modules/coach/workers/strength-strategy-guardrail.worker.js';
+import type { CoachRunError, CoachRunStatus } from '../../schema/coach/index.js';
 
 export type StartStrengthCoachRunInput = {
-  requestType: CoachRequestType;
+  requestType: 'session_review' | 'next_workout_proposal' | 'strength_strategy_proposal';
   requestedSessionId?: string;
   historyLimit?: number;
   idempotencyKey?: string;
@@ -51,6 +67,17 @@ const toJsonRecord = (value: unknown): Record<string, unknown> => {
 };
 
 const toCoachRunError = (error: unknown): CoachRunError => {
+  if (error instanceof StructuredSubagentRejectedError) {
+    return {
+      code: error.code,
+      message: error.message,
+      details: {
+        agentName: error.agentName,
+        attempts: error.attempts,
+        issues: error.issues,
+      },
+    };
+  }
   if (isAppError(error)) {
     return {
       code: error.code,
@@ -104,10 +131,12 @@ export const createStrengthCoachOrchestrator = (
   options: {
     repositories?: RepositoryLayer;
     now?: () => Date;
+    modelClient?: StructuredModelClient;
   } = {},
 ): StrengthCoachOrchestrator => {
   const repositories = options.repositories ?? createRepositoryLayer(db);
   const now = options.now ?? (() => new Date());
+  const modelClient = options.modelClient;
 
   const getRun = async (userId: string, runId: string): Promise<CoachRunWithAgents> => {
     const run = await repositories.coachRuns.getWithAgents(runId, userId);
@@ -135,7 +164,10 @@ export const createStrengthCoachOrchestrator = (
       context: STRENGTH_CONTEXT_POLICY_VERSION,
       completeness: STRENGTH_DATA_COMPLETENESS_POLICY_VERSION,
       metrics: STRENGTH_METRICS_POLICY_VERSION,
-      proposal: MOCK_STRENGTH_PROPOSAL_POLICY_VERSION,
+      mockProposal: MOCK_STRENGTH_PROPOSAL_POLICY_VERSION,
+      strategyAgentSchema: STRENGTH_AGENT_OUTPUT_SCHEMA_VERSION,
+      strategyAgentPrompt: STRENGTH_AGENT_PROMPT_VERSION,
+      strategyGuardrail: STRENGTH_STRATEGY_GUARDRAIL_POLICY_VERSION,
       guardrail: STRENGTH_GUARDRAIL_POLICY_VERSION,
     };
     const requestData = {
@@ -175,11 +207,15 @@ export const createStrengthCoachOrchestrator = (
       return run;
     };
 
-    const executeAgent = async <T>(inputSnapshot: Record<string, unknown>, definition: {
-      name: string;
-      policyVersion: string;
-      execute(): T;
-    }): Promise<T> => {
+    const executeAgent = async <T>(
+      inputSnapshot: Record<string, unknown>,
+      definition: {
+        name: string;
+        policyVersion: string;
+        execute(): T | Promise<T>;
+        classifyError?(error: unknown): 'rejected' | 'failed';
+      },
+    ): Promise<T> => {
       sequence += 1;
       const startedAt = now();
       const agentRun = await repositories.coachRuns.createAgentRun({
@@ -194,7 +230,7 @@ export const createStrengthCoachOrchestrator = (
       });
 
       try {
-        const output = definition.execute();
+        const output = await definition.execute();
         await repositories.coachRuns.updateAgentRun({
           id: agentRun.id,
           userId,
@@ -208,7 +244,7 @@ export const createStrengthCoachOrchestrator = (
         await repositories.coachRuns.updateAgentRun({
           id: agentRun.id,
           userId,
-          status: 'failed',
+          status: definition.classifyError?.(error) ?? 'failed',
           error: toCoachRunError(error),
           completedAt: now(),
           updatedAt: now(),
@@ -257,13 +293,17 @@ export const createStrengthCoachOrchestrator = (
       }
 
       const metrics = await executeAgent(
-        { sessionCount: context.sessions.length, completedSetCount: context.history.completedSetCount },
+        {
+          sessionCount: context.sessions.length,
+          completedSetCount: context.history.completedSetCount,
+        },
         {
           name: 'strength-metrics',
           policyVersion: STRENGTH_METRICS_POLICY_VERSION,
           execute: () => calculateStrengthMetrics(getMetricSets(context)),
         },
       );
+      const primaryMetrics = calculateStrengthMetrics(getPrimaryMetricSets(context));
 
       if (input.requestType === 'session_review') {
         await transitionRun('completed', {
@@ -278,6 +318,99 @@ export const createStrengthCoachOrchestrator = (
         return getRun(userId, run.id);
       }
 
+      if (input.requestType === 'strength_strategy_proposal') {
+        if (!modelClient) {
+          await transitionRun('rejected', {
+            result: toJsonRecord({
+              kind: 'strength-run-rejected',
+              completeness,
+              metrics,
+              reason: 'strength_model_provider_unavailable',
+            }),
+            completedAt: now(),
+          });
+          return getRun(userId, run.id);
+        }
+
+        const agentContext = buildStrengthAgentContext({
+          context,
+          primaryMetrics,
+        });
+        let strategyAgentResult: StructuredSubagentResult<StrengthAgentOutput>;
+        try {
+          strategyAgentResult = await executeAgent(toJsonRecord(agentContext), {
+            name: STRENGTH_AGENT_NAME,
+            policyVersion: STRENGTH_AGENT_OUTPUT_SCHEMA_VERSION,
+            execute: () =>
+              runStructuredSubagent({
+                client: modelClient,
+                context: toJsonRecord(agentContext),
+                definition: createStrengthAgentDefinition(agentContext),
+              }),
+            classifyError: (error) =>
+              error instanceof StructuredSubagentRejectedError ? 'rejected' : 'failed',
+          });
+        } catch (error) {
+          if (!(error instanceof StructuredSubagentRejectedError)) {
+            throw error;
+          }
+          await transitionRun('rejected', {
+            result: toJsonRecord({
+              kind: 'strength-run-rejected',
+              completeness,
+              metrics,
+              reason: 'strength_strategy_invalid_after_retries',
+              code: error.code,
+              attempts: error.attempts,
+              issues: error.issues,
+            }),
+            completedAt: now(),
+          });
+          return getRun(userId, run.id);
+        }
+
+        const strategyGuardrail = await executeAgent(
+          {
+            sourceSessionId: strategyAgentResult.output.sourceSessionId,
+            proposedSetCount: strategyAgentResult.output.sets.length,
+          },
+          {
+            name: 'strength-strategy-guardrail',
+            policyVersion: STRENGTH_STRATEGY_GUARDRAIL_POLICY_VERSION,
+            execute: () =>
+              validateStrengthStrategyProposal(
+                agentContext,
+                strategyAgentResult.output,
+              ),
+          },
+        );
+        const finalStatus: CoachRunStatus =
+          strategyGuardrail.status === 'valid' ? 'completed' : 'rejected';
+
+        await transitionRun(finalStatus, {
+          result: toJsonRecord({
+            kind: 'strength-strategy-proposal',
+            completeness,
+            metrics,
+            proposal: strategyAgentResult.output,
+            guardrail: strategyGuardrail,
+            model: {
+              provider: strategyAgentResult.provider,
+              model: strategyAgentResult.model,
+              attempts: strategyAgentResult.attempts,
+              latencyMs: strategyAgentResult.latencyMs,
+              ...(strategyAgentResult.usage
+                ? { usage: strategyAgentResult.usage }
+                : {}),
+            },
+            requiresConfirmation: true,
+            applied: false,
+          }),
+          completedAt: now(),
+        });
+        return getRun(userId, run.id);
+      }
+
       const proposal = await executeAgent(
         { primarySessionId: context.primarySessionId },
         {
@@ -286,7 +419,6 @@ export const createStrengthCoachOrchestrator = (
           execute: () => createMockStrengthProposal(context),
         },
       );
-      const primaryMetrics = calculateStrengthMetrics(getPrimaryMetricSets(context));
       const guardrail = await executeAgent(
         {
           previousTonnage: primaryMetrics.totalTonnage,
@@ -308,7 +440,8 @@ export const createStrengthCoachOrchestrator = (
         },
       );
 
-      const finalStatus: CoachRunStatus = guardrail.status === 'blocked' ? 'rejected' : 'completed';
+      const finalStatus: CoachRunStatus =
+        guardrail.status === 'blocked' ? 'rejected' : 'completed';
       await transitionRun(finalStatus, {
         result: toJsonRecord({
           kind: 'strength-next-workout-proposal',
