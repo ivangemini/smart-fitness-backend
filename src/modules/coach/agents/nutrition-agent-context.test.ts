@@ -8,6 +8,7 @@ import { buildNutritionAgentContext } from './nutrition-agent-context.js';
 
 const context: NutritionCoachContext = {
   schemaVersion: 2,
+  weightContextVersion: 1,
   generatedAt: '2026-07-23T12:00:00.000Z',
   userId: '11111111-1111-4111-8111-111111111111',
   period: {
@@ -15,6 +16,11 @@ const context: NutritionCoachContext = {
     startDate: '2026-07-10',
     endDate: '2026-07-23',
     startInclusive: '2026-07-10T00:00:00.000Z',
+    endExclusive: '2026-07-24T00:00:00.000Z',
+  },
+  weightPeriod: {
+    lookbackDays: 42,
+    startInclusive: '2026-06-12T00:00:00.000Z',
     endExclusive: '2026-07-24T00:00:00.000Z',
   },
   fitnessProfile: null,
@@ -30,7 +36,16 @@ const context: NutritionCoachContext = {
     fiber: null,
     waterMl: null,
   },
-  latestWeight: null,
+  latestWeight: {
+    value: 69,
+    unit: 'kg',
+    measuredAt: '2026-07-15T07:00:00.000Z',
+  },
+  weightHistory: [
+    { value: 70, unit: 'kg', measuredAt: '2026-07-01T07:00:00.000Z' },
+    { value: 69.5, unit: 'kg', measuredAt: '2026-07-08T07:00:00.000Z' },
+    { value: 69, unit: 'kg', measuredAt: '2026-07-15T07:00:00.000Z' },
+  ],
   entries: [],
 };
 
@@ -67,7 +82,7 @@ const energy = {
 } as unknown as NutritionEnergyMetrics;
 
 describe('nutrition agent context', () => {
-  it('contains only validated metrics, adherence and bounded policy inputs', () => {
+  it('contains only validated metrics, adherence, weight trend and bounded policy inputs', () => {
     expect(buildNutritionAgentContext({ context, metrics, readiness, energy })).toEqual({
       schemaVersion: 1,
       goal: 'fat_loss',
@@ -86,7 +101,7 @@ describe('nutrition agent context', () => {
         coveragePercent: 71.43,
         averageTrackedCalories: 2_240,
         averageTrackedProtein: 168,
-        weightTrendKgPerWeek: null,
+        weightTrendKgPerWeek: -0.5,
       },
       policy: {
         maximumCalorieChange: 150,
@@ -94,6 +109,22 @@ describe('nutrition agent context', () => {
         maximumAdjustmentCadenceDays: 21,
       },
     });
+  });
+
+  it('keeps weight trend null when the deterministic worker has insufficient data', () => {
+    const agentContext = buildNutritionAgentContext({
+      context: {
+        ...context,
+        weightHistory: [
+          { value: 70, unit: 'kg', measuredAt: '2026-07-15T07:00:00.000Z' },
+        ],
+      },
+      metrics,
+      readiness,
+      energy,
+    });
+
+    expect(agentContext.adherence.weightTrendKgPerWeek).toBeNull();
   });
 
   it('rejects context without a tracked-day average', () => {

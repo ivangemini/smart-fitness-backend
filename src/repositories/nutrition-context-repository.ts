@@ -149,6 +149,33 @@ export class NutritionContextRepository extends BaseRepository {
     }, 'Failed to load nutrition context body weight');
   }
 
+  async listWeightHistory(
+    userId: string,
+    startInclusive: Date,
+    endExclusive: Date,
+  ): Promise<NutritionContextWeightRecord[]> {
+    return this.execute(
+      async () =>
+        this.db
+          .select({
+            value: weightHistory.value,
+            unit: weightHistory.unit,
+            measuredAt: weightHistory.measuredAt,
+          })
+          .from(weightHistory)
+          .where(
+            and(
+              eq(weightHistory.userId, userId),
+              isNull(weightHistory.deletedAt),
+              gte(weightHistory.measuredAt, startInclusive),
+              lt(weightHistory.measuredAt, endExclusive),
+            ),
+          )
+          .orderBy(asc(weightHistory.measuredAt), asc(weightHistory.id)),
+      'Failed to load nutrition context weight history',
+    );
+  }
+
   async getFitnessProfile(userId: string): Promise<NutritionContextFitnessProfileRecord | null> {
     return this.execute(async () => {
       const [row] = await this.db

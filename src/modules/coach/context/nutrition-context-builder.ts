@@ -2,10 +2,13 @@ import { AppError } from '../../../lib/errors.js';
 import type {
   NutritionContextFoodEntryRecord,
   NutritionContextRepository,
+  NutritionContextWeightRecord,
 } from '../../../repositories/index.js';
 
 export const NUTRITION_CONTEXT_SCHEMA_VERSION = 2 as const;
+export const NUTRITION_WEIGHT_CONTEXT_SCHEMA_VERSION = 1 as const;
 export const DEFAULT_NUTRITION_LOOKBACK_DAYS = 14;
+export const NUTRITION_WEIGHT_TREND_LOOKBACK_DAYS = 42;
 
 export type NutritionCoachEntryContext = {
   id: string;
@@ -23,14 +26,26 @@ export type NutritionCoachEntryContext = {
   fats: number;
 };
 
+export type NutritionCoachWeightContext = {
+  value: number;
+  unit: string;
+  measuredAt: string;
+};
+
 export type NutritionCoachContext = {
   schemaVersion: typeof NUTRITION_CONTEXT_SCHEMA_VERSION;
+  weightContextVersion?: typeof NUTRITION_WEIGHT_CONTEXT_SCHEMA_VERSION;
   generatedAt: string;
   userId: string;
   period: {
     lookbackDays: number;
     startDate: string;
     endDate: string;
+    startInclusive: string;
+    endExclusive: string;
+  };
+  weightPeriod?: {
+    lookbackDays: typeof NUTRITION_WEIGHT_TREND_LOOKBACK_DAYS;
     startInclusive: string;
     endExclusive: string;
   };
@@ -59,11 +74,8 @@ export type NutritionCoachContext = {
     fiber: number | null;
     waterMl: number | null;
   } | null;
-  latestWeight: {
-    value: number;
-    unit: string;
-    measuredAt: string;
-  } | null;
+  latestWeight: NutritionCoachWeightContext | null;
+  weightHistory?: NutritionCoachWeightContext[];
   entries: NutritionCoachEntryContext[];
 };
 
@@ -74,7 +86,11 @@ export type BuildNutritionContextInput = {
 
 type NutritionContextReader = Pick<
   NutritionContextRepository,
-  'getActiveTarget' | 'getFitnessProfile' | 'getLatestWeight' | 'listFoodEntries'
+  | 'getActiveTarget'
+  | 'getFitnessProfile'
+  | 'getLatestWeight'
+  | 'listFoodEntries'
+  | 'listWeightHistory'
 >;
 
 const normalizeLookbackDays = (value: number | undefined): number => {
@@ -125,6 +141,12 @@ const mapEntry = (entry: NutritionContextFoodEntryRecord): NutritionCoachEntryCo
   fats: entry.fatGrams,
 });
 
+const mapWeight = (entry: NutritionContextWeightRecord): NutritionCoachWeightContext => ({
+  value: entry.value,
+  unit: entry.unit,
+  measuredAt: entry.measuredAt.toISOString(),
+});
+
 export const buildNutritionCoachContext = async (
   reader: NutritionContextReader,
   input: BuildNutritionContextInput,
@@ -134,17 +156,26 @@ export const buildNutritionCoachContext = async (
   const endDateStart = startOfUtcDay(now);
   const endExclusive = addUtcDays(endDateStart, 1);
   const startInclusive = addUtcDays(endExclusive, -lookbackDays);
+  const weightStartInclusive = addUtcDays(
+    endExclusive,
+    -NUTRITION_WEIGHT_TREND_LOOKBACK_DAYS,
+  );
   const activeAt = new Date(endExclusive.getTime() - 1);
+  const weightHistoryPromise =
+    reader.listWeightHistory?.(input.userId, weightStartInclusive, endExclusive) ??
+    Promise.resolve([]);
 
-  const [entries, target, latestWeight, fitnessProfile] = await Promise.all([
+  const [entries, target, latestWeight, fitnessProfile, weightEntries] = await Promise.all([
     reader.listFoodEntries(input.userId, startInclusive, endExclusive),
     reader.getActiveTarget(input.userId, activeAt),
     reader.getLatestWeight(input.userId, activeAt),
     reader.getFitnessProfile(input.userId),
+    weightHistoryPromise,
   ]);
 
   return {
     schemaVersion: NUTRITION_CONTEXT_SCHEMA_VERSION,
+    weightContextVersion: NUTRITION_WEIGHT_CONTEXT_SCHEMA_VERSION,
     generatedAt: now.toISOString(),
     userId: input.userId,
     period: {
@@ -152,6 +183,11 @@ export const buildNutritionCoachContext = async (
       startDate: startInclusive.toISOString().slice(0, 10),
       endDate: endDateStart.toISOString().slice(0, 10),
       startInclusive: startInclusive.toISOString(),
+      endExclusive: endExclusive.toISOString(),
+    },
+    weightPeriod: {
+      lookbackDays: NUTRITION_WEIGHT_TREND_LOOKBACK_DAYS,
+      startInclusive: weightStartInclusive.toISOString(),
       endExclusive: endExclusive.toISOString(),
     },
     fitnessProfile: fitnessProfile
@@ -183,13 +219,8 @@ export const buildNutritionCoachContext = async (
           waterMl: target.waterMl,
         }
       : null,
-    latestWeight: latestWeight
-      ? {
-          value: latestWeight.value,
-          unit: latestWeight.unit,
-          measuredAt: latestWeight.measuredAt.toISOString(),
-        }
-      : null,
+    latestWeight: latestWeight ? mapWeight(latestWeight) : null,
+    weightHistory: weightEntries.map(mapWeight),
     entries: entries.map(mapEntry),
   };
 };

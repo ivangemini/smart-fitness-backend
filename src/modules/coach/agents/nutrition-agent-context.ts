@@ -2,6 +2,7 @@ import type { NutritionCoachContext } from '../context/nutrition-context-builder
 import type { NutritionAgentReadiness } from '../workers/nutrition-agent-readiness.worker.js';
 import type { NutritionEnergyMetrics } from '../workers/nutrition-energy.worker.js';
 import type { NutritionMathMetrics } from '../workers/nutrition-math.worker.js';
+import { calculateNutritionWeightTrend } from '../workers/nutrition-weight-trend.worker.js';
 import {
   NUTRITION_AGENT_CONTEXT_SCHEMA_VERSION,
   nutritionAgentContextSchema,
@@ -22,6 +23,7 @@ export const buildNutritionAgentContext = (input: {
   if (!trackedAverage) {
     throw new Error('Nutrition Agent requires a tracked-day average');
   }
+  const weightTrend = calculateNutritionWeightTrend(input.context);
 
   const value = {
     schemaVersion: NUTRITION_AGENT_CONTEXT_SCHEMA_VERSION,
@@ -48,7 +50,8 @@ export const buildNutritionAgentContext = (input: {
       coveragePercent: input.metrics.dataCompleteness.coveragePercent,
       averageTrackedCalories: trackedAverage.calories,
       averageTrackedProtein: trackedAverage.protein,
-      weightTrendKgPerWeek: null,
+      weightTrendKgPerWeek:
+        weightTrend.status === 'available' ? weightTrend.slopeKgPerWeek : null,
     },
     policy: {
       maximumCalorieChange: NUTRITION_AGENT_MAXIMUM_CALORIE_CHANGE,
