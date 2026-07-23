@@ -58,9 +58,12 @@ Rules:
 - lockfiles and generated migration artifacts are excluded from the limit;
 - moved logic retains focused tests.
 
-Current priority oversized files include:
-- `docs/architecture/ai-coach.md`;
-- `src/services/coach/nutrition-coach-orchestrator.ts`.
+Current audit status:
+- the Nutrition Coach orchestrator has been split below the limit;
+- the AI Coach architecture ADR has been split into focused documents;
+- no known hand-written backend source or architecture file exceeds 500 lines.
+
+Re-run the audit after major additions rather than assuming this remains true indefinitely.
 
 ## Layering
 
@@ -125,7 +128,6 @@ Not yet complete:
 - model configuration naming should be provider-neutral with optional domain overrides;
 - full Combined Strategy proposal composition is incomplete until its request/response contract, capability flag, deterministic final guardrail, strict mobile parser, and UI are merged together;
 - meal-template and custom-exercise sync remain incomplete;
-- the largest hand-written files still require focused decomposition;
 - release readiness requires blocking full-regression CI and staging smoke tests.
 
 Secure token storage is already implemented in the mobile client and remains a mobile native-build concern, not a backend storage change.
@@ -313,12 +315,11 @@ Unknown data remains unknown. Never infer absent injuries, conditions, age, sex,
 ## Current priority order
 
 1. Keep architecture and implementation-status documentation accurate.
-2. Decompose `src/services/coach/nutrition-coach-orchestrator.ts` and split the oversized AI Coach architecture document without changing contracts.
-3. Finish custom-exercise sync with canonical cross-entity references.
-4. Finish meal-template sync with strict embedded-item validation.
-5. Complete restart, retry, token-refresh, and two-device sync hardening.
-6. Introduce provider-neutral model configuration and validate the provider in staging.
-7. Complete Combined Strategy proposal composition without enabling automatic application.
-8. Expose Combined Strategy only through a separate capability flag and coordinated strict mobile contract.
-9. Make backend validation and cross-repository regression checks release-blocking.
-10. Preserve deterministic guardrails and explicit user confirmation for every applying workflow.
+2. Finish custom-exercise sync with canonical cross-entity references.
+3. Finish meal-template sync with strict embedded-item validation.
+4. Complete restart, retry, token-refresh, and two-device sync hardening.
+5. Introduce provider-neutral model configuration and validate the provider in staging.
+6. Complete Combined Strategy proposal composition without enabling automatic application.
+7. Expose Combined Strategy only through a separate capability flag and coordinated strict mobile contract.
+8. Make backend validation and cross-repository regression checks release-blocking.
+9. Preserve deterministic guardrails and explicit user confirmation for every applying workflow.
