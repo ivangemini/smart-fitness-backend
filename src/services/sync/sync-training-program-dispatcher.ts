@@ -46,7 +46,7 @@ const trainingProgramPayloadSchema = z
     days: z.array(trainingProgramDaySchema).min(1).max(7),
     progression: trainingProgramProgressionSchema.optional(),
     isCustom: z.boolean().default(true),
-    metadata: z.record(z.unknown()).optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
     createdAt: z.string().min(1),
     updatedAt: z.string().min(1).optional(),
   })
