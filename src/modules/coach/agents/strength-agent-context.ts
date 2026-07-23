@@ -39,6 +39,7 @@ export const buildStrengthAgentContext = (input: {
       id: primarySession.id,
       workoutTitle: primarySession.workoutTitle,
       finishedAt: primarySession.finishedAt,
+      durationMinutes: primarySession.durationMinutes,
       sets: completedSets.map((set) => ({
         id: set.id,
         exerciseId: set.exerciseId,
