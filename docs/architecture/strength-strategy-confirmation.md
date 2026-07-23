@@ -37,3 +37,7 @@ POST /v1/coach/runs/:runId/confirm
 ## Capability rollout
 
 Capability schema version 4 exposes `strength.structuredStrategyConfirmation`. The flag is true only when the structured model provider is configured, because a confirmable proposal cannot be generated otherwise. Older mobile clients remain preview-only.
+
+## Validation
+
+The confirmation boundary is required to pass ESLint, the strict TypeScript build and the complete Vitest suite, including success, deterministic revalidation, idempotent recovery and mismatched-operation conflict cases.
