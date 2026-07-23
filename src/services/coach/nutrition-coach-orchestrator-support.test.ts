@@ -35,18 +35,17 @@ describe('nutrition coach orchestrator support', () => {
   });
 
   it('serializes typed rejection and application errors', () => {
-    const proposalError = new NutritionTargetProposalRejectedError(
-      'NUTRITION_TARGET_PROPOSAL_REJECTED',
-      'Rejected',
-      { issue: 'macro mismatch' },
-    );
+    const currentTargets = { calories: 400, protein: 200, carbs: 0, fats: 0 };
+    const proposalError = new NutritionTargetProposalRejectedError(currentTargets, -400);
     expect(toNutritionCoachRunError(proposalError)).toEqual({
       code: proposalError.code,
       message: proposalError.message,
       details: proposalError.details,
     });
 
-    const appError = new AppError(409, 'REVISION_MISMATCH', 'Conflict', { revision: 2 });
+    const appError = new AppError(409, 'REVISION_MISMATCH', 'Conflict', {
+      revision: 2,
+    });
     expect(toNutritionCoachRunError(appError)).toEqual({
       code: 'REVISION_MISMATCH',
       message: 'Conflict',
@@ -58,7 +57,13 @@ describe('nutrition coach orchestrator support', () => {
     const error = new StructuredSubagentRejectedError({
       agentName: 'nutrition-agent',
       attempts: 3,
-      issues: [{ path: ['calorieTarget'], message: 'Out of range' }],
+      issues: [
+        {
+          path: 'calorieTarget',
+          code: 'custom',
+          message: 'Out of range',
+        },
+      ],
     });
     expect(toNutritionCoachRunError(error)).toEqual({
       code: error.code,
