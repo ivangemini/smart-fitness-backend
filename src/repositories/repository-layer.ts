@@ -6,6 +6,7 @@ import { CustomExerciseRepository } from './custom-exercise-repository.js';
 import { DeviceRepository } from './device-repository.js';
 import { FitnessProfileRepository } from './fitness-profile-repository.js';
 import { FoodEntryRepository } from './food-entry-repository.js';
+import { MealTemplateRepository } from './meal-template-repository.js';
 import { NutritionContextRepository } from './nutrition-context-repository.js';
 import { NutritionTargetRepository } from './nutrition-target-repository.js';
 import { RecoveryCheckInRepository } from './recovery-check-in-repository.js';
@@ -31,6 +32,7 @@ export class RepositoryLayer {
   readonly trainingPrograms: TrainingProgramRepository;
   readonly customExercises: CustomExerciseRepository;
   readonly foodEntries: FoodEntryRepository;
+  readonly mealTemplates: MealTemplateRepository;
   readonly nutritionTargets: NutritionTargetRepository;
   readonly fitnessProfiles: FitnessProfileRepository;
   readonly userLimitations: UserLimitationRepository;
@@ -51,6 +53,7 @@ export class RepositoryLayer {
     this.trainingPrograms = new TrainingProgramRepository(db);
     this.customExercises = new CustomExerciseRepository(db);
     this.foodEntries = new FoodEntryRepository(db);
+    this.mealTemplates = new MealTemplateRepository(db);
     this.nutritionTargets = new NutritionTargetRepository(db);
     this.fitnessProfiles = new FitnessProfileRepository(db);
     this.userLimitations = new UserLimitationRepository(db);
