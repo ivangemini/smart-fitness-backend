@@ -120,7 +120,9 @@ jobs:
 
       - name: Test
         id: test
-        run: npm test > test.log 2>&1
+        env:
+          NODE_ENV: test
+        run: npm test -- --maxWorkers=1 --no-file-parallelism > test.log 2>&1
 
       - name: Upload Vitest log
         if: failure() && steps.test.outcome == 'failure'
