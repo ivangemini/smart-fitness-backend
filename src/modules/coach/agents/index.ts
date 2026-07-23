@@ -1,4 +1,10 @@
 export {
+  buildNutritionAgentContext,
+  NUTRITION_AGENT_MAXIMUM_CALORIE_CHANGE,
+  NUTRITION_AGENT_MAXIMUM_CADENCE_DAYS,
+  NUTRITION_AGENT_MINIMUM_CADENCE_DAYS,
+} from './nutrition-agent-context.js';
+export {
   NUTRITION_AGENT_CONTEXT_SCHEMA_VERSION,
   NUTRITION_AGENT_OUTPUT_SCHEMA_VERSION,
   NUTRITION_AGENT_PROMPT_VERSION,
@@ -7,6 +13,11 @@ export {
   type NutritionAgentContext,
   type NutritionAgentOutput,
 } from './nutrition-agent.contract.js';
+export {
+  createNutritionAgentDefinition,
+  NUTRITION_AGENT_NAME,
+  NUTRITION_AGENT_SYSTEM_PROMPT,
+} from './nutrition-agent.js';
 export {
   runStructuredSubagent,
   STRUCTURED_SUBAGENT_REJECTED_CODE,
