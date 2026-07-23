@@ -9,6 +9,7 @@ import { createRepositoryLayer } from '../../repositories/index.js';
 import {
   createNutritionCoachOrchestrator,
   createNutritionTargetConfirmationService,
+  createSafetyRecoveryOrchestrator,
   createStrengthCoachOrchestrator,
   createStrengthStrategyConfirmationService,
 } from '../../services/coach/index.js';
@@ -17,6 +18,7 @@ import {
   coachRunParamsSchema,
   confirmCoachRunBodySchema,
   startNutritionCoachRunBodySchema,
+  startSafetyRecoveryRunBodySchema,
   startStrengthCoachRunBodySchema,
 } from './schemas.js';
 
@@ -98,6 +100,25 @@ export const registerCoachRoutes = (
     }
   });
 
+  app.post('/v1/coach/safety/runs', { preHandler: requireAuth }, async (request, reply) => {
+    if (!request.auth) {
+      throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
+    }
+
+    const body = startSafetyRecoveryRunBodySchema.parse(request.body);
+    const orchestrator = createSafetyRecoveryOrchestrator(getDb(request.server));
+
+    try {
+      const run = await orchestrator.startRun(request.auth.user.id, {
+        ...(body.lookbackDays === undefined ? {} : { lookbackDays: body.lookbackDays }),
+        ...(body.idempotencyKey ? { idempotencyKey: body.idempotencyKey } : {}),
+      });
+      return reply.code(201).send(run);
+    } catch (error) {
+      return rethrowRepositoryError(error);
+    }
+  });
+
   app.post('/v1/coach/runs/:runId/confirm', { preHandler: requireAuth }, async (request) => {
     if (!request.auth) {
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
@@ -114,6 +135,13 @@ export const registerCoachRoutes = (
       );
       if (!run) {
         throw new AppError(404, 'COACH_RUN_NOT_FOUND', 'Coach run was not found');
+      }
+      if (run.run.domain === 'safety_recovery') {
+        throw new AppError(
+          409,
+          'COACH_PROPOSAL_NOT_CONFIRMABLE',
+          'Safety and Recovery reviews do not create confirmable proposals',
+        );
       }
       const service =
         run.run.domain === 'strength'
