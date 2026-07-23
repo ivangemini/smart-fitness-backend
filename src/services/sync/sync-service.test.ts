@@ -16,6 +16,7 @@ const userId = '11111111-1111-4111-8111-111111111111';
 const deviceId = '22222222-2222-4222-8222-222222222222';
 const entityId = '33333333-3333-4333-8333-333333333333';
 const now = new Date('2026-07-22T10:00:00.000Z');
+const operationIdempotencyKey = 'queue:weightHistory:entry:update:unique';
 
 const makeOperationRow = (overrides: Record<string, unknown> = {}) => ({
   id: '44444444-4444-4444-8444-444444444444',
@@ -29,11 +30,13 @@ const makeOperationRow = (overrides: Record<string, unknown> = {}) => ({
   revision: 11n,
   payload: {
     id: entityId,
-    weight: 70,
+    weight: 71,
     recordedAt: now.toISOString(),
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString(),
   },
   error: null,
-  idempotencyKey: 'queue:weightHistory:entry:update:unique',
+  idempotencyKey: operationIdempotencyKey,
   appliedAt: now,
   createdAt: now,
   updatedAt: now,
@@ -77,7 +80,7 @@ const pushInput = {
       entityId,
       operationType: 'upsert' as const,
       baseRevision: 4,
-      idempotencyKey: 'queue:weightHistory:entry:update:unique',
+      idempotencyKey: operationIdempotencyKey,
       payload: {
         id: entityId,
         weight: 71,
@@ -94,6 +97,8 @@ type RepositoryMocks = {
   createConflict: ReturnType<typeof vi.fn>;
   upsertWeight: ReturnType<typeof vi.fn>;
   latestRevision: bigint;
+  existingOperation?: ReturnType<typeof makeOperationRow> | null;
+  replayAfterLock?: ReturnType<typeof makeOperationRow> | null;
 };
 
 const installRepositories = ({
@@ -101,14 +106,23 @@ const installRepositories = ({
   createConflict,
   upsertWeight,
   latestRevision,
+  existingOperation = null,
+  replayAfterLock = null,
 }: RepositoryMocks) => {
+  let idempotencyLookupCount = 0;
+  const findOperationByIdempotencyKey = vi.fn(async () => {
+    idempotencyLookupCount += 1;
+    return idempotencyLookupCount === 1 ? existingOperation : replayAfterLock;
+  });
+  const lockUserRevision = vi.fn(async () => undefined);
   const layer: Record<string, unknown> = {
     devices: {
       getById: vi.fn(async () => ({ id: deviceId, userId })),
     },
     sync: {
       getServerRevision: vi.fn(async () => 10n),
-      findOperationByIdempotencyKey: vi.fn(async () => null),
+      lockUserRevision,
+      findOperationByIdempotencyKey,
       getLatestAppliedOperationForEntity: vi.fn(async () =>
         makeOperationRow({ revision: latestRevision }),
       ),
@@ -126,6 +140,7 @@ const installRepositories = ({
     operation(layer),
   );
   createRepositoryLayerMock.mockReturnValue(layer);
+  return { findOperationByIdempotencyKey, lockUserRevision };
 };
 
 describe('sync revision conflict policy', () => {
@@ -147,7 +162,7 @@ describe('sync revision conflict policy', () => {
     const createConflict = vi.fn();
     const upsertWeight = vi.fn(async () => ({ id: entityId, userId }));
 
-    installRepositories({
+    const { lockUserRevision } = installRepositories({
       createOperation,
       createConflict,
       upsertWeight,
@@ -157,6 +172,7 @@ describe('sync revision conflict policy', () => {
     const service = createSyncService({} as Database);
     const result = await service.push(userId, pushInput);
 
+    expect(lockUserRevision).toHaveBeenCalledWith(userId);
     expect(upsertWeight).toHaveBeenCalledWith(
       expect.objectContaining({
         id: entityId,
@@ -220,5 +236,70 @@ describe('sync revision conflict policy', () => {
       }),
     );
     expect(result.conflicts).toHaveLength(1);
+  });
+
+  it('returns a byte-equivalent idempotent replay without reapplying it', async () => {
+    const existingOperation = makeOperationRow();
+    const createOperation = vi.fn();
+    const createConflict = vi.fn();
+    const upsertWeight = vi.fn();
+
+    const { lockUserRevision } = installRepositories({
+      createOperation,
+      createConflict,
+      upsertWeight,
+      latestRevision: 4n,
+      existingOperation,
+    });
+
+    const result = await createSyncService({} as Database).push(userId, pushInput);
+
+    expect(lockUserRevision).not.toHaveBeenCalled();
+    expect(upsertWeight).not.toHaveBeenCalled();
+    expect(createOperation).not.toHaveBeenCalled();
+    expect(result.duplicateIdempotencyKeys).toEqual([operationIdempotencyKey]);
+    expect(result.appliedOperations[0]?.idempotencyKey).toBe(operationIdempotencyKey);
+  });
+
+  it('rejects reuse of an idempotency key for different content', async () => {
+    const createOperation = vi.fn();
+    const createConflict = vi.fn();
+    const upsertWeight = vi.fn();
+
+    installRepositories({
+      createOperation,
+      createConflict,
+      upsertWeight,
+      latestRevision: 4n,
+      existingOperation: makeOperationRow({ payload: { id: entityId, weight: 69 } }),
+    });
+
+    await expect(
+      createSyncService({} as Database).push(userId, pushInput),
+    ).rejects.toMatchObject({ code: 'SYNC_IDEMPOTENCY_KEY_REUSE', statusCode: 409 });
+    expect(upsertWeight).not.toHaveBeenCalled();
+  });
+
+  it('rechecks idempotency after acquiring the revision lock', async () => {
+    const replay = makeOperationRow();
+    const createOperation = vi.fn();
+    const createConflict = vi.fn();
+    const upsertWeight = vi.fn();
+
+    const { lockUserRevision } = installRepositories({
+      createOperation,
+      createConflict,
+      upsertWeight,
+      latestRevision: 4n,
+      replayAfterLock: replay,
+    });
+
+    const result = await createSyncService({} as Database).push(userId, pushInput);
+
+    expect(lockUserRevision).toHaveBeenCalledWith(userId);
+    expect(upsertWeight).not.toHaveBeenCalled();
+    expect(createOperation).not.toHaveBeenCalled();
+    expect(result.duplicateIdempotencyKeys).toEqual([operationIdempotencyKey]);
+    expect(result.revision).toBe(11);
   });
 });
