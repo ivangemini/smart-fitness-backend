@@ -16,10 +16,10 @@ export type CoachCapabilities = {
     structuredStrategyConfirmation: boolean;
     strategyRequiresConfirmation: true;
   };
-  safety: {
-    deterministicRecoveryReview: true;
-    revisionedLimitations: true;
-    revisionedRecoveryCheckIns: true;
+  safetyRecovery: {
+    deterministicReview: true;
+    limitationSync: true;
+    recoveryCheckInSync: true;
     automaticApplication: false;
   };
 };
@@ -43,10 +43,10 @@ export const buildCoachCapabilities = (input: {
     structuredStrategyConfirmation: input.strengthStructuredStrategyProposal,
     strategyRequiresConfirmation: true,
   },
-  safety: {
-    deterministicRecoveryReview: true,
-    revisionedLimitations: true,
-    revisionedRecoveryCheckIns: true,
+  safetyRecovery: {
+    deterministicReview: true,
+    limitationSync: true,
+    recoveryCheckInSync: true,
     automaticApplication: false,
   },
 });
