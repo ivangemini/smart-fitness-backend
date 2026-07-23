@@ -10,6 +10,7 @@ describe('database schema foundation', () => {
       'coachAgentRuns',
       'coachRuns',
       'conflicts',
+      'customExercises',
       'devices',
       'exerciseCatalog',
       'fitnessProfiles',
