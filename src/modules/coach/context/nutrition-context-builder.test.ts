@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   buildNutritionCoachContext,
   NUTRITION_CONTEXT_SCHEMA_VERSION,
+  NUTRITION_WEIGHT_TREND_LOOKBACK_DAYS,
 } from './nutrition-context-builder.js';
 
 const userId = '11111111-1111-4111-8111-111111111111';
@@ -43,6 +44,18 @@ describe('nutrition context builder', () => {
         unit: 'kg',
         measuredAt: new Date('2026-07-21T08:00:00.000Z'),
       })),
+      listWeightHistory: vi.fn(async () => [
+        {
+          value: 71,
+          unit: 'kg',
+          measuredAt: new Date('2026-07-01T08:00:00.000Z'),
+        },
+        {
+          value: 70,
+          unit: 'kg',
+          measuredAt: new Date('2026-07-21T08:00:00.000Z'),
+        },
+      ]),
       getFitnessProfile: vi.fn(async () => ({
         id: '44444444-4444-4444-8444-444444444444',
         revision: 9n,
@@ -72,9 +85,19 @@ describe('nutrition context builder', () => {
       startInclusive: '2026-07-20T00:00:00.000Z',
       endExclusive: '2026-07-23T00:00:00.000Z',
     });
+    expect(context.weightPeriod).toEqual({
+      lookbackDays: NUTRITION_WEIGHT_TREND_LOOKBACK_DAYS,
+      startInclusive: '2026-06-11T00:00:00.000Z',
+      endExclusive: '2026-07-23T00:00:00.000Z',
+    });
     expect(reader.listFoodEntries).toHaveBeenCalledWith(
       userId,
       new Date('2026-07-20T00:00:00.000Z'),
+      new Date('2026-07-23T00:00:00.000Z'),
+    );
+    expect(reader.listWeightHistory).toHaveBeenCalledWith(
+      userId,
+      new Date('2026-06-11T00:00:00.000Z'),
       new Date('2026-07-23T00:00:00.000Z'),
     );
     expect(context.entries[0]).toMatchObject({
@@ -103,13 +126,26 @@ describe('nutrition context builder', () => {
       unit: 'kg',
       measuredAt: '2026-07-21T08:00:00.000Z',
     });
+    expect(context.weightHistory).toEqual([
+      {
+        value: 71,
+        unit: 'kg',
+        measuredAt: '2026-07-01T08:00:00.000Z',
+      },
+      {
+        value: 70,
+        unit: 'kg',
+        measuredAt: '2026-07-21T08:00:00.000Z',
+      },
+    ]);
   });
 
-  it('keeps the profile nullable for deterministic review flows', async () => {
+  it('keeps the profile and weight history nullable/empty for deterministic review flows', async () => {
     const reader = {
       listFoodEntries: vi.fn(async () => []),
       getActiveTarget: vi.fn(async () => null),
       getLatestWeight: vi.fn(async () => null),
+      listWeightHistory: vi.fn(async () => []),
       getFitnessProfile: vi.fn(async () => null),
     };
 
@@ -120,6 +156,8 @@ describe('nutrition context builder', () => {
     );
 
     expect(context.fitnessProfile).toBeNull();
+    expect(context.latestWeight).toBeNull();
+    expect(context.weightHistory).toEqual([]);
   });
 
   it('rejects out-of-range lookback windows', async () => {
@@ -127,6 +165,7 @@ describe('nutrition context builder', () => {
       listFoodEntries: vi.fn(),
       getActiveTarget: vi.fn(),
       getLatestWeight: vi.fn(),
+      listWeightHistory: vi.fn(),
       getFitnessProfile: vi.fn(),
     };
 
@@ -134,5 +173,6 @@ describe('nutrition context builder', () => {
       buildNutritionCoachContext(reader as never, { userId, lookbackDays: 32 }),
     ).rejects.toThrow('lookbackDays must be an integer between 1 and 31');
     expect(reader.listFoodEntries).not.toHaveBeenCalled();
+    expect(reader.listWeightHistory).not.toHaveBeenCalled();
   });
 });
