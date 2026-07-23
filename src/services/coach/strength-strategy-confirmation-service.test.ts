@@ -13,6 +13,7 @@ const runId = '33333333-3333-4333-8333-333333333333';
 const sessionId = '44444444-4444-4444-8444-444444444444';
 const setId = '55555555-5555-4555-8555-555555555555';
 const agentRunId = '66666666-6666-4666-8666-666666666666';
+const templateId = '84f4f793-bd50-5f0d-881b-2f7caf0679fb';
 const timestamp = new Date('2026-07-23T12:00:00.000Z');
 
 const proposal = {
@@ -179,6 +180,11 @@ const makeAppliedOperation = (input: {
   updatedAt: timestamp,
 });
 
+const matchingRecoveryPayload = (): Record<string, unknown> => ({
+  coachMetadata: { runId },
+  prescription: proposal.sets.map((set) => ({ ...set })),
+});
+
 describe('Strength Strategy confirmation service', () => {
   it('creates a new prescribed workout template through SyncService', async () => {
     const harness = createHarness();
@@ -230,6 +236,7 @@ describe('Strength Strategy confirmation service', () => {
         operations: [
           expect.objectContaining({
             entityType: 'workouts',
+            entityId: templateId,
             operationType: 'upsert',
             baseRevision: 0,
             idempotencyKey: `coach-strength-confirm:${runId}:confirm-1`,
@@ -260,7 +267,7 @@ describe('Strength Strategy confirmation service', () => {
       expect.objectContaining({
         applied: true,
         appliedRevision: 11,
-        templateId: expect.any(String),
+        templateId,
         confirmationIdempotencyKey: `coach-strength-confirm:${runId}:confirm-1`,
       }),
     );
@@ -270,7 +277,7 @@ describe('Strength Strategy confirmation service', () => {
     const harness = createHarness();
     const invalidRun = await harness.repositories.coachRuns.getWithAgents(runId, userId);
     if (!invalidRun || !invalidRun.run.result) throw new Error('Missing run fixture');
-    const persistedProposal = (invalidRun.run.result.proposal as typeof proposal);
+    const persistedProposal = invalidRun.run.result.proposal as typeof proposal;
     persistedProposal.sets[0] = { ...persistedProposal.sets[0]!, weight: 100 };
     const service = createStrengthStrategyConfirmationService({} as Database, {
       repositories: harness.repositories,
@@ -283,16 +290,45 @@ describe('Strength Strategy confirmation service', () => {
     ).rejects.toMatchObject({ code: 'COACH_PROPOSAL_REVALIDATION_FAILED' });
   });
 
-  it('rejects a mismatched already-applied operation without a second push', async () => {
+  it('recovers a matching applied operation without a second push', async () => {
     const confirmationKey = `coach-strength-confirm:${runId}:confirm-3`;
-    const payload = {
-      coachMetadata: { runId },
-      prescription: proposal.sets,
-    };
+    const existing = makeAppliedOperation({
+      idempotencyKey: confirmationKey,
+      entityId: templateId,
+      payload: matchingRecoveryPayload(),
+    });
+    const harness = createHarness(existing);
+    const push = vi.fn();
+    const service = createStrengthStrategyConfirmationService({} as Database, {
+      repositories: harness.repositories,
+      syncService: { push } as unknown as SyncService,
+      now: () => timestamp,
+    });
+
+    const result = await service.confirm({
+      runId,
+      userId,
+      deviceId,
+      idempotencyKey: 'confirm-3',
+    });
+
+    expect(push).not.toHaveBeenCalled();
+    expect(result.run.result).toEqual(
+      expect.objectContaining({
+        applied: true,
+        appliedRevision: 11,
+        templateId,
+        confirmationIdempotencyKey: confirmationKey,
+      }),
+    );
+  });
+
+  it('rejects a mismatched already-applied operation without a second push', async () => {
+    const confirmationKey = `coach-strength-confirm:${runId}:confirm-4`;
     const existing = makeAppliedOperation({
       idempotencyKey: confirmationKey,
       entityId: '88888888-8888-4888-8888-888888888888',
-      payload,
+      payload: matchingRecoveryPayload(),
     });
     const harness = createHarness(existing);
     const push = vi.fn();
@@ -303,7 +339,7 @@ describe('Strength Strategy confirmation service', () => {
     });
 
     await expect(
-      service.confirm({ runId, userId, deviceId, idempotencyKey: 'confirm-3' }),
+      service.confirm({ runId, userId, deviceId, idempotencyKey: 'confirm-4' }),
     ).rejects.toMatchObject({ code: 'COACH_CONFIRMATION_IDEMPOTENCY_CONFLICT' });
     expect(push).not.toHaveBeenCalled();
   });
