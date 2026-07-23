@@ -16,7 +16,7 @@ Production stack:
 - Caddy
 - Vitest
 
-Production API domain:
+Production API:
 - `https://api.peptonio.com`
 
 The mobile application is offline-first and synchronizes incrementally with this backend.
@@ -25,10 +25,11 @@ The mobile application is offline-first and synchronizes incrementally with this
 
 Before changes:
 1. Read `AGENTS.md` once per working session.
-2. Read `README.md` and only the relevant architecture/deployment documents.
-3. Inspect existing routes, services, repositories, schemas, and tests before adding parallel abstractions.
-4. Make small, targeted changes.
-5. Preserve compatibility with the released mobile client unless the task explicitly includes a coordinated contract migration.
+2. Inspect current `main`; concurrent work may have landed.
+3. Read `README.md` and only relevant architecture/deployment documents.
+4. Inspect existing routes, services, repositories, schemas, and tests before adding abstractions.
+5. Preserve released mobile compatibility unless the task explicitly includes a coordinated migration.
+6. Make small, targeted changes.
 
 After TypeScript changes, run:
 
@@ -39,7 +40,20 @@ npm run lint
 npm run format:check
 ```
 
-For schema changes, also generate and inspect a Drizzle migration. Never use destructive database reset commands against production data.
+For schema changes, generate and inspect a forward-safe Drizzle migration. Never reset or destroy production data.
+
+## File-size policy
+
+Hand-written source and architecture files should not exceed 500 physical lines.
+
+Rules:
+- when touching an oversized hand-written file, extract cohesive contracts, workers, services, repositories, tests, or documentation sections when safe;
+- keep every new hand-written file at or below 500 lines;
+- independent extractions may run in parallel branches when they do not overlap;
+- preserve dependency direction and public contracts;
+- do not create generic abstractions solely to reduce line count;
+- lockfiles and generated migration artifacts are excluded from the limit;
+- moved logic retains focused tests.
 
 ## Layering
 
@@ -54,208 +68,229 @@ routes
 
 Cross-cutting plugins may provide authentication, database access, logging, CORS, and error handling.
 
-Routes should:
-- parse input with Zod;
-- authenticate/authorize;
-- invoke an application service;
-- return a versioned DTO.
+Routes:
+- parse request data with Zod;
+- authenticate and authorize;
+- invoke application services;
+- return versioned DTOs.
 
-Routes must not contain provider-specific LLM prompts, business calculations, SQL queries, or orchestration logic.
+Routes must not contain provider prompts, business calculations, SQL, or orchestration logic.
+
+## Current implementation status
+
+### Revisioned sync
+
+The backend has entity-specific ownership-safe sync for:
+- weight history;
+- normalized workout sessions and sets;
+- custom workout templates;
+- food entries;
+- nutrition targets;
+- fitness profiles;
+- user limitations;
+- recovery check-ins.
+
+Remaining synchronized entities include typed body measurements, training programs, meal templates, and custom exercises.
+
+### AI Coach
+
+Implemented:
+- persisted Coach runs and agent runs;
+- deterministic Nutrition metrics and review;
+- structured Nutrition Strategy with bounded validation retries;
+- revision-safe Nutrition Strategy confirmation;
+- structured Strength Strategy and guardrails;
+- revision-safe Strength Strategy confirmation into a new workout template;
+- deterministic Safety & Recovery context, readiness worker, review route, and persistence;
+- read-only Combined Coach review with a deterministic final guardrail;
+- provider-neutral `StructuredModelClient` and a feature-flagged OpenAI-compatible adapter;
+- capability-gated mobile contracts.
+
+Not yet complete:
+- production provider activation is environment-dependent and must not be assumed from source code;
+- full Combined proposal composition is incomplete until its contract, capability flag, strict mobile parser, and UI are merged together;
+- remaining data entities and body-measurement normalization are still required;
+- secure token storage is a mobile native-build concern, not a backend storage change.
 
 ## API and contract rules
 
-- Use explicit versioned routes for authenticated product APIs, normally under `/v1`.
-- Validate request bodies, params, query strings, and external provider responses.
-- Do not expose raw FatSecret, Open Food Facts, or future AI provider responses to the mobile client.
+- Use explicit versioned authenticated routes under `/v1`.
+- Validate request body, params, query, and external provider responses.
+- Do not expose raw FatSecret, Open Food Facts, or model-provider responses.
 - Do not return secrets, internal stack traces, hidden prompts, or chain-of-thought.
 - Preserve stable error codes and typed failure states.
-- Use idempotency keys for retryable write workflows.
-- Use ISO timestamps and stable UUIDs.
+- Use idempotency keys for retryable writes.
+- Use stable UUIDs and ISO timestamps.
+- Reject unknown critical fields at trust boundaries rather than silently stripping them.
 
 ## Authentication and ownership
 
-- Every user-owned query and mutation must be scoped by the authenticated `userId`.
+- Scope every user-owned query and mutation by authenticated `userId`.
 - Never accept `userId`, `ownerId`, or `accountId` from an untrusted payload as ownership authority.
-- Access and refresh token secrets must remain backend-only.
+- Access and refresh signing secrets remain backend-only.
 - Refresh tokens are stored only as hashes.
 - Preserve device/session ownership checks.
 
 ## Synchronization
 
-The backend contains a revision-aware sync foundation. Extend it incrementally.
-
 Required properties:
 - idempotent operation processing;
-- user/device ownership checks;
+- user and device ownership checks;
 - persisted server revisions;
 - explicit conflict records;
 - deletion/tombstone support;
 - entity-specific adapters;
 - bounded payload sizes;
-- schema-versioned payloads.
+- schema-versioned payloads;
+- deterministic duplicate-delivery behavior.
 
-Do not treat every entity as `weightHistory`. Each synchronized entity must have an explicit contract, repository behavior, and tests.
-
-Target entity order:
-1. weight history;
-2. workout sessions and normalized workout sets;
-3. food entries and nutrition targets;
-4. body measurements;
-5. training programs and templates;
-6. recovery check-ins and fitness profile data.
+Do not treat every entity as weight history. Each synchronized entity needs an explicit contract, repository behavior, ownership tests, malformed-payload tests, deletion tests, and round-trip tests.
 
 ## AI Trainer invariant
 
-The AI Trainer must use this architecture:
+Required architecture:
 
 ```text
 Fastify endpoint
 → Coach Orchestrator
-→ narrowly scoped Subagents
+→ narrowly scoped typed Subagents
 → deterministic TypeScript Workers / Validation
 → Output Engine
 → PostgreSQL through Drizzle
 ```
 
-A single monolithic LLM prompt is prohibited.
+A monolithic LLM prompt is prohibited.
 
 Required subagent roles:
 - Nutrition Agent
 - Strength & Volume Agent
 - Safety & Recovery Agent
 
-All subagents must return strictly typed, versioned Zod structured outputs.
+Every subagent returns strictly typed, versioned Zod structured output.
 
 ### Deterministic-first rule
 
-Authoritative calculations and hard limits belong in pure TypeScript workers, not in an LLM.
+Authoritative calculations and hard limits belong in pure TypeScript workers.
 
 Workers own:
-- BMR/TDEE calculations when sufficient inputs exist;
-- macro calorie reconciliation using `4 * protein + 4 * carbs + 9 * fat`;
-- tonnage and volume calculations;
-- estimated 1RM calculations;
+- BMR and TDEE when inputs are complete;
+- macro reconciliation using `4 * protein + 4 * carbs + 9 * fat`;
+- tonnage and volume;
+- estimated 1RM;
 - progression deltas;
-- configured volume-increase limits;
-- injury/limitation movement restrictions;
+- volume and frequency limits;
+- limitation movement restrictions;
 - final hard guardrail approval.
 
-LLMs interpret validated facts and propose strategies. They do not override deterministic workers.
+Models interpret validated facts and propose strategies. They cannot override deterministic workers.
 
 ### Orchestration order
 
-Preferred sequence:
-1. authenticate and authorize;
-2. build a minimal, purpose-specific context from PostgreSQL;
-3. detect missing required data and return `needs_input` when necessary;
-4. run deterministic metrics workers;
-5. run eligible specialized agents, parallelizing only independent calls;
-6. validate every structured output with Zod;
-7. run deterministic proposal validators;
-8. retry invalid agent output with typed validation issues, using a bounded retry count;
-9. run Safety & Recovery review over validated Nutrition/Strength proposals;
-10. run final hard guardrails;
-11. persist the run, outputs, validation report, versions, latency, and token usage;
-12. return a versioned DTO.
+1. Authenticate and authorize.
+2. Build minimal purpose-specific context from PostgreSQL.
+3. Return `needs_input` for missing required data.
+4. Run deterministic metrics workers.
+5. Run eligible independent agents in parallel where safe.
+6. Validate every structured output with Zod.
+7. Run deterministic proposal validators.
+8. Retry only bounded recoverable validation failures.
+9. Run Safety & Recovery over validated proposals when the request type requires it.
+10. Run final hard guardrails.
+11. Persist stage state, versions, validation, latency, token usage, and snapshot hashes.
+12. Return a versioned DTO.
 
 ### Provider isolation
 
-Model providers must be accessed through an internal abstraction such as `StructuredModelClient`.
+Model providers are accessed only through `StructuredModelClient`.
 
-Provider-specific SDKs, model IDs, request payloads, and prompts must not leak into:
-- Fastify routes;
+Provider SDKs, model IDs, payloads, prompts, and secrets must not leak into:
+- routes;
 - domain contracts;
 - deterministic workers;
 - mobile DTOs.
 
-No AI provider secret may be committed or exposed to the Expo application.
+Provider activation requires explicit server-side configuration. `COACH_MODEL_ENABLED=false` remains the safe default.
 
 ### Retry policy
 
-- Retry only bounded, recoverable failures.
-- Structured-output validation retries should normally be capped at three attempts total.
-- Minor deterministic rounding differences may be normalized locally.
-- Material validation failures must be returned to the agent as typed issues.
-- After the final invalid attempt, persist and return a typed `rejected` or `failed` state.
-- Never create an unbounded agent loop.
+- Retry only bounded recoverable failures.
+- Structured validation normally allows three attempts total.
+- Normalize only trivial deterministic rounding differences.
+- Return typed issues for material validation failures.
+- Persist and return `rejected` or `failed` after the final attempt.
+- Never create an unbounded loop.
+
+Do not retry ownership failures, missing required data, uncorrectable hard blocks, invalid scope, cancellation, or non-transient provider authentication/configuration failures.
 
 ### Persistence and observability
 
 Persist:
-- run status;
+- run and stage status;
 - request type;
-- input/context schema version;
-- output schema version;
-- prompt version;
-- policy version;
-- provider and model identifier;
-- structured outputs;
-- validation errors;
-- retry attempt count;
+- context/input/output schema versions;
+- prompt and policy versions;
+- provider/model identifiers when a provider is used;
+- structured output;
+- validation issues;
+- attempt count;
 - latency;
 - token usage;
 - final DTO or typed failure;
-- input snapshot hash where appropriate.
+- input snapshot hash where relevant.
 
-Do not persist hidden chain-of-thought. Store only structured outputs, concise machine-readable reasons, and operational metadata.
-
-## AI implementation order
-
-Do not connect a real model provider first.
-
-Required order:
-1. stabilize synced fitness data contracts;
-2. normalize workout sets and RPE data;
-3. add fitness profile, limitation, and recovery schemas;
-4. implement deterministic analytics workers with tests;
-5. implement `coach_runs` persistence and job states;
-6. implement the Orchestrator with fixture/mock agents;
-7. validate bounded retries and failures;
-8. connect Nutrition Agent as the first real provider-backed vertical slice;
-9. connect Strength & Volume after adequate workout history exists;
-10. add Safety & Recovery review and combined output.
+Do not persist chain-of-thought. Store only structured results and concise audit metadata.
 
 ## Background execution
 
-Multi-agent runs should use a persisted job model rather than keeping a mobile HTTP request open for the entire workflow.
+Multi-agent runs use persisted job state rather than keeping a mobile request open indefinitely.
 
-Preferred API shape:
+Preferred shape:
 
 ```text
 POST /v1/coach/runs
 → 202 { runId, status: "queued" }
 
 GET /v1/coach/runs/:runId
-→ queued | running | completed | rejected | failed
+→ queued | running | completed | needs_input | rejected | failed
 ```
 
-A durable external queue may be introduced later when scale requires it. The initial implementation may use a database-backed job state, but job recovery and duplicate execution behavior must be explicit.
+Database-backed execution is acceptable initially, but recovery, duplicate execution, and idempotency behavior must be explicit.
 
 ## Safety scope
 
-The product may provide fitness and nutrition planning support. Do not implement diagnosis, emergency triage, prescription decisions, pharmacology protocols, hormone/SARM guidance, or medication dosing as AI Trainer behavior.
+The product may provide fitness and nutrition planning support. Do not implement diagnosis, emergency triage, prescriptions, pharmacology, hormone/SARM protocols, or medication dosing.
 
-Safety outputs must distinguish:
+Safety outputs distinguish:
 - hard block;
-- needs user input;
-- reduce/modify recommendation;
-- informational caution.
+- needs input;
+- modify/reduce recommendation;
+- informational caution;
+- clear.
 
-Unknown data must remain unknown. Do not infer injuries, medical conditions, age, sex, or contraindications that are absent from the stored profile.
+Unknown data remains unknown. Never infer absent injuries, conditions, age, sex, or contraindications.
 
 ## Database rules
 
-- Prefer typed columns for frequently queried analytics fields.
-- Use JSONB only for genuinely variable/versioned payloads, not as a substitute for core relational modeling.
-- Workout analytics should use normalized session/exercise/set records.
-- Every user-owned table needs a user index and ownership-safe repository methods.
-- Schema migrations must be forward-safe and reviewed before deployment.
+- Prefer typed columns for queried analytics fields.
+- Use JSONB for genuinely variable/versioned payloads, not as a substitute for core relational modeling.
+- Workout analytics use normalized session/exercise/set records.
+- Every user-owned table needs user indexes and ownership-safe repository methods.
+- Migrations must be forward-safe and reviewed before deployment.
 
 ## Deployment and secrets
 
 - Never commit `.env` or `.env.production`.
 - Keep PostgreSQL and backend ports private behind Caddy.
-- Do not run `docker compose down -v` for routine deployments.
+- Do not run `docker compose down -v` for routine deployment.
 - Do not delete or overwrite production environment files.
-- FatSecret, Open Food Facts configuration, and future AI provider credentials remain backend-only.
+- Food-provider and model-provider credentials remain backend-only.
 - Preserve `/health` and container health checks.
+
+## Current priority order
+
+1. Keep architecture and implementation-status documentation accurate.
+2. Complete and validate Combined proposal composition without enabling automatic application.
+3. Expose it only through a separate capability flag and coordinated strict mobile contract.
+4. Finish remaining revisioned sync entities and typed body measurements.
+5. Continue decomposing audited hand-written files until all are at or below 500 lines.
+6. Preserve deterministic guardrails and explicit user confirmation for every applying workflow.
