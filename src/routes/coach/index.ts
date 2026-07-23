@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import { repositoryErrorToAppError } from '../../lib/repository-errors.js';
+import type { StructuredModelClient } from '../../modules/coach/agents/index.js';
 import { requireAuth } from '../../plugins/auth.js';
 import {
   createNutritionCoachOrchestrator,
@@ -16,6 +17,10 @@ import {
   startStrengthCoachRunBodySchema,
 } from './schemas.js';
 
+export type RegisterCoachRoutesOptions = {
+  modelClient?: StructuredModelClient;
+};
+
 type RequestWithDb = { db: Database };
 
 const getDb = (server: unknown): Database => ((server as unknown) as RequestWithDb).db;
@@ -28,7 +33,10 @@ const rethrowRepositoryError = (error: unknown): never => {
   throw error;
 };
 
-export const registerCoachRoutes = (app: FastifyInstance): void => {
+export const registerCoachRoutes = (
+  app: FastifyInstance,
+  options: RegisterCoachRoutesOptions = {},
+): void => {
   app.post('/v1/coach/strength/runs', { preHandler: requireAuth }, async (request, reply) => {
     if (!request.auth) {
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
@@ -56,7 +64,10 @@ export const registerCoachRoutes = (app: FastifyInstance): void => {
     }
 
     const body = startNutritionCoachRunBodySchema.parse(request.body);
-    const orchestrator = createNutritionCoachOrchestrator(getDb(request.server));
+    const orchestrator = createNutritionCoachOrchestrator(
+      getDb(request.server),
+      options.modelClient ? { modelClient: options.modelClient } : {},
+    );
 
     try {
       const run = await orchestrator.startRun(request.auth.user.id, {

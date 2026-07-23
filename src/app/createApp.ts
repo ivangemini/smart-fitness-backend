@@ -1,25 +1,32 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 
 import { loadEnv, type AppConfig } from '../config/env.js';
+import type { Database } from '../db/client.js';
+import {
+  createConfiguredStructuredModelClient,
+  type StructuredModelClient,
+} from '../modules/coach/agents/index.js';
 import { registerAuthDecorators } from '../plugins/auth.js';
 import { registerCors } from '../plugins/cors.js';
 import { registerDatabase } from '../plugins/database.js';
 import { registerErrorHandling } from '../plugins/errors.js';
 import { createFastifyLoggerOptions } from '../plugins/logger.js';
-import type { Database } from '../db/client.js';
-import { registerHealthRoutes } from '../routes/health.js';
 import { registerAuthRoutes } from '../routes/auth/index.js';
 import { registerCoachRoutes } from '../routes/coach/index.js';
 import { registerFoodRoutes } from '../routes/foods/index.js';
+import { registerHealthRoutes } from '../routes/health.js';
 import { registerSyncRoutes } from '../routes/sync/index.js';
 
 export type CreateAppOptions = {
   config?: Partial<AppConfig>;
   db?: Database;
+  modelClient?: StructuredModelClient;
 };
 
 export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   const config = options.config ?? loadEnv();
+  const modelClient =
+    options.modelClient ?? createConfiguredStructuredModelClient(config);
   const app = Fastify({
     ...createFastifyLoggerOptions(config.LOG_LEVEL ?? 'info'),
     trustProxy: config.TRUST_PROXY ?? false,
@@ -36,7 +43,7 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   registerAuthDecorators();
   registerHealthRoutes(app, config.APP_VERSION ?? 'unknown');
   registerAuthRoutes(app);
-  registerCoachRoutes(app);
+  registerCoachRoutes(app, modelClient ? { modelClient } : {});
   registerFoodRoutes(app);
   registerSyncRoutes(app);
 
