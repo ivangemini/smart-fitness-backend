@@ -5,10 +5,10 @@ import {
   COACH_CAPABILITIES_SCHEMA_VERSION,
 } from './capabilities.js';
 
-const safetyCapabilities = {
-  deterministicRecoveryReview: true,
-  revisionedLimitations: true,
-  revisionedRecoveryCheckIns: true,
+const safetyRecoveryCapabilities = {
+  deterministicReview: true,
+  limitationSync: true,
+  recoveryCheckInSync: true,
   automaticApplication: false,
 } as const;
 
@@ -35,7 +35,7 @@ describe('coach capabilities', () => {
         structuredStrategyConfirmation: false,
         strategyRequiresConfirmation: true,
       },
-      safety: safetyCapabilities,
+      safetyRecovery: safetyRecoveryCapabilities,
     });
   });
 
@@ -61,7 +61,7 @@ describe('coach capabilities', () => {
         structuredStrategyConfirmation: true,
         strategyRequiresConfirmation: true,
       },
-      safety: safetyCapabilities,
+      safetyRecovery: safetyRecoveryCapabilities,
     });
     expect(JSON.stringify(capabilities)).not.toContain('apiKey');
     expect(JSON.stringify(capabilities)).not.toContain('model');
