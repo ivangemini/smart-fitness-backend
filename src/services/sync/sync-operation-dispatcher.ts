@@ -24,6 +24,30 @@ const nutritionTargetPayloadSchema = z
   })
   .strip();
 
+const workoutTemplateExerciseSchema = z
+  .object({
+    id: z.string().trim().min(1).max(160),
+    name: z.string().trim().min(1).max(200),
+    muscleGroup: z.string().trim().min(1).max(100).optional(),
+    isCustom: z.boolean().default(false),
+    createdAt: z.string().min(1),
+  })
+  .strip();
+
+const workoutTemplatePayloadSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    id: z.string().uuid().optional(),
+    title: z.string().trim().min(1).max(160),
+    description: z.string().trim().max(5_000).optional(),
+    duration: z.string().trim().min(1).max(64),
+    exercises: z.array(workoutTemplateExerciseSchema).min(1).max(100),
+    isCustom: z.boolean().default(true),
+    createdAt: z.string().min(1),
+    updatedAt: z.string().min(1).optional(),
+  })
+  .strip();
+
 const nullableNumber = (minimum: number, maximum: number) =>
   z.coerce.number().finite().min(minimum).max(maximum).nullable();
 
@@ -53,6 +77,11 @@ const isNutritionTargetEntity = (entityType: string): boolean =>
 const isFitnessProfileEntity = (entityType: string): boolean =>
   entityType === 'fitnessProfiles' || entityType === 'fitness_profiles';
 
+const isWorkoutTemplateEntity = (entityType: string): boolean =>
+  entityType === 'workouts' ||
+  entityType === 'workoutTemplates' ||
+  entityType === 'workout_templates';
+
 const parseDateTime = (value: string, field: string): Date => {
   const parsed = new Date(value);
   if (!Number.isFinite(parsed.getTime())) {
@@ -62,9 +91,7 @@ const parseDateTime = (value: string, field: string): Date => {
 };
 
 const parseDateOnly = (value: string | null, field: string): Date | null => {
-  if (value === null) {
-    return null;
-  }
+  if (value === null) return null;
   const parsed = new Date(`${value}T00:00:00.000Z`);
   if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
     throw new AppError(400, 'SYNC_INVALID_ENTITY_PAYLOAD', `Invalid ${field}`);
@@ -88,26 +115,46 @@ const assertPayloadId = (
 const parseNutritionTargetPayload = (operation: SyncOperationInput) => {
   const payload = nutritionTargetPayloadSchema.parse(operation.payload ?? {});
   assertPayloadId(operation, payload.id);
-
   const effectiveFrom = parseDateTime(payload.effectiveFrom, 'effectiveFrom');
   const createdAt = parseDateTime(payload.createdAt, 'createdAt');
   const updatedAt = payload.updatedAt
     ? parseDateTime(payload.updatedAt, 'updatedAt')
     : createdAt;
-
   return { payload, effectiveFrom, createdAt, updatedAt };
+};
+
+const parseWorkoutTemplatePayload = (operation: SyncOperationInput) => {
+  const payload = workoutTemplatePayloadSchema.parse(operation.payload ?? {});
+  assertPayloadId(operation, payload.id);
+  const createdAt = parseDateTime(payload.createdAt, 'createdAt');
+  const updatedAt = payload.updatedAt
+    ? parseDateTime(payload.updatedAt, 'updatedAt')
+    : createdAt;
+  for (const exercise of payload.exercises) {
+    parseDateTime(exercise.createdAt, 'exercises.createdAt');
+  }
+  const exerciseIds = new Set<string>();
+  for (const exercise of payload.exercises) {
+    if (exerciseIds.has(exercise.id)) {
+      throw new AppError(
+        400,
+        'SYNC_INVALID_ENTITY_PAYLOAD',
+        'Workout template exercise ids must be unique',
+      );
+    }
+    exerciseIds.add(exercise.id);
+  }
+  return { payload, createdAt, updatedAt };
 };
 
 const parseFitnessProfilePayload = (operation: SyncOperationInput) => {
   const payload = fitnessProfilePayloadSchema.parse(operation.payload ?? {});
   assertPayloadId(operation, payload.id);
-
   const dateOfBirth = parseDateOnly(payload.dateOfBirth, 'dateOfBirth');
   const createdAt = parseDateTime(payload.createdAt, 'createdAt');
   const updatedAt = payload.updatedAt
     ? parseDateTime(payload.updatedAt, 'updatedAt')
     : createdAt;
-
   return { payload, dateOfBirth, createdAt, updatedAt };
 };
 
@@ -117,7 +164,8 @@ export const validateDispatchedSyncEntityOperation = (
   if (operation.operationType === 'delete') {
     if (
       isNutritionTargetEntity(operation.entityType) ||
-      isFitnessProfileEntity(operation.entityType)
+      isFitnessProfileEntity(operation.entityType) ||
+      isWorkoutTemplateEntity(operation.entityType)
     ) {
       return;
     }
@@ -129,12 +177,14 @@ export const validateDispatchedSyncEntityOperation = (
     parseNutritionTargetPayload(operation);
     return;
   }
-
   if (isFitnessProfileEntity(operation.entityType)) {
     parseFitnessProfilePayload(operation);
     return;
   }
-
+  if (isWorkoutTemplateEntity(operation.entityType)) {
+    parseWorkoutTemplatePayload(operation);
+    return;
+  }
   validateExistingSyncEntityOperation(operation);
 };
 
@@ -161,7 +211,6 @@ const applyNutritionTargetOperation = async (
 ): Promise<void> => {
   const existing = await repositories.nutritionTargets.getById(operation.entityId);
   assertEntityOwnership(existing?.userId ?? null, userId);
-
   if (operation.operationType === 'delete') {
     await repositories.nutritionTargets.softDelete({
       id: operation.entityId,
@@ -172,7 +221,6 @@ const applyNutritionTargetOperation = async (
     });
     return;
   }
-
   const { payload, effectiveFrom, createdAt, updatedAt } =
     parseNutritionTargetPayload(operation);
   await repositories.nutritionTargets.upsert({
@@ -186,6 +234,45 @@ const applyNutritionTargetOperation = async (
     fatGrams: payload.fats,
     fiberGrams: payload.fiber ?? null,
     waterMl: payload.waterMl ?? null,
+    deviceId,
+    revision,
+    createdAt,
+    updatedAt,
+  });
+};
+
+const applyWorkoutTemplateOperation = async (
+  repositories: RepositoryLayer,
+  userId: string,
+  deviceId: string,
+  revision: number,
+  operation: SyncOperationInput,
+  appliedAt: Date,
+): Promise<void> => {
+  const existing = await repositories.workoutTemplates.getById(operation.entityId);
+  assertEntityOwnership(existing?.userId ?? null, userId);
+  if (operation.operationType === 'delete') {
+    await repositories.workoutTemplates.softDelete({
+      id: operation.entityId,
+      userId,
+      deviceId,
+      revision,
+      deletedAt: appliedAt,
+    });
+    return;
+  }
+  const { payload, createdAt, updatedAt } = parseWorkoutTemplatePayload(operation);
+  await repositories.workoutTemplates.upsert({
+    id: operation.entityId,
+    userId,
+    title: payload.title,
+    description: payload.description ?? null,
+    snapshot: {
+      schemaVersion: 1,
+      duration: payload.duration,
+      exercises: payload.exercises,
+      isCustom: payload.isCustom,
+    },
     deviceId,
     revision,
     createdAt,
@@ -217,7 +304,6 @@ const applyFitnessProfileOperation = async (
       },
     );
   }
-
   if (operation.operationType === 'delete') {
     await repositories.fitnessProfiles.softDelete({
       id: operation.entityId,
@@ -228,7 +314,6 @@ const applyFitnessProfileOperation = async (
     });
     return;
   }
-
   const { payload, dateOfBirth, createdAt, updatedAt } =
     parseFitnessProfilePayload(operation);
   await repositories.fitnessProfiles.upsert({
@@ -259,7 +344,6 @@ export const applyDispatchedSyncEntityOperation = async (
   appliedAt: Date,
 ): Promise<void> => {
   validateDispatchedSyncEntityOperation(operation);
-
   if (isNutritionTargetEntity(operation.entityType)) {
     await applyNutritionTargetOperation(
       repositories,
@@ -271,7 +355,6 @@ export const applyDispatchedSyncEntityOperation = async (
     );
     return;
   }
-
   if (isFitnessProfileEntity(operation.entityType)) {
     await applyFitnessProfileOperation(
       repositories,
@@ -283,7 +366,17 @@ export const applyDispatchedSyncEntityOperation = async (
     );
     return;
   }
-
+  if (isWorkoutTemplateEntity(operation.entityType)) {
+    await applyWorkoutTemplateOperation(
+      repositories,
+      userId,
+      deviceId,
+      revision,
+      operation,
+      appliedAt,
+    );
+    return;
+  }
   await applyExistingSyncEntityOperation(
     repositories,
     userId,
