@@ -16,6 +16,9 @@ export type StructuredSubagentDefinition<TOutput> = {
   systemPrompt: string;
   outputSchema: ZodType<TOutput>;
   maxAttempts?: number;
+  validateOutput?: (
+    output: TOutput,
+  ) => StructuredModelValidationIssue[] | Promise<StructuredModelValidationIssue[]>;
 };
 
 export type StructuredSubagentResult<TOutput> = {
@@ -109,18 +112,24 @@ export const runStructuredSubagent = async <TOutput>(input: {
       totalUsage = mergeUsage(totalUsage, response.usage);
 
       const parsed = input.definition.outputSchema.safeParse(response.output);
-      if (parsed.success) {
-        return {
-          output: parsed.data,
-          provider: response.provider,
-          model: response.model,
-          attempts: attempt,
-          latencyMs: totalLatencyMs,
-          ...(totalUsage ? { usage: totalUsage } : {}),
-        };
+      if (!parsed.success) {
+        validationIssues = toValidationIssues(parsed.error.issues);
+      } else {
+        validationIssues = input.definition.validateOutput
+          ? await input.definition.validateOutput(parsed.data)
+          : [];
+        if (validationIssues.length === 0) {
+          return {
+            output: parsed.data,
+            provider: response.provider,
+            model: response.model,
+            attempts: attempt,
+            latencyMs: totalLatencyMs,
+            ...(totalUsage ? { usage: totalUsage } : {}),
+          };
+        }
       }
 
-      validationIssues = toValidationIssues(parsed.error.issues);
       if (attempt === maxAttempts) {
         throw new StructuredSubagentRejectedError({
           agentName: input.definition.name,
