@@ -12,6 +12,11 @@ const safetyCapabilities = {
   automaticApplication: false,
 } as const;
 
+const combinedCapabilities = {
+  deterministicReview: true,
+  automaticApplication: false,
+} as const;
+
 describe('coach capabilities', () => {
   it('keeps structured strategies disabled without a provider', () => {
     expect(
@@ -36,17 +41,18 @@ describe('coach capabilities', () => {
         strategyRequiresConfirmation: true,
       },
       safety: safetyCapabilities,
+      combined: combinedCapabilities,
     });
   });
 
-  it('exposes both revision-safe confirmations when the provider is configured', () => {
+  it('exposes revision-safe confirmations and read-only Combined review with a provider', () => {
     const capabilities = buildCoachCapabilities({
       nutritionStructuredStrategyProposal: true,
       strengthStructuredStrategyProposal: true,
     });
 
     expect(capabilities).toEqual({
-      schemaVersion: 5,
+      schemaVersion: 6,
       nutrition: {
         deterministicReview: true,
         deterministicTargetProposal: true,
@@ -62,7 +68,9 @@ describe('coach capabilities', () => {
         strategyRequiresConfirmation: true,
       },
       safety: safetyCapabilities,
+      combined: combinedCapabilities,
     });
+    expect(capabilities.combined.automaticApplication).toBe(false);
     expect(JSON.stringify(capabilities)).not.toContain('apiKey');
     expect(JSON.stringify(capabilities)).not.toContain('model');
     expect(JSON.stringify(capabilities)).not.toContain('baseUrl');
