@@ -32,6 +32,14 @@ export type {
   DeleteFoodEntryInput,
   UpsertFoodEntryInput,
 } from './food-entry-repository.js';
+export { MealTemplateRepository } from './meal-template-repository.js';
+export type {
+  DeleteMealTemplateInput,
+  MealTemplateAttributionSnapshot,
+  MealTemplateItemSnapshot,
+  MealTemplateSnapshot,
+  UpsertMealTemplateInput,
+} from './meal-template-repository.js';
 export { NutritionContextRepository } from './nutrition-context-repository.js';
 export type {
   NutritionContextFitnessProfileRecord,
