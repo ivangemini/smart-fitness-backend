@@ -12,6 +12,7 @@ import { SyncRepository } from './sync-repository.js';
 import { UserRepository } from './user-repository.js';
 import { WeightHistoryRepository } from './weight-history-repository.js';
 import { WorkoutSessionRepository } from './workout-session-repository.js';
+import { WorkoutTemplateRepository } from './workout-template-repository.js';
 
 export class RepositoryLayer {
   readonly users: UserRepository;
@@ -25,6 +26,8 @@ export class RepositoryLayer {
   readonly weightHistory: WeightHistoryRepository;
 
   readonly workoutSessions: WorkoutSessionRepository;
+
+  readonly workoutTemplates: WorkoutTemplateRepository;
 
   readonly foodEntries: FoodEntryRepository;
 
@@ -45,6 +48,7 @@ export class RepositoryLayer {
     this.sync = new SyncRepository(db);
     this.weightHistory = new WeightHistoryRepository(db);
     this.workoutSessions = new WorkoutSessionRepository(db);
+    this.workoutTemplates = new WorkoutTemplateRepository(db);
     this.foodEntries = new FoodEntryRepository(db);
     this.nutritionTargets = new NutritionTargetRepository(db);
     this.fitnessProfiles = new FitnessProfileRepository(db);
