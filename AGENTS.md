@@ -21,15 +21,18 @@ Production API:
 
 The mobile application is offline-first and synchronizes incrementally with this backend.
 
+The cross-repository execution plan is maintained in the mobile repository at `docs/implementation-plan.md`.
+
 ## Required workflow
 
 Before changes:
 1. Read `AGENTS.md` once per working session.
 2. Inspect current `main`; concurrent work may have landed.
 3. Read `README.md` and only relevant architecture/deployment documents.
-4. Inspect existing routes, services, repositories, schemas, and tests before adding abstractions.
-5. Preserve released mobile compatibility unless the task explicitly includes a coordinated migration.
-6. Make small, targeted changes.
+4. Read the cross-repository implementation plan when working on roadmap items.
+5. Inspect existing routes, services, repositories, schemas, and tests before adding abstractions.
+6. Preserve released mobile compatibility unless the task explicitly includes a coordinated migration.
+7. Make small, targeted changes.
 
 After TypeScript changes, run:
 
@@ -54,6 +57,10 @@ Rules:
 - do not create generic abstractions solely to reduce line count;
 - lockfiles and generated migration artifacts are excluded from the limit;
 - moved logic retains focused tests.
+
+Current priority oversized files include:
+- `docs/architecture/ai-coach.md`;
+- `src/services/coach/nutrition-coach-orchestrator.ts`.
 
 ## Layering
 
@@ -88,9 +95,15 @@ The backend has entity-specific ownership-safe sync for:
 - nutrition targets;
 - fitness profiles;
 - user limitations;
-- recovery check-ins.
+- recovery check-ins;
+- typed body measurements;
+- training programs.
 
-Remaining synchronized entities include typed body measurements, training programs, meal templates, and custom exercises.
+Remaining synchronized entities:
+- meal templates;
+- custom exercises.
+
+Remaining hardening includes restart/retry behavior, token refresh during synchronization, and two-device conflict coverage across every mutable entity. Do not describe body measurements or training programs as unsynchronized.
 
 ### AI Coach
 
@@ -99,6 +112,7 @@ Implemented:
 - deterministic Nutrition metrics and review;
 - structured Nutrition Strategy with bounded validation retries;
 - revision-safe Nutrition Strategy confirmation;
+- deterministic Strength review and metrics;
 - structured Strength Strategy and guardrails;
 - revision-safe Strength Strategy confirmation into a new workout template;
 - deterministic Safety & Recovery context, readiness worker, review route, and persistence;
@@ -108,9 +122,13 @@ Implemented:
 
 Not yet complete:
 - production provider activation is environment-dependent and must not be assumed from source code;
-- full Combined proposal composition is incomplete until its contract, capability flag, strict mobile parser, and UI are merged together;
-- remaining data entities and body-measurement normalization are still required;
-- secure token storage is a mobile native-build concern, not a backend storage change.
+- model configuration naming should be provider-neutral with optional domain overrides;
+- full Combined Strategy proposal composition is incomplete until its request/response contract, capability flag, deterministic final guardrail, strict mobile parser, and UI are merged together;
+- meal-template and custom-exercise sync remain incomplete;
+- the largest hand-written files still require focused decomposition;
+- release readiness requires blocking full-regression CI and staging smoke tests.
+
+Secure token storage is already implemented in the mobile client and remains a mobile native-build concern, not a backend storage change.
 
 ## API and contract rules
 
@@ -144,7 +162,11 @@ Required properties:
 - schema-versioned payloads;
 - deterministic duplicate-delivery behavior.
 
-Do not treat every entity as weight history. Each synchronized entity needs an explicit contract, repository behavior, ownership tests, malformed-payload tests, deletion tests, and round-trip tests.
+Do not treat every entity as weight history. Each synchronized entity needs an explicit contract, repository behavior, ownership tests, malformed-payload tests, deletion tests, round-trip tests, and conflict tests.
+
+When adding custom-exercise sync, preserve canonical exercise references used by workout templates, sessions, training programs, and Coach contexts.
+
+When adding meal-template sync, validate embedded food snapshots at the trust boundary and keep template identity separate from daily food-entry identity.
 
 ## AI Trainer invariant
 
@@ -210,6 +232,8 @@ Provider SDKs, model IDs, payloads, prompts, and secrets must not leak into:
 - mobile DTOs.
 
 Provider activation requires explicit server-side configuration. `COACH_MODEL_ENABLED=false` remains the safe default.
+
+Prefer a provider-neutral default model setting with optional Nutrition, Strength, and Combined overrides. Do not require a Nutrition-named model variable to enable unrelated domains.
 
 ### Retry policy
 
@@ -289,8 +313,12 @@ Unknown data remains unknown. Never infer absent injuries, conditions, age, sex,
 ## Current priority order
 
 1. Keep architecture and implementation-status documentation accurate.
-2. Complete and validate Combined proposal composition without enabling automatic application.
-3. Expose it only through a separate capability flag and coordinated strict mobile contract.
-4. Finish remaining revisioned sync entities and typed body measurements.
-5. Continue decomposing audited hand-written files until all are at or below 500 lines.
-6. Preserve deterministic guardrails and explicit user confirmation for every applying workflow.
+2. Decompose `src/services/coach/nutrition-coach-orchestrator.ts` and split the oversized AI Coach architecture document without changing contracts.
+3. Finish custom-exercise sync with canonical cross-entity references.
+4. Finish meal-template sync with strict embedded-item validation.
+5. Complete restart, retry, token-refresh, and two-device sync hardening.
+6. Introduce provider-neutral model configuration and validate the provider in staging.
+7. Complete Combined Strategy proposal composition without enabling automatic application.
+8. Expose Combined Strategy only through a separate capability flag and coordinated strict mobile contract.
+9. Make backend validation and cross-repository regression checks release-blocking.
+10. Preserve deterministic guardrails and explicit user confirmation for every applying workflow.
