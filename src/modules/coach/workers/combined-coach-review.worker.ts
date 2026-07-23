@@ -28,7 +28,7 @@ export type CombinedStrengthSummary = {
 
 export type CombinedNutritionSummary = {
   runId: string;
-  status: 'ready' | 'needs_input';
+  status: 'ready' | 'needs_input' | 'blocked';
   trackedDays: number | null;
   coveragePercent: number | null;
   averageCaloriesPerTrackedDay: number | null;
@@ -198,7 +198,7 @@ const summarizeNutrition = (child: CoachRunWithAgents): CombinedNutritionSummary
   }
   return {
     runId: child.run.id,
-    status: readinessStatus === 'ready' ? 'ready' : 'needs_input',
+    status: readinessStatus,
     trackedDays,
     coveragePercent,
     averageCaloriesPerTrackedDay:
@@ -257,7 +257,7 @@ const finalStatus = (
   nutrition: CombinedNutritionSummary,
   safety: CombinedSafetySummary,
 ): CombinedCoachStatus => {
-  if (safety.status === 'blocked') return 'blocked';
+  if (safety.status === 'blocked' || nutrition.status === 'blocked') return 'blocked';
   if (
     safety.status === 'needs_input' ||
     strength.status === 'needs_input' ||
@@ -293,6 +293,13 @@ export const evaluateCombinedCoachReview = (input: {
       severity: 'input_required',
       domain: 'nutrition',
       message: 'Nutrition history and profile inputs are not ready for a combined review.',
+    });
+  } else if (nutrition.status === 'blocked') {
+    issues.push({
+      code: 'COMBINED_NUTRITION_BLOCKED',
+      severity: 'hard_block',
+      domain: 'nutrition',
+      message: 'The nutrition context is unsupported for a combined Coach review.',
     });
   }
   if (
