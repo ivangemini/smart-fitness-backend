@@ -1,5 +1,10 @@
 export { BaseRepository } from './base.js';
 export { createRepositoryLayer, RepositoryLayer } from './repository-layer.js';
+export { BodyMeasurementRepository } from './body-measurement-repository.js';
+export type {
+  DeleteBodyMeasurementInput,
+  UpsertBodyMeasurementInput,
+} from './body-measurement-repository.js';
 export { CoachRunRepository } from './coach-run-repository.js';
 export type {
   CoachRunWithAgents,

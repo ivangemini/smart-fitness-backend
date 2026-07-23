@@ -10,6 +10,11 @@ import {
   validateSafetyRecoveryOperation,
 } from './safety-recovery-sync.js';
 import {
+  applyBodyMeasurementOperation,
+  isBodyMeasurementEntity,
+  validateBodyMeasurementOperation,
+} from './sync-body-measurement-dispatcher.js';
+import {
   applyTrainingProgramOperation,
   isTrainingProgramEntity,
   validateTrainingProgramOperation,
@@ -20,6 +25,10 @@ export const validateRoutedSyncEntityOperation = (
 ): void => {
   if (isSafetyRecoveryEntity(operation.entityType)) {
     validateSafetyRecoveryOperation(operation);
+    return;
+  }
+  if (isBodyMeasurementEntity(operation.entityType)) {
+    validateBodyMeasurementOperation(operation);
     return;
   }
   if (isTrainingProgramEntity(operation.entityType)) {
@@ -39,6 +48,17 @@ export const applyRoutedSyncEntityOperation = async (
 ): Promise<void> => {
   if (isSafetyRecoveryEntity(operation.entityType)) {
     await applySafetyRecoveryOperation(
+      repositories,
+      userId,
+      deviceId,
+      revision,
+      operation,
+      appliedAt,
+    );
+    return;
+  }
+  if (isBodyMeasurementEntity(operation.entityType)) {
+    await applyBodyMeasurementOperation(
       repositories,
       userId,
       deviceId,
