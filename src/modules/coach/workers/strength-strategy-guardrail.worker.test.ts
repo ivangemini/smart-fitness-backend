@@ -19,6 +19,7 @@ const context: StrengthAgentContext = {
     id: sessionId,
     workoutTitle: 'Upper body',
     finishedAt: '2026-07-23T11:00:00.000Z',
+    durationMinutes: 60,
     sets: [
       {
         id: firstSetId,

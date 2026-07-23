@@ -24,6 +24,18 @@ const nutritionTargetPayloadSchema = z
   })
   .strip();
 
+const canonicalRpeSchema = z.union([
+  z.literal(6),
+  z.literal(6.5),
+  z.literal(7),
+  z.literal(7.5),
+  z.literal(8),
+  z.literal(8.5),
+  z.literal(9),
+  z.literal(9.5),
+  z.literal(10),
+]);
+
 const workoutTemplateExerciseSchema = z
   .object({
     id: z.string().trim().min(1).max(160),
@@ -34,6 +46,29 @@ const workoutTemplateExerciseSchema = z
   })
   .strip();
 
+const workoutTemplatePrescriptionSetSchema = z
+  .object({
+    sourceSetId: z.string().uuid().optional(),
+    exerciseId: z.string().trim().min(1).max(160),
+    exerciseName: z.string().trim().min(1).max(200),
+    weight: z.coerce.number().finite().nonnegative().max(2_000),
+    reps: z.coerce.number().int().min(1).max(100),
+    targetRpe: canonicalRpeSchema,
+    adjustment: z.enum(['decrease', 'maintain', 'increase']).optional(),
+    rationaleCode: z.string().trim().min(1).max(100).optional(),
+  })
+  .strip();
+
+const workoutTemplateCoachMetadataSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    runId: z.string().uuid(),
+    sourceSessionId: z.string().uuid(),
+    strategy: z.enum(['deload', 'maintain', 'progress']),
+    confirmedAt: z.string().min(1),
+  })
+  .strict();
+
 const workoutTemplatePayloadSchema = z
   .object({
     schemaVersion: z.literal(1),
@@ -42,6 +77,8 @@ const workoutTemplatePayloadSchema = z
     description: z.string().trim().max(5_000).optional(),
     duration: z.string().trim().min(1).max(64),
     exercises: z.array(workoutTemplateExerciseSchema).min(1).max(100),
+    prescription: z.array(workoutTemplatePrescriptionSetSchema).min(1).max(100).optional(),
+    coachMetadata: workoutTemplateCoachMetadataSchema.optional(),
     isCustom: z.boolean().default(true),
     createdAt: z.string().min(1),
     updatedAt: z.string().min(1).optional(),
@@ -133,6 +170,10 @@ const parseWorkoutTemplatePayload = (operation: SyncOperationInput) => {
   for (const exercise of payload.exercises) {
     parseDateTime(exercise.createdAt, 'exercises.createdAt');
   }
+  if (payload.coachMetadata) {
+    parseDateTime(payload.coachMetadata.confirmedAt, 'coachMetadata.confirmedAt');
+  }
+
   const exerciseIds = new Set<string>();
   for (const exercise of payload.exercises) {
     if (exerciseIds.has(exercise.id)) {
@@ -144,6 +185,35 @@ const parseWorkoutTemplatePayload = (operation: SyncOperationInput) => {
     }
     exerciseIds.add(exercise.id);
   }
+
+  const sourceSetIds = new Set<string>();
+  for (const set of payload.prescription ?? []) {
+    if (!exerciseIds.has(set.exerciseId)) {
+      throw new AppError(
+        400,
+        'SYNC_INVALID_ENTITY_PAYLOAD',
+        'Prescription exercises must exist in the workout template exercise list',
+      );
+    }
+    if (set.sourceSetId) {
+      if (sourceSetIds.has(set.sourceSetId)) {
+        throw new AppError(
+          400,
+          'SYNC_INVALID_ENTITY_PAYLOAD',
+          'Prescription source set ids must be unique',
+        );
+      }
+      sourceSetIds.add(set.sourceSetId);
+    }
+  }
+  if ((payload.prescription && !payload.coachMetadata) || (!payload.prescription && payload.coachMetadata)) {
+    throw new AppError(
+      400,
+      'SYNC_INVALID_ENTITY_PAYLOAD',
+      'Prescription and coach metadata must be supplied together',
+    );
+  }
+
   return { payload, createdAt, updatedAt };
 };
 
@@ -271,6 +341,8 @@ const applyWorkoutTemplateOperation = async (
       schemaVersion: 1,
       duration: payload.duration,
       exercises: payload.exercises,
+      ...(payload.prescription ? { prescription: payload.prescription } : {}),
+      ...(payload.coachMetadata ? { coachMetadata: payload.coachMetadata } : {}),
       isCustom: payload.isCustom,
     },
     deviceId,

@@ -13,3 +13,8 @@ export {
   type StartStrengthCoachRunInput,
   type StrengthCoachOrchestrator,
 } from './strength-coach-orchestrator.js';
+export {
+  createStrengthStrategyConfirmationService,
+  type ConfirmStrengthStrategyInput,
+  type StrengthStrategyConfirmationService,
+} from './strength-strategy-confirmation-service.js';
