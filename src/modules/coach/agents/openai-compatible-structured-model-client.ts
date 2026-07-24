@@ -6,10 +6,14 @@ import {
   type StructuredModelUsage,
 } from './structured-model-client.js';
 
+export type StructuredModelResolver = (
+  request: StructuredModelRequest,
+) => string;
+
 export type OpenAiCompatibleStructuredModelClientOptions = {
   baseUrl: string;
   apiKey: string;
-  model: string;
+  model: string | StructuredModelResolver;
   timeoutMs: number;
   maxOutputTokens: number;
   fetchImpl?: typeof fetch;
@@ -20,12 +24,15 @@ type ProviderEnvelope = {
   usage?: unknown;
 };
 
-const RETRYABLE_HTTP_STATUSES = new Set([408, 409, 425, 429, 500, 502, 503, 504]);
+const RETRYABLE_HTTP_STATUSES = new Set([
+  408, 409, 425, 429, 500, 502, 503, 504,
+]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const normalizeBaseUrl = (value: string): string => value.trim().replace(/\/+$/, '');
+const normalizeBaseUrl = (value: string): string =>
+  value.trim().replace(/\/+$/, '');
 
 const readFiniteNonnegativeInteger = (
   record: Record<string, unknown>,
@@ -95,32 +102,61 @@ const parseStructuredContent = (content: string): unknown => {
 export class OpenAiCompatibleStructuredModelClient implements StructuredModelClient {
   private readonly endpoint: string;
   private readonly apiKey: string;
-  private readonly model: string;
+  private readonly resolveModel: StructuredModelResolver;
   private readonly timeoutMs: number;
   private readonly maxOutputTokens: number;
   private readonly fetchImpl: typeof fetch;
 
   constructor(options: OpenAiCompatibleStructuredModelClientOptions) {
     const baseUrl = normalizeBaseUrl(options.baseUrl);
-    if (!baseUrl || !options.apiKey.trim() || !options.model.trim()) {
-      throw new Error('OpenAI-compatible model client requires baseUrl, apiKey and model');
+    if (!baseUrl || !options.apiKey.trim()) {
+      throw new Error(
+        'OpenAI-compatible model client requires baseUrl and apiKey',
+      );
+    }
+    if (typeof options.model === 'string' && !options.model.trim()) {
+      throw new Error('OpenAI-compatible model client requires a model');
     }
     if (!Number.isInteger(options.timeoutMs) || options.timeoutMs <= 0) {
-      throw new Error('OpenAI-compatible model timeout must be a positive integer');
+      throw new Error(
+        'OpenAI-compatible model timeout must be a positive integer',
+      );
     }
-    if (!Number.isInteger(options.maxOutputTokens) || options.maxOutputTokens <= 0) {
-      throw new Error('OpenAI-compatible max output tokens must be a positive integer');
+    if (
+      !Number.isInteger(options.maxOutputTokens) ||
+      options.maxOutputTokens <= 0
+    ) {
+      throw new Error(
+        'OpenAI-compatible max output tokens must be a positive integer',
+      );
     }
 
     this.endpoint = `${baseUrl}/chat/completions`;
     this.apiKey = options.apiKey.trim();
-    this.model = options.model.trim();
+    this.resolveModel =
+      typeof options.model === 'string'
+        ? () => options.model as string
+        : options.model;
     this.timeoutMs = options.timeoutMs;
     this.maxOutputTokens = options.maxOutputTokens;
     this.fetchImpl = options.fetchImpl ?? fetch;
   }
 
-  async generateStructured(request: StructuredModelRequest): Promise<StructuredModelResponse> {
+  async generateStructured(
+    request: StructuredModelRequest,
+  ): Promise<StructuredModelResponse> {
+    const model = this.resolveModel(request).trim();
+    if (!model) {
+      throw new StructuredModelClientError({
+        code: 'MODEL_PROVIDER_MODEL_UNAVAILABLE',
+        message: 'No model is configured for the requested Coach profile',
+        retryable: false,
+        details: {
+          modelProfile: request.modelProfile ?? 'default',
+        },
+      });
+    }
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
     const startedAt = Date.now();
@@ -133,7 +169,7 @@ export class OpenAiCompatibleStructuredModelClient implements StructuredModelCli
           'content-type': 'application/json',
         },
         body: JSON.stringify({
-          model: this.model,
+          model,
           temperature: 0,
           max_tokens: this.maxOutputTokens,
           response_format: { type: 'json_object' },
@@ -187,7 +223,7 @@ export class OpenAiCompatibleStructuredModelClient implements StructuredModelCli
 
       return {
         provider: 'openai-compatible',
-        model: this.model,
+        model,
         output: parseStructuredContent(content),
         latencyMs: Math.max(0, Date.now() - startedAt),
         ...(usage ? { usage } : {}),
@@ -205,7 +241,10 @@ export class OpenAiCompatibleStructuredModelClient implements StructuredModelCli
       }
       throw new StructuredModelClientError({
         code: 'MODEL_PROVIDER_NETWORK_ERROR',
-        message: error instanceof Error ? error.message : 'Model provider request failed',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Model provider request failed',
         retryable: true,
       });
     } finally {

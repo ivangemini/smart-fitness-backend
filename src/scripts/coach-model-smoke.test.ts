@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  loadCoachModelSmokeConfig,
   runCoachModelSmoke,
   type CoachModelSmokeReport,
 } from './coach-model-smoke.js';
@@ -19,10 +20,28 @@ const createClient = (output: unknown): StructuredModelClient => ({
 });
 
 describe('coach model staging smoke', () => {
+  it('loads a provider-neutral default model for the isolated smoke check', () => {
+    expect(
+      loadCoachModelSmokeConfig({
+        COACH_MODEL_ENABLED: 'true',
+        COACH_MODEL_PROVIDER: 'openai_compatible',
+        COACH_MODEL_BASE_URL: 'https://model.example.com/v1',
+        COACH_MODEL_API_KEY: 'server-only-secret',
+        COACH_MODEL_DEFAULT_MODEL: 'staging-model',
+      }),
+    ).toMatchObject({
+      COACH_MODEL_DEFAULT_MODEL: 'staging-model',
+      COACH_MODEL_TIMEOUT_MS: 20_000,
+      COACH_MODEL_MAX_OUTPUT_TOKENS: 256,
+    });
+  });
+
   it('returns a sanitized readiness report for an exact contract response', async () => {
     const client = createClient({ schemaVersion: 1, ok: true, nonce });
 
-    const report: CoachModelSmokeReport = await runCoachModelSmoke(client, { nonce });
+    const report: CoachModelSmokeReport = await runCoachModelSmoke(client, {
+      nonce,
+    });
 
     expect(client.generateStructured).toHaveBeenCalledWith(
       expect.objectContaining({

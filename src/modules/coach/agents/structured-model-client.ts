@@ -9,8 +9,11 @@ export type StructuredModelUsage = {
   outputTokens?: number;
 };
 
+export type StructuredModelProfile = 'nutrition' | 'strength' | 'combined';
+
 export type StructuredModelRequest = {
   agentName: string;
+  modelProfile?: StructuredModelProfile;
   schemaVersion: string;
   promptVersion: string;
   systemPrompt: string;
@@ -28,7 +31,9 @@ export type StructuredModelResponse = {
 };
 
 export interface StructuredModelClient {
-  generateStructured(request: StructuredModelRequest): Promise<StructuredModelResponse>;
+  generateStructured(
+    request: StructuredModelRequest,
+  ): Promise<StructuredModelResponse>;
 }
 
 export class StructuredModelClientError extends Error {

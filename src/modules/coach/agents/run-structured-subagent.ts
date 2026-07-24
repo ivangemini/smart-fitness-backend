@@ -3,14 +3,17 @@ import type { ZodType } from 'zod';
 import {
   StructuredModelClientError,
   type StructuredModelClient,
+  type StructuredModelProfile,
   type StructuredModelUsage,
   type StructuredModelValidationIssue,
 } from './structured-model-client.js';
 
-export const STRUCTURED_SUBAGENT_REJECTED_CODE = 'COACH_STRUCTURED_OUTPUT_INVALID' as const;
+export const STRUCTURED_SUBAGENT_REJECTED_CODE =
+  'COACH_STRUCTURED_OUTPUT_INVALID' as const;
 
 export type StructuredSubagentDefinition<TOutput> = {
   name: string;
+  modelProfile?: StructuredModelProfile;
   schemaVersion: string;
   promptVersion: string;
   systemPrompt: string;
@@ -18,7 +21,9 @@ export type StructuredSubagentDefinition<TOutput> = {
   maxAttempts?: number;
   validateOutput?: (
     output: TOutput,
-  ) => StructuredModelValidationIssue[] | Promise<StructuredModelValidationIssue[]>;
+  ) =>
+    | StructuredModelValidationIssue[]
+    | Promise<StructuredModelValidationIssue[]>;
 };
 
 export type StructuredSubagentResult<TOutput> = {
@@ -52,7 +57,9 @@ export class StructuredSubagentRejectedError extends Error {
 const normalizeMaxAttempts = (value: number | undefined): number => {
   const attempts = value ?? 3;
   if (!Number.isInteger(attempts) || attempts < 1 || attempts > 3) {
-    throw new Error('Structured subagent maxAttempts must be an integer from 1 to 3');
+    throw new Error(
+      'Structured subagent maxAttempts must be an integer from 1 to 3',
+    );
   }
   return attempts;
 };
@@ -80,10 +87,15 @@ const mergeUsage = (
   return {
     ...((current?.inputTokens ?? next?.inputTokens) === undefined
       ? {}
-      : { inputTokens: (current?.inputTokens ?? 0) + (next?.inputTokens ?? 0) }),
+      : {
+          inputTokens: (current?.inputTokens ?? 0) + (next?.inputTokens ?? 0),
+        }),
     ...((current?.outputTokens ?? next?.outputTokens) === undefined
       ? {}
-      : { outputTokens: (current?.outputTokens ?? 0) + (next?.outputTokens ?? 0) }),
+      : {
+          outputTokens:
+            (current?.outputTokens ?? 0) + (next?.outputTokens ?? 0),
+        }),
   };
 };
 
@@ -101,6 +113,9 @@ export const runStructuredSubagent = async <TOutput>(input: {
     try {
       const response = await input.client.generateStructured({
         agentName: input.definition.name,
+        ...(input.definition.modelProfile
+          ? { modelProfile: input.definition.modelProfile }
+          : {}),
         schemaVersion: input.definition.schemaVersion,
         promptVersion: input.definition.promptVersion,
         systemPrompt: input.definition.systemPrompt,

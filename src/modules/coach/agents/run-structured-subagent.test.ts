@@ -19,6 +19,7 @@ const outputSchema = z
 
 const definition = {
   name: 'test-agent',
+  modelProfile: 'nutrition' as const,
   schemaVersion: 'test-output-v1',
   promptVersion: 'test-prompt-v1',
   systemPrompt: 'Return only the requested structured result.',
@@ -35,7 +36,9 @@ const response = (output: unknown, latencyMs = 10) => ({
 
 describe('structured subagent runner', () => {
   it('returns a valid structured result on the first attempt', async () => {
-    const generateStructured = vi.fn(async () => response({ status: 'ready', value: 2 }));
+    const generateStructured = vi.fn(async () =>
+      response({ status: 'ready', value: 2 }),
+    );
     const client = { generateStructured } as StructuredModelClient;
 
     const result = await runStructuredSubagent({
@@ -54,11 +57,15 @@ describe('structured subagent runner', () => {
     });
     expect(generateStructured).toHaveBeenCalledTimes(1);
     expect(generateStructured).toHaveBeenCalledWith(
-      expect.objectContaining({ attempt: 1, validationIssues: [] }),
+      expect.objectContaining({
+        attempt: 1,
+        modelProfile: 'nutrition',
+        validationIssues: [],
+      }),
     );
   });
 
-  it('passes typed validation issues into a bounded repair attempt', async () => {
+  it('passes typed validation issues and model profile into a bounded repair attempt', async () => {
     const generateStructured = vi
       .fn()
       .mockResolvedValueOnce(response({ status: 'ready', value: 'invalid' }, 7))
@@ -77,6 +84,7 @@ describe('structured subagent runner', () => {
     expect(generateStructured.mock.calls[1]?.[0]).toEqual(
       expect.objectContaining({
         attempt: 2,
+        modelProfile: 'nutrition',
         validationIssues: [
           expect.objectContaining({ path: 'value', code: 'invalid_type' }),
         ],

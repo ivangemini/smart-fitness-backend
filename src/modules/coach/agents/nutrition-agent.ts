@@ -28,6 +28,7 @@ export const createNutritionAgentDefinition = (
   context: NutritionAgentContext,
 ): StructuredSubagentDefinition<NutritionAgentOutput> => ({
   name: NUTRITION_AGENT_NAME,
+  modelProfile: 'nutrition',
   schemaVersion: NUTRITION_AGENT_OUTPUT_SCHEMA_VERSION,
   promptVersion: NUTRITION_AGENT_PROMPT_VERSION,
   systemPrompt: NUTRITION_AGENT_SYSTEM_PROMPT,

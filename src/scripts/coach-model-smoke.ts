@@ -19,11 +19,18 @@ const smokeOutputSchema = z
 
 const smokeConfigSchema = z.object({
   COACH_MODEL_ENABLED: z.literal('true'),
-  COACH_MODEL_PROVIDER: z.literal('openai_compatible').default('openai_compatible'),
+  COACH_MODEL_PROVIDER: z
+    .literal('openai_compatible')
+    .default('openai_compatible'),
   COACH_MODEL_BASE_URL: z.string().url(),
   COACH_MODEL_API_KEY: z.string().trim().min(1),
-  COACH_NUTRITION_MODEL: z.string().trim().min(1),
-  COACH_MODEL_TIMEOUT_MS: z.coerce.number().int().positive().max(120_000).default(20_000),
+  COACH_MODEL_DEFAULT_MODEL: z.string().trim().min(1),
+  COACH_MODEL_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(120_000)
+    .default(20_000),
   COACH_MODEL_MAX_OUTPUT_TOKENS: z.coerce
     .number()
     .int()
@@ -71,7 +78,8 @@ export const runCoachModelSmoke = async (
   if (!parsed.success || parsed.data.nonce !== nonce) {
     throw new StructuredModelClientError({
       code: 'MODEL_PROVIDER_SMOKE_OUTPUT_INVALID',
-      message: 'Model provider did not return the required smoke-check contract',
+      message:
+        'Model provider did not return the required smoke-check contract',
       retryable: false,
       details: {
         issueCount: parsed.success ? 1 : parsed.error.issues.length,
@@ -101,7 +109,7 @@ const runCli = async (): Promise<void> => {
       COACH_MODEL_PROVIDER: config.COACH_MODEL_PROVIDER,
       COACH_MODEL_BASE_URL: config.COACH_MODEL_BASE_URL,
       COACH_MODEL_API_KEY: config.COACH_MODEL_API_KEY,
-      COACH_NUTRITION_MODEL: config.COACH_NUTRITION_MODEL,
+      COACH_MODEL_DEFAULT_MODEL: config.COACH_MODEL_DEFAULT_MODEL,
       COACH_MODEL_TIMEOUT_MS: config.COACH_MODEL_TIMEOUT_MS,
       COACH_MODEL_MAX_OUTPUT_TOKENS: config.COACH_MODEL_MAX_OUTPUT_TOKENS,
     });
@@ -121,7 +129,10 @@ const runCli = async (): Promise<void> => {
         ? error
         : new StructuredModelClientError({
             code: 'MODEL_PROVIDER_SMOKE_FAILED',
-            message: error instanceof Error ? error.message : 'Model provider smoke check failed',
+            message:
+              error instanceof Error
+                ? error.message
+                : 'Model provider smoke check failed',
             retryable: false,
           });
     process.stderr.write(
@@ -136,9 +147,7 @@ const runCli = async (): Promise<void> => {
   }
 };
 
-const entrypoint = process.argv[1]
-  ? pathToFileURL(process.argv[1]).href
-  : null;
+const entrypoint = process.argv[1] ? pathToFileURL(process.argv[1]).href : null;
 if (entrypoint === import.meta.url) {
   await runCli();
 }
