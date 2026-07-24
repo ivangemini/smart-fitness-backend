@@ -26,13 +26,16 @@ export type StructuredSubagentDefinition<TOutput> = {
     | Promise<StructuredModelValidationIssue[]>;
 };
 
-export type StructuredSubagentResult<TOutput> = {
-  output: TOutput;
+export type StructuredSubagentTelemetry = {
   provider: string;
   model: string;
-  attempts: number;
   latencyMs: number;
   usage?: StructuredModelUsage;
+};
+
+export type StructuredSubagentResult<TOutput> = StructuredSubagentTelemetry & {
+  output: TOutput;
+  attempts: number;
 };
 
 export class StructuredSubagentRejectedError extends Error {
@@ -40,17 +43,29 @@ export class StructuredSubagentRejectedError extends Error {
   readonly agentName: string;
   readonly attempts: number;
   readonly issues: StructuredModelValidationIssue[];
+  readonly provider?: string;
+  readonly model?: string;
+  readonly latencyMs: number;
+  readonly usage?: StructuredModelUsage;
 
   constructor(input: {
     agentName: string;
     attempts: number;
     issues: StructuredModelValidationIssue[];
+    provider?: string;
+    model?: string;
+    latencyMs?: number;
+    usage?: StructuredModelUsage;
   }) {
     super(`${input.agentName} returned invalid structured output`);
     this.name = 'StructuredSubagentRejectedError';
     this.agentName = input.agentName;
     this.attempts = input.attempts;
     this.issues = input.issues;
+    if (input.provider !== undefined) this.provider = input.provider;
+    if (input.model !== undefined) this.model = input.model;
+    this.latencyMs = input.latencyMs ?? 0;
+    if (input.usage !== undefined) this.usage = input.usage;
   }
 }
 
@@ -108,6 +123,19 @@ export const runStructuredSubagent = async <TOutput>(input: {
   let validationIssues: StructuredModelValidationIssue[] = [];
   let totalLatencyMs = 0;
   let totalUsage: StructuredModelUsage | undefined;
+  let provider: string | undefined;
+  let model: string | undefined;
+
+  const createRejectedError = (attempts: number) =>
+    new StructuredSubagentRejectedError({
+      agentName: input.definition.name,
+      attempts,
+      issues: validationIssues,
+      ...(provider === undefined ? {} : { provider }),
+      ...(model === undefined ? {} : { model }),
+      latencyMs: totalLatencyMs,
+      ...(totalUsage === undefined ? {} : { usage: totalUsage }),
+    });
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
@@ -123,6 +151,8 @@ export const runStructuredSubagent = async <TOutput>(input: {
         attempt,
         validationIssues,
       });
+      provider = response.provider;
+      model = response.model;
       totalLatencyMs += response.latencyMs;
       totalUsage = mergeUsage(totalUsage, response.usage);
 
@@ -146,11 +176,7 @@ export const runStructuredSubagent = async <TOutput>(input: {
       }
 
       if (attempt === maxAttempts) {
-        throw new StructuredSubagentRejectedError({
-          agentName: input.definition.name,
-          attempts: attempt,
-          issues: validationIssues,
-        });
+        throw createRejectedError(attempt);
       }
     } catch (error) {
       if (error instanceof StructuredSubagentRejectedError) {
@@ -165,9 +191,5 @@ export const runStructuredSubagent = async <TOutput>(input: {
     }
   }
 
-  throw new StructuredSubagentRejectedError({
-    agentName: input.definition.name,
-    attempts: maxAttempts,
-    issues: validationIssues,
-  });
+  throw createRejectedError(maxAttempts);
 };

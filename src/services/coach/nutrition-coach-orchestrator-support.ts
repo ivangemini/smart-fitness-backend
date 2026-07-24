@@ -56,6 +56,10 @@ export const toNutritionCoachRunError = (error: unknown): CoachRunError => {
         agentName: error.agentName,
         attempts: error.attempts,
         issues: error.issues,
+        ...(error.provider === undefined ? {} : { provider: error.provider }),
+        ...(error.model === undefined ? {} : { model: error.model }),
+        latencyMs: error.latencyMs,
+        ...(error.usage === undefined ? {} : { usage: error.usage }),
       },
     };
   }
