@@ -24,6 +24,29 @@ describe('coach model environment', () => {
     expect(env.COACH_COMBINED_MODEL).toBeUndefined();
   });
 
+  it('treats blank disabled provider values as unconfigured', () => {
+    const env = loadEnv({
+      ...baseEnv,
+      COACH_MODEL_ENABLED: 'false',
+      COACH_MODEL_BASE_URL: '',
+      COACH_MODEL_API_KEY: '',
+      COACH_MODEL_DEFAULT_MODEL: '',
+      COACH_NUTRITION_MODEL: '',
+      COACH_STRENGTH_MODEL: '',
+      COACH_COMBINED_MODEL: '',
+    });
+
+    expect(env).toMatchObject({
+      COACH_MODEL_ENABLED: false,
+      COACH_MODEL_BASE_URL: undefined,
+      COACH_MODEL_API_KEY: undefined,
+      COACH_MODEL_DEFAULT_MODEL: undefined,
+      COACH_NUTRITION_MODEL: undefined,
+      COACH_STRENGTH_MODEL: undefined,
+      COACH_COMBINED_MODEL: undefined,
+    });
+  });
+
   it('requires provider transport and a provider-neutral default model when enabled', () => {
     try {
       loadEnv({ ...baseEnv, COACH_MODEL_ENABLED: 'true' });
