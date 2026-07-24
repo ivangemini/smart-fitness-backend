@@ -27,6 +27,7 @@ export const createStrengthAgentDefinition = (
   context: StrengthAgentContext,
 ): StructuredSubagentDefinition<StrengthAgentOutput> => ({
   name: STRENGTH_AGENT_NAME,
+  modelProfile: 'strength',
   schemaVersion: STRENGTH_AGENT_OUTPUT_SCHEMA_VERSION,
   promptVersion: STRENGTH_AGENT_PROMPT_VERSION,
   systemPrompt: STRENGTH_AGENT_SYSTEM_PROMPT,
