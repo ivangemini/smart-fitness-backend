@@ -11,7 +11,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16-alpine
@@ -152,4 +152,40 @@ jobs:
           name: vitest-log
           path: test.log
           if-no-files-found: error
+          retention-days: 3
+
+      - name: Start production server and verify health
+        id: startup
+        env:
+          NODE_ENV: production
+          PORT: 3000
+          HOST: 127.0.0.1
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+          AUTH_ACCESS_TOKEN_SECRET: ci-access-token-secret-at-least-32-characters
+          AUTH_REFRESH_TOKEN_SECRET: ci-refresh-token-secret-at-least-32-characters
+          CORS_ALLOWLIST: http://localhost:8081
+          COACH_MODEL_ENABLED: 'false'
+        shell: bash
+        run: |
+          npm run start:production > production-startup.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error http://127.0.0.1:3000/health > health-response.json; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat production-startup.log
+          exit 1
+
+      - name: Upload production startup evidence
+        if: failure() && steps.startup.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-production-startup-log
+          path: |
+            production-startup.log
+            health-response.json
+          if-no-files-found: warn
           retention-days: 3
