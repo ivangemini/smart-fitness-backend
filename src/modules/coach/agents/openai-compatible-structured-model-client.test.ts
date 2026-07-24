@@ -29,26 +29,27 @@ const createClient = (fetchImpl: typeof fetch) =>
     fetchImpl,
   });
 
+const successfulResponse = () =>
+  new Response(
+    JSON.stringify({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              schemaVersion: 'nutrition-strategy-v1',
+              calorieTarget: 2_200,
+            }),
+          },
+        },
+      ],
+      usage: { prompt_tokens: 120, completion_tokens: 55 },
+    }),
+    { status: 200, headers: { 'content-type': 'application/json' } },
+  );
+
 describe('OpenAiCompatibleStructuredModelClient', () => {
   it('sends a bounded structured request and parses JSON content', async () => {
-    const fetchImpl = vi.fn(async () =>
-      new Response(
-        JSON.stringify({
-          choices: [
-            {
-              message: {
-                content: JSON.stringify({
-                  schemaVersion: 'nutrition-strategy-v1',
-                  calorieTarget: 2_200,
-                }),
-              },
-            },
-          ],
-          usage: { prompt_tokens: 120, completion_tokens: 55 },
-        }),
-        { status: 200, headers: { 'content-type': 'application/json' } },
-      ),
-    ) as unknown as typeof fetch;
+    const fetchImpl = vi.fn(async () => successfulResponse()) as unknown as typeof fetch;
     const client = createClient(fetchImpl);
 
     const result = await client.generateStructured(request);
@@ -97,6 +98,49 @@ describe('OpenAiCompatibleStructuredModelClient', () => {
       validationIssues: request.validationIssues,
       input: request.input,
     });
+  });
+
+  it('uses a request-based model resolver for domain overrides', async () => {
+    const fetchImpl = vi.fn(async () => successfulResponse()) as unknown as typeof fetch;
+    const client = new OpenAiCompatibleStructuredModelClient({
+      baseUrl: 'https://model.example.com/v1',
+      apiKey: 'server-only-secret',
+      model: (modelRequest) =>
+        modelRequest.modelProfile === 'strength' ? 'strength-model' : 'default-model',
+      timeoutMs: 5_000,
+      maxOutputTokens: 1_200,
+      fetchImpl,
+    });
+
+    const result = await client.generateStructured({
+      ...request,
+      agentName: 'strength-strategy-agent',
+      modelProfile: 'strength',
+    });
+
+    expect(result.model).toBe('strength-model');
+    const [, init] = vi.mocked(fetchImpl).mock.calls[0] ?? [];
+    const body = JSON.parse(String(init?.body)) as { model: string };
+    expect(body.model).toBe('strength-model');
+  });
+
+  it('rejects an empty resolved model without calling the provider', async () => {
+    const fetchImpl = vi.fn() as unknown as typeof fetch;
+    const client = new OpenAiCompatibleStructuredModelClient({
+      baseUrl: 'https://model.example.com/v1',
+      apiKey: 'server-only-secret',
+      model: () => '',
+      timeoutMs: 5_000,
+      maxOutputTokens: 1_200,
+      fetchImpl,
+    });
+
+    await expect(client.generateStructured(request)).rejects.toMatchObject({
+      code: 'MODEL_PROVIDER_MODEL_UNAVAILABLE',
+      retryable: false,
+      details: { modelProfile: 'default' },
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it('returns non-JSON content to the schema repair loop instead of trusting it', async () => {
