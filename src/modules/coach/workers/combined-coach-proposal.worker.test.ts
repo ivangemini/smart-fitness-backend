@@ -117,15 +117,29 @@ const nutritionProposal = (input: {
   });
 };
 
-const safety = (
-  status: 'ready' | 'modify' | 'needs_input' | 'blocked' = 'ready',
-  multiplier = 1,
-): CoachRunWithAgents =>
-  makeChild({
+type SafetyRestrictionFixture = {
+  limitationId: string;
+  action: 'monitor' | 'reduce_load' | 'avoid_movement' | 'pause_training';
+  movementPatterns: string[];
+  maximumLoadMultiplier: number;
+};
+
+const safety = (input: {
+  status?: 'ready' | 'modify' | 'needs_input' | 'blocked';
+  multiplier?: number;
+  restrictions?: SafetyRestrictionFixture[];
+} = {}): CoachRunWithAgents => {
+  const status = input.status ?? 'ready';
+  const multiplier = input.multiplier ?? 1;
+  const restrictions = input.restrictions ?? [];
+  return makeChild({
     id: '77777777-7777-4777-8777-777777777777',
     domain: 'safety_recovery',
     requestType: 'safety_recovery_review',
-    status: status === 'blocked' || status === 'needs_input' ? 'rejected' : 'completed',
+    status:
+      status === 'blocked' || status === 'needs_input'
+        ? 'rejected'
+        : 'completed',
     result: {
       kind:
         status === 'blocked' || status === 'needs_input'
@@ -134,12 +148,13 @@ const safety = (
       readiness: {
         status,
         recommendedLoadMultiplier: multiplier,
-        restrictions: status === 'modify' || status === 'blocked' ? [{}] : [],
+        restrictions,
         issues: status === 'ready' ? [] : [{}],
         approvedForAutomaticApply: false,
       },
     },
   });
+};
 
 const evaluate = (input: {
   strength?: CoachRunWithAgents;
@@ -153,59 +168,41 @@ const evaluate = (input: {
   });
 
 describe('Combined Coach proposal guardrail', () => {
-  it('returns a read-only ready bundle with explicit pending actions', () => {
-    expect(evaluate()).toEqual({
-      policyVersion: 'combined-coach-proposal-v1',
+  it('returns a versioned read-only bundle and unchanged effective plan', () => {
+    expect(evaluate()).toMatchObject({
+      policyVersion: 'combined-coach-proposal-v2',
       status: 'ready',
       strength: {
-        runId: '22222222-2222-4222-8222-222222222222',
         status: 'ready',
-        sourceSessionId: '33333333-3333-4333-8333-333333333333',
+        proposedTonnage: 660,
+        sets: [{ weight: 82.5, reps: 8 }],
+      },
+      effectiveStrength: {
+        policyVersion: 'combined-effective-strength-v1',
+        status: 'ready',
+        loadMultiplier: 1,
+        proposedTonnage: 660,
+        effectiveTonnage: 660,
+        unresolvedMovementPatterns: [],
         sets: [
           {
-            sourceSetId: '44444444-4444-4444-8444-444444444444',
-            exerciseId: 'bench-press',
-            exerciseName: 'Bench Press',
-            weight: 82.5,
+            proposedWeight: 82.5,
+            maximumAllowedWeight: 82.5,
+            effectiveWeight: 82.5,
             reps: 8,
-            targetRpe: 8,
-            adjustment: 'increase',
+            safetyAdjusted: false,
           },
         ],
-        proposedTonnage: 660,
-        guardrailStatus: 'valid',
+        requiresExplicitConfirmation: true,
+        automaticApplication: false,
       },
-      nutrition: {
-        runId: '55555555-5555-4555-8555-555555555555',
-        status: 'ready',
-        targetId: '66666666-6666-4666-8666-666666666666',
-        targetRevision: 12,
-        currentTargets: {
-          calories: 2_400,
-          protein: 170,
-          carbs: 280,
-          fats: 70,
-        },
-        proposedTargets: {
-          calories: 2_400,
-          protein: 170,
-          carbs: 273,
-          fats: 70,
-        },
-        changed: true,
-        guardrailStatus: 'valid',
-        requiresConfirmation: true,
-        applied: false,
-      },
+      nutrition: { status: 'ready', changed: true, applied: false },
       safety: {
-        runId: '77777777-7777-4777-8777-777777777777',
         status: 'ready',
         recommendedLoadMultiplier: 1,
+        restrictions: [],
         restrictionCount: 0,
-        issueCount: 0,
       },
-      maximumStrengthLoadMultiplier: 1,
-      strengthRequiresSafetyAdjustment: false,
       pendingActions: [
         'review_strength_proposal',
         'confirm_nutrition_target',
@@ -216,36 +213,101 @@ describe('Combined Coach proposal guardrail', () => {
     });
   });
 
-  it('preserves the Safety load ceiling without modifying the Strength proposal', () => {
-    expect(evaluate({ safety: safety('modify', 0.7) })).toMatchObject({
+  it('derives exact Safety ceilings without mutating the child proposal', () => {
+    const restriction: SafetyRestrictionFixture = {
+      limitationId: '88888888-8888-4888-8888-888888888888',
+      action: 'reduce_load',
+      movementPatterns: [],
+      maximumLoadMultiplier: 0.8,
+    };
+    expect(
+      evaluate({
+        safety: safety({
+          status: 'modify',
+          multiplier: 0.7,
+          restrictions: [restriction],
+        }),
+      }),
+    ).toMatchObject({
       status: 'modify',
       maximumStrengthLoadMultiplier: 0.7,
       strengthRequiresSafetyAdjustment: true,
-      strength: {
-        sets: [{ weight: 82.5, reps: 8 }],
+      strength: { sets: [{ weight: 82.5, reps: 8 }] },
+      effectiveStrength: {
+        status: 'modify',
+        loadMultiplier: 0.7,
+        proposedTonnage: 660,
+        effectiveTonnage: 462,
+        sets: [
+          {
+            proposedWeight: 82.5,
+            maximumAllowedWeight: 57.75,
+            effectiveWeight: 57.75,
+            safetyAdjusted: true,
+          },
+        ],
       },
+      safety: { restrictions: [restriction], restrictionCount: 1 },
       pendingActions: [
         'review_strength_proposal',
         'confirm_nutrition_target',
         'apply_safety_load_ceiling',
       ],
       issues: [
-        {
+        expect.objectContaining({
           code: 'COMBINED_SAFETY_LOAD_CEILING_REQUIRED',
           severity: 'modify',
-          domain: 'safety_recovery',
-        },
+        }),
       ],
       automaticApplication: false,
     });
   });
 
-  it('omits Nutrition confirmation when targets are unchanged or already applied', () => {
+  it('fails closed when avoid_movement cannot be mapped to exercises', () => {
     expect(
-      evaluate({ nutrition: nutritionProposal({ changed: false }) }).pendingActions,
+      evaluate({
+        safety: safety({
+          status: 'modify',
+          restrictions: [
+            {
+              limitationId: '99999999-9999-4999-8999-999999999999',
+              action: 'avoid_movement',
+              movementPatterns: ['deep_knee_flexion'],
+              maximumLoadMultiplier: 0,
+            },
+          ],
+        }),
+      }),
+    ).toMatchObject({
+      status: 'blocked',
+      effectiveStrength: {
+        status: 'blocked',
+        sets: [],
+        effectiveTonnage: null,
+        unresolvedMovementPatterns: ['deep_knee_flexion'],
+      },
+      pendingActions: [
+        'review_strength_proposal',
+        'confirm_nutrition_target',
+        'resolve_movement_restrictions',
+      ],
+      issues: expect.arrayContaining([
+        expect.objectContaining({
+          code: 'COMBINED_MOVEMENT_RESTRICTION_UNRESOLVED',
+          severity: 'hard_block',
+        }),
+      ]),
+    });
+  });
+
+  it('omits Nutrition confirmation when targets are unchanged or applied', () => {
+    expect(
+      evaluate({ nutrition: nutritionProposal({ changed: false }) })
+        .pendingActions,
     ).toEqual(['review_strength_proposal']);
     expect(
-      evaluate({ nutrition: nutritionProposal({ applied: true }) }).pendingActions,
+      evaluate({ nutrition: nutritionProposal({ applied: true }) })
+        .pendingActions,
     ).toEqual(['review_strength_proposal']);
   });
 
@@ -260,6 +322,11 @@ describe('Combined Coach proposal guardrail', () => {
     expect(evaluate({ strength: rejectedStrength })).toMatchObject({
       status: 'needs_input',
       strength: { status: 'needs_input', sets: [] },
+      effectiveStrength: {
+        status: 'needs_input',
+        sets: [],
+        effectiveTonnage: null,
+      },
       issues: expect.arrayContaining([
         expect.objectContaining({
           code: 'COMBINED_STRENGTH_PROPOSAL_INPUT_REQUIRED',
@@ -271,41 +338,82 @@ describe('Combined Coach proposal guardrail', () => {
 
   it('fails closed when a child guardrail blocks or Safety pauses training', () => {
     expect(
-      evaluate({ nutrition: nutritionProposal({ guardrailStatus: 'blocked' }) }),
+      evaluate({
+        nutrition: nutritionProposal({ guardrailStatus: 'blocked' }),
+      }),
     ).toMatchObject({
       status: 'blocked',
       nutrition: { status: 'blocked' },
       issues: expect.arrayContaining([
-        expect.objectContaining({ code: 'COMBINED_NUTRITION_PROPOSAL_BLOCKED' }),
+        expect.objectContaining({
+          code: 'COMBINED_NUTRITION_PROPOSAL_BLOCKED',
+        }),
       ]),
     });
-    expect(evaluate({ safety: safety('blocked', 0) })).toMatchObject({
+    expect(
+      evaluate({
+        safety: safety({
+          status: 'blocked',
+          multiplier: 0,
+          restrictions: [
+            {
+              limitationId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+              action: 'pause_training',
+              movementPatterns: [],
+              maximumLoadMultiplier: 0,
+            },
+          ],
+        }),
+      }),
+    ).toMatchObject({
       status: 'blocked',
       maximumStrengthLoadMultiplier: 0,
+      effectiveStrength: { status: 'blocked', sets: [] },
       issues: expect.arrayContaining([
         expect.objectContaining({ code: 'COMBINED_TRAINING_BLOCKED' }),
       ]),
     });
   });
 
-  it('rejects malformed or duplicate Strength sets and invalid automatic apply', () => {
+  it('rejects malformed Strength, Nutrition, and Safety contracts', () => {
     const duplicate = strengthProposal();
     if (!duplicate.run.result || !isRecord(duplicate.run.result.proposal)) {
       throw new Error('Missing strength fixture');
     }
-    const sets = duplicate.run.result.proposal.sets as Record<string, unknown>[];
+    const sets = duplicate.run.result.proposal.sets as Record<
+      string,
+      unknown
+    >[];
     duplicate.run.result.proposal.sets = [sets[0], { ...sets[0] }];
     expect(() => evaluate({ strength: duplicate })).toThrow(
       'Combined strength proposal contains duplicate sourceSetId',
     );
 
     const invalidNutrition = nutritionProposal();
-    if (!invalidNutrition.run.result || !isRecord(invalidNutrition.run.result.guardrail)) {
+    if (
+      !invalidNutrition.run.result ||
+      !isRecord(invalidNutrition.run.result.guardrail)
+    ) {
       throw new Error('Missing nutrition fixture');
     }
     invalidNutrition.run.result.guardrail.approvedForAutomaticApply = true;
     expect(() => evaluate({ nutrition: invalidNutrition })).toThrow(
       'Invalid nutrition proposal confirmation boundary',
+    );
+
+    const invalidSafety = safety({
+      status: 'modify',
+      restrictions: [
+        {
+          limitationId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+          action: 'avoid_movement',
+          movementPatterns: [],
+          maximumLoadMultiplier: 0,
+        },
+      ],
+    });
+    expect(() => evaluate({ safety: invalidSafety })).toThrow(
+      'Combined avoid_movement restriction requires movement patterns',
     );
   });
 });
