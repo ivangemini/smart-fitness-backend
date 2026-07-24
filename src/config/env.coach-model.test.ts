@@ -18,10 +18,13 @@ describe('coach model environment', () => {
     expect(env.COACH_MODEL_PROVIDER).toBe('openai_compatible');
     expect(env.COACH_MODEL_BASE_URL).toBeUndefined();
     expect(env.COACH_MODEL_API_KEY).toBeUndefined();
+    expect(env.COACH_MODEL_DEFAULT_MODEL).toBeUndefined();
     expect(env.COACH_NUTRITION_MODEL).toBeUndefined();
+    expect(env.COACH_STRENGTH_MODEL).toBeUndefined();
+    expect(env.COACH_COMBINED_MODEL).toBeUndefined();
   });
 
-  it('requires all backend-only provider values when enabled', () => {
+  it('requires provider transport and a provider-neutral default model when enabled', () => {
     try {
       loadEnv({ ...baseEnv, COACH_MODEL_ENABLED: 'true' });
       throw new Error('Expected coach model environment validation to fail');
@@ -32,20 +35,26 @@ describe('coach model environment', () => {
         expect.arrayContaining([
           'COACH_MODEL_BASE_URL',
           'COACH_MODEL_API_KEY',
-          'COACH_NUTRITION_MODEL',
+          'COACH_MODEL_DEFAULT_MODEL',
         ]),
       );
+      expect(paths).not.toContain('COACH_NUTRITION_MODEL');
+      expect(paths).not.toContain('COACH_STRENGTH_MODEL');
+      expect(paths).not.toContain('COACH_COMBINED_MODEL');
     }
   });
 
-  it('parses a complete enabled provider configuration', () => {
+  it('parses a complete enabled provider configuration with domain overrides', () => {
     const env = loadEnv({
       ...baseEnv,
       COACH_MODEL_ENABLED: 'true',
       COACH_MODEL_PROVIDER: 'openai_compatible',
       COACH_MODEL_BASE_URL: 'https://model.example.com/v1',
       COACH_MODEL_API_KEY: 'server-only-secret',
+      COACH_MODEL_DEFAULT_MODEL: 'default-model',
       COACH_NUTRITION_MODEL: 'nutrition-model',
+      COACH_STRENGTH_MODEL: 'strength-model',
+      COACH_COMBINED_MODEL: 'combined-model',
       COACH_MODEL_TIMEOUT_MS: '15000',
       COACH_MODEL_MAX_OUTPUT_TOKENS: '1600',
     });
@@ -55,7 +64,10 @@ describe('coach model environment', () => {
       COACH_MODEL_PROVIDER: 'openai_compatible',
       COACH_MODEL_BASE_URL: 'https://model.example.com/v1',
       COACH_MODEL_API_KEY: 'server-only-secret',
+      COACH_MODEL_DEFAULT_MODEL: 'default-model',
       COACH_NUTRITION_MODEL: 'nutrition-model',
+      COACH_STRENGTH_MODEL: 'strength-model',
+      COACH_COMBINED_MODEL: 'combined-model',
       COACH_MODEL_TIMEOUT_MS: 15_000,
       COACH_MODEL_MAX_OUTPUT_TOKENS: 1_600,
     });
