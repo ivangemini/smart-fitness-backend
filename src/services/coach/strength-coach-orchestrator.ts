@@ -43,17 +43,24 @@ import {
   STRENGTH_STRATEGY_GUARDRAIL_POLICY_VERSION,
   validateStrengthStrategyProposal,
 } from '../../modules/coach/workers/strength-strategy-guardrail.worker.js';
-import type { CoachRunError, CoachRunStatus } from '../../schema/coach/index.js';
+import type {
+  CoachRunError,
+  CoachRunStatus,
+} from '../../schema/coach/index.js';
 
 export type StartStrengthCoachRunInput = {
-  requestType: 'session_review' | 'next_workout_proposal' | 'strength_strategy_proposal';
+  requestType:
+    'session_review' | 'next_workout_proposal' | 'strength_strategy_proposal';
   requestedSessionId?: string;
   historyLimit?: number;
   idempotencyKey?: string;
 };
 
 export type StrengthCoachOrchestrator = {
-  startRun(userId: string, input: StartStrengthCoachRunInput): Promise<CoachRunWithAgents>;
+  startRun(
+    userId: string,
+    input: StartStrengthCoachRunInput,
+  ): Promise<CoachRunWithAgents>;
   getRun(userId: string, runId: string): Promise<CoachRunWithAgents>;
 };
 
@@ -75,6 +82,10 @@ const toCoachRunError = (error: unknown): CoachRunError => {
         agentName: error.agentName,
         attempts: error.attempts,
         issues: error.issues,
+        ...(error.provider === undefined ? {} : { provider: error.provider }),
+        ...(error.model === undefined ? {} : { model: error.model }),
+        latencyMs: error.latencyMs,
+        ...(error.usage === undefined ? {} : { usage: error.usage }),
       },
     };
   }
@@ -91,7 +102,10 @@ const toCoachRunError = (error: unknown): CoachRunError => {
   };
 };
 
-const assertRunTransition = (current: CoachRunStatus, next: CoachRunStatus): void => {
+const assertRunTransition = (
+  current: CoachRunStatus,
+  next: CoachRunStatus,
+): void => {
   const allowed: Record<CoachRunStatus, readonly CoachRunStatus[]> = {
     queued: ['running', 'failed'],
     running: ['completed', 'rejected', 'failed'],
@@ -115,7 +129,9 @@ const getMetricSets = (context: StrengthCoachContext): StrengthMetricSet[] =>
     })),
   );
 
-const getPrimaryMetricSets = (context: StrengthCoachContext): StrengthMetricSet[] =>
+const getPrimaryMetricSets = (
+  context: StrengthCoachContext,
+): StrengthMetricSet[] =>
   context.sessions
     .find((session) => session.id === context.primarySessionId)
     ?.sets.map((set) => ({
@@ -138,7 +154,10 @@ export const createStrengthCoachOrchestrator = (
   const now = options.now ?? (() => new Date());
   const modelClient = options.modelClient;
 
-  const getRun = async (userId: string, runId: string): Promise<CoachRunWithAgents> => {
+  const getRun = async (
+    userId: string,
+    runId: string,
+  ): Promise<CoachRunWithAgents> => {
     const run = await repositories.coachRuns.getWithAgents(runId, userId);
     if (!run) {
       throw new AppError(404, 'COACH_RUN_NOT_FOUND', 'Coach run was not found');
@@ -172,8 +191,12 @@ export const createStrengthCoachOrchestrator = (
     };
     const requestData = {
       requestType: input.requestType,
-      ...(input.requestedSessionId ? { requestedSessionId: input.requestedSessionId } : {}),
-      ...(input.historyLimit === undefined ? {} : { historyLimit: input.historyLimit }),
+      ...(input.requestedSessionId
+        ? { requestedSessionId: input.requestedSessionId }
+        : {}),
+      ...(input.historyLimit === undefined
+        ? {}
+        : { historyLimit: input.historyLimit }),
     };
     let run = await repositories.coachRuns.createRun({
       userId,
@@ -259,8 +282,12 @@ export const createStrengthCoachOrchestrator = (
         repositories.strengthContext,
         {
           userId,
-          ...(input.requestedSessionId ? { requestedSessionId: input.requestedSessionId } : {}),
-          ...(input.historyLimit === undefined ? {} : { historyLimit: input.historyLimit }),
+          ...(input.requestedSessionId
+            ? { requestedSessionId: input.requestedSessionId }
+            : {}),
+          ...(input.historyLimit === undefined
+            ? {}
+            : { historyLimit: input.historyLimit }),
         },
         now(),
       );
@@ -273,7 +300,10 @@ export const createStrengthCoachOrchestrator = (
       });
 
       const completeness = await executeAgent(
-        { history: context.history, primarySessionId: context.primarySessionId },
+        {
+          history: context.history,
+          primarySessionId: context.primarySessionId,
+        },
         {
           name: 'strength-data-completeness',
           policyVersion: STRENGTH_DATA_COMPLETENESS_POLICY_VERSION,
@@ -303,7 +333,9 @@ export const createStrengthCoachOrchestrator = (
           execute: () => calculateStrengthMetrics(getMetricSets(context)),
         },
       );
-      const primaryMetrics = calculateStrengthMetrics(getPrimaryMetricSets(context));
+      const primaryMetrics = calculateStrengthMetrics(
+        getPrimaryMetricSets(context),
+      );
 
       if (input.requestType === 'session_review') {
         await transitionRun('completed', {
@@ -348,7 +380,9 @@ export const createStrengthCoachOrchestrator = (
                 definition: createStrengthAgentDefinition(agentContext),
               }),
             classifyError: (error) =>
-              error instanceof StructuredSubagentRejectedError ? 'rejected' : 'failed',
+              error instanceof StructuredSubagentRejectedError
+                ? 'rejected'
+                : 'failed',
           });
         } catch (error) {
           if (!(error instanceof StructuredSubagentRejectedError)) {
