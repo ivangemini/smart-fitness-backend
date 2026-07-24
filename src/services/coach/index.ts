@@ -9,6 +9,11 @@ export {
   type StartCombinedCoachProposalRunInput,
 } from './combined-coach-proposal-orchestrator.js';
 export {
+  createCombinedEffectiveStrengthConfirmationService,
+  type CombinedEffectiveStrengthConfirmationService,
+  type ConfirmCombinedEffectiveStrengthInput,
+} from './combined-effective-strength-confirmation-service.js';
+export {
   createNutritionCoachOrchestrator,
   type NutritionCoachOrchestrator,
   type StartNutritionCoachRunInput,
