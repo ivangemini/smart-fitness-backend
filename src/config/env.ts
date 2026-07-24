@@ -98,6 +98,8 @@ const parseEnvFile = (filePath = join(process.cwd(), '.env')): NodeJS.ProcessEnv
   return entries;
 };
 
+const optionalTrimmedString = z.string().trim().min(1).optional();
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -142,8 +144,11 @@ const envSchema = z
     ),
     COACH_MODEL_PROVIDER: z.enum(['openai_compatible']).default('openai_compatible'),
     COACH_MODEL_BASE_URL: z.string().url().optional(),
-    COACH_MODEL_API_KEY: z.string().min(1).optional(),
-    COACH_NUTRITION_MODEL: z.string().min(1).optional(),
+    COACH_MODEL_API_KEY: optionalTrimmedString,
+    COACH_MODEL_DEFAULT_MODEL: optionalTrimmedString,
+    COACH_NUTRITION_MODEL: optionalTrimmedString,
+    COACH_STRENGTH_MODEL: optionalTrimmedString,
+    COACH_COMBINED_MODEL: optionalTrimmedString,
     COACH_MODEL_TIMEOUT_MS: z.coerce.number().int().positive().max(120_000).default(20_000),
     COACH_MODEL_MAX_OUTPUT_TOKENS: z.coerce
       .number()
@@ -166,7 +171,7 @@ const envSchema = z
     const requiredFields = [
       ['COACH_MODEL_BASE_URL', value.COACH_MODEL_BASE_URL],
       ['COACH_MODEL_API_KEY', value.COACH_MODEL_API_KEY],
-      ['COACH_NUTRITION_MODEL', value.COACH_NUTRITION_MODEL],
+      ['COACH_MODEL_DEFAULT_MODEL', value.COACH_MODEL_DEFAULT_MODEL],
     ] as const;
 
     for (const [field, fieldValue] of requiredFields) {
