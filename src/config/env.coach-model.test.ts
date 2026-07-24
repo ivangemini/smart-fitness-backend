@@ -53,7 +53,9 @@ describe('coach model environment', () => {
       throw new Error('Expected coach model environment validation to fail');
     } catch (error) {
       expect(error).toBeInstanceOf(ZodError);
-      const paths = (error as ZodError).issues.map((issue) => issue.path.join('.'));
+      const paths = (error as ZodError).issues.map((issue) =>
+        issue.path.join('.'),
+      );
       expect(paths).toEqual(
         expect.arrayContaining([
           'COACH_MODEL_BASE_URL',

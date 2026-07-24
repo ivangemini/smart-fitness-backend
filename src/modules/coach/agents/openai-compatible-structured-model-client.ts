@@ -6,7 +6,9 @@ import {
   type StructuredModelUsage,
 } from './structured-model-client.js';
 
-export type StructuredModelResolver = (request: StructuredModelRequest) => string;
+export type StructuredModelResolver = (
+  request: StructuredModelRequest,
+) => string;
 
 export type OpenAiCompatibleStructuredModelClientOptions = {
   baseUrl: string;
@@ -22,12 +24,15 @@ type ProviderEnvelope = {
   usage?: unknown;
 };
 
-const RETRYABLE_HTTP_STATUSES = new Set([408, 409, 425, 429, 500, 502, 503, 504]);
+const RETRYABLE_HTTP_STATUSES = new Set([
+  408, 409, 425, 429, 500, 502, 503, 504,
+]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const normalizeBaseUrl = (value: string): string => value.trim().replace(/\/+$/, '');
+const normalizeBaseUrl = (value: string): string =>
+  value.trim().replace(/\/+$/, '');
 
 const readFiniteNonnegativeInteger = (
   record: Record<string, unknown>,
@@ -105,28 +110,41 @@ export class OpenAiCompatibleStructuredModelClient implements StructuredModelCli
   constructor(options: OpenAiCompatibleStructuredModelClientOptions) {
     const baseUrl = normalizeBaseUrl(options.baseUrl);
     if (!baseUrl || !options.apiKey.trim()) {
-      throw new Error('OpenAI-compatible model client requires baseUrl and apiKey');
+      throw new Error(
+        'OpenAI-compatible model client requires baseUrl and apiKey',
+      );
     }
     if (typeof options.model === 'string' && !options.model.trim()) {
       throw new Error('OpenAI-compatible model client requires a model');
     }
     if (!Number.isInteger(options.timeoutMs) || options.timeoutMs <= 0) {
-      throw new Error('OpenAI-compatible model timeout must be a positive integer');
+      throw new Error(
+        'OpenAI-compatible model timeout must be a positive integer',
+      );
     }
-    if (!Number.isInteger(options.maxOutputTokens) || options.maxOutputTokens <= 0) {
-      throw new Error('OpenAI-compatible max output tokens must be a positive integer');
+    if (
+      !Number.isInteger(options.maxOutputTokens) ||
+      options.maxOutputTokens <= 0
+    ) {
+      throw new Error(
+        'OpenAI-compatible max output tokens must be a positive integer',
+      );
     }
 
     this.endpoint = `${baseUrl}/chat/completions`;
     this.apiKey = options.apiKey.trim();
     this.resolveModel =
-      typeof options.model === 'string' ? () => options.model as string : options.model;
+      typeof options.model === 'string'
+        ? () => options.model as string
+        : options.model;
     this.timeoutMs = options.timeoutMs;
     this.maxOutputTokens = options.maxOutputTokens;
     this.fetchImpl = options.fetchImpl ?? fetch;
   }
 
-  async generateStructured(request: StructuredModelRequest): Promise<StructuredModelResponse> {
+  async generateStructured(
+    request: StructuredModelRequest,
+  ): Promise<StructuredModelResponse> {
     const model = this.resolveModel(request).trim();
     if (!model) {
       throw new StructuredModelClientError({
@@ -223,7 +241,10 @@ export class OpenAiCompatibleStructuredModelClient implements StructuredModelCli
       }
       throw new StructuredModelClientError({
         code: 'MODEL_PROVIDER_NETWORK_ERROR',
-        message: error instanceof Error ? error.message : 'Model provider request failed',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Model provider request failed',
         retryable: true,
       });
     } finally {

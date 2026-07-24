@@ -36,7 +36,9 @@ const response = (output: unknown, latencyMs = 10) => ({
 
 describe('structured subagent runner', () => {
   it('returns a valid structured result on the first attempt', async () => {
-    const generateStructured = vi.fn(async () => response({ status: 'ready', value: 2 }));
+    const generateStructured = vi.fn(async () =>
+      response({ status: 'ready', value: 2 }),
+    );
     const client = { generateStructured } as StructuredModelClient;
 
     const result = await runStructuredSubagent({

@@ -36,7 +36,12 @@ The prompt, request, and result contain no user fitness data. Raw provider outpu
 A successful output has this shape:
 
 ```json
-{"status":"ok","provider":"openai-compatible","model":"configured-model","latencyMs":123}
+{
+  "status": "ok",
+  "provider": "openai-compatible",
+  "model": "configured-model",
+  "latencyMs": 123
+}
 ```
 
 A failure exits non-zero with a sanitized error code. Provider response bodies are not included in smoke output.

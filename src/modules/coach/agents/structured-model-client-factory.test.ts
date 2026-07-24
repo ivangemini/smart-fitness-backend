@@ -56,7 +56,9 @@ describe('createConfiguredStructuredModelClient', () => {
 describe('resolveConfiguredCoachModel', () => {
   it('uses the provider-neutral default without a domain override', () => {
     expect(resolveConfiguredCoachModel(enabledConfig)).toBe('default-model');
-    expect(resolveConfiguredCoachModel(enabledConfig, 'combined')).toBe('default-model');
+    expect(resolveConfiguredCoachModel(enabledConfig, 'combined')).toBe(
+      'default-model',
+    );
   });
 
   it('uses optional domain overrides independently', () => {
@@ -67,8 +69,14 @@ describe('resolveConfiguredCoachModel', () => {
       COACH_COMBINED_MODEL: 'combined-model',
     };
 
-    expect(resolveConfiguredCoachModel(config, 'nutrition')).toBe('nutrition-model');
-    expect(resolveConfiguredCoachModel(config, 'strength')).toBe('strength-model');
-    expect(resolveConfiguredCoachModel(config, 'combined')).toBe('combined-model');
+    expect(resolveConfiguredCoachModel(config, 'nutrition')).toBe(
+      'nutrition-model',
+    );
+    expect(resolveConfiguredCoachModel(config, 'strength')).toBe(
+      'strength-model',
+    );
+    expect(resolveConfiguredCoachModel(config, 'combined')).toBe(
+      'combined-model',
+    );
   });
 });

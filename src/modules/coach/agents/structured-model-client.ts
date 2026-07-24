@@ -31,7 +31,9 @@ export type StructuredModelResponse = {
 };
 
 export interface StructuredModelClient {
-  generateStructured(request: StructuredModelRequest): Promise<StructuredModelResponse>;
+  generateStructured(
+    request: StructuredModelRequest,
+  ): Promise<StructuredModelResponse>;
 }
 
 export class StructuredModelClientError extends Error {

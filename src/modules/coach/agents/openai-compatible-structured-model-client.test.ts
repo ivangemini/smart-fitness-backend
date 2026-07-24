@@ -49,7 +49,9 @@ const successfulResponse = () =>
 
 describe('OpenAiCompatibleStructuredModelClient', () => {
   it('sends a bounded structured request and parses JSON content', async () => {
-    const fetchImpl = vi.fn(async () => successfulResponse()) as unknown as typeof fetch;
+    const fetchImpl = vi.fn(async () =>
+      successfulResponse(),
+    ) as unknown as typeof fetch;
     const client = createClient(fetchImpl);
 
     const result = await client.generateStructured(request);
@@ -101,12 +103,16 @@ describe('OpenAiCompatibleStructuredModelClient', () => {
   });
 
   it('uses a request-based model resolver for domain overrides', async () => {
-    const fetchImpl = vi.fn(async () => successfulResponse()) as unknown as typeof fetch;
+    const fetchImpl = vi.fn(async () =>
+      successfulResponse(),
+    ) as unknown as typeof fetch;
     const client = new OpenAiCompatibleStructuredModelClient({
       baseUrl: 'https://model.example.com/v1',
       apiKey: 'server-only-secret',
       model: (modelRequest) =>
-        modelRequest.modelProfile === 'strength' ? 'strength-model' : 'default-model',
+        modelRequest.modelProfile === 'strength'
+          ? 'strength-model'
+          : 'default-model',
       timeoutMs: 5_000,
       maxOutputTokens: 1_200,
       fetchImpl,
@@ -144,26 +150,34 @@ describe('OpenAiCompatibleStructuredModelClient', () => {
   });
 
   it('returns non-JSON content to the schema repair loop instead of trusting it', async () => {
-    const fetchImpl = vi.fn(async () =>
-      new Response(
-        JSON.stringify({
-          choices: [{ message: { content: 'not valid json' } }],
-        }),
-        { status: 200 },
-      ),
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: 'not valid json' } }],
+          }),
+          { status: 200 },
+        ),
     ) as unknown as typeof fetch;
 
-    await expect(createClient(fetchImpl).generateStructured(request)).resolves.toMatchObject({
+    await expect(
+      createClient(fetchImpl).generateStructured(request),
+    ).resolves.toMatchObject({
       output: 'not valid json',
     });
   });
 
   it('marks rate limits as retryable without exposing the API key', async () => {
-    const fetchImpl = vi.fn(async () =>
-      new Response(JSON.stringify({ error: { message: 'rate limited' } }), { status: 429 }),
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ error: { message: 'rate limited' } }), {
+          status: 429,
+        }),
     ) as unknown as typeof fetch;
 
-    await expect(createClient(fetchImpl).generateStructured(request)).rejects.toMatchObject({
+    await expect(
+      createClient(fetchImpl).generateStructured(request),
+    ).rejects.toMatchObject({
       code: 'MODEL_PROVIDER_HTTP_429',
       retryable: true,
       details: {
@@ -180,11 +194,13 @@ describe('OpenAiCompatibleStructuredModelClient', () => {
   });
 
   it('does not retry authentication failures', async () => {
-    const fetchImpl = vi.fn(async () =>
-      new Response('unauthorized', { status: 401 }),
+    const fetchImpl = vi.fn(
+      async () => new Response('unauthorized', { status: 401 }),
     ) as unknown as typeof fetch;
 
-    await expect(createClient(fetchImpl).generateStructured(request)).rejects.toMatchObject({
+    await expect(
+      createClient(fetchImpl).generateStructured(request),
+    ).rejects.toMatchObject({
       code: 'MODEL_PROVIDER_HTTP_401',
       retryable: false,
     });
@@ -192,10 +208,7 @@ describe('OpenAiCompatibleStructuredModelClient', () => {
 
   it('classifies aborted requests as retryable timeouts', async () => {
     const fetchImpl = vi.fn(
-      (
-        _url: Parameters<typeof fetch>[0],
-        init?: Parameters<typeof fetch>[1],
-      ) =>
+      (_url: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) =>
         new Promise<Response>((_resolve, reject) => {
           init?.signal?.addEventListener('abort', () => {
             reject(new DOMException('Aborted', 'AbortError'));

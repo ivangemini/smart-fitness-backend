@@ -19,7 +19,10 @@ type CoachModelConfig = Pick<
   | 'COACH_MODEL_MAX_OUTPUT_TOKENS'
 >;
 
-const requireConfigValue = (value: string | undefined, field: string): string => {
+const requireConfigValue = (
+  value: string | undefined,
+  field: string,
+): string => {
   const normalized = value?.trim();
   if (!normalized) {
     throw new Error(`${field} is required when COACH_MODEL_ENABLED=true`);
@@ -42,7 +45,10 @@ export const resolveConfiguredCoachModel = (
 
   return (
     override?.trim() ||
-    requireConfigValue(config.COACH_MODEL_DEFAULT_MODEL, 'COACH_MODEL_DEFAULT_MODEL')
+    requireConfigValue(
+      config.COACH_MODEL_DEFAULT_MODEL,
+      'COACH_MODEL_DEFAULT_MODEL',
+    )
   );
 };
 
@@ -53,16 +59,30 @@ export const createConfiguredStructuredModelClient = (
     return undefined;
   }
 
-  if ((config.COACH_MODEL_PROVIDER ?? 'openai_compatible') !== 'openai_compatible') {
-    throw new Error(`Unsupported COACH_MODEL_PROVIDER: ${String(config.COACH_MODEL_PROVIDER)}`);
+  if (
+    (config.COACH_MODEL_PROVIDER ?? 'openai_compatible') !== 'openai_compatible'
+  ) {
+    throw new Error(
+      `Unsupported COACH_MODEL_PROVIDER: ${String(config.COACH_MODEL_PROVIDER)}`,
+    );
   }
 
-  requireConfigValue(config.COACH_MODEL_DEFAULT_MODEL, 'COACH_MODEL_DEFAULT_MODEL');
+  requireConfigValue(
+    config.COACH_MODEL_DEFAULT_MODEL,
+    'COACH_MODEL_DEFAULT_MODEL',
+  );
 
   return new OpenAiCompatibleStructuredModelClient({
-    baseUrl: requireConfigValue(config.COACH_MODEL_BASE_URL, 'COACH_MODEL_BASE_URL'),
-    apiKey: requireConfigValue(config.COACH_MODEL_API_KEY, 'COACH_MODEL_API_KEY'),
-    model: (request) => resolveConfiguredCoachModel(config, request.modelProfile),
+    baseUrl: requireConfigValue(
+      config.COACH_MODEL_BASE_URL,
+      'COACH_MODEL_BASE_URL',
+    ),
+    apiKey: requireConfigValue(
+      config.COACH_MODEL_API_KEY,
+      'COACH_MODEL_API_KEY',
+    ),
+    model: (request) =>
+      resolveConfiguredCoachModel(config, request.modelProfile),
     timeoutMs: config.COACH_MODEL_TIMEOUT_MS ?? 20_000,
     maxOutputTokens: config.COACH_MODEL_MAX_OUTPUT_TOKENS ?? 1_200,
   });

@@ -39,7 +39,9 @@ describe('coach model staging smoke', () => {
   it('returns a sanitized readiness report for an exact contract response', async () => {
     const client = createClient({ schemaVersion: 1, ok: true, nonce });
 
-    const report: CoachModelSmokeReport = await runCoachModelSmoke(client, { nonce });
+    const report: CoachModelSmokeReport = await runCoachModelSmoke(client, {
+      nonce,
+    });
 
     expect(client.generateStructured).toHaveBeenCalledWith(
       expect.objectContaining({
