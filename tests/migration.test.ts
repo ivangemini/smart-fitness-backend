@@ -13,7 +13,9 @@ runDbTests('database migration integration', () => {
   const pool = new Pool({ connectionString: databaseUrl });
 
   beforeAll(async () => {
-    await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    await pool.query(
+      'DROP SCHEMA IF EXISTS drizzle CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public;',
+    );
     execSync(migrationCommand, {
       cwd: process.cwd(),
       env: {
