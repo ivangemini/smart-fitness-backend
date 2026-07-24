@@ -6,6 +6,7 @@ import {
   COMBINED_COACH_PROPOSAL_POLICY_VERSION,
   COMBINED_EFFECTIVE_STRENGTH_POLICY_VERSION,
   evaluateCombinedCoachProposal,
+  isSupportedCombinedCoachProposalPolicyVersion,
   type CombinedCoachProposalReview,
   type CombinedEffectiveStrengthSet,
   type CombinedStrengthProposalSet,
@@ -26,7 +27,9 @@ export type ConfirmCombinedEffectiveStrengthInput = {
 };
 
 export type CombinedEffectiveStrengthConfirmationService = {
-  confirm(input: ConfirmCombinedEffectiveStrengthInput): Promise<CoachRunWithAgents>;
+  confirm(
+    input: ConfirmCombinedEffectiveStrengthInput,
+  ): Promise<CoachRunWithAgents>;
 };
 
 type ConfirmationMetadata = {
@@ -77,8 +80,10 @@ const toSafeRevision = (value: bigint): number => {
 const createTemplateId = (runId: string): string =>
   createStableUuid(`coach-combined-effective-strength-template:${runId}`);
 
-const createConfirmationKey = (runId: string, idempotencyKey: string): string =>
-  `coach-combined-strength-confirm:${runId}:${idempotencyKey}`;
+const createConfirmationKey = (
+  runId: string,
+  idempotencyKey: string,
+): string => `coach-combined-strength-confirm:${runId}:${idempotencyKey}`;
 
 const resolveStrategy = (
   effectiveSets: CombinedEffectiveStrengthSet[],
@@ -86,8 +91,12 @@ const resolveStrategy = (
 ): TemplateStrategy => {
   if (effectiveSets.some((set) => set.safetyAdjusted)) return 'deload';
   const adjustments = new Set(proposedSets.map((set) => set.adjustment));
-  if (adjustments.has('increase') && !adjustments.has('decrease')) return 'progress';
-  if (adjustments.has('decrease') && !adjustments.has('increase')) return 'deload';
+  if (adjustments.has('increase') && !adjustments.has('decrease')) {
+    return 'progress';
+  }
+  if (adjustments.has('decrease') && !adjustments.has('increase')) {
+    return 'deload';
+  }
   return 'maintain';
 };
 
@@ -226,13 +235,15 @@ const readParentContract = (runWithAgents: CoachRunWithAgents) => {
     !isRecord(run.result) ||
     run.result.kind !== 'combined-coach-proposal-review' ||
     !isRecord(run.result.review) ||
-    run.result.review.policyVersion !== COMBINED_COACH_PROPOSAL_POLICY_VERSION ||
+    !isSupportedCombinedCoachProposalPolicyVersion(
+      run.result.review.policyVersion,
+    ) ||
     !isRecord(run.result.childRunIds)
   ) {
     throw new AppError(
       409,
       'COACH_PROPOSAL_NOT_CONFIRMABLE',
-      'Coach run is not a completed Combined proposal v2',
+      'Coach run is not a completed supported Combined proposal',
     );
   }
   const applications = run.result.applications;
@@ -247,8 +258,14 @@ const readParentContract = (runWithAgents: CoachRunWithAgents) => {
     result: run.result,
     applications: applications ?? {},
     childRunIds: {
-      strength: readString(run.result.childRunIds.strength, 'strength child run id'),
-      nutrition: readString(run.result.childRunIds.nutrition, 'nutrition child run id'),
+      strength: readString(
+        run.result.childRunIds.strength,
+        'strength child run id',
+      ),
+      nutrition: readString(
+        run.result.childRunIds.nutrition,
+        'nutrition child run id',
+      ),
       safety: readString(run.result.childRunIds.safety, 'Safety child run id'),
     },
   };
@@ -295,7 +312,10 @@ export const createCombinedEffectiveStrengthConfirmationService = (
   const syncService = options.syncService ?? createSyncService(db);
   const now = options.now ?? (() => new Date());
 
-  const loadRun = async (userId: string, runId: string): Promise<CoachRunWithAgents> => {
+  const loadRun = async (
+    userId: string,
+    runId: string,
+  ): Promise<CoachRunWithAgents> => {
     const run = await repositories.coachRuns.getWithAgents(runId, userId);
     if (!run) {
       throw new AppError(404, 'COACH_RUN_NOT_FOUND', 'Coach run was not found');
@@ -342,11 +362,15 @@ export const createCombinedEffectiveStrengthConfirmationService = (
     assertConfirmableReview(review);
 
     const templateId = createTemplateId(parent.run.id);
-    const confirmationKey = createConfirmationKey(parent.run.id, input.idempotencyKey);
-    const existingOperation = await repositories.sync.findOperationByIdempotencyKey(
-      input.userId,
-      confirmationKey,
+    const confirmationKey = createConfirmationKey(
+      parent.run.id,
+      input.idempotencyKey,
     );
+    const existingOperation =
+      await repositories.sync.findOperationByIdempotencyKey(
+        input.userId,
+        confirmationKey,
+      );
     if (existingOperation) {
       if (
         !recoveredOperationMatches({
@@ -377,7 +401,8 @@ export const createCombinedEffectiveStrengthConfirmationService = (
       });
     }
 
-    const existingTemplate = await repositories.workoutTemplates.getById(templateId);
+    const existingTemplate =
+      await repositories.workoutTemplates.getById(templateId);
     if (existingTemplate) {
       throw new AppError(
         409,
@@ -394,7 +419,8 @@ export const createCombinedEffectiveStrengthConfirmationService = (
       deviceId: input.deviceId,
       timestamp,
     });
-    const serverRevision = await repositories.sync.getLatestRevisionValue(input.userId);
+    const serverRevision =
+      await repositories.sync.getLatestRevisionValue(input.userId);
     const syncResult = await syncService.push(input.userId, {
       deviceId: input.deviceId,
       clientRevision: serverRevision,

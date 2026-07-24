@@ -1,7 +1,21 @@
+import type { CombinedNutritionReconciliation } from './combined-nutrition-reconciliation.worker.js';
+
 export const COMBINED_COACH_PROPOSAL_POLICY_VERSION =
+  'combined-coach-proposal-v3';
+export const COMBINED_COACH_PROPOSAL_LEGACY_POLICY_VERSION =
   'combined-coach-proposal-v2';
 export const COMBINED_EFFECTIVE_STRENGTH_POLICY_VERSION =
   'combined-effective-strength-v1';
+
+export type CombinedCoachProposalPolicyVersion =
+  | typeof COMBINED_COACH_PROPOSAL_POLICY_VERSION
+  | typeof COMBINED_COACH_PROPOSAL_LEGACY_POLICY_VERSION;
+
+export const isSupportedCombinedCoachProposalPolicyVersion = (
+  value: unknown,
+): value is CombinedCoachProposalPolicyVersion =>
+  value === COMBINED_COACH_PROPOSAL_POLICY_VERSION ||
+  value === COMBINED_COACH_PROPOSAL_LEGACY_POLICY_VERSION;
 
 export type CombinedProposalStatus =
   | 'ready'
@@ -108,6 +122,7 @@ export type CombinedCoachProposalReview = {
   strength: CombinedStrengthProposalSummary;
   effectiveStrength: CombinedEffectiveStrengthPlan;
   nutrition: CombinedNutritionProposalSummary;
+  nutritionReconciliation: CombinedNutritionReconciliation;
   safety: CombinedSafetyProposalSummary;
   maximumStrengthLoadMultiplier: number;
   strengthRequiresSafetyAdjustment: boolean;

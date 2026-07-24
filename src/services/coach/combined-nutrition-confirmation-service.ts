@@ -5,6 +5,7 @@ import { AppError } from '../../lib/errors.js';
 import {
   COMBINED_COACH_PROPOSAL_POLICY_VERSION,
   evaluateCombinedCoachProposal,
+  isSupportedCombinedCoachProposalPolicyVersion,
   type CombinedCoachProposalReview,
 } from '../../modules/coach/workers/combined-coach-proposal.worker.js';
 import {
@@ -61,13 +62,15 @@ const readParentContract = (runWithAgents: CoachRunWithAgents) => {
     !isRecord(run.result) ||
     run.result.kind !== 'combined-coach-proposal-review' ||
     !isRecord(run.result.review) ||
-    run.result.review.policyVersion !== COMBINED_COACH_PROPOSAL_POLICY_VERSION ||
+    !isSupportedCombinedCoachProposalPolicyVersion(
+      run.result.review.policyVersion,
+    ) ||
     !isRecord(run.result.childRunIds)
   ) {
     throw new AppError(
       409,
       'COACH_PROPOSAL_NOT_CONFIRMABLE',
-      'Coach run is not a completed Combined proposal v2',
+      'Coach run is not a completed supported Combined proposal',
     );
   }
   const applications = run.result.applications;
@@ -82,8 +85,14 @@ const readParentContract = (runWithAgents: CoachRunWithAgents) => {
     result: run.result,
     applications: applications ?? {},
     childRunIds: {
-      strength: readString(run.result.childRunIds.strength, 'strength child run id'),
-      nutrition: readString(run.result.childRunIds.nutrition, 'nutrition child run id'),
+      strength: readString(
+        run.result.childRunIds.strength,
+        'strength child run id',
+      ),
+      nutrition: readString(
+        run.result.childRunIds.nutrition,
+        'nutrition child run id',
+      ),
       safety: readString(run.result.childRunIds.safety, 'Safety child run id'),
     },
   };
@@ -149,15 +158,22 @@ const parseAppliedNutrition = (
 };
 
 const assertConfirmableReview = (review: CombinedCoachProposalReview): void => {
+  const reconciliation = review.nutritionReconciliation;
   if (
     review.policyVersion !== COMBINED_COACH_PROPOSAL_POLICY_VERSION ||
     (review.status !== 'ready' && review.status !== 'modify') ||
-    (review.nutrition.status !== 'ready' && review.nutrition.status !== 'modify') ||
+    (review.nutrition.status !== 'ready' &&
+      review.nutrition.status !== 'modify') ||
     review.nutrition.targetId === null ||
     review.nutrition.targetRevision === null ||
     review.nutrition.changed !== true ||
     review.nutrition.requiresConfirmation !== true ||
     review.nutrition.applied !== false ||
+    reconciliation.status !== 'aligned' ||
+    reconciliation.decision !== 'preserve_proposal' ||
+    reconciliation.approvedForConfirmation !== true ||
+    reconciliation.requiresExplicitConfirmation !== true ||
+    reconciliation.automaticApplication !== false ||
     review.requiresExplicitConfirmation !== true ||
     review.automaticApplication !== false
   ) {
@@ -168,6 +184,7 @@ const assertConfirmableReview = (review: CombinedCoachProposalReview): void => {
       {
         status: review.status,
         nutritionStatus: review.nutrition.status,
+        reconciliationStatus: reconciliation.status,
         changed: review.nutrition.changed,
         applied: review.nutrition.applied,
       },
@@ -189,7 +206,10 @@ export const createCombinedNutritionConfirmationService = (
     createNutritionTargetConfirmationService(db, { repositories });
   const now = options.now ?? (() => new Date());
 
-  const loadRun = async (userId: string, runId: string): Promise<CoachRunWithAgents> => {
+  const loadRun = async (
+    userId: string,
+    runId: string,
+  ): Promise<CoachRunWithAgents> => {
     const run = await repositories.coachRuns.getWithAgents(runId, userId);
     if (!run) {
       throw new AppError(404, 'COACH_RUN_NOT_FOUND', 'Coach run was not found');
@@ -225,7 +245,9 @@ export const createCombinedNutritionConfirmationService = (
     const parent = await loadRun(input.userId, input.runId);
     const contract = readParentContract(parent);
     const parentApplication = contract.applications.nutrition;
-    if (isRecord(parentApplication) && parentApplication.applied === true) return parent;
+    if (isRecord(parentApplication) && parentApplication.applied === true) {
+      return parent;
+    }
 
     const [strength, nutrition, safety] = await Promise.all([
       loadRun(input.userId, contract.childRunIds.strength),
@@ -249,7 +271,10 @@ export const createCombinedNutritionConfirmationService = (
       runId: nutrition.run.id,
       userId: input.userId,
       deviceId: input.deviceId,
-      idempotencyKey: createChildIdempotencyKey(parent.run.id, input.idempotencyKey),
+      idempotencyKey: createChildIdempotencyKey(
+        parent.run.id,
+        input.idempotencyKey,
+      ),
     });
     const metadata = parseAppliedNutrition(confirmedNutrition);
     if (!metadata) {

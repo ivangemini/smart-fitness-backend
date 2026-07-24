@@ -1,4 +1,4 @@
-export const COACH_CAPABILITIES_SCHEMA_VERSION = 9 as const;
+export const COACH_CAPABILITIES_SCHEMA_VERSION = 10 as const;
 
 export type CoachCapabilities = {
   schemaVersion: typeof COACH_CAPABILITIES_SCHEMA_VERSION;
@@ -28,6 +28,7 @@ export type CoachCapabilities = {
     proposalRequiresExplicitConfirmation: true;
     effectiveStrengthConfirmation: true;
     nutritionConfirmation: true;
+    nutritionReconciliation: true;
     automaticApplication: false;
   };
 };
@@ -63,6 +64,7 @@ export const buildCoachCapabilities = (input: {
     proposalRequiresExplicitConfirmation: true,
     effectiveStrengthConfirmation: true,
     nutritionConfirmation: true,
+    nutritionReconciliation: true,
     automaticApplication: false,
   },
 });

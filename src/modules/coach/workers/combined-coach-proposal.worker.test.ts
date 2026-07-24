@@ -76,10 +76,14 @@ const nutritionProposal = (input: {
   changed?: boolean;
   guardrailStatus?: 'valid' | 'modify' | 'blocked';
   applied?: boolean;
+  currentCalories?: number;
+  proposedCalories?: number;
 } = {}): CoachRunWithAgents => {
   const changed = input.changed ?? true;
   const guardrailStatus = input.guardrailStatus ?? 'valid';
   const applied = input.applied ?? false;
+  const currentCalories = input.currentCalories ?? 2_400;
+  const proposedCalories = input.proposedCalories ?? currentCalories;
   return makeChild({
     id: '55555555-5555-4555-8555-555555555555',
     domain: 'nutrition',
@@ -89,13 +93,13 @@ const nutritionProposal = (input: {
       kind: 'nutrition-target-proposal',
       proposal: {
         currentTargets: {
-          calories: 2_400,
+          calories: currentCalories,
           protein: 170,
           carbs: 280,
           fats: 70,
         },
         proposedTargets: {
-          calories: 2_400,
+          calories: proposedCalories,
           protein: 170,
           carbs: changed ? 273 : 280,
           fats: 70,
@@ -168,9 +172,9 @@ const evaluate = (input: {
   });
 
 describe('Combined Coach proposal guardrail', () => {
-  it('returns a versioned read-only bundle and unchanged effective plan', () => {
+  it('returns a versioned energy-neutral bundle ready for explicit actions', () => {
     expect(evaluate()).toMatchObject({
-      policyVersion: 'combined-coach-proposal-v2',
+      policyVersion: 'combined-coach-proposal-v3',
       status: 'ready',
       strength: {
         status: 'ready',
@@ -197,6 +201,23 @@ describe('Combined Coach proposal guardrail', () => {
         automaticApplication: false,
       },
       nutrition: { status: 'ready', changed: true, applied: false },
+      nutritionReconciliation: {
+        policyVersion: 'combined-nutrition-reconciliation-v1',
+        status: 'aligned',
+        decision: 'preserve_proposal',
+        currentCalories: 2_400,
+        proposedCalories: 2_400,
+        energyDeltaCalories: 0,
+        safetyLoadMultiplier: 1,
+        effectiveTrainingLoadRatio: 1,
+        reasonCodes: [
+          'macro_only_energy_preserved',
+          'normal_training_load_observed',
+        ],
+        approvedForConfirmation: true,
+        requiresExplicitConfirmation: true,
+        automaticApplication: false,
+      },
       safety: {
         status: 'ready',
         recommendedLoadMultiplier: 1,
@@ -213,7 +234,7 @@ describe('Combined Coach proposal guardrail', () => {
     });
   });
 
-  it('derives exact Safety ceilings without mutating the child proposal', () => {
+  it('records reduced effective training demand without inventing calorie changes', () => {
     const restriction: SafetyRestrictionFixture = {
       limitationId: '88888888-8888-4888-8888-888888888888',
       action: 'reduce_load',
@@ -232,7 +253,6 @@ describe('Combined Coach proposal guardrail', () => {
       status: 'modify',
       maximumStrengthLoadMultiplier: 0.7,
       strengthRequiresSafetyAdjustment: true,
-      strength: { sets: [{ weight: 82.5, reps: 8 }] },
       effectiveStrength: {
         status: 'modify',
         loadMultiplier: 0.7,
@@ -247,6 +267,17 @@ describe('Combined Coach proposal guardrail', () => {
           },
         ],
       },
+      nutritionReconciliation: {
+        status: 'aligned',
+        energyDeltaCalories: 0,
+        safetyLoadMultiplier: 0.7,
+        effectiveTrainingLoadRatio: 0.7,
+        reasonCodes: [
+          'macro_only_energy_preserved',
+          'reduced_training_load_observed',
+        ],
+        approvedForConfirmation: true,
+      },
       safety: { restrictions: [restriction], restrictionCount: 1 },
       pendingActions: [
         'review_strength_proposal',
@@ -260,6 +291,35 @@ describe('Combined Coach proposal guardrail', () => {
         }),
       ],
       automaticApplication: false,
+    });
+  });
+
+  it('holds unknown calorie deltas for review and removes confirmation', () => {
+    expect(
+      evaluate({
+        nutrition: nutritionProposal({ proposedCalories: 2_500 }),
+      }),
+    ).toMatchObject({
+      status: 'modify',
+      nutritionReconciliation: {
+        status: 'needs_review',
+        decision: 'hold_for_review',
+        currentCalories: 2_400,
+        proposedCalories: 2_500,
+        energyDeltaCalories: 100,
+        reasonCodes: [
+          'energy_change_policy_unavailable',
+          'normal_training_load_observed',
+        ],
+        approvedForConfirmation: false,
+      },
+      pendingActions: ['review_strength_proposal'],
+      issues: expect.arrayContaining([
+        expect.objectContaining({
+          code: 'COMBINED_NUTRITION_ENERGY_CHANGE_REVIEW_REQUIRED',
+          severity: 'modify',
+        }),
+      ]),
     });
   });
 
@@ -286,9 +346,13 @@ describe('Combined Coach proposal guardrail', () => {
         effectiveTonnage: null,
         unresolvedMovementPatterns: ['deep_knee_flexion'],
       },
+      nutritionReconciliation: {
+        status: 'blocked',
+        decision: 'blocked',
+        approvedForConfirmation: false,
+      },
       pendingActions: [
         'review_strength_proposal',
-        'confirm_nutrition_target',
         'resolve_movement_restrictions',
       ],
       issues: expect.arrayContaining([
@@ -327,6 +391,10 @@ describe('Combined Coach proposal guardrail', () => {
         sets: [],
         effectiveTonnage: null,
       },
+      nutritionReconciliation: {
+        status: 'not_applicable',
+        approvedForConfirmation: false,
+      },
       issues: expect.arrayContaining([
         expect.objectContaining({
           code: 'COMBINED_STRENGTH_PROPOSAL_INPUT_REQUIRED',
@@ -344,6 +412,7 @@ describe('Combined Coach proposal guardrail', () => {
     ).toMatchObject({
       status: 'blocked',
       nutrition: { status: 'blocked' },
+      nutritionReconciliation: { status: 'blocked' },
       issues: expect.arrayContaining([
         expect.objectContaining({
           code: 'COMBINED_NUTRITION_PROPOSAL_BLOCKED',
@@ -369,6 +438,7 @@ describe('Combined Coach proposal guardrail', () => {
       status: 'blocked',
       maximumStrengthLoadMultiplier: 0,
       effectiveStrength: { status: 'blocked', sets: [] },
+      nutritionReconciliation: { status: 'blocked' },
       issues: expect.arrayContaining([
         expect.objectContaining({ code: 'COMBINED_TRAINING_BLOCKED' }),
       ]),

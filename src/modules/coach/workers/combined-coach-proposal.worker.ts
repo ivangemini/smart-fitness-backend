@@ -16,10 +16,17 @@ import {
   summarizeCombinedSafety,
   summarizeCombinedStrength,
 } from './combined-coach-proposal-summaries.js';
+import {
+  reconcileCombinedNutrition,
+  type CombinedNutritionReconciliation,
+} from './combined-nutrition-reconciliation.worker.js';
 
 export {
+  COMBINED_COACH_PROPOSAL_LEGACY_POLICY_VERSION,
   COMBINED_COACH_PROPOSAL_POLICY_VERSION,
   COMBINED_EFFECTIVE_STRENGTH_POLICY_VERSION,
+  isSupportedCombinedCoachProposalPolicyVersion,
+  type CombinedCoachProposalPolicyVersion,
   type CombinedCoachProposalReview,
   type CombinedEffectiveStrengthPlan,
   type CombinedEffectiveStrengthSet,
@@ -33,34 +40,43 @@ export {
   type CombinedStrengthProposalSet,
   type CombinedStrengthProposalSummary,
 } from './combined-coach-proposal.contract.js';
+export {
+  COMBINED_NUTRITION_RECONCILIATION_POLICY_VERSION,
+  type CombinedNutritionReconciliation,
+  type CombinedNutritionReconciliationReason,
+  type CombinedNutritionReconciliationStatus,
+} from './combined-nutrition-reconciliation.worker.js';
 
-const finalStatus = (
-  strength: CombinedStrengthProposalSummary,
-  effectiveStrength: CombinedEffectiveStrengthPlan,
-  nutrition: CombinedNutritionProposalSummary,
-  safety: CombinedSafetyProposalSummary,
-): CombinedProposalStatus => {
+const finalStatus = (input: {
+  strength: CombinedStrengthProposalSummary;
+  effectiveStrength: CombinedEffectiveStrengthPlan;
+  nutrition: CombinedNutritionProposalSummary;
+  nutritionReconciliation: CombinedNutritionReconciliation;
+  safety: CombinedSafetyProposalSummary;
+}): CombinedProposalStatus => {
   if (
-    strength.status === 'blocked' ||
-    effectiveStrength.status === 'blocked' ||
-    nutrition.status === 'blocked' ||
-    safety.status === 'blocked'
+    input.strength.status === 'blocked' ||
+    input.effectiveStrength.status === 'blocked' ||
+    input.nutrition.status === 'blocked' ||
+    input.nutritionReconciliation.status === 'blocked' ||
+    input.safety.status === 'blocked'
   ) {
     return 'blocked';
   }
   if (
-    strength.status === 'needs_input' ||
-    effectiveStrength.status === 'needs_input' ||
-    nutrition.status === 'needs_input' ||
-    safety.status === 'needs_input'
+    input.strength.status === 'needs_input' ||
+    input.effectiveStrength.status === 'needs_input' ||
+    input.nutrition.status === 'needs_input' ||
+    input.safety.status === 'needs_input'
   ) {
     return 'needs_input';
   }
   if (
-    strength.status === 'modify' ||
-    effectiveStrength.status === 'modify' ||
-    nutrition.status === 'modify' ||
-    safety.status === 'modify'
+    input.strength.status === 'modify' ||
+    input.effectiveStrength.status === 'modify' ||
+    input.nutrition.status === 'modify' ||
+    input.nutritionReconciliation.status === 'needs_review' ||
+    input.safety.status === 'modify'
   ) {
     return 'modify';
   }
@@ -79,7 +95,18 @@ export const evaluateCombinedCoachProposal = (input: {
     strength,
     safety,
   });
-  const status = finalStatus(strength, effectiveStrength, nutrition, safety);
+  const nutritionReconciliation = reconcileCombinedNutrition({
+    nutrition,
+    effectiveStrength,
+    safety,
+  });
+  const status = finalStatus({
+    strength,
+    effectiveStrength,
+    nutrition,
+    nutritionReconciliation,
+    safety,
+  });
   const issues: CombinedProposalIssue[] = [];
   const pendingActions: CombinedProposalPendingAction[] = [];
 
@@ -136,9 +163,23 @@ export const evaluateCombinedCoachProposal = (input: {
         message: 'The Nutrition target proposal requires manual review.',
       });
     }
-    if (nutrition.changed === true && nutrition.applied === false) {
+    if (
+      nutrition.changed === true &&
+      nutrition.applied === false &&
+      nutritionReconciliation.approvedForConfirmation
+    ) {
       pendingActions.push('confirm_nutrition_target');
     }
+  }
+
+  if (nutritionReconciliation.status === 'needs_review') {
+    issues.push({
+      code: 'COMBINED_NUTRITION_ENERGY_CHANGE_REVIEW_REQUIRED',
+      severity: 'modify',
+      domain: 'nutrition',
+      message:
+        'The Nutrition calorie change is held for review because no deterministic training-load energy adjustment policy is active.',
+    });
   }
 
   if (safety.status === 'needs_input') {
@@ -194,6 +235,7 @@ export const evaluateCombinedCoachProposal = (input: {
     strength,
     effectiveStrength,
     nutrition,
+    nutritionReconciliation,
     safety,
     maximumStrengthLoadMultiplier: safety.recommendedLoadMultiplier,
     strengthRequiresSafetyAdjustment,
