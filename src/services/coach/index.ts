@@ -14,6 +14,11 @@ export {
   type ConfirmCombinedEffectiveStrengthInput,
 } from './combined-effective-strength-confirmation-service.js';
 export {
+  createCombinedNutritionConfirmationService,
+  type CombinedNutritionConfirmationService,
+  type ConfirmCombinedNutritionInput,
+} from './combined-nutrition-confirmation-service.js';
+export {
   createNutritionCoachOrchestrator,
   type NutritionCoachOrchestrator,
   type StartNutritionCoachRunInput,
