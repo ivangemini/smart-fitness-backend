@@ -17,6 +17,7 @@ const combinedCapabilities = {
   deterministicProposalReview: true,
   proposalRequiresExplicitConfirmation: true,
   effectiveStrengthConfirmation: true,
+  nutritionConfirmation: true,
   automaticApplication: false,
 } as const;
 
@@ -48,14 +49,14 @@ describe('coach capabilities', () => {
     });
   });
 
-  it('advertises explicit Combined effective Strength confirmation independently', () => {
+  it('advertises separate Combined confirmations independently', () => {
     const capabilities = buildCoachCapabilities({
       nutritionStructuredStrategyProposal: true,
       strengthStructuredStrategyProposal: true,
     });
 
     expect(capabilities).toEqual({
-      schemaVersion: 8,
+      schemaVersion: 9,
       nutrition: {
         deterministicReview: true,
         deterministicTargetProposal: true,
@@ -74,6 +75,7 @@ describe('coach capabilities', () => {
       combined: combinedCapabilities,
     });
     expect(capabilities.combined.effectiveStrengthConfirmation).toBe(true);
+    expect(capabilities.combined.nutritionConfirmation).toBe(true);
     expect(capabilities.combined.automaticApplication).toBe(false);
     expect(capabilities.combined.proposalRequiresExplicitConfirmation).toBe(true);
     expect(JSON.stringify(capabilities)).not.toContain('apiKey');
