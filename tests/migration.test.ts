@@ -13,7 +13,9 @@ runDbTests('database migration integration', () => {
   const pool = new Pool({ connectionString: databaseUrl });
 
   beforeAll(async () => {
-    await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    await pool.query(
+      'DROP SCHEMA IF EXISTS drizzle CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public;',
+    );
     execSync(migrationCommand, {
       cwd: process.cwd(),
       env: {
@@ -22,7 +24,7 @@ runDbTests('database migration integration', () => {
       },
       stdio: 'inherit',
     });
-  }, 120000);
+  }, 120_000);
 
   afterAll(async () => {
     await pool.end();
@@ -40,18 +42,28 @@ runDbTests('database migration integration', () => {
 
     expect(rows.map((row) => row.table_name)).toEqual([
       'body_measurements',
+      'coach_agent_runs',
+      'coach_runs',
       'conflicts',
+      'custom_exercises',
       'devices',
       'exercise_catalog',
+      'fitness_profiles',
+      'food_cache',
       'food_catalog',
       'food_entries',
+      'meal_templates',
       'nutrition_targets',
+      'recovery_check_ins',
       'sessions',
       'sync_operations',
       'training_programs',
+      'user_limitations',
       'users',
       'weight_history',
+      'workout_session_exercises',
       'workout_sessions',
+      'workout_sets',
       'workout_templates',
     ]);
   });
@@ -109,17 +121,28 @@ runDbTests('database migration integration', () => {
         'devices_user_id_idx',
         'devices_updated_at_idx',
         'sync_operations_device_id_idx',
+        'custom_exercises_revision_idx',
+        'meal_templates_revision_idx',
       ]),
     );
   });
 
   it('exposes soft delete and revision columns on syncable tables', async () => {
-    const { rows } = await pool.query<{ table_name: string; column_name: string }>(
+    const { rows } = await pool.query<{
+      table_name: string;
+      column_name: string;
+    }>(
       `
         select table_name, column_name
         from information_schema.columns
         where table_schema = 'public'
-          and table_name in ('users', 'workout_sessions', 'sync_operations')
+          and table_name in (
+            'users',
+            'workout_sessions',
+            'sync_operations',
+            'custom_exercises',
+            'meal_templates'
+          )
           and column_name in ('deleted_at', 'revision', 'device_id', 'updated_by')
         order by table_name, column_name;
       `,
@@ -136,6 +159,10 @@ runDbTests('database migration integration', () => {
         'workout_sessions.revision',
         'sync_operations.deleted_at',
         'sync_operations.revision',
+        'custom_exercises.deleted_at',
+        'custom_exercises.revision',
+        'meal_templates.deleted_at',
+        'meal_templates.revision',
       ]),
     );
   });

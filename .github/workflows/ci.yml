@@ -11,7 +11,21 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: smart_fitness_ci
+          POSTGRES_USER: smart_fitness
+          POSTGRES_PASSWORD: smart_fitness_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U smart_fitness -d smart_fitness_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -51,8 +65,84 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+      - name: Validate production configuration
+        id: config
+        env:
+          NODE_ENV: production
+          PORT: 3000
+          HOST: 127.0.0.1
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+          AUTH_ACCESS_TOKEN_SECRET: ci-access-token-secret-at-least-32-characters
+          AUTH_REFRESH_TOKEN_SECRET: ci-refresh-token-secret-at-least-32-characters
+          CORS_ALLOWLIST: http://localhost:8081
+          COACH_MODEL_ENABLED: 'false'
+        run: >-
+          node --input-type=module -e
+          "import('./dist/config/env.js').then(({loadEnv}) => {
+            const value = loadEnv(process.env);
+            if (value.NODE_ENV !== 'production' || value.COACH_MODEL_ENABLED !== false) process.exit(1);
+          })" > config-validation.log 2>&1
+
+      - name: Upload configuration validation log
+        if: failure() && steps.config.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-config-validation-log
+          path: config-validation.log
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Apply all database migrations
+        id: migrations
+        env:
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+        run: npm run db:migrate > migrations.log 2>&1
+
+      - name: Upload migration log
+        if: failure() && steps.migrations.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-migration-log
+          path: migrations.log
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Verify migration idempotency
+        id: migrations-repeat
+        env:
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+        run: npm run db:migrate > migrations-repeat.log 2>&1
+
+      - name: Upload repeated migration log
+        if: failure() && steps.migrations-repeat.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-migration-repeat-log
+          path: migrations-repeat.log
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Validate migrated schema
+        id: migration-test
+        env:
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+        run: >-
+          npx vitest run tests/migration.test.ts --maxWorkers=1 --no-file-parallelism
+          > migration-test.log 2>&1
+
+      - name: Upload migration integration log
+        if: failure() && steps.migration-test.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-migration-integration-log
+          path: migration-test.log
+          if-no-files-found: error
+          retention-days: 3
+
       - name: Test
         id: test
+        env:
+          NODE_ENV: test
         run: npm test > test.log 2>&1
 
       - name: Upload Vitest log
