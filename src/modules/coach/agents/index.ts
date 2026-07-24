@@ -42,6 +42,7 @@ export {
 export {
   OpenAiCompatibleStructuredModelClient,
   type OpenAiCompatibleStructuredModelClientOptions,
+  type StructuredModelResolver,
 } from './openai-compatible-structured-model-client.js';
 export {
   runStructuredSubagent,
@@ -50,10 +51,14 @@ export {
   type StructuredSubagentDefinition,
   type StructuredSubagentResult,
 } from './run-structured-subagent.js';
-export { createConfiguredStructuredModelClient } from './structured-model-client-factory.js';
+export {
+  createConfiguredStructuredModelClient,
+  resolveConfiguredCoachModel,
+} from './structured-model-client-factory.js';
 export {
   StructuredModelClientError,
   type StructuredModelClient,
+  type StructuredModelProfile,
   type StructuredModelRequest,
   type StructuredModelResponse,
   type StructuredModelUsage,
