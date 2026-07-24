@@ -9,6 +9,7 @@ import { createRepositoryLayer } from '../../repositories/index.js';
 import {
   createCombinedCoachOrchestrator,
   createCombinedCoachProposalOrchestrator,
+  createCombinedEffectiveStrengthConfirmationService,
   createNutritionCoachOrchestrator,
   createNutritionTargetConfirmationService,
   createSafetyRecoveryOrchestrator,
@@ -144,6 +145,30 @@ export const registerCoachRoutes = (
       return rethrowRepositoryError(error);
     }
   });
+
+  app.post(
+    '/v1/coach/runs/:runId/confirm-effective-strength',
+    { preHandler: requireAuth },
+    async (request) => {
+      if (!request.auth) {
+        throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
+      }
+      const params = coachRunParamsSchema.parse(request.params);
+      const body = confirmCoachRunBodySchema.parse(request.body);
+      try {
+        return await createCombinedEffectiveStrengthConfirmationService(
+          getDb(request.server),
+        ).confirm({
+          runId: params.runId,
+          userId: request.auth.user.id,
+          deviceId: request.auth.device.id,
+          idempotencyKey: body.idempotencyKey,
+        });
+      } catch (error) {
+        return rethrowRepositoryError(error);
+      }
+    },
+  );
 
   app.post('/v1/coach/runs/:runId/confirm', { preHandler: requireAuth }, async (request) => {
     if (!request.auth) {
