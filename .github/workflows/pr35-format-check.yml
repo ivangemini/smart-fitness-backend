@@ -24,4 +24,14 @@ jobs:
         run: npm ci
 
       - name: Prettier
-        run: npm run format:check
+        id: prettier
+        run: npm run format:check > prettier.log 2>&1
+
+      - name: Upload Prettier log
+        if: failure() && steps.prettier.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr35-prettier-log
+          path: prettier.log
+          if-no-files-found: error
+          retention-days: 3
