@@ -98,7 +98,14 @@ const parseEnvFile = (filePath = join(process.cwd(), '.env')): NodeJS.ProcessEnv
   return entries;
 };
 
-const optionalTrimmedString = z.string().trim().min(1).optional();
+const emptyStringToUndefined = (value: unknown): unknown =>
+  typeof value === 'string' && !value.trim() ? undefined : value;
+
+const optionalTrimmedString = z.preprocess(
+  emptyStringToUndefined,
+  z.string().trim().min(1).optional(),
+);
+const optionalUrl = z.preprocess(emptyStringToUndefined, z.string().url().optional());
 
 const envSchema = z
   .object({
@@ -143,7 +150,7 @@ const envSchema = z
       z.boolean().default(false),
     ),
     COACH_MODEL_PROVIDER: z.enum(['openai_compatible']).default('openai_compatible'),
-    COACH_MODEL_BASE_URL: z.string().url().optional(),
+    COACH_MODEL_BASE_URL: optionalUrl,
     COACH_MODEL_API_KEY: optionalTrimmedString,
     COACH_MODEL_DEFAULT_MODEL: optionalTrimmedString,
     COACH_NUTRITION_MODEL: optionalTrimmedString,
