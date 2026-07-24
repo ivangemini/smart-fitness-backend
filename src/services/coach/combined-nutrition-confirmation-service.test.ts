@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Database } from '../../db/client.js';
-import type { CoachRunWithAgents, RepositoryLayer } from '../../repositories/index.js';
+import type {
+  CoachRunWithAgents,
+  RepositoryLayer,
+} from '../../repositories/index.js';
 import type { CoachRunRow } from '../../schema/coach/index.js';
 import type { NutritionTargetConfirmationService } from './nutrition-target-confirmation-service.js';
 import { createCombinedNutritionConfirmationService } from './combined-nutrition-confirmation-service.js';
@@ -17,6 +20,10 @@ const setId = '88888888-8888-4888-8888-888888888888';
 const targetId = '99999999-9999-4999-8999-999999999999';
 const limitationId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const timestamp = new Date('2026-07-24T12:00:00.000Z');
+
+type ParentPolicy =
+  | 'combined-coach-proposal-v2'
+  | 'combined-coach-proposal-v3';
 
 const makeRun = (input: {
   id: string;
@@ -70,11 +77,19 @@ const strengthChild = () =>
     },
   });
 
-const nutritionResult = (applied = false): Record<string, unknown> => ({
+const nutritionResult = (
+  applied = false,
+  proposedCalories = 2_400,
+): Record<string, unknown> => ({
   kind: 'nutrition-target-proposal',
   proposal: {
-    currentTargets: { calories: 2400, protein: 160, carbs: 280, fats: 70 },
-    proposedTargets: { calories: 2500, protein: 165, carbs: 295, fats: 72 },
+    currentTargets: { calories: 2_400, protein: 160, carbs: 280, fats: 70 },
+    proposedTargets: {
+      calories: proposedCalories,
+      protein: 165,
+      carbs: 273,
+      fats: 72,
+    },
     changed: true,
     requiresConfirmation: true,
   },
@@ -97,12 +112,12 @@ const nutritionResult = (applied = false): Record<string, unknown> => ({
     : {}),
 });
 
-const nutritionChild = (applied = false) =>
+const nutritionChild = (applied = false, proposedCalories = 2_400) =>
   makeRun({
     id: nutritionRunId,
     domain: 'nutrition',
     requestType: 'nutrition_target_proposal',
-    result: nutritionResult(applied),
+    result: nutritionResult(applied, proposedCalories),
   });
 
 const safetyChild = (blocked = false) =>
@@ -132,7 +147,9 @@ const safetyChild = (blocked = false) =>
     },
   });
 
-const parentRun = (): CoachRunWithAgents =>
+const parentRun = (
+  policyVersion: ParentPolicy = 'combined-coach-proposal-v3',
+): CoachRunWithAgents =>
   makeRun({
     id: parentRunId,
     domain: 'combined',
@@ -140,7 +157,7 @@ const parentRun = (): CoachRunWithAgents =>
     result: {
       kind: 'combined-coach-proposal-review',
       review: {
-        policyVersion: 'combined-coach-proposal-v2',
+        policyVersion,
         automaticApplication: false,
       },
       childRunIds: {
@@ -158,11 +175,16 @@ const parentRun = (): CoachRunWithAgents =>
   });
 
 const createHarness = (input: {
+  parentPolicy?: ParentPolicy;
   nutritionApplied?: boolean;
+  proposedCalories?: number;
   safetyBlocked?: boolean;
 } = {}) => {
-  let parent = parentRun();
-  const nutrition = nutritionChild(input.nutritionApplied);
+  let parent = parentRun(input.parentPolicy);
+  const nutrition = nutritionChild(
+    input.nutritionApplied,
+    input.proposedCalories,
+  );
   const runs = new Map<string, CoachRunWithAgents>([
     [parentRunId, parent],
     [strengthRunId, strengthChild()],
@@ -208,15 +230,22 @@ const appliedNutrition = (child: CoachRunWithAgents): CoachRunWithAgents => ({
   },
 });
 
+const createService = (
+  harness: ReturnType<typeof createHarness>,
+  confirm = vi.fn(async () => appliedNutrition(harness.nutrition)),
+) => ({
+  confirm,
+  service: createCombinedNutritionConfirmationService({} as Database, {
+    repositories: harness.repositories,
+    nutritionConfirmationService: { confirm } as NutritionTargetConfirmationService,
+    now: () => timestamp,
+  }),
+});
+
 describe('Combined Nutrition confirmation service', () => {
-  it('delegates to the revision-safe child service and records parent metadata', async () => {
+  it('delegates an energy-neutral v3 proposal and records parent metadata', async () => {
     const harness = createHarness();
-    const confirm = vi.fn(async () => appliedNutrition(harness.nutrition));
-    const service = createCombinedNutritionConfirmationService({} as Database, {
-      repositories: harness.repositories,
-      nutritionConfirmationService: { confirm } as NutritionTargetConfirmationService,
-      now: () => timestamp,
-    });
+    const { confirm, service } = createService(harness);
 
     const result = await service.confirm({
       runId: parentRunId,
@@ -230,7 +259,9 @@ describe('Combined Nutrition confirmation service', () => {
         runId: nutritionRunId,
         userId,
         deviceId,
-        idempotencyKey: expect.stringMatching(/^combined-nutrition-[a-f0-9]{32}$/),
+        idempotencyKey: expect.stringMatching(
+          /^combined-nutrition-[a-f0-9]{32}$/,
+        ),
       }),
     );
     expect(result.run.result).toEqual(
@@ -249,14 +280,43 @@ describe('Combined Nutrition confirmation service', () => {
     );
   });
 
+  it('retains persisted v2 parent compatibility after v3 rollout', async () => {
+    const harness = createHarness({
+      parentPolicy: 'combined-coach-proposal-v2',
+    });
+    const { confirm, service } = createService(harness);
+
+    await expect(
+      service.confirm({
+        runId: parentRunId,
+        userId,
+        deviceId,
+        idempotencyKey: 'confirm-nutrition-v2',
+      }),
+    ).resolves.toMatchObject({ run: { id: parentRunId } });
+    expect(confirm).toHaveBeenCalledOnce();
+  });
+
+  it('holds a non-zero calorie delta instead of starting a mutation', async () => {
+    const harness = createHarness({ proposedCalories: 2_500 });
+    const confirm = vi.fn();
+    const { service } = createService(harness, confirm);
+
+    await expect(
+      service.confirm({
+        runId: parentRunId,
+        userId,
+        deviceId,
+        idempotencyKey: 'confirm-nutrition-delta',
+      }),
+    ).rejects.toMatchObject({ code: 'COACH_COMBINED_NUTRITION_UNAVAILABLE' });
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
   it('rejects a new Nutrition mutation when the latest Combined review is blocked', async () => {
     const harness = createHarness({ safetyBlocked: true });
     const confirm = vi.fn();
-    const service = createCombinedNutritionConfirmationService({} as Database, {
-      repositories: harness.repositories,
-      nutritionConfirmationService: { confirm } as unknown as NutritionTargetConfirmationService,
-      now: () => timestamp,
-    });
+    const { service } = createService(harness, confirm);
 
     await expect(
       service.confirm({
@@ -269,14 +329,14 @@ describe('Combined Nutrition confirmation service', () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
-  it('repairs parent audit metadata when the child was already applied', async () => {
-    const harness = createHarness({ nutritionApplied: true, safetyBlocked: true });
-    const confirm = vi.fn();
-    const service = createCombinedNutritionConfirmationService({} as Database, {
-      repositories: harness.repositories,
-      nutritionConfirmationService: { confirm } as unknown as NutritionTargetConfirmationService,
-      now: () => timestamp,
+  it('repairs parent audit metadata before revalidation when the child was already applied', async () => {
+    const harness = createHarness({
+      parentPolicy: 'combined-coach-proposal-v2',
+      nutritionApplied: true,
+      safetyBlocked: true,
     });
+    const confirm = vi.fn();
+    const { service } = createService(harness, confirm);
 
     const result = await service.confirm({
       runId: parentRunId,
@@ -306,11 +366,7 @@ describe('Combined Nutrition confirmation service', () => {
     const child = harness.nutrition.run.result as Record<string, unknown>;
     delete child.appliedRevision;
     const confirm = vi.fn();
-    const service = createCombinedNutritionConfirmationService({} as Database, {
-      repositories: harness.repositories,
-      nutritionConfirmationService: { confirm } as unknown as NutritionTargetConfirmationService,
-      now: () => timestamp,
-    });
+    const { service } = createService(harness, confirm);
 
     await expect(
       service.confirm({
