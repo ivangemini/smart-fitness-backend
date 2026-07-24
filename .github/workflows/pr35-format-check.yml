@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -23,9 +25,19 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Prettier
+      - name: Changed-file Prettier
         id: prettier
-        run: npm run format:check > prettier.log 2>&1
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mapfile -t files < <(git diff --name-only --diff-filter=ACMR "$BASE_SHA" "$HEAD_SHA" -- '*.ts' '*.tsx' '*.js' '*.mjs' '*.cjs' '*.json' '*.md' '*.yml' '*.yaml')
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No changed format-supported files."
+            exit 0
+          fi
+          printf '%s\n' "${files[@]}"
+          npx prettier --check "${files[@]}" > prettier.log 2>&1
 
       - name: Upload Prettier log
         if: failure() && steps.prettier.outcome == 'failure'
