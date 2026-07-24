@@ -80,10 +80,9 @@ const calculateTrainingLoadRatio = (input: {
   proposedTonnage: number | null;
   effectiveTonnage: number | null;
 }): number | null => {
-  if (input.proposedTonnage === null && input.effectiveTonnage === null) return null;
+  if (input.effectiveTonnage === null) return null;
   if (
     input.proposedTonnage === null ||
-    input.effectiveTonnage === null ||
     !Number.isFinite(input.proposedTonnage) ||
     !Number.isFinite(input.effectiveTonnage) ||
     input.proposedTonnage <= 0 ||
