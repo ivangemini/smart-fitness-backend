@@ -1,7 +1,8 @@
+import type { CombinedEffectiveStrengthPlan } from './combined-effective-strength.worker.js';
+import type { CombinedNutritionReconciliation } from './combined-nutrition-reconciliation.worker.js';
+
 export const COMBINED_COACH_PROPOSAL_POLICY_VERSION =
-  'combined-coach-proposal-v2';
-export const COMBINED_EFFECTIVE_STRENGTH_POLICY_VERSION =
-  'combined-effective-strength-v1';
+  'combined-coach-proposal-v3';
 
 export type CombinedProposalStatus =
   | 'ready'
@@ -35,38 +36,6 @@ export type CombinedStrengthProposalSummary = {
   guardrailStatus: 'valid' | 'modify' | 'blocked' | null;
 };
 
-export type CombinedSafetyRestriction = {
-  limitationId: string;
-  action: 'monitor' | 'reduce_load' | 'avoid_movement' | 'pause_training';
-  movementPatterns: string[];
-  maximumLoadMultiplier: number;
-};
-
-export type CombinedEffectiveStrengthSet = {
-  sourceSetId: string;
-  exerciseId: string;
-  exerciseName: string;
-  proposedWeight: number;
-  maximumAllowedWeight: number;
-  effectiveWeight: number;
-  reps: number;
-  targetRpe: number;
-  safetyAdjusted: boolean;
-};
-
-export type CombinedEffectiveStrengthPlan = {
-  policyVersion: typeof COMBINED_EFFECTIVE_STRENGTH_POLICY_VERSION;
-  status: CombinedProposalStatus;
-  sourceSessionId: string | null;
-  loadMultiplier: number;
-  sets: CombinedEffectiveStrengthSet[];
-  proposedTonnage: number | null;
-  effectiveTonnage: number | null;
-  unresolvedMovementPatterns: string[];
-  requiresExplicitConfirmation: true;
-  automaticApplication: false;
-};
-
 export type CombinedNutritionTargets = {
   calories: number;
   protein: number;
@@ -85,6 +54,13 @@ export type CombinedNutritionProposalSummary = {
   guardrailStatus: 'valid' | 'modify' | 'blocked' | null;
   requiresConfirmation: boolean;
   applied: boolean | null;
+};
+
+export type CombinedSafetyRestriction = {
+  limitationId: string;
+  action: 'monitor' | 'reduce_load' | 'avoid_movement' | 'pause_training';
+  movementPatterns: string[];
+  maximumLoadMultiplier: number;
 };
 
 export type CombinedSafetyProposalSummary = {
@@ -108,6 +84,7 @@ export type CombinedCoachProposalReview = {
   strength: CombinedStrengthProposalSummary;
   effectiveStrength: CombinedEffectiveStrengthPlan;
   nutrition: CombinedNutritionProposalSummary;
+  nutritionReconciliation: CombinedNutritionReconciliation;
   safety: CombinedSafetyProposalSummary;
   maximumStrengthLoadMultiplier: number;
   strengthRequiresSafetyAdjustment: boolean;
