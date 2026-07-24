@@ -9,8 +9,11 @@ export type StructuredModelUsage = {
   outputTokens?: number;
 };
 
+export type StructuredModelProfile = 'nutrition' | 'strength' | 'combined';
+
 export type StructuredModelRequest = {
   agentName: string;
+  modelProfile?: StructuredModelProfile;
   schemaVersion: string;
   promptVersion: string;
   systemPrompt: string;
