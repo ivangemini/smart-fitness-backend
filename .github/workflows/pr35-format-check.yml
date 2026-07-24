@@ -27,27 +27,29 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Format changed files
+      - name: Format changed non-workflow files
+        id: format
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          mapfile -t files < <(git diff --name-only --diff-filter=ACMR "$BASE_SHA" "$HEAD_SHA" -- '*.ts' '*.tsx' '*.js' '*.mjs' '*.cjs' '*.json' '*.md' '*.yml' '*.yaml')
+          mapfile -t files < <(git diff --name-only --diff-filter=ACMR "$BASE_SHA" "$HEAD_SHA" -- '*.ts' '*.tsx' '*.js' '*.mjs' '*.cjs' '*.json' '*.md' '*.yml' '*.yaml' | grep -v '^.github/workflows/')
           if [ "${#files[@]}" -eq 0 ]; then
-            echo "No changed format-supported files."
+            echo "No changed non-workflow format-supported files."
             exit 0
           fi
           npx prettier --write "${files[@]}"
           git diff --check
+          printf '%s\0' "${files[@]}" > /tmp/formatted-files
 
       - name: Commit formatting
         run: |
-          if git diff --quiet; then
+          if [ ! -s /tmp/formatted-files ] || git diff --quiet; then
             echo "Formatting is already clean."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add --all
+          xargs -0 git add -- < /tmp/formatted-files
           git commit -m "style: format provider model configuration"
           git push
