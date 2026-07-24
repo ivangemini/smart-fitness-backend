@@ -7,6 +7,7 @@ import type {
   CombinedStrengthProposalSet,
   CombinedStrengthProposalSummary,
 } from './combined-coach-proposal.contract.js';
+import { readCombinedSafetyRestrictions } from './combined-safety-restriction-parser.js';
 
 const CANONICAL_RPE = new Set([6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]);
 
@@ -318,11 +319,13 @@ export const summarizeCombinedSafety = (
   if (multiplier > 1) {
     throw new Error('Invalid safety recovery proposal load multiplier');
   }
+  const restrictions = readCombinedSafetyRestrictions(readiness.restrictions);
   return {
     runId: child.run.id,
     status,
     recommendedLoadMultiplier: multiplier,
-    restrictionCount: readiness.restrictions.length,
+    restrictions,
+    restrictionCount: restrictions.length,
     issueCount: readiness.issues.length,
   };
 };

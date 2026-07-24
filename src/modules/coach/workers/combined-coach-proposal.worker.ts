@@ -1,7 +1,9 @@
 import type { CoachRunWithAgents } from '../../../repositories/index.js';
+import { deriveCombinedEffectiveStrengthPlan } from './combined-effective-strength.worker.js';
 import {
   COMBINED_COACH_PROPOSAL_POLICY_VERSION,
   type CombinedCoachProposalReview,
+  type CombinedEffectiveStrengthPlan,
   type CombinedNutritionProposalSummary,
   type CombinedProposalIssue,
   type CombinedProposalPendingAction,
@@ -17,24 +19,30 @@ import {
 
 export {
   COMBINED_COACH_PROPOSAL_POLICY_VERSION,
+  COMBINED_EFFECTIVE_STRENGTH_POLICY_VERSION,
   type CombinedCoachProposalReview,
+  type CombinedEffectiveStrengthPlan,
+  type CombinedEffectiveStrengthSet,
   type CombinedNutritionProposalSummary,
   type CombinedNutritionTargets,
   type CombinedProposalIssue,
   type CombinedProposalPendingAction,
   type CombinedProposalStatus,
   type CombinedSafetyProposalSummary,
+  type CombinedSafetyRestriction,
   type CombinedStrengthProposalSet,
   type CombinedStrengthProposalSummary,
 } from './combined-coach-proposal.contract.js';
 
 const finalStatus = (
   strength: CombinedStrengthProposalSummary,
+  effectiveStrength: CombinedEffectiveStrengthPlan,
   nutrition: CombinedNutritionProposalSummary,
   safety: CombinedSafetyProposalSummary,
 ): CombinedProposalStatus => {
   if (
     strength.status === 'blocked' ||
+    effectiveStrength.status === 'blocked' ||
     nutrition.status === 'blocked' ||
     safety.status === 'blocked'
   ) {
@@ -42,6 +50,7 @@ const finalStatus = (
   }
   if (
     strength.status === 'needs_input' ||
+    effectiveStrength.status === 'needs_input' ||
     nutrition.status === 'needs_input' ||
     safety.status === 'needs_input'
   ) {
@@ -49,6 +58,7 @@ const finalStatus = (
   }
   if (
     strength.status === 'modify' ||
+    effectiveStrength.status === 'modify' ||
     nutrition.status === 'modify' ||
     safety.status === 'modify'
   ) {
@@ -65,7 +75,11 @@ export const evaluateCombinedCoachProposal = (input: {
   const strength = summarizeCombinedStrength(input.strength);
   const nutrition = summarizeCombinedNutrition(input.nutrition);
   const safety = summarizeCombinedSafety(input.safety);
-  const status = finalStatus(strength, nutrition, safety);
+  const effectiveStrength = deriveCombinedEffectiveStrengthPlan({
+    strength,
+    safety,
+  });
+  const status = finalStatus(strength, effectiveStrength, nutrition, safety);
   const issues: CombinedProposalIssue[] = [];
   const pendingActions: CombinedProposalPendingAction[] = [];
 
@@ -151,11 +165,26 @@ export const evaluateCombinedCoachProposal = (input: {
     });
   }
 
+  if (effectiveStrength.unresolvedMovementPatterns.length > 0) {
+    pendingActions.push('resolve_movement_restrictions');
+    issues.push({
+      code: 'COMBINED_MOVEMENT_RESTRICTION_UNRESOLVED',
+      severity: 'hard_block',
+      domain: 'safety_recovery',
+      message:
+        'The Strength proposal cannot be applied until restricted movement patterns are mapped to its exercises.',
+    });
+  }
+
   const strengthAvailable =
     strength.status === 'ready' || strength.status === 'modify';
   const strengthRequiresSafetyAdjustment =
     strengthAvailable && safety.recommendedLoadMultiplier < 1;
-  if (strengthRequiresSafetyAdjustment) {
+  if (
+    strengthRequiresSafetyAdjustment &&
+    effectiveStrength.status !== 'blocked' &&
+    effectiveStrength.status !== 'needs_input'
+  ) {
     pendingActions.push('apply_safety_load_ceiling');
   }
 
@@ -163,6 +192,7 @@ export const evaluateCombinedCoachProposal = (input: {
     policyVersion: COMBINED_COACH_PROPOSAL_POLICY_VERSION,
     status,
     strength,
+    effectiveStrength,
     nutrition,
     safety,
     maximumStrengthLoadMultiplier: safety.recommendedLoadMultiplier,
