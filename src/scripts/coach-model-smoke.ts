@@ -22,7 +22,7 @@ const smokeConfigSchema = z.object({
   COACH_MODEL_PROVIDER: z.literal('openai_compatible').default('openai_compatible'),
   COACH_MODEL_BASE_URL: z.string().url(),
   COACH_MODEL_API_KEY: z.string().trim().min(1),
-  COACH_NUTRITION_MODEL: z.string().trim().min(1),
+  COACH_MODEL_DEFAULT_MODEL: z.string().trim().min(1),
   COACH_MODEL_TIMEOUT_MS: z.coerce.number().int().positive().max(120_000).default(20_000),
   COACH_MODEL_MAX_OUTPUT_TOKENS: z.coerce
     .number()
@@ -101,7 +101,7 @@ const runCli = async (): Promise<void> => {
       COACH_MODEL_PROVIDER: config.COACH_MODEL_PROVIDER,
       COACH_MODEL_BASE_URL: config.COACH_MODEL_BASE_URL,
       COACH_MODEL_API_KEY: config.COACH_MODEL_API_KEY,
-      COACH_NUTRITION_MODEL: config.COACH_NUTRITION_MODEL,
+      COACH_MODEL_DEFAULT_MODEL: config.COACH_MODEL_DEFAULT_MODEL,
       COACH_MODEL_TIMEOUT_MS: config.COACH_MODEL_TIMEOUT_MS,
       COACH_MODEL_MAX_OUTPUT_TOKENS: config.COACH_MODEL_MAX_OUTPUT_TOKENS,
     });
