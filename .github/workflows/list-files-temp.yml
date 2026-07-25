@@ -1,0 +1,27 @@
+name: List backend files
+
+on:
+  push:
+    branches: [agent/account-deletion]
+    paths:
+      - .github/workflows/list-files-temp.yml
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: List relevant files
+        run: |
+          find src test tests -type f 2>/dev/null | sort > repo-files.txt
+      - name: Upload file list
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-file-list
+          path: repo-files.txt
+          if-no-files-found: error
