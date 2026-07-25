@@ -37,6 +37,7 @@ export const buildStrengthAgentContext = (input: {
     schemaVersion: STRENGTH_AGENT_CONTEXT_SCHEMA_VERSION,
     sourceSession: {
       id: primarySession.id,
+      revision: primarySession.revision,
       workoutTitle: primarySession.workoutTitle,
       finishedAt: primarySession.finishedAt,
       durationMinutes: primarySession.durationMinutes,
