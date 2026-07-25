@@ -81,6 +81,14 @@ export const createUser = async (db: DbClient, input: CreateUserInput): Promise<
   }
 };
 
+export const deleteUserPermanently = async (db: DbClient, userId: string): Promise<UserRow> => {
+  try {
+    return await repositories(db).users.hardDelete(userId);
+  } catch (error) {
+    return mapToAppError(error);
+  }
+};
+
 export const createDevice = async (db: DbClient, input: CreateDeviceInput): Promise<DeviceRow> => {
   try {
     return await repositories(db).devices.registerDevice(input);
