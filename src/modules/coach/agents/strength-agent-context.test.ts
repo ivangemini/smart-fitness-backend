@@ -25,6 +25,7 @@ const context: StrengthCoachContext = {
   sessions: [
     {
       id: sessionId,
+      revision: 7,
       workoutId: null,
       workoutTitle: 'Upper body',
       startedAt: '2026-07-23T10:00:00.000Z',
@@ -75,6 +76,7 @@ describe('strength agent context', () => {
       schemaVersion: 1,
       sourceSession: {
         id: sessionId,
+        revision: 7,
         workoutTitle: 'Upper body',
         finishedAt: '2026-07-23T11:00:00.000Z',
         durationMinutes: 60,
