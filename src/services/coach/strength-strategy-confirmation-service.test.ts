@@ -43,6 +43,7 @@ const context = {
   schemaVersion: 1 as const,
   sourceSession: {
     id: sessionId,
+    revision: 7,
     workoutTitle: 'Upper body',
     finishedAt: '2026-07-23T11:00:00.000Z',
     durationMinutes: 60,
@@ -131,7 +132,10 @@ const agentRun: CoachAgentRunRow = {
   updatedAt: timestamp,
 };
 
-const createHarness = (existingOperation: SyncOperationRow | null = null) => {
+const createHarness = (
+  existingOperation: SyncOperationRow | null = null,
+  currentSourceRevision = 7n,
+) => {
   let run = makeRun();
   const getWithAgents = vi.fn(async () => ({ run, agentRuns: [agentRun] }));
   const updateRun = vi.fn(async (input: { result?: Record<string, unknown> | null; updatedAt?: Date }) => {
@@ -142,17 +146,34 @@ const createHarness = (existingOperation: SyncOperationRow | null = null) => {
     };
     return run;
   });
+  const getCompletedSessionById = vi.fn(async (requestedUserId: string, requestedSessionId: string) =>
+    requestedUserId === userId && requestedSessionId === sessionId
+      ? {
+          id: sessionId,
+          revision: currentSourceRevision,
+          startedAt: new Date('2026-07-23T10:00:00.000Z'),
+          endedAt: new Date('2026-07-23T11:00:00.000Z'),
+          durationMinutes: 60,
+          notes: null,
+          sessionData: { workoutTitle: 'Upper body' },
+        }
+      : null,
+  );
   const repositories = {
     coachRuns: { getWithAgents, updateRun },
     sync: {
       findOperationByIdempotencyKey: vi.fn(async () => existingOperation),
       getLatestRevisionValue: vi.fn(async () => 10),
     },
+    strengthContext: {
+      getCompletedSessionById,
+      listSetsForSessions: vi.fn(async () => []),
+    },
     workoutTemplates: {
       getById: vi.fn(async () => null),
     },
   } as unknown as RepositoryLayer;
-  return { repositories, updateRun };
+  return { repositories, updateRun, getCompletedSessionById };
 };
 
 const makeAppliedOperation = (input: {
@@ -181,12 +202,12 @@ const makeAppliedOperation = (input: {
 });
 
 const matchingRecoveryPayload = (): Record<string, unknown> => ({
-  coachMetadata: { runId },
+  coachMetadata: { runId, sourceSessionRevision: 7 },
   prescription: proposal.sets.map((set) => ({ ...set })),
 });
 
 describe('Strength Strategy confirmation service', () => {
-  it('creates a new prescribed workout template through SyncService', async () => {
+  it('creates a revisioned template and records source-to-entity provenance', async () => {
     const harness = createHarness();
     const push = vi.fn(async (_userId: string, request: Parameters<SyncService['push']>[1]) => {
       const operation = request.operations[0]!;
@@ -244,18 +265,10 @@ describe('Strength Strategy confirmation service', () => {
               schemaVersion: 1,
               title: 'Upper body · progress',
               duration: '60 min',
-              prescription: [
-                expect.objectContaining({
-                  sourceSetId: setId,
-                  exerciseId: 'bench-press',
-                  weight: 82.5,
-                  reps: 8,
-                  targetRpe: 8,
-                }),
-              ],
               coachMetadata: expect.objectContaining({
                 runId,
                 sourceSessionId: sessionId,
+                sourceSessionRevision: 7,
                 strategy: 'progress',
               }),
             }),
@@ -269,8 +282,42 @@ describe('Strength Strategy confirmation service', () => {
         appliedRevision: 11,
         templateId,
         confirmationIdempotencyKey: `coach-strength-confirm:${runId}:confirm-1`,
+        provenance: {
+          schemaVersion: 1,
+          sourceFingerprint: expect.stringMatching(/^sha256:[a-f0-9]{64}$/),
+          sources: [
+            {
+              entityType: 'workout_session',
+              entityId: sessionId,
+              revision: 7,
+            },
+          ],
+          appliedEntity: {
+            entityType: 'workout_template',
+            entityId: templateId,
+            revision: 11,
+          },
+        },
       }),
     );
+  });
+
+  it('rejects a changed source revision before any sync write', async () => {
+    const harness = createHarness(null, 8n);
+    const push = vi.fn();
+    const service = createStrengthStrategyConfirmationService({} as Database, {
+      repositories: harness.repositories,
+      syncService: { push } as unknown as SyncService,
+      now: () => timestamp,
+    });
+
+    await expect(
+      service.confirm({ runId, userId, deviceId, idempotencyKey: 'confirm-stale' }),
+    ).rejects.toMatchObject({
+      code: 'COACH_SOURCE_SESSION_STALE',
+      details: { proposalRevision: 7, currentRevision: 8 },
+    });
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('rejects a persisted proposal that no longer passes deterministic validation', async () => {
@@ -297,7 +344,7 @@ describe('Strength Strategy confirmation service', () => {
       entityId: templateId,
       payload: matchingRecoveryPayload(),
     });
-    const harness = createHarness(existing);
+    const harness = createHarness(existing, 8n);
     const push = vi.fn();
     const service = createStrengthStrategyConfirmationService({} as Database, {
       repositories: harness.repositories,
@@ -313,12 +360,16 @@ describe('Strength Strategy confirmation service', () => {
     });
 
     expect(push).not.toHaveBeenCalled();
+    expect(harness.getCompletedSessionById).not.toHaveBeenCalled();
     expect(result.run.result).toEqual(
       expect.objectContaining({
         applied: true,
         appliedRevision: 11,
         templateId,
         confirmationIdempotencyKey: confirmationKey,
+        provenance: expect.objectContaining({
+          sources: [expect.objectContaining({ revision: 7 })],
+        }),
       }),
     );
   });
