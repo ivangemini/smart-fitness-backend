@@ -7,6 +7,7 @@ import type { StructuredModelClient } from '../../modules/coach/agents/index.js'
 import { requireAuth } from '../../plugins/auth.js';
 import { createRepositoryLayer } from '../../repositories/index.js';
 import {
+  createCoachRunTrustService,
   createCombinedCoachOrchestrator,
   createCombinedCoachProposalOrchestrator,
   createCombinedEffectiveStrengthConfirmationService,
@@ -256,9 +257,11 @@ export const registerCoachRoutes = (
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
     }
     const params = coachRunParamsSchema.parse(request.params);
-    const orchestrator = createStrengthCoachOrchestrator(getDb(request.server));
     try {
-      return await orchestrator.getRun(request.auth.user.id, params.runId);
+      return await createCoachRunTrustService(getDb(request.server)).getRun(
+        request.auth.user.id,
+        params.runId,
+      );
     } catch (error) {
       return rethrowRepositoryError(error);
     }
