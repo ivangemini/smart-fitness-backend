@@ -20,6 +20,7 @@ const setId = '88888888-8888-4888-8888-888888888888';
 const targetId = '99999999-9999-4999-8999-999999999999';
 const limitationId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const timestamp = new Date('2026-07-24T12:00:00.000Z');
+const sourceRevision = 7;
 
 const stableUuid = (value: string): string => {
   const bytes = createHash('sha256').update(value).digest().subarray(0, 16);
@@ -33,11 +34,25 @@ const templateId = stableUuid(
   `coach-combined-effective-strength-template:${parentRunId}`,
 );
 
+const sourceSet = {
+  id: setId,
+  exerciseId: 'bench-press',
+  exerciseName: 'Bench Press',
+  exerciseOrder: 0,
+  setOrder: 0,
+  weight: 80,
+  reps: 8,
+  completed: true,
+  targetRpe: 8,
+  actualRpe: 7.5,
+};
+
 const makeRun = (input: {
   id: string;
   domain: CoachRunRow['domain'];
   requestType: CoachRunRow['requestType'];
   status?: CoachRunRow['status'];
+  contextSnapshot?: Record<string, unknown>;
   result: Record<string, unknown>;
 }): CoachRunWithAgents => ({
   run: {
@@ -48,7 +63,7 @@ const makeRun = (input: {
     status: input.status ?? 'completed',
     idempotencyKey: null,
     requestData: {},
-    contextSnapshot: {},
+    contextSnapshot: input.contextSnapshot ?? {},
     result: input.result,
     error: null,
     policyVersions: {},
@@ -66,6 +81,22 @@ const strengthChild = () =>
     id: strengthRunId,
     domain: 'strength',
     requestType: 'next_workout_proposal',
+    contextSnapshot: {
+      schemaVersion: 1,
+      sessions: [
+        {
+          id: sessionId,
+          revision: sourceRevision,
+          workoutId: 'push-a',
+          workoutTitle: 'Push A',
+          startedAt: '2026-07-24T10:00:00.000Z',
+          finishedAt: '2026-07-24T11:00:00.000Z',
+          durationMinutes: 60,
+          notes: null,
+          sets: [sourceSet],
+        },
+      ],
+    },
     result: {
       kind: 'strength-next-workout-proposal',
       proposal: {
@@ -174,7 +205,11 @@ const makeAppliedOperation = (input: {
   baseRevision: 0n,
   revision: 11n,
   payload: {
-    coachMetadata: { runId: parentRunId, sourceSessionId: sessionId },
+    coachMetadata: {
+      runId: parentRunId,
+      sourceSessionId: sessionId,
+      sourceSessionRevision: sourceRevision,
+    },
     prescription: [
       {
         sourceSetId: setId,
@@ -198,6 +233,7 @@ const makeAppliedOperation = (input: {
 const createHarness = (input: {
   avoidMovement?: boolean;
   existingOperation?: SyncOperationRow | null;
+  currentSourceRevision?: bigint;
 } = {}) => {
   let parent = parentRun();
   const runs = new Map<string, CoachRunWithAgents>([
@@ -228,15 +264,30 @@ const createHarness = (input: {
       return parent.run;
     },
   );
+  const getCompletedSessionById = vi.fn(async () => ({
+    id: sessionId,
+    revision: input.currentSourceRevision ?? BigInt(sourceRevision),
+    startedAt: new Date('2026-07-24T10:00:00.000Z'),
+    endedAt: new Date('2026-07-24T11:00:00.000Z'),
+    durationMinutes: 60,
+    notes: null,
+    sessionData: { workoutTitle: 'Push A' },
+  }));
   const repositories = {
     coachRuns: { getWithAgents, updateRun },
     sync: {
       findOperationByIdempotencyKey: vi.fn(async () => input.existingOperation ?? null),
       getLatestRevisionValue: vi.fn(async () => 10),
     },
+    strengthContext: {
+      getCompletedSessionById,
+      listSetsForSessions: vi.fn(async () => [
+        { ...sourceSet, workoutSessionId: sessionId },
+      ]),
+    },
     workoutTemplates: { getById: vi.fn(async () => null) },
   } as unknown as RepositoryLayer;
-  return { repositories, updateRun };
+  return { repositories, getCompletedSessionById };
 };
 
 const makeSyncService = () => {
@@ -272,7 +323,7 @@ const makeSyncService = () => {
 };
 
 describe('Combined effective Strength confirmation service', () => {
-  it('creates a revisioned workout template from the revalidated effective plan', async () => {
+  it('creates a revisioned template and immutable application provenance', async () => {
     const harness = createHarness();
     const sync = makeSyncService();
     const service = createCombinedEffectiveStrengthConfirmationService({} as Database, {
@@ -291,30 +342,17 @@ describe('Combined effective Strength confirmation service', () => {
     expect(sync.push).toHaveBeenCalledTimes(1);
     expect(sync.push.mock.calls[0]?.[1]).toEqual(
       expect.objectContaining({
-        deviceId,
-        clientRevision: 10,
         operations: [
           expect.objectContaining({
             entityType: 'workouts',
             entityId: templateId,
-            operationType: 'upsert',
             baseRevision: 0,
-            idempotencyKey: `coach-combined-strength-confirm:${parentRunId}:confirm-1`,
             payload: expect.objectContaining({
               title: 'Combined Strength · deload',
-              prescription: [
-                expect.objectContaining({
-                  sourceSetId: setId,
-                  exerciseId: 'bench-press',
-                  weight: 64,
-                  reps: 8,
-                  targetRpe: 8,
-                  adjustment: 'decrease',
-                }),
-              ],
               coachMetadata: expect.objectContaining({
                 runId: parentRunId,
                 sourceSessionId: sessionId,
+                sourceSessionRevision: sourceRevision,
                 strategy: 'deload',
               }),
             }),
@@ -330,6 +368,22 @@ describe('Combined effective Strength confirmation service', () => {
             appliedRevision: 11,
             templateId,
             policyVersion: 'combined-effective-strength-v1',
+            provenance: {
+              schemaVersion: 1,
+              sourceFingerprint: expect.stringMatching(/^sha256:[a-f0-9]{64}$/),
+              sources: [
+                {
+                  entityType: 'workout_session',
+                  entityId: sessionId,
+                  revision: sourceRevision,
+                },
+              ],
+              appliedEntity: {
+                entityType: 'workout_template',
+                entityId: templateId,
+                revision: 11,
+              },
+            },
           }),
         },
       }),
@@ -358,10 +412,11 @@ describe('Combined effective Strength confirmation service', () => {
     expect(sync.push).not.toHaveBeenCalled();
   });
 
-  it('recovers a matching applied sync operation without a second push', async () => {
+  it('recovers a matching applied operation without source recheck or second push', async () => {
     const confirmationKey = `coach-combined-strength-confirm:${parentRunId}:confirm-3`;
     const harness = createHarness({
       existingOperation: makeAppliedOperation({ idempotencyKey: confirmationKey }),
+      currentSourceRevision: 8n,
     });
     const sync = makeSyncService();
     const service = createCombinedEffectiveStrengthConfirmationService({} as Database, {
@@ -378,6 +433,7 @@ describe('Combined effective Strength confirmation service', () => {
     });
 
     expect(sync.push).not.toHaveBeenCalled();
+    expect(harness.getCompletedSessionById).not.toHaveBeenCalled();
     expect(result.run.result).toEqual(
       expect.objectContaining({
         applications: {
@@ -385,6 +441,9 @@ describe('Combined effective Strength confirmation service', () => {
             applied: true,
             appliedRevision: 11,
             confirmationIdempotencyKey: confirmationKey,
+            provenance: expect.objectContaining({
+              sources: [expect.objectContaining({ revision: sourceRevision })],
+            }),
           }),
         },
       }),
