@@ -19,15 +19,14 @@ import {
   createRepositoryLayer,
   type CoachRunWithAgents,
   type RepositoryLayer,
-  type StrengthContextSessionRecord,
-  type StrengthContextSetRecord,
 } from '../../repositories/index.js';
 import type { SyncOperationRow } from '../../schema/sync/sync-operations.js';
 import { createSyncService, type SyncService } from '../sync/index.js';
 import {
-  buildCoachApplicationProvenance,
-  type CoachApplicationProvenance,
-} from './application-provenance.js';
+  buildStrengthApplicationProvenance,
+  readRecoveredStrengthSourceRevision,
+  resolveCurrentStrengthSourceRevision,
+} from './strength-source-provenance.js';
 
 const persistedStrengthStrategyResultSchema = z
   .object({
@@ -80,7 +79,7 @@ const toSafeRevision = (value: bigint): number => {
     throw new AppError(
       500,
       'COACH_INVALID_TEMPLATE_REVISION',
-      'Workout revision cannot be represented safely',
+      'Workout template revision cannot be represented safely',
     );
   }
   return revision;
@@ -212,126 +211,6 @@ const recoveredOperationMatches = (
   );
 };
 
-const readRecoveredSourceRevision = (
-  operation: SyncOperationRow,
-  context: StrengthAgentContext,
-): number | undefined => {
-  if (context.sourceSession.revision !== undefined) {
-    return context.sourceSession.revision;
-  }
-  if (!isRecord(operation.payload) || !isRecord(operation.payload.coachMetadata)) {
-    return undefined;
-  }
-  const value = operation.payload.coachMetadata.sourceSessionRevision;
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
-    ? value
-    : undefined;
-};
-
-const buildProvenance = (input: {
-  context: StrengthAgentContext;
-  sourceSessionRevision: number;
-  templateId: string;
-  appliedRevision: number;
-}): CoachApplicationProvenance =>
-  buildCoachApplicationProvenance({
-    sources: [
-      {
-        entityType: 'workout_session',
-        entityId: input.context.sourceSession.id,
-        revision: input.sourceSessionRevision,
-      },
-    ],
-    appliedEntity: {
-      entityType: 'workout_template',
-      entityId: input.templateId,
-      revision: input.appliedRevision,
-    },
-  });
-
-const sourceSetsMatch = (
-  context: StrengthAgentContext,
-  sets: StrengthContextSetRecord[],
-): boolean => {
-  const current = sets
-    .filter((set) => set.completed)
-    .sort(
-      (left, right) =>
-        left.exerciseOrder - right.exerciseOrder ||
-        left.setOrder - right.setOrder ||
-        left.id.localeCompare(right.id),
-    );
-  return (
-    current.length === context.sourceSession.sets.length &&
-    current.every((set, index) => {
-      const source = context.sourceSession.sets[index];
-      return (
-        source !== undefined &&
-        set.id === source.id &&
-        set.exerciseId === source.exerciseId &&
-        set.exerciseName === source.exerciseName &&
-        set.weight === source.weight &&
-        set.reps === source.reps &&
-        set.actualRpe === source.actualRpe
-      );
-    })
-  );
-};
-
-const resolveCurrentSourceRevision = async (input: {
-  repositories: RepositoryLayer;
-  userId: string;
-  context: StrengthAgentContext;
-  proposal: StrengthAgentOutput;
-}): Promise<number> => {
-  if (input.proposal.sourceSessionId !== input.context.sourceSession.id) {
-    throw new AppError(
-      409,
-      'COACH_STRATEGY_CONTEXT_MISMATCH',
-      'The Strength proposal source session is inconsistent',
-    );
-  }
-
-  const session = await input.repositories.strengthContext.getCompletedSessionById(
-    input.userId,
-    input.context.sourceSession.id,
-  );
-  if (!session) {
-    throw new AppError(
-      409,
-      'COACH_SOURCE_SESSION_UNAVAILABLE',
-      'The source workout session is no longer available',
-    );
-  }
-  const currentRevision = toSafeRevision(session.revision);
-  const proposalRevision = input.context.sourceSession.revision;
-  if (proposalRevision !== undefined && proposalRevision !== currentRevision) {
-    throw new AppError(
-      409,
-      'COACH_SOURCE_SESSION_STALE',
-      'The source workout session changed after this proposal was generated',
-      { proposalRevision, currentRevision },
-    );
-  }
-
-  if (proposalRevision === undefined) {
-    const sets = await input.repositories.strengthContext.listSetsForSessions(
-      input.userId,
-      [session.id],
-    );
-    if (!sourceSetsMatch(input.context, sets)) {
-      throw new AppError(
-        409,
-        'COACH_SOURCE_SESSION_STALE',
-        'The source workout session changed after this legacy proposal was generated',
-        { currentRevision },
-      );
-    }
-  }
-
-  return currentRevision;
-};
-
 export const createStrengthStrategyConfirmationService = (
   db: Database,
   options: {
@@ -368,7 +247,7 @@ export const createStrengthStrategyConfirmationService = (
     const provenance =
       input.sourceSessionRevision === undefined
         ? undefined
-        : buildProvenance({
+        : buildStrengthApplicationProvenance({
             context: input.context,
             sourceSessionRevision: input.sourceSessionRevision,
             templateId: input.templateId,
@@ -445,15 +324,15 @@ export const createStrengthStrategyConfirmationService = (
         appliedAt: existingOperation.appliedAt ?? now(),
         appliedRevision: toSafeRevision(existingOperation.revision),
         confirmationKey,
-        sourceSessionRevision: readRecoveredSourceRevision(existingOperation, context),
+        sourceSessionRevision: readRecoveredStrengthSourceRevision(existingOperation, context),
       });
     }
 
-    const sourceSessionRevision = await resolveCurrentSourceRevision({
+    const sourceSessionRevision = await resolveCurrentStrengthSourceRevision({
       repositories,
       userId: input.userId,
       context,
-      proposal: result.proposal,
+      proposalSourceSessionId: result.proposal.sourceSessionId,
     });
     const existingTemplate = await repositories.workoutTemplates.getById(templateId);
     if (existingTemplate) {
