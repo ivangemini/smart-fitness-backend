@@ -52,6 +52,14 @@ export const coachRunParamsSchema = z
   })
   .strip();
 
+export const coachRunHistoryQuerySchema = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(100).default(30),
+    domain: z.enum(['strength', 'nutrition', 'safety_recovery', 'combined']).optional(),
+    status: z.enum(['queued', 'running', 'completed', 'failed', 'blocked']).optional(),
+  })
+  .strip();
+
 export const confirmCoachRunBodySchema = z
   .object({
     idempotencyKey: z.string().trim().min(1).max(200),
@@ -63,4 +71,5 @@ export type StartNutritionCoachRunBody = z.infer<typeof startNutritionCoachRunBo
 export type StartSafetyRecoveryRunBody = z.infer<typeof startSafetyRecoveryRunBodySchema>;
 export type StartCombinedCoachRunBody = z.infer<typeof startCombinedCoachRunBodySchema>;
 export type CoachRunParams = z.infer<typeof coachRunParamsSchema>;
+export type CoachRunHistoryQuery = z.infer<typeof coachRunHistoryQuerySchema>;
 export type ConfirmCoachRunBody = z.infer<typeof confirmCoachRunBodySchema>;
