@@ -19,6 +19,7 @@ import {
 } from '../../services/coach/index.js';
 import { buildCoachCapabilities } from './capabilities.js';
 import {
+  coachRunHistoryQuerySchema,
   coachRunParamsSchema,
   confirmCoachRunBodySchema,
   startCombinedCoachRunBodySchema,
@@ -53,6 +54,24 @@ export const registerCoachRoutes = (
       nutritionStructuredStrategyProposal: Boolean(options.modelClient),
       strengthStructuredStrategyProposal: Boolean(options.modelClient),
     });
+  });
+
+  app.get('/v1/coach/runs', { preHandler: requireAuth }, async (request) => {
+    if (!request.auth) {
+      throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
+    }
+    const query = coachRunHistoryQuerySchema.parse(request.query);
+    try {
+      const runs = await createRepositoryLayer(getDb(request.server)).coachRuns.listRecentForUser({
+        userId: request.auth.user.id,
+        limit: query.limit,
+        ...(query.domain ? { domain: query.domain } : {}),
+        ...(query.status ? { status: query.status } : {}),
+      });
+      return { runs };
+    } catch (error) {
+      return rethrowRepositoryError(error);
+    }
   });
 
   app.post('/v1/coach/strength/runs', { preHandler: requireAuth }, async (request, reply) => {
