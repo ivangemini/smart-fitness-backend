@@ -14,6 +14,10 @@ import {
   type RepositoryLayer,
 } from '../../repositories/index.js';
 import {
+  buildCoachApplicationProvenance,
+  type CoachApplicationProvenance,
+} from './application-provenance.js';
+import {
   createNutritionTargetConfirmationService,
   type NutritionTargetConfirmationService,
 } from './nutrition-target-confirmation-service.js';
@@ -37,6 +41,7 @@ type NutritionApplicationMetadata = {
   childRunId: string;
   targetId: string;
   requestType: 'nutrition_target_proposal';
+  provenance: CoachApplicationProvenance;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -133,9 +138,13 @@ const parseAppliedNutrition = (
     'Nutrition confirmation idempotency key',
   );
   const targetId = readString(run.result.targetId, 'Nutrition target id');
+  const targetRevision = run.result.targetRevision;
   const appliedRevision = run.result.appliedRevision;
   if (
     !Number.isFinite(Date.parse(appliedAt)) ||
+    typeof targetRevision !== 'number' ||
+    !Number.isSafeInteger(targetRevision) ||
+    targetRevision < 0 ||
     typeof appliedRevision !== 'number' ||
     !Number.isSafeInteger(appliedRevision) ||
     appliedRevision < 0
@@ -154,6 +163,20 @@ const parseAppliedNutrition = (
     childRunId: run.id,
     targetId,
     requestType: 'nutrition_target_proposal',
+    provenance: buildCoachApplicationProvenance({
+      sources: [
+        {
+          entityType: 'nutrition_target',
+          entityId: targetId,
+          revision: targetRevision,
+        },
+      ],
+      appliedEntity: {
+        entityType: 'nutrition_target',
+        entityId: targetId,
+        revision: appliedRevision,
+      },
+    }),
   };
 };
 
