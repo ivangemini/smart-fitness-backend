@@ -18,10 +18,7 @@ runDbTests('database migration integration', () => {
     );
     execSync(migrationCommand, {
       cwd: process.cwd(),
-      env: {
-        ...process.env,
-        DATABASE_URL: databaseUrl,
-      },
+      env: { ...process.env, DATABASE_URL: databaseUrl },
       stdio: 'inherit',
     });
   }, 120_000);
@@ -31,14 +28,12 @@ runDbTests('database migration integration', () => {
   });
 
   it('creates the expected tables', async () => {
-    const { rows } = await pool.query<{ table_name: string }>(
-      `
-        select table_name
-        from information_schema.tables
-        where table_schema = 'public'
-        order by table_name;
-      `,
-    );
+    const { rows } = await pool.query<{ table_name: string }>(`
+      select table_name
+      from information_schema.tables
+      where table_schema = 'public'
+      order by table_name;
+    `);
 
     expect(rows.map((row) => row.table_name)).toEqual([
       'body_measurements',
@@ -53,6 +48,7 @@ runDbTests('database migration integration', () => {
       'food_catalog',
       'food_entries',
       'meal_templates',
+      'nutrition_library_items',
       'nutrition_targets',
       'recovery_check_ins',
       'sessions',
@@ -77,14 +73,10 @@ runDbTests('database migration integration', () => {
 
     const deviceId = randomUUID();
     const deviceResult = await pool.query<{ id: string }>(
-      `
-        insert into devices (id, user_id, device_name, platform, app_version, last_seen_at)
-        values ($1, $2, 'iPhone 15', 'ios', '1.0.0', now())
-        returning id;
-      `,
+      `insert into devices (id, user_id, device_name, platform, app_version, last_seen_at)
+       values ($1, $2, 'iPhone 15', 'ios', '1.0.0', now()) returning id;`,
       [deviceId, userId],
     );
-
     expect(deviceResult.rows[0]?.id).toBeTruthy();
 
     await expect(
@@ -103,15 +95,9 @@ runDbTests('database migration integration', () => {
   });
 
   it('creates indexes for updatedAt, revision, and deviceId', async () => {
-    const { rows } = await pool.query<{ indexname: string }>(
-      `
-        select indexname
-        from pg_indexes
-        where schemaname = 'public'
-        order by indexname;
-      `,
-    );
-
+    const { rows } = await pool.query<{ indexname: string }>(`
+      select indexname from pg_indexes where schemaname = 'public' order by indexname;
+    `);
     const indexNames = rows.map((row) => row.indexname);
     expect(indexNames).toEqual(
       expect.arrayContaining([
@@ -123,31 +109,24 @@ runDbTests('database migration integration', () => {
         'sync_operations_device_id_idx',
         'custom_exercises_revision_idx',
         'meal_templates_revision_idx',
+        'nutrition_library_items_revision_idx',
+        'nutrition_library_items_user_library_unique',
       ]),
     );
   });
 
   it('exposes soft delete and revision columns on syncable tables', async () => {
-    const { rows } = await pool.query<{
-      table_name: string;
-      column_name: string;
-    }>(
-      `
-        select table_name, column_name
-        from information_schema.columns
-        where table_schema = 'public'
-          and table_name in (
-            'users',
-            'workout_sessions',
-            'sync_operations',
-            'custom_exercises',
-            'meal_templates'
-          )
-          and column_name in ('deleted_at', 'revision', 'device_id', 'updated_by')
-        order by table_name, column_name;
-      `,
-    );
-
+    const { rows } = await pool.query<{ table_name: string; column_name: string }>(`
+      select table_name, column_name
+      from information_schema.columns
+      where table_schema = 'public'
+        and table_name in (
+          'users', 'workout_sessions', 'sync_operations', 'custom_exercises',
+          'meal_templates', 'nutrition_library_items'
+        )
+        and column_name in ('deleted_at', 'revision', 'device_id', 'updated_by')
+      order by table_name, column_name;
+    `);
     const pairs = rows.map((row) => `${row.table_name}.${row.column_name}`);
     expect(pairs).toEqual(
       expect.arrayContaining([
@@ -163,6 +142,10 @@ runDbTests('database migration integration', () => {
         'custom_exercises.revision',
         'meal_templates.deleted_at',
         'meal_templates.revision',
+        'nutrition_library_items.deleted_at',
+        'nutrition_library_items.revision',
+        'nutrition_library_items.device_id',
+        'nutrition_library_items.updated_by',
       ]),
     );
   });
