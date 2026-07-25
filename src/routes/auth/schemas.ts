@@ -26,6 +26,17 @@ export const refreshBodySchema = z.object({
   refreshToken: z.string().trim().min(1),
 });
 
+export const changePasswordBodySchema = z
+  .object({
+    currentPassword: password,
+    newPassword: password,
+  })
+  .strict()
+  .refine((value) => value.currentPassword !== value.newPassword, {
+    path: ['newPassword'],
+    message: 'New password must be different from the current password',
+  });
+
 export const deleteAccountBodySchema = z
   .object({
     password,
@@ -35,4 +46,5 @@ export const deleteAccountBodySchema = z
 export type RegisterBody = z.infer<typeof registerBodySchema>;
 export type LoginBody = z.infer<typeof loginBodySchema>;
 export type RefreshBody = z.infer<typeof refreshBodySchema>;
+export type ChangePasswordBody = z.infer<typeof changePasswordBodySchema>;
 export type DeleteAccountBody = z.infer<typeof deleteAccountBodySchema>;
