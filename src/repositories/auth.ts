@@ -104,6 +104,18 @@ export const createUser = async (
   }
 };
 
+export const updateUserPassword = async (
+  db: DbClient,
+  userId: string,
+  passwordHash: string,
+): Promise<UserRow> => {
+  try {
+    return await repositories(db).users.update(userId, { passwordHash });
+  } catch (error) {
+    return mapToAppError(error);
+  }
+};
+
 export const deleteUserPermanently = async (
   db: DbClient,
   userId: string,
