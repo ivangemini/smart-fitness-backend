@@ -26,9 +26,11 @@ export const refreshBodySchema = z.object({
   refreshToken: z.string().trim().min(1),
 });
 
-export const deleteAccountBodySchema = z.object({
-  password,
-}).strict();
+export const deleteAccountBodySchema = z
+  .object({
+    password,
+  })
+  .strict();
 
 export type RegisterBody = z.infer<typeof registerBodySchema>;
 export type LoginBody = z.infer<typeof loginBodySchema>;

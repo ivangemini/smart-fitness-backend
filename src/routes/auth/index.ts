@@ -3,7 +3,10 @@ import type { FastifyInstance } from 'fastify';
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import { requireAuth } from '../../plugins/auth.js';
-import { createAuthService, type AuthResult } from '../../services/auth/index.js';
+import {
+  createAuthService,
+  type AuthResult,
+} from '../../services/auth/index.js';
 import { registerUserRoutes } from '../user/index.js';
 import {
   deleteAccountBodySchema,
@@ -43,7 +46,8 @@ const formatAuthResponse = (payload: AuthResult) => ({
   tokenType: 'Bearer' as const,
 });
 
-const getDb = (server: unknown): Database => ((server as unknown) as RequestWithDb).db;
+const getDb = (server: unknown): Database =>
+  (server as unknown as RequestWithDb).db;
 
 export const registerAuthRoutes = (app: FastifyInstance): void => {
   app.post('/v1/auth/register', async (request) => {
@@ -84,16 +88,23 @@ export const registerAuthRoutes = (app: FastifyInstance): void => {
     return { success: true };
   });
 
-  app.delete('/v1/auth/account', { preHandler: requireAuth }, async (request) => {
-    if (!request.auth) {
-      throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
-    }
+  app.delete(
+    '/v1/auth/account',
+    { preHandler: requireAuth },
+    async (request) => {
+      if (!request.auth) {
+        throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
+      }
 
-    const body = deleteAccountBodySchema.parse(request.body);
-    const auth = createAuthService(getDb(request.server));
-    await auth.deleteAccount({ userId: request.auth.user.id, password: body.password });
-    return { success: true };
-  });
+      const body = deleteAccountBodySchema.parse(request.body);
+      const auth = createAuthService(getDb(request.server));
+      await auth.deleteAccount({
+        userId: request.auth.user.id,
+        password: body.password,
+      });
+      return { success: true };
+    },
+  );
 
   app.get('/v1/auth/me', { preHandler: requireAuth }, async (request) => {
     if (!request.auth) {

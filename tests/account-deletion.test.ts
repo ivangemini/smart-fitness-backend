@@ -15,8 +15,10 @@ const adminDatabaseUrl = baseDatabaseUrl ? new URL(baseDatabaseUrl) : null;
 if (databaseUrl) databaseUrl.pathname = `/${databaseName}`;
 if (adminDatabaseUrl) adminDatabaseUrl.pathname = '/postgres';
 
-process.env.AUTH_ACCESS_TOKEN_SECRET = 'test-access-secret-00000000000000000000000000000001';
-process.env.AUTH_REFRESH_TOKEN_SECRET = 'test-refresh-secret-00000000000000000000000000000002';
+process.env.AUTH_ACCESS_TOKEN_SECRET =
+  'test-access-secret-00000000000000000000000000000001';
+process.env.AUTH_REFRESH_TOKEN_SECRET =
+  'test-refresh-secret-00000000000000000000000000000002';
 process.env.AUTH_ACCESS_TOKEN_TTL_SECONDS = '900';
 process.env.AUTH_REFRESH_TOKEN_TTL_SECONDS = '3600';
 process.env.AUTH_ISSUER = 'smart-fitness-backend';
@@ -46,8 +48,12 @@ const testConfig = {
 
 runAccountDeletionTests('account deletion', () => {
   const apps: Array<ReturnType<typeof createApp>> = [];
-  const adminPool = adminDatabaseUrl ? new Pool({ connectionString: adminDatabaseUrl.toString() }) : null;
-  const pool = databaseUrl ? new Pool({ connectionString: databaseUrl.toString() }) : null;
+  const adminPool = adminDatabaseUrl
+    ? new Pool({ connectionString: adminDatabaseUrl.toString() })
+    : null;
+  const pool = databaseUrl
+    ? new Pool({ connectionString: databaseUrl.toString() })
+    : null;
   let email = '';
 
   beforeAll(async () => {
@@ -57,9 +63,12 @@ runAccountDeletionTests('account deletion', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
+    if (!rows[0]?.exists)
+      await adminPool.query(`create database ${databaseName};`);
 
-    await pool.query('drop schema if exists public cascade; create schema public;');
+    await pool.query(
+      'drop schema if exists public cascade; create schema public;',
+    );
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: databaseUrl.toString() },
@@ -118,7 +127,11 @@ runAccountDeletionTests('account deletion', () => {
     return response.json() as AuthEnvelope;
   };
 
-  const deleteAccount = (accessToken: string, password = 'StrongPass123!', extra: Record<string, unknown> = {}) =>
+  const deleteAccount = (
+    accessToken: string,
+    password = 'StrongPass123!',
+    extra: Record<string, unknown> = {},
+  ) =>
     app().inject({
       method: 'DELETE',
       url: '/v1/auth/account',
@@ -154,7 +167,9 @@ runAccountDeletionTests('account deletion', () => {
     });
 
     expect(response.statusCode).toBe(401);
-    expect(response.json()).toMatchObject({ error: { code: 'AUTH_MISSING_TOKEN' } });
+    expect(response.json()).toMatchObject({
+      error: { code: 'AUTH_MISSING_TOKEN' },
+    });
   });
 
   it('rejects the wrong password without changing the account', async () => {
@@ -162,7 +177,9 @@ runAccountDeletionTests('account deletion', () => {
     const response = await deleteAccount(auth.accessToken, 'WrongPassword123!');
 
     expect(response.statusCode).toBe(401);
-    expect(response.json()).toMatchObject({ error: { code: 'AUTH_INVALID_CREDENTIALS' } });
+    expect(response.json()).toMatchObject({
+      error: { code: 'AUTH_INVALID_CREDENTIALS' },
+    });
 
     const me = await app().inject({
       method: 'GET',
@@ -174,7 +191,9 @@ runAccountDeletionTests('account deletion', () => {
 
   it('rejects client-supplied ownership fields', async () => {
     const auth = await register();
-    const response = await deleteAccount(auth.accessToken, 'StrongPass123!', { userId: randomUUID() });
+    const response = await deleteAccount(auth.accessToken, 'StrongPass123!', {
+      userId: randomUUID(),
+    });
 
     expect(response.statusCode).toBe(400);
     const count = await pool!.query<{ count: string }>(
@@ -197,20 +216,22 @@ runAccountDeletionTests('account deletion', () => {
       payload: {
         deviceId: first.device.id,
         clientRevision: 0,
-        operations: [{
-          entityType: 'weightHistory',
-          entityId,
-          operationType: 'upsert',
-          baseRevision: 0,
-          idempotencyKey: randomUUID(),
-          payload: {
-            id: entityId,
-            weight: 71,
-            recordedAt: now,
-            createdAt: now,
-            updatedAt: now,
+        operations: [
+          {
+            entityType: 'weightHistory',
+            entityId,
+            operationType: 'upsert',
+            baseRevision: 0,
+            idempotencyKey: randomUUID(),
+            payload: {
+              id: entityId,
+              weight: 71,
+              recordedAt: now,
+              createdAt: now,
+              updatedAt: now,
+            },
           },
-        }],
+        ],
       },
     });
     expect(push.statusCode).toBe(200);
@@ -219,7 +240,13 @@ runAccountDeletionTests('account deletion', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ success: true });
 
-    for (const table of ['users', 'devices', 'sessions', 'sync_operations', 'weight_history']) {
+    for (const table of [
+      'users',
+      'devices',
+      'sessions',
+      'sync_operations',
+      'weight_history',
+    ]) {
       const result = await pool!.query<{ count: string }>(
         `select count(*)::text as count from ${table} where ${table === 'users' ? 'id' : 'user_id'} = $1;`,
         [first.user.id],
@@ -234,7 +261,9 @@ runAccountDeletionTests('account deletion', () => {
         headers: { authorization: `Bearer ${token}` },
       });
       expect(me.statusCode).toBe(401);
-      expect(me.json()).toMatchObject({ error: { code: 'AUTH_INVALID_TOKEN' } });
+      expect(me.json()).toMatchObject({
+        error: { code: 'AUTH_INVALID_TOKEN' },
+      });
     }
 
     const refresh = await app().inject({
@@ -243,7 +272,9 @@ runAccountDeletionTests('account deletion', () => {
       payload: { refreshToken: second.refreshToken },
     });
     expect(refresh.statusCode).toBe(401);
-    expect(refresh.json()).toMatchObject({ error: { code: 'AUTH_INVALID_TOKEN' } });
+    expect(refresh.json()).toMatchObject({
+      error: { code: 'AUTH_INVALID_TOKEN' },
+    });
 
     const loginAfterDeletion = await app().inject({
       method: 'POST',
