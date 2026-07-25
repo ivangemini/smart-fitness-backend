@@ -45,15 +45,29 @@ const mapToAppError = (error: unknown): never => {
   }
 
   if (error instanceof ValidationRepositoryError) {
-    throw new AppError(400, 'DATABASE_VALIDATION_ERROR', error.message, error.details);
+    throw new AppError(
+      400,
+      'DATABASE_VALIDATION_ERROR',
+      error.message,
+      error.details,
+    );
   }
 
   if (error instanceof UnauthorizedRepositoryError) {
-    throw new AppError(401, 'DATABASE_UNAUTHORIZED', error.message, error.details);
+    throw new AppError(
+      401,
+      'DATABASE_UNAUTHORIZED',
+      error.message,
+      error.details,
+    );
   }
 
   if (error instanceof ConflictRepositoryError) {
-    throw new AppError(409, 'AUTH_EMAIL_ALREADY_EXISTS', 'Email is already registered');
+    throw new AppError(
+      409,
+      'AUTH_EMAIL_ALREADY_EXISTS',
+      'Email is already registered',
+    );
   }
 
   if (error instanceof NotFoundRepositoryError) {
@@ -67,13 +81,22 @@ const mapToAppError = (error: unknown): never => {
   throw new AppError(500, 'DATABASE_ERROR', 'Unexpected repository failure');
 };
 
-export const findUserByEmail = async (db: DbClient, email: string): Promise<UserRow | null> =>
+export const findUserByEmail = async (
+  db: DbClient,
+  email: string,
+): Promise<UserRow | null> =>
   repositories(db).users.getByEmail(email, { includeDeleted: true });
 
-export const findUserById = async (db: DbClient, userId: string): Promise<UserRow | null> =>
+export const findUserById = async (
+  db: DbClient,
+  userId: string,
+): Promise<UserRow | null> =>
   repositories(db).users.getById(userId, { includeDeleted: true });
 
-export const createUser = async (db: DbClient, input: CreateUserInput): Promise<UserRow> => {
+export const createUser = async (
+  db: DbClient,
+  input: CreateUserInput,
+): Promise<UserRow> => {
   try {
     return await repositories(db).users.createUser(input);
   } catch (error) {
@@ -81,7 +104,21 @@ export const createUser = async (db: DbClient, input: CreateUserInput): Promise<
   }
 };
 
-export const createDevice = async (db: DbClient, input: CreateDeviceInput): Promise<DeviceRow> => {
+export const deleteUserPermanently = async (
+  db: DbClient,
+  userId: string,
+): Promise<UserRow> => {
+  try {
+    return await repositories(db).users.hardDelete(userId);
+  } catch (error) {
+    return mapToAppError(error);
+  }
+};
+
+export const createDevice = async (
+  db: DbClient,
+  input: CreateDeviceInput,
+): Promise<DeviceRow> => {
   try {
     return await repositories(db).devices.registerDevice(input);
   } catch (error) {
@@ -89,7 +126,11 @@ export const createDevice = async (db: DbClient, input: CreateDeviceInput): Prom
   }
 };
 
-export const touchDevice = async (db: DbClient, deviceId: string, appVersion?: string): Promise<DeviceRow | null> => {
+export const touchDevice = async (
+  db: DbClient,
+  deviceId: string,
+  appVersion?: string,
+): Promise<DeviceRow | null> => {
   try {
     return await repositories(db).devices.updateLastSeen(deviceId, {
       ...(appVersion !== undefined ? { appVersion } : {}),
@@ -102,7 +143,10 @@ export const touchDevice = async (db: DbClient, deviceId: string, appVersion?: s
   }
 };
 
-export const createSession = async (db: DbClient, input: CreateSessionInput): Promise<SessionRow> => {
+export const createSession = async (
+  db: DbClient,
+  input: CreateSessionInput,
+): Promise<SessionRow> => {
   try {
     return await repositories(db).sessions.createSession(input);
   } catch (error) {
@@ -110,13 +154,22 @@ export const createSession = async (db: DbClient, input: CreateSessionInput): Pr
   }
 };
 
-export const findSessionById = async (db: DbClient, sessionId: string): Promise<SessionRow | null> =>
+export const findSessionById = async (
+  db: DbClient,
+  sessionId: string,
+): Promise<SessionRow | null> =>
   repositories(db).sessions.getSession(sessionId);
 
-export const findActiveSessionByRefreshHash = async (db: DbClient, refreshTokenHash: string): Promise<SessionRow | null> =>
+export const findActiveSessionByRefreshHash = async (
+  db: DbClient,
+  refreshTokenHash: string,
+): Promise<SessionRow | null> =>
   repositories(db).sessions.findByRefreshTokenHash(refreshTokenHash);
 
-export const revokeSession = async (db: DbClient, sessionId: string): Promise<SessionRow | null> => {
+export const revokeSession = async (
+  db: DbClient,
+  sessionId: string,
+): Promise<SessionRow | null> => {
   try {
     return await repositories(db).sessions.revokeSession(sessionId);
   } catch (error) {
@@ -127,7 +180,9 @@ export const revokeSession = async (db: DbClient, sessionId: string): Promise<Se
   }
 };
 
-export const revokeAllSessions = async (db: DbClient, userId: string): Promise<number> =>
-  repositories(db).sessions.revokeAllSessions(userId);
+export const revokeAllSessions = async (
+  db: DbClient,
+  userId: string,
+): Promise<number> => repositories(db).sessions.revokeAllSessions(userId);
 
 export { normalizeEmail };

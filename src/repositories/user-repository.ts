@@ -28,13 +28,17 @@ export type GetUserOptions = {
   includeDeleted?: boolean;
 };
 
-export const normalizeEmail = (email: string): string => assertNonEmptyString(email, 'email').toLowerCase();
+export const normalizeEmail = (email: string): string =>
+  assertNonEmptyString(email, 'email').toLowerCase();
 
 export class UserRepository extends BaseRepository {
   async createUser(input: CreateUserInput): Promise<UserRow> {
     return this.execute(async () => {
       const email = normalizeEmail(input.email);
-      const passwordHash = assertNonEmptyString(input.passwordHash, 'passwordHash');
+      const passwordHash = assertNonEmptyString(
+        input.passwordHash,
+        'passwordHash',
+      );
 
       const [row] = await this.db
         .insert(users)
@@ -46,13 +50,23 @@ export class UserRepository extends BaseRepository {
         })
         .returning();
 
-      return this.requireRow(row, new ValidationRepositoryError('Failed to create user', { email }));
+      return this.requireRow(
+        row,
+        new ValidationRepositoryError('Failed to create user', { email }),
+      );
     }, 'Failed to create user');
   }
 
-  async getById(userId: string, options: GetUserOptions = {}): Promise<UserRow | null> {
+  async getById(
+    userId: string,
+    options: GetUserOptions = {},
+  ): Promise<UserRow | null> {
     return this.execute(async () => {
-      const [row] = await this.db.select().from(users).where(eq(users.id, userId)).limit(1);
+      const [row] = await this.db
+        .select()
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1);
       if (!row) {
         return null;
       }
@@ -65,10 +79,17 @@ export class UserRepository extends BaseRepository {
     }, 'Failed to load user by id');
   }
 
-  async getByEmail(email: string, options: GetUserOptions = {}): Promise<UserRow | null> {
+  async getByEmail(
+    email: string,
+    options: GetUserOptions = {},
+  ): Promise<UserRow | null> {
     return this.execute(async () => {
       const normalizedEmail = normalizeEmail(email);
-      const [row] = await this.db.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
+      const [row] = await this.db
+        .select()
+        .from(users)
+        .where(eq(users.email, normalizedEmail))
+        .limit(1);
       if (!row) {
         return null;
       }
@@ -93,7 +114,10 @@ export class UserRepository extends BaseRepository {
         patch.email = normalizeEmail(input.email);
       }
       if (input.passwordHash !== undefined) {
-        patch.passwordHash = assertNonEmptyString(input.passwordHash, 'passwordHash');
+        patch.passwordHash = assertNonEmptyString(
+          input.passwordHash,
+          'passwordHash',
+        );
       }
       if (input.displayName !== undefined) {
         patch.displayName = input.displayName;
@@ -103,7 +127,10 @@ export class UserRepository extends BaseRepository {
       }
 
       if (Object.keys(patch).length === 2) {
-        throw new ValidationRepositoryError('At least one user field must be provided for update', { userId });
+        throw new ValidationRepositoryError(
+          'At least one user field must be provided for update',
+          { userId },
+        );
       }
 
       const current = await this.getById(userId, { includeDeleted: true });
@@ -111,7 +138,10 @@ export class UserRepository extends BaseRepository {
         throw new NotFoundRepositoryError('User not found', { userId });
       }
 
-      if (expectedRevision !== undefined && current.revision !== expectedRevision) {
+      if (
+        expectedRevision !== undefined &&
+        current.revision !== expectedRevision
+      ) {
         throw new ConflictRepositoryError('User revision conflict', {
           userId,
           expectedRevision: expectedRevision.toString(),
@@ -124,17 +154,27 @@ export class UserRepository extends BaseRepository {
         conditions.push(eq(users.revision, expectedRevision));
       }
 
-      const [row] = await this.db.update(users).set(patch).where(and(...conditions)).returning();
+      const [row] = await this.db
+        .update(users)
+        .set(patch)
+        .where(and(...conditions))
+        .returning();
       return this.requireRow(
         row,
         expectedRevision !== undefined
-          ? new ConflictRepositoryError('User revision conflict', { userId, expectedRevision: expectedRevision.toString() })
+          ? new ConflictRepositoryError('User revision conflict', {
+              userId,
+              expectedRevision: expectedRevision.toString(),
+            })
           : new NotFoundRepositoryError('User not found', { userId }),
       );
     }, 'Failed to update user');
   }
 
-  async softDelete(userId: string, options: { expectedRevision?: number | bigint } = {}): Promise<UserRow> {
+  async softDelete(
+    userId: string,
+    options: { expectedRevision?: number | bigint } = {},
+  ): Promise<UserRow> {
     return this.execute(async () => {
       const expectedRevision = this.asBigInt(options.expectedRevision);
       const current = await this.getById(userId, { includeDeleted: true });
@@ -146,7 +186,10 @@ export class UserRepository extends BaseRepository {
         return current;
       }
 
-      if (expectedRevision !== undefined && current.revision !== expectedRevision) {
+      if (
+        expectedRevision !== undefined &&
+        current.revision !== expectedRevision
+      ) {
         throw new ConflictRepositoryError('User revision conflict', {
           userId,
           expectedRevision: expectedRevision.toString(),
@@ -172,9 +215,29 @@ export class UserRepository extends BaseRepository {
       return this.requireRow(
         row,
         expectedRevision !== undefined
-          ? new ConflictRepositoryError('User revision conflict', { userId, expectedRevision: expectedRevision.toString() })
+          ? new ConflictRepositoryError('User revision conflict', {
+              userId,
+              expectedRevision: expectedRevision.toString(),
+            })
           : new NotFoundRepositoryError('User not found', { userId }),
       );
     }, 'Failed to soft delete user');
+  }
+
+  async hardDelete(userId: string): Promise<UserRow> {
+    return this.execute(
+      () =>
+        this.db.transaction(async (transaction) => {
+          const [row] = await transaction
+            .delete(users)
+            .where(eq(users.id, userId))
+            .returning();
+          return this.requireRow(
+            row,
+            new NotFoundRepositoryError('User not found', { userId }),
+          );
+        }),
+      'Failed to permanently delete user',
+    );
   }
 }

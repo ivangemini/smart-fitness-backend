@@ -3,13 +3,22 @@ import { randomUUID } from 'node:crypto';
 
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
-import { createJwt, hashToken, verifyJwt, type JwtClaims } from '../../lib/jwt.js';
+import {
+  createJwt,
+  hashToken,
+  verifyJwt,
+  type JwtClaims,
+} from '../../lib/jwt.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
-import { loadAuthSettings, type AuthSettings } from '../../lib/auth-settings.js';
+import {
+  loadAuthSettings,
+  type AuthSettings,
+} from '../../lib/auth-settings.js';
 import {
   createDevice,
   createSession,
   createUser,
+  deleteUserPermanently,
   findActiveSessionByRefreshHash,
   findSessionById,
   findUserByEmail,
@@ -45,6 +54,11 @@ export type RefreshInput = {
   refreshToken: string;
 };
 
+export type DeleteAccountInput = {
+  userId: string;
+  password: string;
+};
+
 export type AuthResult = {
   user: UserRow;
   device: DeviceRow;
@@ -67,11 +81,18 @@ export type AuthService = {
   authenticate: (accessToken: string) => Promise<AuthContext>;
   logout: (sessionId: string) => Promise<void>;
   revokeAllSessions: (userId: string) => Promise<number>;
+  deleteAccount: (input: DeleteAccountInput) => Promise<void>;
 };
 
-const toDate = (secondsFromNow: number): Date => new Date(Date.now() + secondsFromNow * 1000);
+const toDate = (secondsFromNow: number): Date =>
+  new Date(Date.now() + secondsFromNow * 1000);
 
-const issueTokenPair = (settings: AuthSettings, userId: string, sessionId: string, deviceId: string) => {
+const issueTokenPair = (
+  settings: AuthSettings,
+  userId: string,
+  sessionId: string,
+  deviceId: string,
+) => {
   const accessToken = createJwt({
     secret: settings.accessTokenSecret,
     type: 'access',
@@ -104,15 +125,24 @@ const issueTokenPair = (settings: AuthSettings, userId: string, sessionId: strin
 
 const requireUser = async (db: Database, userId: string): Promise<UserRow> => {
   const user = await findUserById(db, userId);
-  if (!user) {
+  if (!user || user.deletedAt) {
     throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid token');
   }
   return user;
 };
 
-const requireSession = async (db: Database, claims: JwtClaims, refreshTokenHash: string): Promise<SessionRow> => {
+const requireSession = async (
+  db: Database,
+  claims: JwtClaims,
+  refreshTokenHash: string,
+): Promise<SessionRow> => {
   const session = await findActiveSessionByRefreshHash(db, refreshTokenHash);
-  if (!session || session.id !== claims.sid || session.userId !== claims.sub || session.deviceId !== claims.did) {
+  if (
+    !session ||
+    session.id !== claims.sid ||
+    session.userId !== claims.sub ||
+    session.deviceId !== claims.did
+  ) {
     throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid refresh token');
   }
   if (session.revokedAt) {
@@ -124,7 +154,10 @@ const requireSession = async (db: Database, claims: JwtClaims, refreshTokenHash:
   return session;
 };
 
-export const createAuthService = (db: Database, settings: AuthSettings = loadAuthSettings()): AuthService => ({
+export const createAuthService = (
+  db: Database,
+  settings: AuthSettings = loadAuthSettings(),
+): AuthService => ({
   register: async (input: RegisterInput): Promise<AuthResult> => {
     const user = await createUser(db, {
       email: input.email,
@@ -161,13 +194,21 @@ export const createAuthService = (db: Database, settings: AuthSettings = loadAut
 
   login: async (input: LoginInput): Promise<AuthResult> => {
     const user = await findUserByEmail(db, input.email);
-    if (!user) {
-      throw new AppError(401, 'AUTH_INVALID_CREDENTIALS', 'Invalid email or password');
+    if (!user || user.deletedAt) {
+      throw new AppError(
+        401,
+        'AUTH_INVALID_CREDENTIALS',
+        'Invalid email or password',
+      );
     }
 
     const passwordOk = await verifyPassword(user.passwordHash, input.password);
     if (!passwordOk) {
-      throw new AppError(401, 'AUTH_INVALID_CREDENTIALS', 'Invalid email or password');
+      throw new AppError(
+        401,
+        'AUTH_INVALID_CREDENTIALS',
+        'Invalid email or password',
+      );
     }
 
     const device = await createDevice(db, {
@@ -203,7 +244,11 @@ export const createAuthService = (db: Database, settings: AuthSettings = loadAut
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Invalid token';
       if (message === 'JWT expired') {
-        throw new AppError(401, 'AUTH_TOKEN_EXPIRED', 'Refresh token has expired');
+        throw new AppError(
+          401,
+          'AUTH_TOKEN_EXPIRED',
+          'Refresh token has expired',
+        );
       }
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid refresh token');
     }
@@ -218,7 +263,10 @@ export const createAuthService = (db: Database, settings: AuthSettings = loadAut
     const tokens = issueTokenPair(settings, user.id, session.id, device.id);
     const [updatedSession] = await db
       .update(sessions)
-      .set({ refreshTokenHash: tokens.refreshTokenHash, expiresAt: tokens.refreshExpiresAt })
+      .set({
+        refreshTokenHash: tokens.refreshTokenHash,
+        expiresAt: tokens.refreshExpiresAt,
+      })
       .where(eq(sessions.id, session.id))
       .returning();
 
@@ -242,17 +290,29 @@ export const createAuthService = (db: Database, settings: AuthSettings = loadAut
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Invalid token';
       if (message === 'JWT expired') {
-        throw new AppError(401, 'AUTH_TOKEN_EXPIRED', 'Access token has expired');
+        throw new AppError(
+          401,
+          'AUTH_TOKEN_EXPIRED',
+          'Access token has expired',
+        );
       }
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
     }
 
     const session = await findSessionById(db, claims.sid);
-    if (!session || session.userId !== claims.sub || session.deviceId !== claims.did) {
+    if (
+      !session ||
+      session.userId !== claims.sub ||
+      session.deviceId !== claims.did
+    ) {
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
     }
     if (session.revokedAt) {
-      throw new AppError(401, 'AUTH_SESSION_REVOKED', 'Session has been revoked');
+      throw new AppError(
+        401,
+        'AUTH_SESSION_REVOKED',
+        'Session has been revoked',
+      );
     }
     if (session.expiresAt.getTime() <= Date.now()) {
       throw new AppError(401, 'AUTH_TOKEN_EXPIRED', 'Access token has expired');
@@ -271,5 +331,21 @@ export const createAuthService = (db: Database, settings: AuthSettings = loadAut
     await revokeSession(db, sessionId);
   },
 
-  revokeAllSessions: async (userId: string): Promise<number> => revokeAllSessionsRepo(db, userId),
+  revokeAllSessions: async (userId: string): Promise<number> =>
+    revokeAllSessionsRepo(db, userId),
+
+  deleteAccount: async ({
+    userId,
+    password,
+  }: DeleteAccountInput): Promise<void> => {
+    const user = await requireUser(db, userId);
+    if (!(await verifyPassword(user.passwordHash, password))) {
+      throw new AppError(
+        401,
+        'AUTH_INVALID_CREDENTIALS',
+        'Invalid email or password',
+      );
+    }
+    await deleteUserPermanently(db, userId);
+  },
 });

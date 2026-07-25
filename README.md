@@ -12,9 +12,9 @@ Production backend foundation for `smart-fitness-app`.
 - Zod
 - Pino
 - Docker Compose
+- Caddy
 - Vitest
 - ESLint
-- Prettier
 
 ## Scripts
 
@@ -59,9 +59,12 @@ A monolithic LLM prompt is not an accepted implementation.
 - `POST /v1/auth/login`
 - `POST /v1/auth/refresh`
 - `POST /v1/auth/logout`
+- `DELETE /v1/auth/account`
 - `GET /v1/auth/me`
 - `GET /v1/user`
 - `PATCH /v1/user`
+
+Account deletion requires a valid access token and the current password. Ownership is derived only from the authenticated session. A successful deletion permanently removes the user row; PostgreSQL cascades remove owned sessions, devices, synchronization records, Coach runs, workouts, nutrition records, measurements, templates, and custom entities. Existing tokens become invalid, and the deleted email can be registered again.
 
 ## Synchronization
 
