@@ -8,6 +8,7 @@ import { FitnessProfileRepository } from './fitness-profile-repository.js';
 import { FoodEntryRepository } from './food-entry-repository.js';
 import { MealTemplateRepository } from './meal-template-repository.js';
 import { NutritionContextRepository } from './nutrition-context-repository.js';
+import { NutritionLibraryItemRepository } from './nutrition-library-item-repository.js';
 import { NutritionTargetRepository } from './nutrition-target-repository.js';
 import { RecoveryCheckInRepository } from './recovery-check-in-repository.js';
 import { SessionRepository } from './session-repository.js';
@@ -34,6 +35,7 @@ export class RepositoryLayer {
   readonly foodEntries: FoodEntryRepository;
   readonly mealTemplates: MealTemplateRepository;
   readonly nutritionTargets: NutritionTargetRepository;
+  readonly nutritionLibraryItems: NutritionLibraryItemRepository;
   readonly fitnessProfiles: FitnessProfileRepository;
   readonly userLimitations: UserLimitationRepository;
   readonly recoveryCheckIns: RecoveryCheckInRepository;
@@ -55,6 +57,7 @@ export class RepositoryLayer {
     this.foodEntries = new FoodEntryRepository(db);
     this.mealTemplates = new MealTemplateRepository(db);
     this.nutritionTargets = new NutritionTargetRepository(db);
+    this.nutritionLibraryItems = new NutritionLibraryItemRepository(db);
     this.fitnessProfiles = new FitnessProfileRepository(db);
     this.userLimitations = new UserLimitationRepository(db);
     this.recoveryCheckIns = new RecoveryCheckInRepository(db);
@@ -63,9 +66,14 @@ export class RepositoryLayer {
     this.nutritionContext = new NutritionContextRepository(db);
   }
 
-  async runInTransaction<T>(operation: (repositories: RepositoryLayer) => Promise<T>): Promise<T> {
-    return this.db.transaction(async (tx: RepositoryDb) => operation(new RepositoryLayer(tx)));
+  async runInTransaction<T>(
+    operation: (repositories: RepositoryLayer) => Promise<T>,
+  ): Promise<T> {
+    return this.db.transaction(async (tx: RepositoryDb) =>
+      operation(new RepositoryLayer(tx)),
+    );
   }
 }
 
-export const createRepositoryLayer = (db: RepositoryDb): RepositoryLayer => new RepositoryLayer(db);
+export const createRepositoryLayer = (db: RepositoryDb): RepositoryLayer =>
+  new RepositoryLayer(db);
