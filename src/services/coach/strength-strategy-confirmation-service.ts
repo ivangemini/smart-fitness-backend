@@ -316,6 +316,10 @@ export const createStrengthStrategyConfirmationService = (
           'Confirmation idempotency key is already associated with another operation',
         );
       }
+      const recoveredSourceRevision = readRecoveredStrengthSourceRevision(
+        existingOperation,
+        context,
+      );
       return markApplied({
         runWithAgents,
         result,
@@ -324,7 +328,9 @@ export const createStrengthStrategyConfirmationService = (
         appliedAt: existingOperation.appliedAt ?? now(),
         appliedRevision: toSafeRevision(existingOperation.revision),
         confirmationKey,
-        sourceSessionRevision: readRecoveredStrengthSourceRevision(existingOperation, context),
+        ...(recoveredSourceRevision === undefined
+          ? {}
+          : { sourceSessionRevision: recoveredSourceRevision }),
       });
     }
 
