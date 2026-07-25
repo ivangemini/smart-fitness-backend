@@ -1,4 +1,10 @@
 export {
+  createCoachRunTrustService,
+  type CoachRunTrustEnvelope,
+  type CoachRunTrustService,
+  type CoachRunTrustState,
+} from './coach-run-trust-service.js';
+export {
   createCombinedCoachOrchestrator,
   type CombinedCoachOrchestrator,
   type StartCombinedCoachRunInput,
