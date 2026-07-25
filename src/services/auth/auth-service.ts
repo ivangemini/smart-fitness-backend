@@ -26,6 +26,7 @@ import {
   revokeAllSessions as revokeAllSessionsRepo,
   revokeSession,
   touchDevice,
+  updateUserPassword,
 } from '../../repositories/auth.js';
 import { sessions } from '../../schema/sessions.js';
 import type { DeviceRow } from '../../schema/devices.js';
@@ -59,6 +60,12 @@ export type DeleteAccountInput = {
   password: string;
 };
 
+export type ChangePasswordInput = {
+  userId: string;
+  currentPassword: string;
+  newPassword: string;
+};
+
 export type AuthResult = {
   user: UserRow;
   device: DeviceRow;
@@ -81,6 +88,7 @@ export type AuthService = {
   authenticate: (accessToken: string) => Promise<AuthContext>;
   logout: (sessionId: string) => Promise<void>;
   revokeAllSessions: (userId: string) => Promise<number>;
+  changePassword: (input: ChangePasswordInput) => Promise<void>;
   deleteAccount: (input: DeleteAccountInput) => Promise<void>;
 };
 
@@ -333,6 +341,31 @@ export const createAuthService = (
 
   revokeAllSessions: async (userId: string): Promise<number> =>
     revokeAllSessionsRepo(db, userId),
+
+  changePassword: async ({
+    userId,
+    currentPassword,
+    newPassword,
+  }: ChangePasswordInput): Promise<void> => {
+    const user = await requireUser(db, userId);
+    if (!(await verifyPassword(user.passwordHash, currentPassword))) {
+      throw new AppError(
+        401,
+        'AUTH_INVALID_CREDENTIALS',
+        'Invalid email or password',
+      );
+    }
+    if (await verifyPassword(user.passwordHash, newPassword)) {
+      throw new AppError(
+        400,
+        'AUTH_PASSWORD_UNCHANGED',
+        'New password must be different from the current password',
+      );
+    }
+
+    await updateUserPassword(db, userId, await hashPassword(newPassword));
+    await revokeAllSessionsRepo(db, userId);
+  },
 
   deleteAccount: async ({
     userId,
