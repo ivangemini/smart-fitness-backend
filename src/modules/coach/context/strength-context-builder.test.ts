@@ -15,6 +15,7 @@ const makeReader = () => ({
   listRecentCompletedSessions: vi.fn<() => Promise<StrengthContextSessionRecord[]>>(async () => [
     {
       id: recentSessionId,
+      revision: 3n,
       startedAt: new Date('2026-07-20T10:00:00.000Z'),
       endedAt: new Date('2026-07-20T11:00:00.000Z'),
       durationMinutes: 60,
@@ -24,6 +25,7 @@ const makeReader = () => ({
   ]),
   getCompletedSessionById: vi.fn<() => Promise<StrengthContextSessionRecord | null>>(async () => ({
     id: requestedSessionId,
+    revision: 5n,
     startedAt: new Date('2026-07-18T10:00:00.000Z'),
     endedAt: new Date('2026-07-18T11:30:00.000Z'),
     durationMinutes: 90,
@@ -66,7 +68,7 @@ const makeReader = () => ({
 });
 
 describe('strength context builder', () => {
-  it('includes the requested session, normalized sets and reproducible summary fields', async () => {
+  it('includes the requested session, revision, normalized sets and reproducible summary fields', async () => {
     const reader = makeReader();
     const context = await buildStrengthCoachContext(
       reader,
@@ -92,6 +94,7 @@ describe('strength context builder', () => {
         }),
       }),
     );
+    expect(context.sessions[0]?.revision).toBe(5);
     expect(context.sessions[0]?.id).toBe(requestedSessionId);
     expect(context.sessions[0]?.sets.map((set) => set.setOrder)).toEqual([0, 1]);
     expect(reader.listSetsForSessions).toHaveBeenCalledWith(

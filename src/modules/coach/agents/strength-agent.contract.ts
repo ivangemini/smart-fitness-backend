@@ -44,6 +44,7 @@ export const strengthAgentContextSchema = z
     sourceSession: z
       .object({
         id: z.string().uuid(),
+        revision: z.number().int().nonnegative().optional(),
         workoutTitle: z.string().trim().min(1).max(200).nullable(),
         finishedAt: z.string().datetime({ offset: true }),
         durationMinutes: z.number().int().min(1).max(24 * 60).nullable(),

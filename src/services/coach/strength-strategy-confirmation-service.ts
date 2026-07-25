@@ -22,6 +22,11 @@ import {
 } from '../../repositories/index.js';
 import type { SyncOperationRow } from '../../schema/sync/sync-operations.js';
 import { createSyncService, type SyncService } from '../sync/index.js';
+import {
+  buildStrengthApplicationProvenance,
+  readRecoveredStrengthSourceRevision,
+  resolveCurrentStrengthSourceRevision,
+} from './strength-source-provenance.js';
 
 const persistedStrengthStrategyResultSchema = z
   .object({
@@ -41,6 +46,7 @@ const persistedStrengthStrategyResultSchema = z
     appliedRevision: z.number().int().nonnegative().optional(),
     confirmationIdempotencyKey: z.string().optional(),
     templateId: z.string().uuid().optional(),
+    provenance: z.unknown().optional(),
   })
   .passthrough();
 
@@ -109,6 +115,7 @@ const buildTemplatePayload = (input: {
   templateId: string;
   proposal: StrengthAgentOutput;
   context: StrengthAgentContext;
+  sourceSessionRevision: number;
   deviceId: string;
   timestamp: Date;
 }) => {
@@ -151,6 +158,7 @@ const buildTemplatePayload = (input: {
       schemaVersion: 1 as const,
       runId: input.runId,
       sourceSessionId: input.proposal.sourceSessionId,
+      sourceSessionRevision: input.sourceSessionRevision,
       strategy: input.proposal.strategy,
       confirmedAt: input.timestamp.toISOString(),
     },
@@ -229,11 +237,22 @@ export const createStrengthStrategyConfirmationService = (
   const markApplied = async (input: {
     runWithAgents: CoachRunWithAgents;
     result: PersistedStrengthStrategyResult;
+    context: StrengthAgentContext;
     templateId: string;
     appliedAt: Date;
     appliedRevision: number;
     confirmationKey: string;
+    sourceSessionRevision?: number;
   }): Promise<CoachRunWithAgents> => {
+    const provenance =
+      input.sourceSessionRevision === undefined
+        ? undefined
+        : buildStrengthApplicationProvenance({
+            context: input.context,
+            sourceSessionRevision: input.sourceSessionRevision,
+            templateId: input.templateId,
+            appliedRevision: input.appliedRevision,
+          });
     await repositories.coachRuns.updateRun({
       id: input.runWithAgents.run.id,
       userId: input.runWithAgents.run.userId,
@@ -245,6 +264,7 @@ export const createStrengthStrategyConfirmationService = (
         appliedRevision: input.appliedRevision,
         confirmationIdempotencyKey: input.confirmationKey,
         templateId: input.templateId,
+        ...(provenance ? { provenance } : {}),
       },
       updatedAt: input.appliedAt,
     });
@@ -296,16 +316,30 @@ export const createStrengthStrategyConfirmationService = (
           'Confirmation idempotency key is already associated with another operation',
         );
       }
+      const recoveredSourceRevision = readRecoveredStrengthSourceRevision(
+        existingOperation,
+        context,
+      );
       return markApplied({
         runWithAgents,
         result,
+        context,
         templateId,
         appliedAt: existingOperation.appliedAt ?? now(),
         appliedRevision: toSafeRevision(existingOperation.revision),
         confirmationKey,
+        ...(recoveredSourceRevision === undefined
+          ? {}
+          : { sourceSessionRevision: recoveredSourceRevision }),
       });
     }
 
+    const sourceSessionRevision = await resolveCurrentStrengthSourceRevision({
+      repositories,
+      userId: input.userId,
+      context,
+      proposalSourceSessionId: result.proposal.sourceSessionId,
+    });
     const existingTemplate = await repositories.workoutTemplates.getById(templateId);
     if (existingTemplate) {
       throw new AppError(
@@ -321,6 +355,7 @@ export const createStrengthStrategyConfirmationService = (
       templateId,
       proposal: result.proposal,
       context,
+      sourceSessionRevision,
       deviceId: input.deviceId,
       timestamp,
     });
@@ -354,10 +389,12 @@ export const createStrengthStrategyConfirmationService = (
     return markApplied({
       runWithAgents,
       result,
+      context,
       templateId,
       appliedAt: new Date(operation.appliedAt),
       appliedRevision: operation.revision,
       confirmationKey,
+      sourceSessionRevision,
     });
   };
 

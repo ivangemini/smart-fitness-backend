@@ -23,6 +23,7 @@ export type StrengthCoachSetContext = {
 
 export type StrengthCoachSessionContext = {
   id: string;
+  revision: number;
   workoutId: string | null;
   workoutTitle: string | null;
   startedAt: string;
@@ -76,6 +77,18 @@ const readSessionText = (sessionData: Record<string, unknown> | null, key: strin
   return typeof value === 'string' && value.trim() ? value.trim() : null;
 };
 
+const toSafeRevision = (value: bigint): number => {
+  const revision = Number(value);
+  if (!Number.isSafeInteger(revision) || revision < 0) {
+    throw new AppError(
+      500,
+      'COACH_INVALID_SOURCE_REVISION',
+      'Workout source revision cannot be represented safely',
+    );
+  }
+  return revision;
+};
+
 const normalizeHistoryLimit = (value: number | undefined): number => {
   if (value === undefined) {
     return DEFAULT_STRENGTH_HISTORY_LIMIT;
@@ -107,6 +120,7 @@ const mapSession = (
 
   return {
     id: session.id,
+    revision: toSafeRevision(session.revision),
     workoutId: readSessionText(session.sessionData, 'workoutId'),
     workoutTitle: readSessionText(session.sessionData, 'workoutTitle'),
     startedAt: session.startedAt.toISOString(),
