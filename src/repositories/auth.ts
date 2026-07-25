@@ -12,6 +12,7 @@ import { createRepositoryLayer, normalizeEmail } from './index.js';
 import type { DeviceRow } from '../schema/devices.js';
 import type { SessionRow } from '../schema/sessions.js';
 import type { UserRow } from '../schema/users.js';
+import type { SessionDeviceRecord } from './session-repository.js';
 
 export type DbClient = RepositoryDb;
 
@@ -172,6 +173,17 @@ export const findSessionById = async (
 ): Promise<SessionRow | null> =>
   repositories(db).sessions.getSession(sessionId);
 
+export const listActiveSessions = async (
+  db: DbClient,
+  userId: string,
+): Promise<SessionDeviceRecord[]> => {
+  try {
+    return await repositories(db).sessions.listActiveForUser(userId);
+  } catch (error) {
+    return mapToAppError(error);
+  }
+};
+
 export const findActiveSessionByRefreshHash = async (
   db: DbClient,
   refreshTokenHash: string,
@@ -196,5 +208,12 @@ export const revokeAllSessions = async (
   db: DbClient,
   userId: string,
 ): Promise<number> => repositories(db).sessions.revokeAllSessions(userId);
+
+export const revokeOtherSessions = async (
+  db: DbClient,
+  userId: string,
+  currentSessionId: string,
+): Promise<number> =>
+  repositories(db).sessions.revokeOtherSessions(userId, currentSessionId);
 
 export { normalizeEmail };
