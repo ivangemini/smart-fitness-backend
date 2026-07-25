@@ -1,4 +1,4 @@
-name: List backend files
+name: Inspect backend ownership
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  list:
+  inspect:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -18,12 +18,20 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: agent/account-deletion
-      - name: List relevant files
-        run: find src test tests -type f 2>/dev/null | sort > repo-files.txt
-      - name: Commit inventory
+      - name: Build ownership report
+        shell: bash
+        run: |
+          {
+            echo '# User ownership references'
+            grep -R -n -B 2 -A 4 "references(() => users.id" src/schema || true
+            echo
+            echo '# User ID columns without direct users reference'
+            grep -R -n -B 2 -A 3 "userId: uuid('user_id')" src/schema || true
+          } > fk-report.txt
+      - name: Commit report
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add repo-files.txt
-          git commit -m "chore: inspect backend file inventory"
+          git add fk-report.txt
+          git commit -m "chore: inspect user ownership cascades"
           git push origin HEAD:agent/account-deletion
