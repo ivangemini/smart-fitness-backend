@@ -56,7 +56,7 @@ export const coachRunHistoryQuerySchema = z
   .object({
     limit: z.coerce.number().int().min(1).max(100).default(30),
     domain: z.enum(['strength', 'nutrition', 'safety_recovery', 'combined']).optional(),
-    status: z.enum(['queued', 'running', 'completed', 'failed', 'blocked']).optional(),
+    status: z.enum(['queued', 'running', 'completed', 'rejected', 'failed']).optional(),
   })
   .strip();
 
