@@ -9,7 +9,6 @@ import {
 export type NutritionLibraryItemKind = 'custom' | 'provider-favorite';
 
 export type UpsertNutritionLibraryItemInput = {
-  id: string;
   userId: string;
   libraryId: string;
   kind: NutritionLibraryItemKind;
@@ -30,7 +29,10 @@ export type DeleteNutritionLibraryItemInput = {
 };
 
 export class NutritionLibraryItemRepository extends BaseRepository {
-  async getByLibraryId(userId: string, libraryId: string): Promise<NutritionLibraryItemRow | null> {
+  async getByLibraryId(
+    userId: string,
+    libraryId: string,
+  ): Promise<NutritionLibraryItemRow | null> {
     return this.execute(async () => {
       const [row] = await this.db
         .select()
@@ -46,7 +48,9 @@ export class NutritionLibraryItemRepository extends BaseRepository {
     }, 'Failed to load nutrition library item');
   }
 
-  async upsert(input: UpsertNutritionLibraryItemInput): Promise<NutritionLibraryItemRow> {
+  async upsert(
+    input: UpsertNutritionLibraryItemInput,
+  ): Promise<NutritionLibraryItemRow> {
     return this.execute(async () => {
       const existing = await this.getByLibraryId(input.userId, input.libraryId);
       const updatedAt = input.updatedAt ?? new Date();
@@ -66,9 +70,11 @@ export class NutritionLibraryItemRepository extends BaseRepository {
       if (!existing) {
         const [created] = await this.db
           .insert(nutritionLibraryItems)
-          .values({ id: input.id, ...values, createdAt: input.createdAt ?? updatedAt })
+          .values({ ...values, createdAt: input.createdAt ?? updatedAt })
           .returning();
-        if (!created) throw new Error('Nutrition library insert returned no row');
+        if (!created) {
+          throw new Error('Nutrition library insert returned no row');
+        }
         return created;
       }
 
@@ -82,12 +88,16 @@ export class NutritionLibraryItemRepository extends BaseRepository {
           ),
         )
         .returning();
-      if (!updated) throw new Error('Nutrition library update returned no row');
+      if (!updated) {
+        throw new Error('Nutrition library update returned no row');
+      }
       return updated;
     }, 'Failed to upsert nutrition library item');
   }
 
-  async softDelete(input: DeleteNutritionLibraryItemInput): Promise<NutritionLibraryItemRow | null> {
+  async softDelete(
+    input: DeleteNutritionLibraryItemInput,
+  ): Promise<NutritionLibraryItemRow | null> {
     return this.execute(async () => {
       const [updated] = await this.db
         .update(nutritionLibraryItems)
