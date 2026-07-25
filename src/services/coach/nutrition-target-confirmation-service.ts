@@ -29,6 +29,7 @@ import {
   buildNutritionAppliedChangeSummary,
   type NutritionAppliedChangeSummary,
 } from './nutrition-applied-change-summary.js';
+import { buildNutritionTargetSyncPayload } from './nutrition-target-sync-payload.js';
 
 const targetSchema = z.object({
   calories: z.number().int().positive(),
@@ -463,22 +464,16 @@ export const createNutritionTargetConfirmationService = (
           operationType: 'upsert',
           baseRevision: proposal.targetRevision,
           idempotencyKey: confirmationKey,
-          payload: {
-            schemaVersion: 1,
-            id: proposal.targetId,
-            calories: proposal.proposedTargets.calories,
-            protein: proposal.proposedTargets.protein,
-            carbs: proposal.proposedTargets.carbs,
-            fats: proposal.proposedTargets.fats,
-            ...(currentTarget.fiberGrams === null
-              ? {}
-              : { fiber: currentTarget.fiberGrams }),
-            ...(currentTarget.waterMl === null ? {} : { waterMl: currentTarget.waterMl }),
-            effectiveFrom: currentTarget.effectiveFrom.toISOString(),
-            createdAt: currentTarget.createdAt.toISOString(),
-            updatedAt: timestamp.toISOString(),
+          payload: buildNutritionTargetSyncPayload({
+            targetId: proposal.targetId,
+            targets: proposal.proposedTargets,
+            fiberGrams: currentTarget.fiberGrams,
+            waterMl: currentTarget.waterMl,
+            effectiveFrom: currentTarget.effectiveFrom,
+            createdAt: currentTarget.createdAt,
+            updatedAt: timestamp,
             deviceId: input.deviceId,
-          },
+          }),
         },
       ],
     });
