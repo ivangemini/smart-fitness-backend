@@ -10,6 +10,7 @@ import {
   createDevice,
   createSession,
   createUser,
+  deleteUserPermanently,
   findActiveSessionByRefreshHash,
   findSessionById,
   findUserByEmail,
@@ -45,6 +46,11 @@ export type RefreshInput = {
   refreshToken: string;
 };
 
+export type DeleteAccountInput = {
+  userId: string;
+  password: string;
+};
+
 export type AuthResult = {
   user: UserRow;
   device: DeviceRow;
@@ -67,6 +73,7 @@ export type AuthService = {
   authenticate: (accessToken: string) => Promise<AuthContext>;
   logout: (sessionId: string) => Promise<void>;
   revokeAllSessions: (userId: string) => Promise<number>;
+  deleteAccount: (input: DeleteAccountInput) => Promise<void>;
 };
 
 const toDate = (secondsFromNow: number): Date => new Date(Date.now() + secondsFromNow * 1000);
@@ -104,7 +111,7 @@ const issueTokenPair = (settings: AuthSettings, userId: string, sessionId: strin
 
 const requireUser = async (db: Database, userId: string): Promise<UserRow> => {
   const user = await findUserById(db, userId);
-  if (!user) {
+  if (!user || user.deletedAt) {
     throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid token');
   }
   return user;
@@ -161,7 +168,7 @@ export const createAuthService = (db: Database, settings: AuthSettings = loadAut
 
   login: async (input: LoginInput): Promise<AuthResult> => {
     const user = await findUserByEmail(db, input.email);
-    if (!user) {
+    if (!user || user.deletedAt) {
       throw new AppError(401, 'AUTH_INVALID_CREDENTIALS', 'Invalid email or password');
     }
 
@@ -272,4 +279,12 @@ export const createAuthService = (db: Database, settings: AuthSettings = loadAut
   },
 
   revokeAllSessions: async (userId: string): Promise<number> => revokeAllSessionsRepo(db, userId),
+
+  deleteAccount: async ({ userId, password }: DeleteAccountInput): Promise<void> => {
+    const user = await requireUser(db, userId);
+    if (!(await verifyPassword(user.passwordHash, password))) {
+      throw new AppError(401, 'AUTH_INVALID_CREDENTIALS', 'Invalid email or password');
+    }
+    await deleteUserPermanently(db, userId);
+  },
 });
