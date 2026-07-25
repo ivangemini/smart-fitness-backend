@@ -9,6 +9,7 @@ import {
 } from '../../services/auth/index.js';
 import { registerUserRoutes } from '../user/index.js';
 import {
+  changePasswordBodySchema,
   deleteAccountBodySchema,
   loginBodySchema,
   refreshBodySchema,
@@ -87,6 +88,25 @@ export const registerAuthRoutes = (app: FastifyInstance): void => {
     await auth.logout(request.auth.session.id);
     return { success: true };
   });
+
+  app.post(
+    '/v1/auth/change-password',
+    { preHandler: requireAuth },
+    async (request) => {
+      if (!request.auth) {
+        throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
+      }
+
+      const body = changePasswordBodySchema.parse(request.body);
+      const auth = createAuthService(getDb(request.server));
+      await auth.changePassword({
+        userId: request.auth.user.id,
+        currentPassword: body.currentPassword,
+        newPassword: body.newPassword,
+      });
+      return { success: true, requiresReauthentication: true };
+    },
+  );
 
   app.delete(
     '/v1/auth/account',
