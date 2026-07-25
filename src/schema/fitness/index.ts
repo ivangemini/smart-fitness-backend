@@ -5,6 +5,7 @@ export * from './workout-sets.js';
 export * from './food-entries.js';
 export * from './meal-templates.js';
 export * from './nutrition-targets.js';
+export * from './nutrition-library-items.js';
 export * from './weight-history.js';
 export * from './body-measurements.js';
 export * from './training-programs.js';

@@ -1,103 +1,38 @@
 export { BaseRepository } from './base.js';
 export { createRepositoryLayer, RepositoryLayer } from './repository-layer.js';
 export { BodyMeasurementRepository } from './body-measurement-repository.js';
-export type {
-  DeleteBodyMeasurementInput,
-  UpsertBodyMeasurementInput,
-} from './body-measurement-repository.js';
+export type { DeleteBodyMeasurementInput, UpsertBodyMeasurementInput } from './body-measurement-repository.js';
 export { CoachRunRepository } from './coach-run-repository.js';
-export type {
-  CoachRunWithAgents,
-  CreateCoachAgentRunInput,
-  CreateCoachRunInput,
-  UpdateCoachAgentRunInput,
-  UpdateCoachRunInput,
-} from './coach-run-repository.js';
+export type { CoachRunWithAgents, CreateCoachAgentRunInput, CreateCoachRunInput, UpdateCoachAgentRunInput, UpdateCoachRunInput } from './coach-run-repository.js';
 export { CustomExerciseRepository } from './custom-exercise-repository.js';
-export type {
-  CustomExerciseDifficulty,
-  CustomExerciseSnapshot,
-  CustomExerciseType,
-  DeleteCustomExerciseInput,
-  UpsertCustomExerciseInput,
-} from './custom-exercise-repository.js';
+export type { CustomExerciseDifficulty, CustomExerciseSnapshot, CustomExerciseType, DeleteCustomExerciseInput, UpsertCustomExerciseInput } from './custom-exercise-repository.js';
 export { DeviceRepository } from './device-repository.js';
 export { FitnessProfileRepository } from './fitness-profile-repository.js';
-export type {
-  DeleteFitnessProfileInput,
-  UpsertFitnessProfileInput,
-} from './fitness-profile-repository.js';
+export type { DeleteFitnessProfileInput, UpsertFitnessProfileInput } from './fitness-profile-repository.js';
 export { FoodEntryRepository } from './food-entry-repository.js';
-export type {
-  DeleteFoodEntryInput,
-  UpsertFoodEntryInput,
-} from './food-entry-repository.js';
+export type { DeleteFoodEntryInput, UpsertFoodEntryInput } from './food-entry-repository.js';
 export { MealTemplateRepository } from './meal-template-repository.js';
-export type {
-  DeleteMealTemplateInput,
-  MealTemplateAttributionSnapshot,
-  MealTemplateItemSnapshot,
-  MealTemplateSnapshot,
-  UpsertMealTemplateInput,
-} from './meal-template-repository.js';
+export type { DeleteMealTemplateInput, MealTemplateAttributionSnapshot, MealTemplateItemSnapshot, MealTemplateSnapshot, UpsertMealTemplateInput } from './meal-template-repository.js';
 export { NutritionContextRepository } from './nutrition-context-repository.js';
-export type {
-  NutritionContextFitnessProfileRecord,
-  NutritionContextFoodEntryRecord,
-  NutritionContextTargetRecord,
-  NutritionContextWeightRecord,
-} from './nutrition-context-repository.js';
+export type { NutritionContextFitnessProfileRecord, NutritionContextFoodEntryRecord, NutritionContextTargetRecord, NutritionContextWeightRecord } from './nutrition-context-repository.js';
+export { NutritionLibraryItemRepository } from './nutrition-library-item-repository.js';
+export type { DeleteNutritionLibraryItemInput, NutritionLibraryItemKind, UpsertNutritionLibraryItemInput } from './nutrition-library-item-repository.js';
 export { NutritionTargetRepository } from './nutrition-target-repository.js';
-export type {
-  DeleteNutritionTargetInput,
-  UpsertNutritionTargetInput,
-} from './nutrition-target-repository.js';
+export type { DeleteNutritionTargetInput, UpsertNutritionTargetInput } from './nutrition-target-repository.js';
 export { RecoveryCheckInRepository } from './recovery-check-in-repository.js';
-export type {
-  DeleteRecoveryCheckInInput,
-  UpsertRecoveryCheckInInput,
-} from './recovery-check-in-repository.js';
+export type { DeleteRecoveryCheckInInput, UpsertRecoveryCheckInInput } from './recovery-check-in-repository.js';
 export { SessionRepository } from './session-repository.js';
 export { StrengthContextRepository } from './strength-context-repository.js';
-export type {
-  StrengthContextSessionRecord,
-  StrengthContextSetRecord,
-  StrengthContextWeightRecord,
-} from './strength-context-repository.js';
+export type { StrengthContextSessionRecord, StrengthContextSetRecord, StrengthContextWeightRecord } from './strength-context-repository.js';
 export { SyncRepository } from './sync-repository.js';
 export { TrainingProgramRepository } from './training-program-repository.js';
-export type {
-  DeleteTrainingProgramInput,
-  TrainingProgramDaySnapshot,
-  TrainingProgramProgressionSnapshot,
-  TrainingProgramSnapshot,
-  UpsertTrainingProgramInput,
-} from './training-program-repository.js';
+export type { DeleteTrainingProgramInput, TrainingProgramDaySnapshot, TrainingProgramProgressionSnapshot, TrainingProgramSnapshot, UpsertTrainingProgramInput } from './training-program-repository.js';
 export { UserLimitationRepository } from './user-limitation-repository.js';
-export type {
-  DeleteUserLimitationInput,
-  UpsertUserLimitationInput,
-} from './user-limitation-repository.js';
+export type { DeleteUserLimitationInput, UpsertUserLimitationInput } from './user-limitation-repository.js';
 export { WeightHistoryRepository } from './weight-history-repository.js';
-export type {
-  DeleteWeightHistoryInput,
-  UpsertWeightHistoryInput,
-} from './weight-history-repository.js';
+export type { DeleteWeightHistoryInput, UpsertWeightHistoryInput } from './weight-history-repository.js';
 export { WorkoutSessionRepository } from './workout-session-repository.js';
-export type {
-  DeleteWorkoutSessionInput,
-  UpsertWorkoutSessionInput,
-} from './workout-session-repository.js';
+export type { DeleteWorkoutSessionInput, UpsertWorkoutSessionInput } from './workout-session-repository.js';
 export { WorkoutTemplateRepository } from './workout-template-repository.js';
-export type {
-  DeleteWorkoutTemplateInput,
-  UpsertWorkoutTemplateInput,
-  WorkoutTemplateSnapshot,
-} from './workout-template-repository.js';
-export {
-  normalizeEmail,
-  UserRepository,
-  type CreateUserInput,
-  type UpdateUserInput,
-  type GetUserOptions,
-} from './user-repository.js';
+export type { DeleteWorkoutTemplateInput, UpsertWorkoutTemplateInput, WorkoutTemplateSnapshot } from './workout-template-repository.js';
+export { normalizeEmail, UserRepository, type CreateUserInput, type UpdateUserInput, type GetUserOptions } from './user-repository.js';
