@@ -18,6 +18,7 @@ describe('database schema foundation', () => {
       'foodCatalog',
       'foodEntries',
       'mealTemplates',
+      'nutritionLibraryItems',
       'nutritionTargets',
       'recoveryCheckIns',
       'sessions',
