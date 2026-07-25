@@ -117,12 +117,7 @@ const readNutritionSource = (
     return {
       targetId: readString(snapshot.target.id),
       revision: readRevision(snapshot.target.revision),
-      targets: {
-        calories: readRevision(snapshot.target.calories),
-        protein: readRevision(snapshot.target.protein),
-        carbs: readRevision(snapshot.target.carbs),
-        fats: readRevision(snapshot.target.fats),
-      },
+      targets: readTargets(snapshot.target),
     };
   }
   throw new Error('Coach run has no confirmable nutrition source');
