@@ -177,4 +177,15 @@ export class UserRepository extends BaseRepository {
       );
     }, 'Failed to soft delete user');
   }
+
+  async hardDelete(userId: string): Promise<UserRow> {
+    return this.execute(
+      () =>
+        this.db.transaction(async (transaction) => {
+          const [row] = await transaction.delete(users).where(eq(users.id, userId)).returning();
+          return this.requireRow(row, new NotFoundRepositoryError('User not found', { userId }));
+        }),
+      'Failed to permanently delete user',
+    );
+  }
 }
