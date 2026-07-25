@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, ne, sql } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
 import {
@@ -8,6 +8,7 @@ import {
   UnauthorizedRepositoryError,
   ValidationRepositoryError,
 } from '../lib/repository-errors.js';
+import { devices } from '../schema/devices.js';
 import { sessions, type SessionRow } from '../schema/sessions.js';
 
 export type CreateSessionInput = {
@@ -27,6 +28,20 @@ export type RotateRefreshTokenInput = {
 
 export type RevokeSessionInput = {
   expectedRevision?: number | bigint;
+};
+
+export type SessionDeviceRecord = {
+  id: string;
+  userId: string;
+  deviceId: string;
+  deviceName: string;
+  platform: string;
+  appVersion: string;
+  lastSeenAt: Date;
+  expiresAt: Date;
+  revokedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
 };
 
 export class SessionRepository extends BaseRepository {
@@ -54,6 +69,37 @@ export class SessionRepository extends BaseRepository {
       const [row] = await this.db.select().from(sessions).where(eq(sessions.id, sessionId)).limit(1);
       return row ?? null;
     }, 'Failed to load session');
+  }
+
+  async listActiveForUser(userId: string): Promise<SessionDeviceRecord[]> {
+    return this.execute(
+      () =>
+        this.db
+          .select({
+            id: sessions.id,
+            userId: sessions.userId,
+            deviceId: sessions.deviceId,
+            deviceName: devices.deviceName,
+            platform: devices.platform,
+            appVersion: devices.appVersion,
+            lastSeenAt: devices.lastSeenAt,
+            expiresAt: sessions.expiresAt,
+            revokedAt: sessions.revokedAt,
+            createdAt: sessions.createdAt,
+            updatedAt: sessions.updatedAt,
+          })
+          .from(sessions)
+          .innerJoin(devices, eq(devices.id, sessions.deviceId))
+          .where(
+            and(
+              eq(sessions.userId, assertNonEmptyString(userId, 'userId')),
+              isNull(sessions.deletedAt),
+              isNull(sessions.revokedAt),
+            ),
+          )
+          .orderBy(desc(devices.lastSeenAt), desc(sessions.createdAt)),
+      'Failed to list active sessions',
+    );
   }
 
   async findByRefreshTokenHash(refreshTokenHash: string): Promise<SessionRow | null> {
@@ -188,5 +234,28 @@ export class SessionRepository extends BaseRepository {
 
       return rows.length;
     }, 'Failed to revoke all sessions');
+  }
+
+  async revokeOtherSessions(userId: string, currentSessionId: string): Promise<number> {
+    return this.execute(async () => {
+      const rows = await this.db
+        .update(sessions)
+        .set({
+          revokedAt: new Date(),
+          updatedAt: new Date(),
+          revision: sql`${sessions.revision} + 1`,
+        })
+        .where(
+          and(
+            eq(sessions.userId, assertNonEmptyString(userId, 'userId')),
+            ne(sessions.id, assertNonEmptyString(currentSessionId, 'currentSessionId')),
+            isNull(sessions.deletedAt),
+            isNull(sessions.revokedAt),
+          ),
+        )
+        .returning({ id: sessions.id });
+
+      return rows.length;
+    }, 'Failed to revoke other sessions');
   }
 }

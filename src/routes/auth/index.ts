@@ -15,6 +15,7 @@ import {
   refreshBodySchema,
   registerBodySchema,
 } from './schemas.js';
+import { registerSessionRoutes } from './session-routes.js';
 
 type RequestWithDb = { db: Database };
 
@@ -158,5 +159,6 @@ export const registerAuthRoutes = (app: FastifyInstance): void => {
     };
   });
 
+  registerSessionRoutes(app);
   registerUserRoutes(app);
 };
