@@ -8,6 +8,7 @@ import { workoutSets } from '../schema/fitness/workout-sets.js';
 
 export type StrengthContextSessionRecord = {
   id: string;
+  revision: bigint;
   startedAt: Date;
   endedAt: Date | null;
   durationMinutes: number | null;
@@ -41,6 +42,7 @@ export class StrengthContextRepository extends BaseRepository {
       this.db
         .select({
           id: workoutSessions.id,
+          revision: workoutSessions.revision,
           startedAt: workoutSessions.startedAt,
           endedAt: workoutSessions.endedAt,
           durationMinutes: workoutSessions.durationMinutes,
@@ -65,6 +67,7 @@ export class StrengthContextRepository extends BaseRepository {
       const [row] = await this.db
         .select({
           id: workoutSessions.id,
+          revision: workoutSessions.revision,
           startedAt: workoutSessions.startedAt,
           endedAt: workoutSessions.endedAt,
           durationMinutes: workoutSessions.durationMinutes,
