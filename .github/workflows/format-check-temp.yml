@@ -1,0 +1,27 @@
+name: Temporary format check
+
+on:
+  push:
+    branches: [agent/account-deletion]
+    paths:
+      - .github/workflows/format-check-temp.yml
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Prettier check
+        run: npm run format:check
