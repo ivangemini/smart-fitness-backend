@@ -18,6 +18,12 @@ import {
 } from '../../repositories/index.js';
 import type { SyncOperationRow } from '../../schema/sync/sync-operations.js';
 import { createSyncService, type SyncService } from '../sync/index.js';
+import type { CoachApplicationProvenance } from './application-provenance.js';
+import {
+  buildCombinedStrengthApplicationProvenance,
+  readRecoveredCombinedStrengthSourceRevision,
+  resolveCurrentCombinedStrengthSourceRevision,
+} from './combined-strength-source-provenance.js';
 
 export type ConfirmCombinedEffectiveStrengthInput = {
   runId: string;
@@ -39,6 +45,7 @@ type ConfirmationMetadata = {
   confirmationIdempotencyKey: string;
   templateId: string;
   policyVersion: typeof COMBINED_EFFECTIVE_STRENGTH_POLICY_VERSION;
+  provenance?: CoachApplicationProvenance;
 };
 
 type TemplateStrategy = 'deload' | 'maintain' | 'progress';
@@ -130,6 +137,7 @@ const buildTemplatePayload = (input: {
   parentRunId: string;
   templateId: string;
   review: CombinedCoachProposalReview;
+  sourceSessionRevision: number;
   deviceId: string;
   timestamp: Date;
 }) => {
@@ -173,6 +181,7 @@ const buildTemplatePayload = (input: {
       schemaVersion: 1 as const,
       runId: input.parentRunId,
       sourceSessionId,
+      sourceSessionRevision: input.sourceSessionRevision,
       strategy,
       confirmedAt: input.timestamp.toISOString(),
     },
@@ -360,6 +369,14 @@ export const createCombinedEffectiveStrengthConfirmationService = (
     ]);
     const review = evaluateCombinedCoachProposal({ strength, nutrition, safety });
     assertConfirmableReview(review);
+    const sourceSessionId = review.effectiveStrength.sourceSessionId;
+    if (!sourceSessionId) {
+      throw new AppError(
+        409,
+        'COACH_COMBINED_EFFECTIVE_STRENGTH_UNAVAILABLE',
+        'Effective Strength source session is unavailable',
+      );
+    }
 
     const templateId = createTemplateId(parent.run.id);
     const confirmationKey = createConfirmationKey(
@@ -386,6 +403,13 @@ export const createCombinedEffectiveStrengthConfirmationService = (
           'Confirmation idempotency key is already associated with another operation',
         );
       }
+      const appliedRevision = toSafeRevision(existingOperation.revision);
+      const sourceSessionRevision =
+        readRecoveredCombinedStrengthSourceRevision(
+          existingOperation,
+          strength,
+          sourceSessionId,
+        );
       return markApplied({
         parent,
         result: contract.result,
@@ -393,14 +417,31 @@ export const createCombinedEffectiveStrengthConfirmationService = (
         metadata: {
           applied: true,
           appliedAt: (existingOperation.appliedAt ?? now()).toISOString(),
-          appliedRevision: toSafeRevision(existingOperation.revision),
+          appliedRevision,
           confirmationIdempotencyKey: confirmationKey,
           templateId,
           policyVersion: COMBINED_EFFECTIVE_STRENGTH_POLICY_VERSION,
+          ...(sourceSessionRevision === undefined
+            ? {}
+            : {
+                provenance: buildCombinedStrengthApplicationProvenance({
+                  sourceSessionId,
+                  sourceSessionRevision,
+                  templateId,
+                  appliedRevision,
+                }),
+              }),
         },
       });
     }
 
+    const sourceSessionRevision =
+      await resolveCurrentCombinedStrengthSourceRevision({
+        repositories,
+        userId: input.userId,
+        strength,
+        sourceSessionId,
+      });
     const existingTemplate =
       await repositories.workoutTemplates.getById(templateId);
     if (existingTemplate) {
@@ -416,6 +457,7 @@ export const createCombinedEffectiveStrengthConfirmationService = (
       parentRunId: parent.run.id,
       templateId,
       review,
+      sourceSessionRevision,
       deviceId: input.deviceId,
       timestamp,
     });
@@ -458,6 +500,12 @@ export const createCombinedEffectiveStrengthConfirmationService = (
         confirmationIdempotencyKey: confirmationKey,
         templateId,
         policyVersion: COMBINED_EFFECTIVE_STRENGTH_POLICY_VERSION,
+        provenance: buildCombinedStrengthApplicationProvenance({
+          sourceSessionId,
+          sourceSessionRevision,
+          templateId,
+          appliedRevision: operation.revision,
+        }),
       },
     });
   };
