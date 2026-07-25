@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
 import {
@@ -87,9 +87,7 @@ export class CoachRunRepository extends BaseRepository {
   async getWithAgents(id: string, userId: string): Promise<CoachRunWithAgents | null> {
     return this.execute(async () => {
       const run = await this.getByIdForUser(id, userId);
-      if (!run) {
-        return null;
-      }
+      if (!run) return null;
 
       const agentRuns = await this.db
         .select()
@@ -99,6 +97,27 @@ export class CoachRunRepository extends BaseRepository {
 
       return { run, agentRuns };
     }, 'Failed to load coach run details');
+  }
+
+  async listRecentForUser(input: {
+    userId: string;
+    limit: number;
+    domain?: CoachDomain;
+    status?: CoachRunStatus;
+  }): Promise<CoachRunRow[]> {
+    return this.execute(async () => {
+      const filters = [
+        eq(coachRuns.userId, input.userId),
+        ...(input.domain ? [eq(coachRuns.domain, input.domain)] : []),
+        ...(input.status ? [eq(coachRuns.status, input.status)] : []),
+      ];
+      return this.db
+        .select()
+        .from(coachRuns)
+        .where(and(...filters))
+        .orderBy(desc(coachRuns.requestedAt), desc(coachRuns.createdAt))
+        .limit(input.limit);
+    }, 'Failed to load Coach run history');
   }
 
   async createRun(input: CreateCoachRunInput): Promise<CoachRunRow> {
@@ -120,9 +139,7 @@ export class CoachRunRepository extends BaseRepository {
         })
         .returning();
 
-      if (!row) {
-        throw new Error('Coach run insert returned no row');
-      }
+      if (!row) throw new Error('Coach run insert returned no row');
       return row;
     }, 'Failed to create coach run');
   }
@@ -143,9 +160,7 @@ export class CoachRunRepository extends BaseRepository {
         .where(and(eq(coachRuns.id, input.id), eq(coachRuns.userId, input.userId)))
         .returning();
 
-      if (!row) {
-        throw new Error('Coach run update returned no row');
-      }
+      if (!row) throw new Error('Coach run update returned no row');
       return row;
     }, 'Failed to update coach run');
   }
@@ -169,11 +184,9 @@ export class CoachRunRepository extends BaseRepository {
         })
         .returning();
 
-      if (!row) {
-        throw new Error('Coach agent run insert returned no row');
-      }
+      if (!row) throw new Error('Coach agent run insert returned no row');
       return row;
-    }, 'Failed to create coach agent run');
+    }, 'Failed to create Coach agent run');
   }
 
   async updateAgentRun(input: UpdateCoachAgentRunInput): Promise<CoachAgentRunRow> {
@@ -191,10 +204,8 @@ export class CoachRunRepository extends BaseRepository {
         .where(and(eq(coachAgentRuns.id, input.id), eq(coachAgentRuns.userId, input.userId)))
         .returning();
 
-      if (!row) {
-        throw new Error('Coach agent run update returned no row');
-      }
+      if (!row) throw new Error('Coach agent run update returned no row');
       return row;
-    }, 'Failed to update coach agent run');
+    }, 'Failed to update Coach agent run');
   }
 }
