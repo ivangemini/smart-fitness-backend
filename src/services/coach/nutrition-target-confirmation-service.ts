@@ -25,6 +25,10 @@ import {
 import { validateNutritionTargetProposal } from '../../modules/coach/workers/nutrition-target-guardrail.worker.js';
 import type { SyncOperationRow } from '../../schema/sync/sync-operations.js';
 import { createSyncService, type SyncService } from '../sync/index.js';
+import {
+  buildNutritionAppliedChangeSummary,
+  type NutritionAppliedChangeSummary,
+} from './nutrition-applied-change-summary.js';
 
 const targetSchema = z.object({
   calories: z.number().int().positive(),
@@ -125,6 +129,7 @@ type ConfirmableProposal = {
   targetRevision: number;
   currentTargets: NutritionTargets;
   proposedTargets: NutritionTargets;
+  changeSummary: NutritionAppliedChangeSummary;
   changed: boolean;
   revalidate(): void;
 };
@@ -221,6 +226,11 @@ const resolveConfirmableProposal = (
       targetRevision: result.targetRevision,
       currentTargets: proposal.currentTargets,
       proposedTargets: proposal.proposedTargets,
+      changeSummary: buildNutritionAppliedChangeSummary({
+        result,
+        before: proposal.currentTargets,
+        after: proposal.proposedTargets,
+      }),
       changed: proposal.changed,
       revalidate: () => {
         const guardrail = validateNutritionTargetProposal(proposal);
@@ -269,6 +279,11 @@ const resolveConfirmableProposal = (
     targetRevision: contextSnapshot.target.revision,
     currentTargets,
     proposedTargets,
+    changeSummary: buildNutritionAppliedChangeSummary({
+      result,
+      before: currentTargets,
+      after: proposedTargets,
+    }),
     changed: !targetsEqual(currentTargets, proposedTargets),
     revalidate: () => {
       const guardrail = validateNutritionStrategyProposal(agentContext, result.proposal);
@@ -335,7 +350,7 @@ export const createNutritionTargetConfirmationService = (
 
   const markApplied = async (
     runWithAgents: CoachRunWithAgents,
-    result: PersistedProposalResult,
+    proposal: ConfirmableProposal,
     appliedAt: Date,
     appliedRevision: number,
     confirmationIdempotencyKey: string,
@@ -345,11 +360,12 @@ export const createNutritionTargetConfirmationService = (
       userId: runWithAgents.run.userId,
       status: 'completed',
       result: {
-        ...result,
+        ...proposal.result,
         applied: true,
         appliedAt: appliedAt.toISOString(),
         appliedRevision,
         confirmationIdempotencyKey,
+        changeSummary: proposal.changeSummary,
       },
       updatedAt: appliedAt,
     });
@@ -373,9 +389,7 @@ export const createNutritionTargetConfirmationService = (
     }
 
     const result = parsePersistedResult(runWithAgents);
-    if (result.applied) {
-      return runWithAgents;
-    }
+    if (result.applied) return runWithAgents;
 
     const proposal = resolveConfirmableProposal(runWithAgents, result);
     const confirmationKey = createConfirmationKey(input.runId, input.idempotencyKey);
@@ -393,7 +407,7 @@ export const createNutritionTargetConfirmationService = (
       }
       return markApplied(
         runWithAgents,
-        result,
+        proposal,
         existingOperation.appliedAt ?? now(),
         toSafeRevision(existingOperation.revision),
         confirmationKey,
@@ -430,7 +444,7 @@ export const createNutritionTargetConfirmationService = (
     if (!proposal.changed) {
       return markApplied(
         runWithAgents,
-        result,
+        proposal,
         now(),
         currentRevision,
         confirmationKey,
@@ -483,7 +497,7 @@ export const createNutritionTargetConfirmationService = (
 
     return markApplied(
       runWithAgents,
-      result,
+      proposal,
       new Date(operation.appliedAt),
       operation.revision,
       confirmationKey,
