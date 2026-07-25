@@ -23,6 +23,7 @@ const makeContext = (overrides: Partial<StrengthCoachContext> = {}): StrengthCoa
   sessions: [
     {
       id: primarySessionId,
+      revision: 1,
       workoutId: 'push-a',
       workoutTitle: 'Push A',
       startedAt: '2026-07-22T10:00:00.000Z',
