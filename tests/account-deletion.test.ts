@@ -30,6 +30,11 @@ type AuthEnvelope = {
   refreshToken: string;
 };
 
+type UserForeignKey = {
+  tableName: string;
+  deleteRule: string;
+};
+
 const testConfig = {
   NODE_ENV: 'test' as const,
   PORT: 3000,
@@ -121,6 +126,26 @@ runAccountDeletionTests('account deletion', () => {
       payload: { password, ...extra },
     });
 
+  it('requires every direct user foreign key to cascade on deletion', async () => {
+    const result = await pool!.query<UserForeignKey>(`
+      select tc.table_name as "tableName", rc.delete_rule as "deleteRule"
+      from information_schema.table_constraints tc
+      join information_schema.referential_constraints rc
+        on rc.constraint_name = tc.constraint_name
+       and rc.constraint_schema = tc.constraint_schema
+      join information_schema.constraint_column_usage ccu
+        on ccu.constraint_name = tc.constraint_name
+       and ccu.constraint_schema = tc.constraint_schema
+      where tc.constraint_type = 'FOREIGN KEY'
+        and tc.table_schema = 'public'
+        and ccu.table_name = 'users'
+      order by tc.table_name;
+    `);
+
+    expect(result.rows.length).toBeGreaterThan(10);
+    expect(result.rows.every((row) => row.deleteRule === 'CASCADE')).toBe(true);
+  });
+
   it('requires authentication', async () => {
     const response = await app().inject({
       method: 'DELETE',
@@ -163,6 +188,7 @@ runAccountDeletionTests('account deletion', () => {
     const first = await register();
     const second = await login();
     const entityId = randomUUID();
+    const now = new Date().toISOString();
 
     const push = await app().inject({
       method: 'POST',
@@ -180,9 +206,9 @@ runAccountDeletionTests('account deletion', () => {
           payload: {
             id: entityId,
             weight: 71,
-            recordedAt: new Date().toISOString(),
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
+            recordedAt: now,
+            createdAt: now,
+            updatedAt: now,
           },
         }],
       },
