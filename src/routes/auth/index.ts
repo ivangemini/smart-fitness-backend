@@ -63,6 +63,14 @@ export const registerAuthRoutes = (
   app: FastifyInstance,
   options: AuthRouteOptions = {},
 ): void => {
+  const createResetService = (server: unknown) =>
+    createPasswordResetService(
+      getDb(server),
+      options.passwordResetDelivery
+        ? { delivery: options.passwordResetDelivery }
+        : {},
+    );
+
   app.post('/v1/auth/register', async (request) => {
     const body = registerBodySchema.parse(request.body);
     const auth = createAuthService(getDb(request.server));
@@ -93,19 +101,13 @@ export const registerAuthRoutes = (
 
   app.post('/v1/auth/forgot-password', async (request) => {
     const body = forgotPasswordBodySchema.parse(request.body);
-    const passwordReset = createPasswordResetService(getDb(request.server), {
-      delivery: options.passwordResetDelivery,
-    });
-    await passwordReset.requestReset(body);
+    await createResetService(request.server).requestReset(body);
     return { accepted: true };
   });
 
   app.post('/v1/auth/reset-password', async (request) => {
     const body = resetPasswordBodySchema.parse(request.body);
-    const passwordReset = createPasswordResetService(getDb(request.server), {
-      delivery: options.passwordResetDelivery,
-    });
-    await passwordReset.resetPassword(body);
+    await createResetService(request.server).resetPassword(body);
     return { success: true, requiresReauthentication: true };
   });
 
