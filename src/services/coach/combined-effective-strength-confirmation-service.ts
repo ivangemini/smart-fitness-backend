@@ -21,6 +21,10 @@ import {
   combinedEffectiveStrengthRecoveredOperationMatches,
 } from './combined-effective-strength-template.js';
 import {
+  buildCombinedStrengthAppliedChangeSummary,
+  type CombinedStrengthAppliedChangeSummary,
+} from './combined-strength-applied-change-summary.js';
+import {
   buildCombinedStrengthApplicationProvenance,
   readRecoveredCombinedStrengthSourceRevision,
   resolveCurrentCombinedStrengthSourceRevision,
@@ -46,6 +50,7 @@ type ConfirmationMetadata = {
   confirmationIdempotencyKey: string;
   templateId: string;
   policyVersion: typeof COMBINED_EFFECTIVE_STRENGTH_POLICY_VERSION;
+  changeSummary: CombinedStrengthAppliedChangeSummary;
   provenance?: CoachApplicationProvenance;
 };
 
@@ -266,6 +271,14 @@ export const createCombinedEffectiveStrengthConfirmationService = (
           strength,
           sourceSessionId,
         );
+      const changeSummary = buildCombinedStrengthAppliedChangeSummary({
+        strength,
+        review,
+        sourceSessionId,
+        ...(sourceSessionRevision === undefined
+          ? {}
+          : { sourceSessionRevision }),
+      });
       return markApplied({
         parent,
         result: contract.result,
@@ -277,6 +290,7 @@ export const createCombinedEffectiveStrengthConfirmationService = (
           confirmationIdempotencyKey: confirmationKey,
           templateId,
           policyVersion: COMBINED_EFFECTIVE_STRENGTH_POLICY_VERSION,
+          changeSummary,
           ...(sourceSessionRevision === undefined
             ? {}
             : {
@@ -356,6 +370,12 @@ export const createCombinedEffectiveStrengthConfirmationService = (
         confirmationIdempotencyKey: confirmationKey,
         templateId,
         policyVersion: COMBINED_EFFECTIVE_STRENGTH_POLICY_VERSION,
+        changeSummary: buildCombinedStrengthAppliedChangeSummary({
+          strength,
+          review,
+          sourceSessionId,
+          sourceSessionRevision,
+        }),
         provenance: buildCombinedStrengthApplicationProvenance({
           sourceSessionId,
           sourceSessionRevision,
