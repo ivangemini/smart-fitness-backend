@@ -22,6 +22,7 @@ import {
 } from '../../repositories/index.js';
 import type { SyncOperationRow } from '../../schema/sync/sync-operations.js';
 import { createSyncService, type SyncService } from '../sync/index.js';
+import { buildStrengthAppliedChangeSummary } from './strength-applied-change-summary.js';
 import {
   buildStrengthApplicationProvenance,
   readRecoveredStrengthSourceRevision,
@@ -47,6 +48,7 @@ const persistedStrengthStrategyResultSchema = z
     confirmationIdempotencyKey: z.string().optional(),
     templateId: z.string().uuid().optional(),
     provenance: z.unknown().optional(),
+    changeSummary: z.unknown().optional(),
   })
   .passthrough();
 
@@ -253,6 +255,13 @@ export const createStrengthStrategyConfirmationService = (
             templateId: input.templateId,
             appliedRevision: input.appliedRevision,
           });
+    const changeSummary = buildStrengthAppliedChangeSummary({
+      context: input.context,
+      proposal: input.result.proposal,
+      ...(input.sourceSessionRevision === undefined
+        ? {}
+        : { sourceSessionRevision: input.sourceSessionRevision }),
+    });
     await repositories.coachRuns.updateRun({
       id: input.runWithAgents.run.id,
       userId: input.runWithAgents.run.userId,
@@ -264,6 +273,7 @@ export const createStrengthStrategyConfirmationService = (
         appliedRevision: input.appliedRevision,
         confirmationIdempotencyKey: input.confirmationKey,
         templateId: input.templateId,
+        changeSummary,
         ...(provenance ? { provenance } : {}),
       },
       updatedAt: input.appliedAt,
