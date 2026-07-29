@@ -26,6 +26,19 @@ export const refreshBodySchema = z.object({
   refreshToken: z.string().trim().min(1),
 });
 
+export const forgotPasswordBodySchema = z
+  .object({
+    email,
+  })
+  .strict();
+
+export const resetPasswordBodySchema = z
+  .object({
+    token: z.string().trim().min(32).max(512),
+    newPassword: password,
+  })
+  .strict();
+
 export const changePasswordBodySchema = z
   .object({
     currentPassword: password,
@@ -46,5 +59,7 @@ export const deleteAccountBodySchema = z
 export type RegisterBody = z.infer<typeof registerBodySchema>;
 export type LoginBody = z.infer<typeof loginBodySchema>;
 export type RefreshBody = z.infer<typeof refreshBodySchema>;
+export type ForgotPasswordBody = z.infer<typeof forgotPasswordBodySchema>;
+export type ResetPasswordBody = z.infer<typeof resetPasswordBodySchema>;
 export type ChangePasswordBody = z.infer<typeof changePasswordBodySchema>;
 export type DeleteAccountBody = z.infer<typeof deleteAccountBodySchema>;

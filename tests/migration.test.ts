@@ -50,6 +50,7 @@ runDbTests('database migration integration', () => {
       'meal_templates',
       'nutrition_library_items',
       'nutrition_targets',
+      'password_reset_tokens',
       'recovery_check_ins',
       'sessions',
       'sync_operations',
@@ -92,6 +93,19 @@ runDbTests('database migration integration', () => {
         [randomUUID()],
       ),
     ).rejects.toMatchObject({ code: '23505' });
+
+    await pool.query(
+      `insert into password_reset_tokens (user_id, token_hash, expires_at)
+       values ($1, $2, now() + interval '30 minutes');`,
+      [userId, 'a'.repeat(64)],
+    );
+    await expect(
+      pool.query(
+        `insert into password_reset_tokens (user_id, token_hash, expires_at)
+         values ($1, $2, now() + interval '30 minutes');`,
+        [userId, 'a'.repeat(64)],
+      ),
+    ).rejects.toMatchObject({ code: '23505' });
   });
 
   it('creates indexes for updatedAt, revision, and deviceId', async () => {
@@ -111,6 +125,9 @@ runDbTests('database migration integration', () => {
         'meal_templates_revision_idx',
         'nutrition_library_items_revision_idx',
         'nutrition_library_items_user_library_unique',
+        'password_reset_tokens_hash_unique',
+        'password_reset_tokens_user_created_idx',
+        'password_reset_tokens_expires_at_idx',
       ]),
     );
   });

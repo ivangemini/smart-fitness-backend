@@ -16,11 +16,13 @@ import { registerCoachRoutes } from '../routes/coach/index.js';
 import { registerFoodRoutes } from '../routes/foods/index.js';
 import { registerHealthRoutes } from '../routes/health.js';
 import { registerSyncRoutes } from '../routes/sync/index.js';
+import type { PasswordResetDelivery } from '../services/auth/index.js';
 
 export type CreateAppOptions = {
   config?: Partial<AppConfig>;
   db?: Database;
   modelClient?: StructuredModelClient;
+  passwordResetDelivery?: PasswordResetDelivery;
 };
 
 export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
@@ -42,7 +44,12 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   registerErrorHandling(app);
   registerAuthDecorators();
   registerHealthRoutes(app, config.APP_VERSION ?? 'unknown');
-  registerAuthRoutes(app);
+  registerAuthRoutes(
+    app,
+    options.passwordResetDelivery
+      ? { passwordResetDelivery: options.passwordResetDelivery }
+      : {},
+  );
   registerCoachRoutes(app, modelClient ? { modelClient } : {});
   registerFoodRoutes(app);
   registerSyncRoutes(app);

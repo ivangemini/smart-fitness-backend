@@ -5,19 +5,27 @@ import { AppError } from '../../lib/errors.js';
 import { requireAuth } from '../../plugins/auth.js';
 import {
   createAuthService,
+  createPasswordResetService,
   type AuthResult,
+  type PasswordResetDelivery,
 } from '../../services/auth/index.js';
 import { registerUserRoutes } from '../user/index.js';
 import {
   changePasswordBodySchema,
   deleteAccountBodySchema,
+  forgotPasswordBodySchema,
   loginBodySchema,
   refreshBodySchema,
   registerBodySchema,
+  resetPasswordBodySchema,
 } from './schemas.js';
 import { registerSessionRoutes } from './session-routes.js';
 
 type RequestWithDb = { db: Database };
+
+export type AuthRouteOptions = {
+  passwordResetDelivery?: PasswordResetDelivery;
+};
 
 const formatAuthResponse = (payload: AuthResult) => ({
   user: {
@@ -51,7 +59,18 @@ const formatAuthResponse = (payload: AuthResult) => ({
 const getDb = (server: unknown): Database =>
   (server as unknown as RequestWithDb).db;
 
-export const registerAuthRoutes = (app: FastifyInstance): void => {
+export const registerAuthRoutes = (
+  app: FastifyInstance,
+  options: AuthRouteOptions = {},
+): void => {
+  const createResetService = (server: unknown) =>
+    createPasswordResetService(
+      getDb(server),
+      options.passwordResetDelivery
+        ? { delivery: options.passwordResetDelivery }
+        : {},
+    );
+
   app.post('/v1/auth/register', async (request) => {
     const body = registerBodySchema.parse(request.body);
     const auth = createAuthService(getDb(request.server));
@@ -78,6 +97,18 @@ export const registerAuthRoutes = (app: FastifyInstance): void => {
     const body = refreshBodySchema.parse(request.body);
     const auth = createAuthService(getDb(request.server));
     return formatAuthResponse(await auth.refresh(body));
+  });
+
+  app.post('/v1/auth/forgot-password', async (request) => {
+    const body = forgotPasswordBodySchema.parse(request.body);
+    await createResetService(request.server).requestReset(body);
+    return { accepted: true };
+  });
+
+  app.post('/v1/auth/reset-password', async (request) => {
+    const body = resetPasswordBodySchema.parse(request.body);
+    await createResetService(request.server).resetPassword(body);
+    return { success: true, requiresReauthentication: true };
   });
 
   app.post('/v1/auth/logout', { preHandler: requireAuth }, async (request) => {
