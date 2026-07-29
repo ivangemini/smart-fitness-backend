@@ -2,6 +2,7 @@ export * from './common.js';
 export * from './users.js';
 export * from './devices.js';
 export * from './sessions.js';
+export * from './password-reset-tokens.js';
 export * from './fitness/index.js';
 export * from './catalog/index.js';
 export * from './sync/index.js';
@@ -26,6 +27,7 @@ import { exerciseCatalog } from './catalog/exercise-catalog.js';
 import { foodCatalog } from './catalog/food-catalog.js';
 import { foodCache } from './catalog/food-cache.js';
 import { sessions } from './sessions.js';
+import { passwordResetTokens } from './password-reset-tokens.js';
 import { conflicts } from './sync/conflicts.js';
 import { syncOperations } from './sync/sync-operations.js';
 import { users } from './users.js';
@@ -37,6 +39,7 @@ export const schema = {
   users,
   devices,
   sessions,
+  passwordResetTokens,
   workoutTemplates,
   workoutSessions,
   workoutSessionExercises,
