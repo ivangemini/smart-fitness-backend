@@ -245,6 +245,16 @@ export class SyncRepository extends BaseRepository {
         return row;
       }
 
+      const existing = await this.getConflictByEntity(
+        input.userId,
+        input.entityType,
+        input.entityId,
+        input.baseRevision,
+      );
+      if (existing) {
+        return existing;
+      }
+
       throw new ConflictRepositoryError('Failed to create conflict', {
         userId: input.userId,
         entityType: input.entityType,
