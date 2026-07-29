@@ -44,9 +44,12 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   registerErrorHandling(app);
   registerAuthDecorators();
   registerHealthRoutes(app, config.APP_VERSION ?? 'unknown');
-  registerAuthRoutes(app, {
-    passwordResetDelivery: options.passwordResetDelivery,
-  });
+  registerAuthRoutes(
+    app,
+    options.passwordResetDelivery
+      ? { passwordResetDelivery: options.passwordResetDelivery }
+      : {},
+  );
   registerCoachRoutes(app, modelClient ? { modelClient } : {});
   registerFoodRoutes(app);
   registerSyncRoutes(app);
