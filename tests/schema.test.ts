@@ -20,6 +20,7 @@ describe('database schema foundation', () => {
       'mealTemplates',
       'nutritionLibraryItems',
       'nutritionTargets',
+      'passwordResetTokens',
       'recoveryCheckIns',
       'sessions',
       'syncOperations',
