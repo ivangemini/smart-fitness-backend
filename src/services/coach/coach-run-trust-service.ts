@@ -6,6 +6,11 @@ import {
   type RepositoryLayer,
 } from '../../repositories/index.js';
 import {
+  buildCoachRunInputSummary,
+  COACH_RUN_INPUT_SUMMARY_SCHEMA_VERSION,
+  type CoachRunInputSummary,
+} from './coach-run-input-summary.js';
+import {
   evaluateCombinedStrengthSourceTrust,
   evaluateNutritionSourceTrust,
   evaluateStandaloneStrengthSourceTrust,
@@ -25,6 +30,7 @@ export type CoachRunTrustState = {
 
 export type CoachRunTrustEnvelope = CoachRunWithAgents & {
   trust: CoachRunTrustState;
+  inputSummary: CoachRunInputSummary;
 };
 
 export type CoachRunTrustService = {
@@ -230,6 +236,21 @@ const deriveCombinedTrust = async (input: {
   return derived;
 };
 
+const deriveInputSummary = async (input: {
+  repositories: RepositoryLayer;
+  userId: string;
+  runWithAgents: CoachRunWithAgents;
+}): Promise<CoachRunInputSummary> => {
+  try {
+    return await buildCoachRunInputSummary(input);
+  } catch {
+    return {
+      schemaVersion: COACH_RUN_INPUT_SUMMARY_SCHEMA_VERSION,
+      sources: [],
+    };
+  }
+};
+
 export const createCoachRunTrustService = (
   db: Database,
   options: { repositories?: RepositoryLayer } = {},
@@ -248,13 +269,16 @@ export const createCoachRunTrustService = (
       throw new AppError(404, 'COACH_RUN_NOT_FOUND', 'Coach run was not found');
     }
 
-    const applications =
+    const [applications, inputSummary] = await Promise.all([
       runWithAgents.run.domain === 'combined'
-        ? await deriveCombinedTrust({ repositories, userId, runWithAgents })
-        : await deriveStandaloneTrust({ repositories, userId, runWithAgents });
+        ? deriveCombinedTrust({ repositories, userId, runWithAgents })
+        : deriveStandaloneTrust({ repositories, userId, runWithAgents }),
+      deriveInputSummary({ repositories, userId, runWithAgents }),
+    ]);
     return {
       ...runWithAgents,
       trust: buildTrust(applications),
+      inputSummary,
     };
   };
 
