@@ -5,6 +5,18 @@ export {
   type CoachRunTrustState,
 } from './coach-run-trust-service.js';
 export {
+  buildCoachRunInputSummary,
+  COACH_RUN_INPUT_SUMMARY_SCHEMA_VERSION,
+  summarizeNutritionInputs,
+  summarizeSafetyRecoveryInputs,
+  summarizeStrengthInputs,
+  type CoachInputCoverage,
+  type CoachRunInputSummary,
+  type NutritionInputCoverage,
+  type SafetyRecoveryInputCoverage,
+  type StrengthInputCoverage,
+} from './coach-run-input-summary.js';
+export {
   createCombinedCoachOrchestrator,
   type CombinedCoachOrchestrator,
   type StartCombinedCoachRunInput,
