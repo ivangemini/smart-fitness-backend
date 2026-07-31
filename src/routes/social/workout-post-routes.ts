@@ -67,7 +67,12 @@ export const registerSocialWorkoutPostRoutes = (
       try {
         const post = await createSocialWorkoutPostService(
           getDb(request.server),
-        ).create(userId, body);
+        ).create(userId, {
+          sourceWorkoutSessionId: body.sourceWorkoutSessionId,
+          idempotencyKey: body.idempotencyKey,
+          share: body.share,
+          ...(body.caption !== undefined ? { caption: body.caption } : {}),
+        });
         return { post };
       } catch (error) {
         return rethrowWorkoutPostError(error);
@@ -120,7 +125,10 @@ export const registerSocialWorkoutPostRoutes = (
       try {
         return await createSocialWorkoutPostService(
           getDb(request.server),
-        ).listByUsername(userId, params.username, query);
+        ).listByUsername(userId, params.username, {
+          limit: query.limit,
+          ...(query.cursor !== undefined ? { cursor: query.cursor } : {}),
+        });
       } catch (error) {
         return rethrowWorkoutPostError(error);
       }
