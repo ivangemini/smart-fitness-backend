@@ -28,7 +28,13 @@ export { SocialModerationRepository } from './social-moderation-repository.js';
 export type {
   CreateSocialModerationActionInput,
   SocialModerationQueueItem,
+  SocialModerationRestrictionTarget,
 } from './social-moderation-repository.js';
+export { SocialModerationRestrictionRepository } from './social-moderation-restriction-repository.js';
+export type {
+  AppendSocialModerationRestrictionActionInput,
+  CreateSocialModerationRestrictionInput,
+} from './social-moderation-restriction-repository.js';
 export { SocialNotificationRepository } from './social-notification-repository.js';
 export type {
   CreateSocialNotificationInput,
