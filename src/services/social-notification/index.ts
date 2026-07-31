@@ -3,6 +3,7 @@ export {
   createFollowRequestNotification,
   createWorkoutCommentNotification,
   createWorkoutReactionNotification,
+  removeFollowAcceptedNotification,
   removeFollowRequestNotification,
   removeWorkoutReactionNotification,
 } from './social-notification-events.js';
