@@ -57,6 +57,7 @@ runDbTests('database migration integration', () => {
       'social_follow_requests',
       'social_follows',
       'social_profiles',
+      'social_workout_comments',
       'social_workout_posts',
       'social_workout_reactions',
       'sync_operations',
@@ -240,6 +241,53 @@ runDbTests('database migration integration', () => {
       ),
     ).rejects.toMatchObject({ code: '23503' });
 
+    await pool.query(
+      `insert into social_workout_comments
+       (post_id, user_id, body, idempotency_key)
+       values ($1, $2, 'Great workout', 'migration-comment-key');`,
+      [socialPostId, secondUserId],
+    );
+    await expect(
+      pool.query(
+        `insert into social_workout_comments
+         (post_id, user_id, body, idempotency_key)
+         values ($1, $2, 'Replay', 'migration-comment-key');`,
+        [socialPostId, secondUserId],
+      ),
+    ).rejects.toMatchObject({ code: '23505' });
+    await expect(
+      pool.query(
+        `insert into social_workout_comments
+         (post_id, user_id, body, idempotency_key)
+         values ($1, $2, '', 'empty-comment');`,
+        [socialPostId, secondUserId],
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      pool.query(
+        `insert into social_workout_comments
+         (post_id, user_id, body, idempotency_key)
+         values ($1, $2, $3, 'long-comment');`,
+        [socialPostId, secondUserId, 'x'.repeat(501)],
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      pool.query(
+        `insert into social_workout_comments
+         (post_id, user_id, body, idempotency_key)
+         values ($1, $2, 'Missing post', 'missing-post-comment');`,
+        [randomUUID(), secondUserId],
+      ),
+    ).rejects.toMatchObject({ code: '23503' });
+    await expect(
+      pool.query(
+        `insert into social_workout_comments
+         (post_id, user_id, body, idempotency_key)
+         values ($1, $2, 'Missing user', 'missing-user-comment');`,
+        [socialPostId, randomUUID()],
+      ),
+    ).rejects.toMatchObject({ code: '23503' });
+
     await pool.query('delete from social_workout_posts where id = $1;', [
       socialPostId,
     ]);
@@ -250,6 +298,13 @@ runDbTests('database migration integration', () => {
       [socialPostId],
     );
     expect(Number(reactionCount.rows[0]?.count)).toBe(0);
+    const commentCount = await pool.query<{ count: string }>(
+      `select count(*)::text as count
+       from social_workout_comments
+       where post_id = $1;`,
+      [socialPostId],
+    );
+    expect(Number(commentCount.rows[0]?.count)).toBe(0);
   });
 
   it('creates indexes for updatedAt, revision, and deviceId', async () => {
@@ -290,6 +345,9 @@ runDbTests('database migration integration', () => {
         'social_workout_reactions_post_user_unique',
         'social_workout_reactions_post_idx',
         'social_workout_reactions_user_idx',
+        'social_workout_comments_user_idempotency_unique',
+        'social_workout_comments_post_created_idx',
+        'social_workout_comments_user_idx',
       ]),
     );
   });
