@@ -13,6 +13,7 @@ import {
   SocialProfileServiceError,
   type UpsertOwnSocialProfileInput,
 } from '../../services/social-profile/index.js';
+import { registerSocialNotificationRoutes } from './notification-routes.js';
 import {
   socialProfileParamsSchema,
   socialRelationshipListQuerySchema,
@@ -293,5 +294,6 @@ export const registerSocialRoutes = (app: FastifyInstance): void => {
     },
   );
 
+  registerSocialNotificationRoutes(app);
   registerSocialWorkoutPostRoutes(app);
 };

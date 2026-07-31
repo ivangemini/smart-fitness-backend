@@ -1,0 +1,193 @@
+import {
+  and,
+  desc,
+  eq,
+  lt,
+  notExists,
+  or,
+  sql,
+} from 'drizzle-orm';
+
+import { BaseRepository } from './base.js';
+import { socialBlocks } from '../schema/social-graph.js';
+import {
+  socialNotifications,
+  type SocialNotificationRow,
+  type SocialNotificationType,
+} from '../schema/social-notifications.js';
+import {
+  socialProfiles,
+  type SocialProfileRow,
+} from '../schema/social-profiles.js';
+
+export type CreateSocialNotificationInput = {
+  userId: string;
+  actorUserId: string;
+  type: SocialNotificationType;
+  postId?: string | null;
+  commentId?: string | null;
+  dedupeKey: string;
+};
+
+export type SocialNotificationCursor = {
+  createdAt: Date;
+  id: string;
+};
+
+export type SocialNotificationListRow = {
+  notification: SocialNotificationRow;
+  actor: SocialProfileRow;
+};
+
+export class SocialNotificationRepository extends BaseRepository {
+  async create(input: CreateSocialNotificationInput): Promise<void> {
+    return this.execute(async () => {
+      await this.db
+        .insert(socialNotifications)
+        .values({
+          userId: input.userId,
+          actorUserId: input.actorUserId,
+          type: input.type,
+          postId: input.postId ?? null,
+          commentId: input.commentId ?? null,
+          dedupeKey: input.dedupeKey,
+        })
+        .onConflictDoNothing({
+          target: [socialNotifications.userId, socialNotifications.dedupeKey],
+        });
+    }, 'Failed to create social notification');
+  }
+
+  async listByUserId(
+    userId: string,
+    limit: number,
+    cursor?: SocialNotificationCursor,
+  ): Promise<SocialNotificationListRow[]> {
+    return this.execute(async () => {
+      const conditions = [
+        eq(socialNotifications.userId, userId),
+        notExists(
+          this.db
+            .select({ id: socialBlocks.id })
+            .from(socialBlocks)
+            .where(
+              or(
+                and(
+                  eq(socialBlocks.blockerUserId, userId),
+                  eq(socialBlocks.blockedUserId, socialNotifications.actorUserId),
+                ),
+                and(
+                  eq(socialBlocks.blockerUserId, socialNotifications.actorUserId),
+                  eq(socialBlocks.blockedUserId, userId),
+                ),
+              ),
+            ),
+        ),
+      ];
+      if (cursor) {
+        conditions.push(
+          or(
+            lt(socialNotifications.createdAt, cursor.createdAt),
+            and(
+              eq(socialNotifications.createdAt, cursor.createdAt),
+              lt(socialNotifications.id, cursor.id),
+            ),
+          )!,
+        );
+      }
+
+      return this.db
+        .select({ notification: socialNotifications, actor: socialProfiles })
+        .from(socialNotifications)
+        .innerJoin(
+          socialProfiles,
+          eq(socialProfiles.userId, socialNotifications.actorUserId),
+        )
+        .where(and(...conditions))
+        .orderBy(
+          desc(socialNotifications.createdAt),
+          desc(socialNotifications.id),
+        )
+        .limit(limit);
+    }, 'Failed to list social notifications');
+  }
+
+  async getByIdForUser(
+    userId: string,
+    notificationId: string,
+  ): Promise<SocialNotificationListRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select({ notification: socialNotifications, actor: socialProfiles })
+        .from(socialNotifications)
+        .innerJoin(
+          socialProfiles,
+          eq(socialProfiles.userId, socialNotifications.actorUserId),
+        )
+        .where(
+          and(
+            eq(socialNotifications.id, notificationId),
+            eq(socialNotifications.userId, userId),
+          ),
+        )
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to load social notification');
+  }
+
+  async markRead(userId: string, notificationId: string): Promise<boolean> {
+    return this.execute(async () => {
+      const rows = await this.db
+        .update(socialNotifications)
+        .set({
+          readAt: sql`coalesce(${socialNotifications.readAt}, now())`,
+        })
+        .where(
+          and(
+            eq(socialNotifications.id, notificationId),
+            eq(socialNotifications.userId, userId),
+          ),
+        )
+        .returning({ id: socialNotifications.id });
+      return rows.length > 0;
+    }, 'Failed to mark social notification read');
+  }
+
+  async deleteByDedupeKey(
+    userId: string,
+    dedupeKey: string,
+  ): Promise<void> {
+    return this.execute(async () => {
+      await this.db
+        .delete(socialNotifications)
+        .where(
+          and(
+            eq(socialNotifications.userId, userId),
+            eq(socialNotifications.dedupeKey, dedupeKey),
+          ),
+        );
+    }, 'Failed to delete social notification');
+  }
+
+  async clearBetweenUsers(
+    firstUserId: string,
+    secondUserId: string,
+  ): Promise<void> {
+    return this.execute(async () => {
+      await this.db
+        .delete(socialNotifications)
+        .where(
+          or(
+            and(
+              eq(socialNotifications.userId, firstUserId),
+              eq(socialNotifications.actorUserId, secondUserId),
+            ),
+            and(
+              eq(socialNotifications.userId, secondUserId),
+              eq(socialNotifications.actorUserId, firstUserId),
+            ),
+          ),
+        );
+    }, 'Failed to clear social notifications between users');
+  }
+}

@@ -56,6 +56,7 @@ runDbTests('database migration integration', () => {
       'social_blocks',
       'social_follow_requests',
       'social_follows',
+      'social_notifications',
       'social_profiles',
       'social_workout_comments',
       'social_workout_posts',
@@ -241,12 +242,15 @@ runDbTests('database migration integration', () => {
       ),
     ).rejects.toMatchObject({ code: '23503' });
 
-    await pool.query(
+    const commentResult = await pool.query<{ id: string }>(
       `insert into social_workout_comments
        (post_id, user_id, body, idempotency_key)
-       values ($1, $2, 'Great workout', 'migration-comment-key');`,
+       values ($1, $2, 'Great workout', 'migration-comment-key')
+       returning id;`,
       [socialPostId, secondUserId],
     );
+    const commentId = commentResult.rows[0]?.id;
+    expect(commentId).toBeTruthy();
     await expect(
       pool.query(
         `insert into social_workout_comments
@@ -288,6 +292,65 @@ runDbTests('database migration integration', () => {
       ),
     ).rejects.toMatchObject({ code: '23503' });
 
+    await pool.query(
+      `insert into social_notifications
+       (user_id, actor_user_id, type, dedupe_key)
+       values ($1, $2, 'follow_request', 'follow-request-key');`,
+      [secondUserId, userId],
+    );
+    await pool.query(
+      `insert into social_notifications
+       (user_id, actor_user_id, type, post_id, dedupe_key)
+       values ($1, $2, 'workout_reaction', $3, 'reaction-key');`,
+      [userId, secondUserId, socialPostId],
+    );
+    await pool.query(
+      `insert into social_notifications
+       (user_id, actor_user_id, type, post_id, comment_id, dedupe_key)
+       values ($1, $2, 'workout_comment', $3, $4, 'comment-key');`,
+      [userId, secondUserId, socialPostId, commentId],
+    );
+    await expect(
+      pool.query(
+        `insert into social_notifications
+         (user_id, actor_user_id, type, dedupe_key)
+         values ($1, $2, 'follow_request', 'follow-request-key');`,
+        [secondUserId, userId],
+      ),
+    ).rejects.toMatchObject({ code: '23505' });
+    await expect(
+      pool.query(
+        `insert into social_notifications
+         (user_id, actor_user_id, type, dedupe_key)
+         values ($1, $1, 'follow_request', 'self-notification');`,
+        [userId],
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      pool.query(
+        `insert into social_notifications
+         (user_id, actor_user_id, type, dedupe_key)
+         values ($1, $2, 'unknown', 'invalid-type');`,
+        [userId, secondUserId],
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      pool.query(
+        `insert into social_notifications
+         (user_id, actor_user_id, type, dedupe_key)
+         values ($1, $2, 'workout_reaction', 'missing-target');`,
+        [userId, secondUserId],
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      pool.query(
+        `insert into social_notifications
+         (user_id, actor_user_id, type, post_id, dedupe_key)
+         values ($1, $2, 'workout_reaction', $3, 'missing-post');`,
+        [userId, secondUserId, randomUUID()],
+      ),
+    ).rejects.toMatchObject({ code: '23503' });
+
     await pool.query('delete from social_workout_posts where id = $1;', [
       socialPostId,
     ]);
@@ -305,6 +368,13 @@ runDbTests('database migration integration', () => {
       [socialPostId],
     );
     expect(Number(commentCount.rows[0]?.count)).toBe(0);
+    const targetedNotificationCount = await pool.query<{ count: string }>(
+      `select count(*)::text as count
+       from social_notifications
+       where post_id = $1 or comment_id = $2;`,
+      [socialPostId, commentId],
+    );
+    expect(Number(targetedNotificationCount.rows[0]?.count)).toBe(0);
   });
 
   it('creates indexes for updatedAt, revision, and deviceId', async () => {
@@ -348,6 +418,10 @@ runDbTests('database migration integration', () => {
         'social_workout_comments_user_idempotency_unique',
         'social_workout_comments_post_created_idx',
         'social_workout_comments_user_idx',
+        'social_notifications_user_dedupe_unique',
+        'social_notifications_user_created_idx',
+        'social_notifications_user_read_idx',
+        'social_notifications_actor_idx',
       ]),
     );
   });

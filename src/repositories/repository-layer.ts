@@ -13,6 +13,7 @@ import { NutritionTargetRepository } from './nutrition-target-repository.js';
 import { RecoveryCheckInRepository } from './recovery-check-in-repository.js';
 import { SessionRepository } from './session-repository.js';
 import { SocialGraphRepository } from './social-graph-repository.js';
+import { SocialNotificationRepository } from './social-notification-repository.js';
 import { SocialProfileRepository } from './social-profile-repository.js';
 import { SocialWorkoutCommentRepository } from './social-workout-comment-repository.js';
 import { SocialWorkoutPostRepository } from './social-workout-post-repository.js';
@@ -32,6 +33,7 @@ export class RepositoryLayer {
   readonly sessions: SessionRepository;
   readonly socialProfiles: SocialProfileRepository;
   readonly socialGraph: SocialGraphRepository;
+  readonly socialNotifications: SocialNotificationRepository;
   readonly socialWorkoutPosts: SocialWorkoutPostRepository;
   readonly socialWorkoutReactions: SocialWorkoutReactionRepository;
   readonly socialWorkoutComments: SocialWorkoutCommentRepository;
@@ -59,6 +61,7 @@ export class RepositoryLayer {
     this.sessions = new SessionRepository(db);
     this.socialProfiles = new SocialProfileRepository(db);
     this.socialGraph = new SocialGraphRepository(db);
+    this.socialNotifications = new SocialNotificationRepository(db);
     this.socialWorkoutPosts = new SocialWorkoutPostRepository(db);
     this.socialWorkoutReactions = new SocialWorkoutReactionRepository(db);
     this.socialWorkoutComments = new SocialWorkoutCommentRepository(db);
