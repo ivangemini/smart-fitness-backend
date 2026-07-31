@@ -24,6 +24,7 @@
     {"idx":19,"version":"7","when":1785528000000,"tag":"0019_social_reports","breakpoints":true},
     {"idx":20,"version":"7","when":1785531600000,"tag":"0020_social_report_evidence","breakpoints":true},
     {"idx":21,"version":"7","when":1785535200000,"tag":"0021_social_moderation_actions","breakpoints":true},
-    {"idx":22,"version":"7","when":1785538800000,"tag":"0022_social_moderation_restrictions","breakpoints":true}
+    {"idx":22,"version":"7","when":1785538800000,"tag":"0022_social_moderation_restrictions","breakpoints":true},
+    {"idx":23,"version":"7","when":1785542400000,"tag":"0023_social_content_moderation_runs","breakpoints":true}
   ]
 }
