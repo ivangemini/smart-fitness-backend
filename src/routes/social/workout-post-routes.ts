@@ -182,6 +182,8 @@ export const registerSocialWorkoutPostRoutes = (
 
   registerSocialWorkoutReactionRoutes(app);
   registerSocialWorkoutCommentRoutes(app, {
-    contentModerationProvider: options.contentModerationProvider,
+    ...(options.contentModerationProvider
+      ? { contentModerationProvider: options.contentModerationProvider }
+      : {}),
   });
 };
