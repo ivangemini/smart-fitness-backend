@@ -32,6 +32,11 @@ export type {
 } from './social-notification-repository.js';
 export { SocialProfileRepository, normalizeSocialUsername } from './social-profile-repository.js';
 export type { CreateSocialProfileInput, UpdateSocialProfileInput } from './social-profile-repository.js';
+export { SocialReportRepository } from './social-report-repository.js';
+export type {
+  CreateSocialReportInput,
+  SocialReportTarget,
+} from './social-report-repository.js';
 export { SocialWorkoutCommentRepository } from './social-workout-comment-repository.js';
 export type {
   CreateSocialWorkoutCommentInput,
