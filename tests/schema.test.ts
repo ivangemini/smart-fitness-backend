@@ -31,6 +31,7 @@ describe('database schema foundation', () => {
       'socialWorkoutComments',
       'socialWorkoutPosts',
       'socialWorkoutReactions',
+      'socialWriteRateLimits',
       'syncOperations',
       'trainingPrograms',
       'userLimitations',
