@@ -6,6 +6,7 @@ import {
 } from '../../repositories/index.js';
 import type { SocialProfileRow } from '../../schema/social-profiles.js';
 import type { SocialWorkoutCommentRow } from '../../schema/social-workout-comments.js';
+import { createWorkoutCommentNotification } from '../social-notification/index.js';
 import {
   toSocialProfileDto,
   type SocialProfileDto,
@@ -139,7 +140,17 @@ export const createSocialWorkoutCommentService = (
     async create(userId, postId, input) {
       const profile = await requireProfile(repositories, userId);
       await posts.get(userId, postId);
+      const post = await repositories.socialWorkoutPosts.getById(postId);
+      if (!post) throw new Error('Readable social workout post disappeared');
       const body = input.body.trim();
+      const notify = (row: SocialWorkoutCommentRow) =>
+        createWorkoutCommentNotification(
+          repositories,
+          userId,
+          postId,
+          post.userId,
+          row.id,
+        );
       const existing =
         await repositories.socialWorkoutComments.getByIdempotencyKey(
           userId,
@@ -151,6 +162,7 @@ export const createSocialWorkoutCommentService = (
             'SOCIAL_WORKOUT_COMMENT_IDEMPOTENCY_KEY_REUSE',
           );
         }
+        await notify(existing);
         return toDto(existing, profile);
       }
 
@@ -165,6 +177,7 @@ export const createSocialWorkoutCommentService = (
           'SOCIAL_WORKOUT_COMMENT_IDEMPOTENCY_KEY_REUSE',
         );
       }
+      await notify(row);
       return toDto(row, profile);
     },
 
