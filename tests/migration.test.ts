@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { EXPECTED_PUBLIC_TABLES } from './helpers/expected-public-tables.js';
+
 const databaseUrl = process.env.DATABASE_URL;
 const runDbTests = databaseUrl ? describe : describe.skip;
 const migrationCommand = 'npm run db:migrate';
@@ -34,47 +36,7 @@ runDbTests('database migration integration', () => {
       order by table_name;
     `);
 
-    expect(rows.map((row) => row.table_name)).toEqual([
-      'body_measurements',
-      'coach_agent_runs',
-      'coach_runs',
-      'conflicts',
-      'custom_exercises',
-      'devices',
-      'exercise_catalog',
-      'fitness_profiles',
-      'food_cache',
-      'food_catalog',
-      'food_entries',
-      'meal_templates',
-      'nutrition_library_items',
-      'nutrition_targets',
-      'password_reset_tokens',
-      'recovery_check_ins',
-      'sessions',
-      'social_blocks',
-      'social_follow_requests',
-      'social_follows',
-      'social_moderation_actions',
-      'social_moderation_restriction_actions',
-      'social_moderation_restrictions',
-      'social_notifications',
-      'social_profiles',
-      'social_reports',
-      'social_workout_comments',
-      'social_workout_posts',
-      'social_workout_reactions',
-      'social_write_rate_limits',
-      'sync_operations',
-      'training_programs',
-      'user_limitations',
-      'users',
-      'weight_history',
-      'workout_session_exercises',
-      'workout_sessions',
-      'workout_sets',
-      'workout_templates',
-    ]);
+    expect(rows.map((row) => row.table_name)).toEqual(EXPECTED_PUBLIC_TABLES);
   });
 
   it('preserves representative foreign keys, uniqueness, checks, and cascades', async () => {
@@ -399,6 +361,9 @@ runDbTests('database migration integration', () => {
         'social_moderation_restrictions_active_comment_idx',
         'social_moderation_restriction_actions_restriction_created_idx',
         'social_moderation_restriction_actions_operator_created_idx',
+        'social_content_moderation_runs_submission_unique',
+        'social_content_moderation_runs_user_created_idx',
+        'social_content_moderation_runs_hash_idx',
       ]),
     );
   });
