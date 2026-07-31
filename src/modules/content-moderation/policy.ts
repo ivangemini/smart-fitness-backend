@@ -108,7 +108,12 @@ export const decideTextModeration = (
   ) {
     return {
       decision: 'reject',
-      reasonCodes: [...new Set([...reasons, 'possible_minor_sexual_safety'])],
+      reasonCodes: [
+        ...new Set<ModerationReasonCode>([
+          ...reasons,
+          'possible_minor_sexual_safety',
+        ]),
+      ],
     };
   }
 
