@@ -57,12 +57,17 @@ export type ContentModerationOrchestratorOptions = {
   provider?: ContentModerationProvider;
 };
 
-const sanitizeIdentifier = (value: string | undefined, max: number): string | null => {
+const sanitizeIdentifier = (
+  value: string | undefined,
+  max: number,
+): string | null => {
   const normalized = value?.trim();
   return normalized ? normalized.slice(0, max) : null;
 };
 
-const toOutcome = (row: SocialContentModerationRunRow): ContentModerationOutcome => ({
+const toOutcome = (
+  row: SocialContentModerationRunRow,
+): ContentModerationOutcome => ({
   schemaVersion: CONTENT_MODERATION_SCHEMA_VERSION,
   policyVersion: CONTENT_MODERATION_POLICY_VERSION,
   decision: row.decision,
@@ -77,7 +82,9 @@ const toOutcome = (row: SocialContentModerationRunRow): ContentModerationOutcome
     row.terminalState === 'retryable_failure',
 });
 
-const mapOutcomeError = (outcome: ContentModerationOutcome): ContentModerationError | null => {
+const mapOutcomeError = (
+  outcome: ContentModerationOutcome,
+): ContentModerationError | null => {
   if (outcome.terminalState === 'unavailable') {
     return new ContentModerationError(
       'SOCIAL_CONTENT_MODERATION_UNAVAILABLE',
@@ -85,7 +92,10 @@ const mapOutcomeError = (outcome: ContentModerationOutcome): ContentModerationEr
     );
   }
   if (outcome.terminalState === 'timeout') {
-    return new ContentModerationError('SOCIAL_CONTENT_MODERATION_TIMEOUT', true);
+    return new ContentModerationError(
+      'SOCIAL_CONTENT_MODERATION_TIMEOUT',
+      true,
+    );
   }
   if (outcome.terminalState === 'retryable_failure') {
     return new ContentModerationError(
@@ -93,10 +103,12 @@ const mapOutcomeError = (outcome: ContentModerationOutcome): ContentModerationEr
       true,
     );
   }
-  if (outcome.terminalState === 'invalid_result' || outcome.terminalState === 'failed') {
+  if (
+    outcome.terminalState === 'invalid_result' ||
+    outcome.terminalState === 'failed'
+  ) {
     return new ContentModerationError(
       'SOCIAL_CONTENT_MODERATION_INVALID_RESULT',
-      false,
     );
   }
   if (outcome.decision === 'reject') {
@@ -110,7 +122,9 @@ const mapOutcomeError = (outcome: ContentModerationOutcome): ContentModerationEr
   return null;
 };
 
-export const assertModerationAllowed = (outcome: ContentModerationOutcome): void => {
+export const assertModerationAllowed = (
+  outcome: ContentModerationOutcome,
+): void => {
   const error = mapOutcomeError(outcome);
   if (error) throw error;
 };
@@ -188,7 +202,7 @@ export class ContentModerationOrchestrator {
 
     if (!this.options.enforcementEnabled) {
       return {
-        normalizedText: preprocessed.normalizedText,
+        normalizedText: request.text.trim(),
         outcome: {
           schemaVersion: CONTENT_MODERATION_SCHEMA_VERSION,
           policyVersion: CONTENT_MODERATION_POLICY_VERSION,
@@ -259,12 +273,14 @@ export class ContentModerationOrchestrator {
     }
 
     let totalLatencyMs = 0;
+    let attempts = 0;
     let lastProvider: string | null = null;
     let lastModel: string | null = null;
     let lastFailure: ModerationFailureCode = 'provider_retry_exhausted';
     let lastTerminal: ModerationTerminalState = 'retryable_failure';
 
     for (let attempt = 1; attempt <= this.maxAttempts; attempt += 1) {
+      attempts = attempt;
       const result = await this.options.provider.moderateText({
         schemaVersion: CONTENT_MODERATION_SCHEMA_VERSION,
         policyVersion: CONTENT_MODERATION_POLICY_VERSION,
@@ -278,7 +294,9 @@ export class ContentModerationOrchestrator {
       lastModel = sanitizeIdentifier(result.model, 160);
 
       if (result.status === 'completed') {
-        const parsed = textModerationProviderOutputSchema.safeParse(result.output);
+        const parsed = textModerationProviderOutputSchema.safeParse(
+          result.output,
+        );
         if (parsed.success) {
           const policy = decideTextModeration({
             preprocessingSignals: preprocessed.signals,
@@ -292,7 +310,7 @@ export class ContentModerationOrchestrator {
             categoryResults: parsed.data.categories,
             decision: policy.decision,
             reasonCodes: policy.reasonCodes,
-            attempts: attempt,
+            attempts,
             latencyMs: totalLatencyMs,
             terminalState: 'completed',
             failureCode: null,
@@ -324,7 +342,7 @@ export class ContentModerationOrchestrator {
       categoryResults: [],
       decision: 'review_required',
       reasonCodes: deterministic.reasonCodes,
-      attempts: this.maxAttempts,
+      attempts,
       latencyMs: totalLatencyMs,
       terminalState: lastTerminal,
       failureCode: lastFailure,
