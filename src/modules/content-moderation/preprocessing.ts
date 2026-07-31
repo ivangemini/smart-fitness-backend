@@ -45,9 +45,12 @@ const SAFE_CONFUSABLES: Record<string, string> = {
   н: 'h',
 };
 
-const CONTROL_OR_HIDDEN_PATTERN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g;
+const CONTROL_OR_HIDDEN_PATTERN = new RegExp(
+  '[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F-\\u009F\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u206F\\uFEFF]',
+  'g',
+);
 const LINK_PATTERN = /(?:https?:\/\/|www\.)[^\s]+/giu;
-const REPEATED_TOKEN_PATTERN = /\b([\p{L}\p{N}_]{2,})\b(?:\s+\1\b){4,}/giu;
+const REPEATED_TOKEN_PATTERN = /\b([\p{L}\p{N}_]{2,})\b(?:\s+\1\b){4,}/iu;
 const SPAM_PHRASE_PATTERN = /\b(?:guaranteed profit|double your money|send crypto|free followers|click every link|заработок без риска|удвой деньги|пришли крипт|бесплатные подписчики)\b/iu;
 
 export type PreprocessingSignal = {
@@ -112,7 +115,10 @@ export const preprocessModerationText = (
   const links = analysisText.match(LINK_PATTERN) ?? [];
   const signals: PreprocessingSignal[] = [];
 
-  if (surface === 'profile_username' && isProhibitedSocialUsername(analysisText)) {
+  if (
+    surface === 'profile_username' &&
+    isProhibitedSocialUsername(analysisText)
+  ) {
     signals.push({ reasonCode: 'prohibited_username', strength: 'reject' });
   }
   if (links.length >= 5) {
