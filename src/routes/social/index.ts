@@ -7,6 +7,7 @@ import { requireAuth } from '../../plugins/auth.js';
 import {
   createSocialProfileService,
   SocialProfileServiceError,
+  type UpsertOwnSocialProfileInput,
 } from '../../services/social-profile/index.js';
 import {
   socialProfileParamsSchema,
@@ -17,6 +18,21 @@ type RequestWithDb = { db: Database };
 
 const getDb = (server: unknown): Database =>
   (server as unknown as RequestWithDb).db;
+
+const buildUpsertInput = (body: {
+  username: string;
+  displayName?: string | null | undefined;
+  bio?: string | null | undefined;
+  avatarUrl?: string | null | undefined;
+  visibility?: 'public' | 'private' | undefined;
+}): UpsertOwnSocialProfileInput => {
+  const input: UpsertOwnSocialProfileInput = { username: body.username };
+  if (body.displayName !== undefined) input.displayName = body.displayName;
+  if (body.bio !== undefined) input.bio = body.bio;
+  if (body.avatarUrl !== undefined) input.avatarUrl = body.avatarUrl;
+  if (body.visibility !== undefined) input.visibility = body.visibility;
+  return input;
+};
 
 const mapSocialServiceError = (error: unknown): AppError | null => {
   if (!(error instanceof SocialProfileServiceError)) return null;
@@ -57,7 +73,7 @@ export const registerSocialRoutes = (app: FastifyInstance): void => {
     try {
       const profile = await createSocialProfileService(
         getDb(request.server),
-      ).upsertOwnProfile(request.auth.user.id, body);
+      ).upsertOwnProfile(request.auth.user.id, buildUpsertInput(body));
       return { profile };
     } catch (error) {
       return rethrowSocialError(error);
