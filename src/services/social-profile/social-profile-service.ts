@@ -59,7 +59,9 @@ export type SocialProfileService = {
   ): Promise<SocialProfileDto>;
 };
 
-const toDto = (profile: SocialProfileRow): SocialProfileDto => ({
+export const toSocialProfileDto = (
+  profile: SocialProfileRow,
+): SocialProfileDto => ({
   schemaVersion: SOCIAL_PROFILE_DTO_SCHEMA_VERSION,
   username: profile.username,
   displayName: profile.displayName,
@@ -78,7 +80,7 @@ export const createSocialProfileService = (
   return {
     async getOwnProfile(userId) {
       const profile = await repositories.socialProfiles.getByUserId(userId);
-      return profile ? toDto(profile) : null;
+      return profile ? toSocialProfileDto(profile) : null;
     },
 
     async getProfileByUsername(viewerUserId, username) {
@@ -89,7 +91,7 @@ export const createSocialProfileService = (
       if (profile.visibility === 'private' && profile.userId !== viewerUserId) {
         throw new SocialProfileServiceError('SOCIAL_PROFILE_PRIVATE');
       }
-      return toDto(profile);
+      return toSocialProfileDto(profile);
     },
 
     async upsertOwnProfile(userId, input) {
@@ -113,7 +115,7 @@ export const createSocialProfileService = (
           if (input.visibility !== undefined) {
             update.visibility = input.visibility;
           }
-          return toDto(
+          return toSocialProfileDto(
             await repositories.socialProfiles.updateByUserId(userId, update),
           );
         }
@@ -130,11 +132,15 @@ export const createSocialProfileService = (
           avatarUrl: input.avatarUrl ?? user.avatarUrl ?? null,
           visibility: input.visibility ?? 'public',
         };
-        return toDto(await repositories.socialProfiles.create(create));
+        return toSocialProfileDto(
+          await repositories.socialProfiles.create(create),
+        );
       } catch (error) {
         if (error instanceof ConflictRepositoryError) {
           const concurrent = await repositories.socialProfiles.getByUserId(userId);
-          if (concurrent?.username === username) return toDto(concurrent);
+          if (concurrent?.username === username) {
+            return toSocialProfileDto(concurrent);
+          }
           throw new SocialProfileServiceError('SOCIAL_USERNAME_TAKEN');
         }
         throw error;
