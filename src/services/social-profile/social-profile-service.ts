@@ -126,6 +126,8 @@ export const createSocialProfileService = (
         return toDto(await repositories.socialProfiles.create(create));
       } catch (error) {
         if (error instanceof ConflictRepositoryError) {
+          const concurrent = await repositories.socialProfiles.getByUserId(userId);
+          if (concurrent?.username === username) return toDto(concurrent);
           throw new SocialProfileServiceError('SOCIAL_USERNAME_TAKEN');
         }
         throw error;
