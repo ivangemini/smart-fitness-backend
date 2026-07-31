@@ -15,6 +15,7 @@ import { SessionRepository } from './session-repository.js';
 import { SocialGraphRepository } from './social-graph-repository.js';
 import { SocialNotificationRepository } from './social-notification-repository.js';
 import { SocialProfileRepository } from './social-profile-repository.js';
+import { SocialReportRepository } from './social-report-repository.js';
 import { SocialWorkoutCommentRepository } from './social-workout-comment-repository.js';
 import { SocialWorkoutPostRepository } from './social-workout-post-repository.js';
 import { SocialWorkoutReactionRepository } from './social-workout-reaction-repository.js';
@@ -35,6 +36,7 @@ export class RepositoryLayer {
   readonly socialProfiles: SocialProfileRepository;
   readonly socialGraph: SocialGraphRepository;
   readonly socialNotifications: SocialNotificationRepository;
+  readonly socialReports: SocialReportRepository;
   readonly socialWorkoutPosts: SocialWorkoutPostRepository;
   readonly socialWorkoutReactions: SocialWorkoutReactionRepository;
   readonly socialWorkoutComments: SocialWorkoutCommentRepository;
@@ -64,6 +66,7 @@ export class RepositoryLayer {
     this.socialProfiles = new SocialProfileRepository(db);
     this.socialGraph = new SocialGraphRepository(db);
     this.socialNotifications = new SocialNotificationRepository(db);
+    this.socialReports = new SocialReportRepository(db);
     this.socialWorkoutPosts = new SocialWorkoutPostRepository(db);
     this.socialWorkoutReactions = new SocialWorkoutReactionRepository(db);
     this.socialWorkoutComments = new SocialWorkoutCommentRepository(db);
