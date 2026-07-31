@@ -147,6 +147,7 @@ jobs:
           npx vitest run
           tests/social-profile.test.ts
           tests/social-follow-graph.test.ts
+          tests/social-profile-relationship-visibility.test.ts
           tests/social-workout-posts.test.ts
           --maxWorkers=1 --no-file-parallelism
           > social-api-test.log 2>&1
