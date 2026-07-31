@@ -1,6 +1,7 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
+import { socialWorkoutPosts } from '../schema/social-workout-posts.js';
 import { socialWorkoutReactions } from '../schema/social-workout-reactions.js';
 
 export type SocialWorkoutReactionState = {
@@ -58,5 +59,36 @@ export class SocialWorkoutReactionRepository extends BaseRepository {
           ),
         );
     }, 'Failed to remove social workout reaction');
+  }
+
+  async clearBetweenUsers(
+    firstUserId: string,
+    secondUserId: string,
+  ): Promise<void> {
+    return this.execute(async () => {
+      const firstUserPosts = this.db
+        .select({ id: socialWorkoutPosts.id })
+        .from(socialWorkoutPosts)
+        .where(eq(socialWorkoutPosts.userId, firstUserId));
+      const secondUserPosts = this.db
+        .select({ id: socialWorkoutPosts.id })
+        .from(socialWorkoutPosts)
+        .where(eq(socialWorkoutPosts.userId, secondUserId));
+
+      await this.db
+        .delete(socialWorkoutReactions)
+        .where(
+          or(
+            and(
+              eq(socialWorkoutReactions.userId, firstUserId),
+              inArray(socialWorkoutReactions.postId, secondUserPosts),
+            ),
+            and(
+              eq(socialWorkoutReactions.userId, secondUserId),
+              inArray(socialWorkoutReactions.postId, firstUserPosts),
+            ),
+          ),
+        );
+    }, 'Failed to clear social workout reactions between users');
   }
 }
