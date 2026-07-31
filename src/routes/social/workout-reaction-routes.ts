@@ -11,6 +11,7 @@ import {
   SocialWorkoutReactionServiceError,
 } from '../../services/social-workout-reaction/index.js';
 import { socialWorkoutPostParamsSchema } from './workout-post-schemas.js';
+import { createSocialWriteRateLimitPreHandler } from './write-rate-limit.js';
 
 type RequestWithDb = { db: Database };
 
@@ -70,7 +71,12 @@ export const registerSocialWorkoutReactionRoutes = (
 
   app.put(
     '/v1/social/workout-posts/:postId/reaction',
-    { preHandler: requireAuth },
+    {
+      preHandler: [
+        requireAuth,
+        createSocialWriteRateLimitPreHandler('reaction_toggle'),
+      ],
+    },
     async (request) => {
       const userId = requireUserId(request);
       const params = socialWorkoutPostParamsSchema.parse(request.params);
@@ -87,7 +93,12 @@ export const registerSocialWorkoutReactionRoutes = (
 
   app.delete(
     '/v1/social/workout-posts/:postId/reaction',
-    { preHandler: requireAuth },
+    {
+      preHandler: [
+        requireAuth,
+        createSocialWriteRateLimitPreHandler('reaction_toggle'),
+      ],
+    },
     async (request) => {
       const userId = requireUserId(request);
       const params = socialWorkoutPostParamsSchema.parse(request.params);

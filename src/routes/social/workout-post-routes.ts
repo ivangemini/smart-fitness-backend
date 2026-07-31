@@ -17,6 +17,7 @@ import {
   socialWorkoutPostListQuerySchema,
   socialWorkoutPostParamsSchema,
 } from './workout-post-schemas.js';
+import { createSocialWriteRateLimitPreHandler } from './write-rate-limit.js';
 
 type RequestWithDb = { db: Database };
 
@@ -67,7 +68,12 @@ export const registerSocialWorkoutPostRoutes = (
 ): void => {
   app.post(
     '/v1/social/workout-posts',
-    { preHandler: requireAuth },
+    {
+      preHandler: [
+        requireAuth,
+        createSocialWriteRateLimitPreHandler('workout_post_create'),
+      ],
+    },
     async (request) => {
       const userId = requireUserId(request);
       const body = createSocialWorkoutPostBodySchema.parse(request.body);

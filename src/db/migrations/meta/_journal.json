@@ -19,6 +19,7 @@
     {"idx":14,"version":"7","when":1785488400000,"tag":"0014_social_workout_posts","breakpoints":true},
     {"idx":15,"version":"7","when":1785513600000,"tag":"0015_social_workout_reactions","breakpoints":true},
     {"idx":16,"version":"7","when":1785517200000,"tag":"0016_social_workout_comments","breakpoints":true},
-    {"idx":17,"version":"7","when":1785520800000,"tag":"0017_social_notifications","breakpoints":true}
+    {"idx":17,"version":"7","when":1785520800000,"tag":"0017_social_notifications","breakpoints":true},
+    {"idx":18,"version":"7","when":1785524400000,"tag":"0018_social_write_rate_limits","breakpoints":true}
   ]
 }

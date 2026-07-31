@@ -154,6 +154,7 @@ jobs:
           tests/social-workout-reactions.test.ts
           tests/social-workout-comments.test.ts
           tests/social-notifications.test.ts
+          tests/social-write-rate-limits.test.ts
           --maxWorkers=1 --no-file-parallelism
           > social-api-test.log 2>&1
 

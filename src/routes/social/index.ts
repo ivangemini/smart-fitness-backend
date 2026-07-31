@@ -20,6 +20,7 @@ import {
   upsertSocialProfileBodySchema,
 } from './schemas.js';
 import { registerSocialWorkoutPostRoutes } from './workout-post-routes.js';
+import { createSocialWriteRateLimitPreHandler } from './write-rate-limit.js';
 
 type RequestWithDb = { db: Database };
 
@@ -99,18 +100,27 @@ export const registerSocialRoutes = (app: FastifyInstance): void => {
     }
   });
 
-  app.put('/v1/social/profile', { preHandler: requireAuth }, async (request) => {
-    const userId = requireUserId(request);
-    const body = upsertSocialProfileBodySchema.parse(request.body);
-    try {
-      const profile = await createSocialProfileService(
-        getDb(request.server),
-      ).upsertOwnProfile(userId, buildUpsertInput(body));
-      return { profile };
-    } catch (error) {
-      return rethrowSocialError(error);
-    }
-  });
+  app.put(
+    '/v1/social/profile',
+    {
+      preHandler: [
+        requireAuth,
+        createSocialWriteRateLimitPreHandler('profile_update'),
+      ],
+    },
+    async (request) => {
+      const userId = requireUserId(request);
+      const body = upsertSocialProfileBodySchema.parse(request.body);
+      try {
+        const profile = await createSocialProfileService(
+          getDb(request.server),
+        ).upsertOwnProfile(userId, buildUpsertInput(body));
+        return { profile };
+      } catch (error) {
+        return rethrowSocialError(error);
+      }
+    },
+  );
 
   app.get(
     '/v1/social/followers',
@@ -194,7 +204,12 @@ export const registerSocialRoutes = (app: FastifyInstance): void => {
 
   app.post(
     '/v1/social/profiles/:username/follow',
-    { preHandler: requireAuth },
+    {
+      preHandler: [
+        requireAuth,
+        createSocialWriteRateLimitPreHandler('follow_create'),
+      ],
+    },
     async (request) => {
       const userId = requireUserId(request);
       const params = socialProfileParamsSchema.parse(request.params);
