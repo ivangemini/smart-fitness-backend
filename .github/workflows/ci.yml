@@ -52,6 +52,19 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+      - name: Check formatting
+        id: format
+        run: npm run format:check > format-check.log 2>&1
+
+      - name: Upload formatting log
+        if: failure() && steps.format.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-format-check-log
+          path: format-check.log
+          if-no-files-found: error
+          retention-days: 3
+
       - name: Build
         id: build
         run: npm run build > build.log 2>&1
