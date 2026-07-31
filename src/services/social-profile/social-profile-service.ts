@@ -37,6 +37,7 @@ export type UpsertOwnSocialProfileInput = {
 
 export type SocialProfileServiceErrorCode =
   | 'SOCIAL_PROFILE_NOT_FOUND'
+  | 'SOCIAL_PROFILE_PRIVATE'
   | 'SOCIAL_USERNAME_TAKEN';
 
 export class SocialProfileServiceError extends Error {
@@ -48,7 +49,10 @@ export class SocialProfileServiceError extends Error {
 
 export type SocialProfileService = {
   getOwnProfile(userId: string): Promise<SocialProfileDto | null>;
-  getProfileByUsername(username: string): Promise<SocialProfileDto>;
+  getProfileByUsername(
+    viewerUserId: string,
+    username: string,
+  ): Promise<SocialProfileDto>;
   upsertOwnProfile(
     userId: string,
     input: UpsertOwnSocialProfileInput,
@@ -77,10 +81,13 @@ export const createSocialProfileService = (
       return profile ? toDto(profile) : null;
     },
 
-    async getProfileByUsername(username) {
+    async getProfileByUsername(viewerUserId, username) {
       const profile = await repositories.socialProfiles.getByUsername(username);
       if (!profile) {
         throw new SocialProfileServiceError('SOCIAL_PROFILE_NOT_FOUND');
+      }
+      if (profile.visibility === 'private' && profile.userId !== viewerUserId) {
+        throw new SocialProfileServiceError('SOCIAL_PROFILE_PRIVATE');
       }
       return toDto(profile);
     },
