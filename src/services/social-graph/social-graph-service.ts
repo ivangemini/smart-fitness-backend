@@ -22,7 +22,7 @@ import {
 
 export type SocialGraphListInput = {
   limit: number;
-  cursor?: string;
+  cursor?: string | undefined;
 };
 
 export type SocialGraphService = {
