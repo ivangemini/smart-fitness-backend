@@ -68,9 +68,13 @@ runDbTests('database migration integration', () => {
 
   it('enforces foreign keys and unique constraints', async () => {
     const userId = randomUUID();
-    await pool.query<{ id: string }>(
-      `insert into users (id, email, password_hash, display_name) values ($1, 'alice@example.com', 'x', 'Alice') returning id;`,
-      [userId],
+    const secondUserId = randomUUID();
+    await pool.query(
+      `insert into users (id, email, password_hash, display_name)
+       values
+         ($1, 'alice@example.com', 'x', 'Alice'),
+         ($2, 'bob@example.com', 'x', 'Bob');`,
+      [userId, secondUserId],
     );
 
     const deviceId = randomUUID();
@@ -123,10 +127,17 @@ runDbTests('database migration integration', () => {
     await expect(
       pool.query(
         `insert into social_profiles (user_id, username, display_name)
-         values ($1, 'Bad-Username', 'Bad');`,
-        [randomUUID()],
+         values ($1, 'alice_fit', 'Bob');`,
+        [secondUserId],
       ),
-    ).rejects.toMatchObject({ code: '23503' });
+    ).rejects.toMatchObject({ code: '23505' });
+    await expect(
+      pool.query(
+        `insert into social_profiles (user_id, username, display_name)
+         values ($1, 'Bad-Username', 'Bob');`,
+        [secondUserId],
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
   });
 
   it('creates indexes for updatedAt, revision, and deviceId', async () => {
