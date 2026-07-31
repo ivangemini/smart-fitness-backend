@@ -53,6 +53,7 @@ runDbTests('database migration integration', () => {
       'password_reset_tokens',
       'recovery_check_ins',
       'sessions',
+      'social_profiles',
       'sync_operations',
       'training_programs',
       'user_limitations',
@@ -67,9 +68,13 @@ runDbTests('database migration integration', () => {
 
   it('enforces foreign keys and unique constraints', async () => {
     const userId = randomUUID();
-    await pool.query<{ id: string }>(
-      `insert into users (id, email, password_hash, display_name) values ($1, 'alice@example.com', 'x', 'Alice') returning id;`,
-      [userId],
+    const secondUserId = randomUUID();
+    await pool.query(
+      `insert into users (id, email, password_hash, display_name)
+       values
+         ($1, 'alice@example.com', 'x', 'Alice'),
+         ($2, 'bob@example.com', 'x', 'Bob');`,
+      [userId, secondUserId],
     );
 
     const deviceId = randomUUID();
@@ -106,6 +111,33 @@ runDbTests('database migration integration', () => {
         [userId, 'a'.repeat(64)],
       ),
     ).rejects.toMatchObject({ code: '23505' });
+
+    await pool.query(
+      `insert into social_profiles (user_id, username, display_name)
+       values ($1, 'alice_fit', 'Alice');`,
+      [userId],
+    );
+    await expect(
+      pool.query(
+        `insert into social_profiles (user_id, username, display_name)
+         values ($1, 'alice_other', 'Alice');`,
+        [userId],
+      ),
+    ).rejects.toMatchObject({ code: '23505' });
+    await expect(
+      pool.query(
+        `insert into social_profiles (user_id, username, display_name)
+         values ($1, 'alice_fit', 'Bob');`,
+        [secondUserId],
+      ),
+    ).rejects.toMatchObject({ code: '23505' });
+    await expect(
+      pool.query(
+        `insert into social_profiles (user_id, username, display_name)
+         values ($1, 'Bad-Username', 'Bob');`,
+        [secondUserId],
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
   });
 
   it('creates indexes for updatedAt, revision, and deviceId', async () => {
@@ -128,6 +160,9 @@ runDbTests('database migration integration', () => {
         'password_reset_tokens_hash_unique',
         'password_reset_tokens_user_created_idx',
         'password_reset_tokens_expires_at_idx',
+        'social_profiles_user_unique',
+        'social_profiles_username_unique',
+        'social_profiles_visibility_idx',
       ]),
     );
   });

@@ -15,6 +15,7 @@ import { registerAuthRoutes } from '../routes/auth/index.js';
 import { registerCoachRoutes } from '../routes/coach/index.js';
 import { registerFoodRoutes } from '../routes/foods/index.js';
 import { registerHealthRoutes } from '../routes/health.js';
+import { registerSocialRoutes } from '../routes/social/index.js';
 import { registerSyncRoutes } from '../routes/sync/index.js';
 import type { PasswordResetDelivery } from '../services/auth/index.js';
 
@@ -52,6 +53,7 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   );
   registerCoachRoutes(app, modelClient ? { modelClient } : {});
   registerFoodRoutes(app);
+  registerSocialRoutes(app);
   registerSyncRoutes(app);
 
   return app;

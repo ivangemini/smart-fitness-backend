@@ -23,6 +23,7 @@ describe('database schema foundation', () => {
       'passwordResetTokens',
       'recoveryCheckIns',
       'sessions',
+      'socialProfiles',
       'syncOperations',
       'trainingPrograms',
       'userLimitations',
