@@ -153,6 +153,7 @@ jobs:
           tests/social-following-feed.test.ts
           tests/social-workout-reactions.test.ts
           tests/social-workout-comments.test.ts
+          tests/social-notifications.test.ts
           --maxWorkers=1 --no-file-parallelism
           > social-api-test.log 2>&1
 
