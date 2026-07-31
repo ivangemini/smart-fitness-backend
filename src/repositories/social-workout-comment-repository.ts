@@ -2,6 +2,7 @@ import {
   and,
   asc,
   eq,
+  exists,
   gt,
   inArray,
   notExists,
@@ -9,7 +10,10 @@ import {
 } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
-import { socialBlocks } from '../schema/social-graph.js';
+import {
+  socialBlocks,
+  socialFollows,
+} from '../schema/social-graph.js';
 import {
   socialProfiles,
   type SocialProfileRow,
@@ -104,6 +108,24 @@ export class SocialWorkoutCommentRepository extends BaseRepository {
     return this.execute(async () => {
       const conditions = [
         eq(socialWorkoutComments.postId, postId),
+        or(
+          eq(socialWorkoutComments.userId, viewerUserId),
+          eq(socialProfiles.visibility, 'public'),
+          exists(
+            this.db
+              .select({ id: socialFollows.id })
+              .from(socialFollows)
+              .where(
+                and(
+                  eq(socialFollows.followerUserId, viewerUserId),
+                  eq(
+                    socialFollows.followedUserId,
+                    socialWorkoutComments.userId,
+                  ),
+                ),
+              ),
+          ),
+        )!,
         notExists(
           this.db
             .select({ id: socialBlocks.id })
