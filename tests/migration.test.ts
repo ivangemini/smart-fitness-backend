@@ -58,6 +58,7 @@ runDbTests('database migration integration', () => {
       'social_follows',
       'social_notifications',
       'social_profiles',
+      'social_reports',
       'social_workout_comments',
       'social_workout_posts',
       'social_workout_reactions',
@@ -425,6 +426,11 @@ runDbTests('database migration integration', () => {
         'social_notifications_actor_idx',
         'social_write_rate_limits_user_policy_unique',
         'social_write_rate_limits_updated_idx',
+        'social_reports_reporter_dedupe_unique',
+        'social_reports_target_user_idx',
+        'social_reports_post_idx',
+        'social_reports_comment_idx',
+        'social_reports_status_created_idx',
       ]),
     );
   });
