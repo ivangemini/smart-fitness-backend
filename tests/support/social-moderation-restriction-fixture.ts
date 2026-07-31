@@ -129,27 +129,32 @@ export const createSocialModerationRestrictionFixture = async (
   await pool.query(
     `insert into social_notifications
      (user_id, actor_user_id, type, dedupe_key)
-     values ($1, $2, 'follow_request', $3);
-     insert into social_notifications
+     values ($1, $2, 'follow_request', $3);`,
+    [viewerId, targetId, `follow-${randomUUID()}`],
+  );
+  await pool.query(
+    `insert into social_notifications
      (user_id, actor_user_id, type, post_id, dedupe_key)
-     values ($1, $2, 'workout_reaction', $4, $5);
-     insert into social_notifications
+     values ($1, $2, 'workout_reaction', $3, $4);`,
+    [viewerId, targetId, viewerPostId, `reaction-${randomUUID()}`],
+  );
+  await pool.query(
+    `insert into social_notifications
      (user_id, actor_user_id, type, post_id, comment_id, dedupe_key)
-     values ($1, $2, 'workout_comment', $4, $6, $7);
-     insert into social_notifications
-     (user_id, actor_user_id, type, post_id, dedupe_key)
-     values ($1, $2, 'workout_reaction', $8, $9);`,
+     values ($1, $2, 'workout_comment', $3, $4, $5);`,
     [
       viewerId,
       targetId,
-      `follow-${randomUUID()}`,
       viewerPostId,
-      `reaction-${randomUUID()}`,
       targetCommentId,
       `comment-${randomUUID()}`,
-      targetPostId,
-      `target-post-${randomUUID()}`,
     ],
+  );
+  await pool.query(
+    `insert into social_notifications
+     (user_id, actor_user_id, type, post_id, dedupe_key)
+     values ($1, $2, 'workout_reaction', $3, $4);`,
+    [viewerId, targetId, targetPostId, `target-post-${randomUUID()}`],
   );
 
   return {
