@@ -7,6 +7,7 @@ export * from './social-profiles.js';
 export * from './social-graph.js';
 export * from './social-workout-posts.js';
 export * from './social-workout-reactions.js';
+export * from './social-workout-comments.js';
 export * from './fitness/index.js';
 export * from './catalog/index.js';
 export * from './sync/index.js';
@@ -38,6 +39,7 @@ import {
   socialFollows,
 } from './social-graph.js';
 import { socialProfiles } from './social-profiles.js';
+import { socialWorkoutComments } from './social-workout-comments.js';
 import { socialWorkoutPosts } from './social-workout-posts.js';
 import { socialWorkoutReactions } from './social-workout-reactions.js';
 import { conflicts } from './sync/conflicts.js';
@@ -58,6 +60,7 @@ export const schema = {
   socialBlocks,
   socialWorkoutPosts,
   socialWorkoutReactions,
+  socialWorkoutComments,
   workoutTemplates,
   workoutSessions,
   workoutSessionExercises,
