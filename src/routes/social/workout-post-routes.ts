@@ -1,14 +1,20 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
+import type { AppConfig } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import { repositoryErrorToAppError } from '../../lib/repository-errors.js';
+import type { ContentModerationProvider } from '../../modules/content-moderation/index.js';
 import { requireAuth } from '../../plugins/auth.js';
 import { SocialGraphServiceError } from '../../services/social-graph/index.js';
 import {
   createSocialWorkoutPostService,
   SocialWorkoutPostServiceError,
 } from '../../services/social-workout-post/index.js';
+import {
+  buildContentModerationOptions,
+  mapContentModerationError,
+} from './content-moderation.js';
 import { registerSocialWorkoutCommentRoutes } from './workout-comment-routes.js';
 import { registerSocialWorkoutReactionRoutes } from './workout-reaction-routes.js';
 import {
@@ -20,6 +26,11 @@ import {
 import { createSocialWriteRateLimitPreHandler } from './write-rate-limit.js';
 
 type RequestWithDb = { db: Database };
+type AppWithConfig = FastifyInstance & { config: AppConfig };
+
+export type SocialWorkoutPostRouteOptions = {
+  contentModerationProvider?: ContentModerationProvider;
+};
 
 const getDb = (server: unknown): Database =>
   (server as unknown as RequestWithDb).db;
@@ -32,6 +43,8 @@ const requireUserId = (request: FastifyRequest): string => {
 };
 
 const rethrowWorkoutPostError = (error: unknown): never => {
+  const moderationError = mapContentModerationError(error);
+  if (moderationError) throw moderationError;
   if (error instanceof SocialWorkoutPostServiceError) {
     if (error.code === 'SOCIAL_PROFILE_REQUIRED') {
       throw new AppError(409, error.code, 'Social profile is required');
@@ -41,6 +54,9 @@ const rethrowWorkoutPostError = (error: unknown): never => {
       error.code === 'SOCIAL_WORKOUT_POST_NOT_FOUND'
     ) {
       throw new AppError(404, error.code, 'Social workout post was not found');
+    }
+    if (error.code === 'SOCIAL_WORKOUT_POST_IDEMPOTENCY_KEY_REUSE') {
+      throw new AppError(409, error.code, 'Post idempotency key was reused');
     }
     throw new AppError(400, error.code, 'Invalid social workout post request');
   }
@@ -65,7 +81,13 @@ const toListInput = (query: { limit: number; cursor?: string | undefined }) => (
 
 export const registerSocialWorkoutPostRoutes = (
   app: FastifyInstance,
+  options: SocialWorkoutPostRouteOptions = {},
 ): void => {
+  const moderationOptions = buildContentModerationOptions(
+    (app as AppWithConfig).config,
+    options.contentModerationProvider,
+  );
+
   app.post(
     '/v1/social/workout-posts',
     {
@@ -80,6 +102,7 @@ export const registerSocialWorkoutPostRoutes = (
       try {
         const post = await createSocialWorkoutPostService(
           getDb(request.server),
+          { contentModeration: moderationOptions },
         ).create(userId, {
           sourceWorkoutSessionId: body.sourceWorkoutSessionId,
           idempotencyKey: body.idempotencyKey,
@@ -158,5 +181,7 @@ export const registerSocialWorkoutPostRoutes = (
   );
 
   registerSocialWorkoutReactionRoutes(app);
-  registerSocialWorkoutCommentRoutes(app);
+  registerSocialWorkoutCommentRoutes(app, {
+    contentModerationProvider: options.contentModerationProvider,
+  });
 };
