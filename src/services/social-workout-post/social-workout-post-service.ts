@@ -1,0 +1,308 @@
+import type { Database } from '../../db/client.js';
+import {
+  createRepositoryLayer,
+  type RepositoryLayer,
+  type SocialWorkoutSource,
+} from '../../repositories/index.js';
+import type { SocialProfileRow } from '../../schema/social-profiles.js';
+import type {
+  SocialWorkoutPostRow,
+  SocialWorkoutPostSnapshotV1,
+} from '../../schema/social-workout-posts.js';
+import {
+  assertSocialRelationshipIsNotBlocked,
+  SocialGraphServiceError,
+} from '../social-graph/social-graph-model.js';
+import {
+  toSocialProfileDto,
+  type SocialProfileDto,
+} from '../social-profile/social-profile-service.js';
+
+export type SocialWorkoutShareControls = {
+  title: boolean;
+  duration: boolean;
+  exercises: boolean;
+  sets: boolean;
+  load: boolean;
+  repetitions: boolean;
+  rpe: boolean;
+  volume: boolean;
+};
+
+export type CreateSocialWorkoutPostInput = {
+  sourceWorkoutSessionId: string;
+  caption?: string | null;
+  idempotencyKey: string;
+  share: SocialWorkoutShareControls;
+};
+
+export type SocialWorkoutPostDto = {
+  schemaVersion: 1;
+  id: string;
+  author: SocialProfileDto;
+  caption: string | null;
+  workout: SocialWorkoutPostSnapshotV1;
+  createdAt: string;
+};
+
+export type SocialWorkoutPostPageDto = {
+  items: SocialWorkoutPostDto[];
+  nextCursor: string | null;
+};
+
+export type SocialWorkoutPostServiceErrorCode =
+  | 'SOCIAL_PROFILE_REQUIRED'
+  | 'SOCIAL_WORKOUT_SOURCE_NOT_FOUND'
+  | 'SOCIAL_WORKOUT_SOURCE_NOT_COMPLETED'
+  | 'SOCIAL_WORKOUT_SOURCE_TOO_LARGE'
+  | 'SOCIAL_WORKOUT_POST_EMPTY'
+  | 'SOCIAL_WORKOUT_POST_NOT_FOUND'
+  | 'SOCIAL_WORKOUT_POST_INVALID_CURSOR';
+
+export class SocialWorkoutPostServiceError extends Error {
+  constructor(readonly code: SocialWorkoutPostServiceErrorCode) {
+    super(code);
+    this.name = 'SocialWorkoutPostServiceError';
+  }
+}
+
+const normalizeCaption = (value: string | null | undefined): string | null => {
+  if (value === null || value === undefined) return null;
+  const caption = value.trim();
+  return caption || null;
+};
+
+const readTitle = (source: SocialWorkoutSource): string | undefined => {
+  const data = source.session.sessionData;
+  const candidates = [data?.workoutTitle, data?.title, data?.name];
+  const title = candidates.find(
+    (value): value is string => typeof value === 'string' && value.trim().length > 0,
+  );
+  return title?.trim().slice(0, 120);
+};
+
+const buildSnapshot = (
+  source: SocialWorkoutSource,
+  share: SocialWorkoutShareControls,
+): SocialWorkoutPostSnapshotV1 => {
+  if (source.sets.length > 1000) {
+    throw new SocialWorkoutPostServiceError('SOCIAL_WORKOUT_SOURCE_TOO_LARGE');
+  }
+
+  const snapshot: SocialWorkoutPostSnapshotV1 = { schemaVersion: 1 };
+  if (share.title) {
+    const title = readTitle(source);
+    if (title) snapshot.title = title;
+  }
+  if (
+    share.duration &&
+    source.session.durationMinutes !== null &&
+    source.session.durationMinutes >= 0
+  ) {
+    snapshot.durationMinutes = source.session.durationMinutes;
+  }
+
+  const completedSets = source.sets.filter((set) => set.completed);
+  if (share.exercises) {
+    const exercises = new Map<
+      string,
+      { name: string; sets: Array<Record<string, number>> }
+    >();
+    for (const set of completedSets) {
+      const exercise = exercises.get(set.exerciseId) ?? {
+        name: set.exerciseName.slice(0, 200),
+        sets: [],
+      };
+      if (share.sets) {
+        const publicSet: Record<string, number> = {};
+        if (share.load) publicSet.weight = set.weight;
+        if (share.repetitions) publicSet.reps = set.reps;
+        if (share.rpe && set.actualRpe !== null) publicSet.rpe = set.actualRpe;
+        exercise.sets.push(publicSet);
+      }
+      exercises.set(set.exerciseId, exercise);
+    }
+    if (exercises.size > 100) {
+      throw new SocialWorkoutPostServiceError('SOCIAL_WORKOUT_SOURCE_TOO_LARGE');
+    }
+    snapshot.exercises = [...exercises.values()].map((exercise) => ({
+      name: exercise.name,
+      ...(share.sets ? { sets: exercise.sets } : {}),
+    }));
+  }
+
+  if (share.volume) {
+    snapshot.totalVolume = completedSets.reduce(
+      (total, set) => total + set.weight * set.reps,
+      0,
+    );
+  }
+  return snapshot;
+};
+
+const hasWorkoutContent = (snapshot: SocialWorkoutPostSnapshotV1): boolean =>
+  snapshot.title !== undefined ||
+  snapshot.durationMinutes !== undefined ||
+  snapshot.exercises !== undefined ||
+  snapshot.totalVolume !== undefined;
+
+const encodeCursor = (row: SocialWorkoutPostRow): string =>
+  Buffer.from(
+    JSON.stringify({ createdAt: row.createdAt.toISOString(), id: row.id }),
+    'utf8',
+  ).toString('base64url');
+
+const decodeCursor = (
+  value: string | undefined,
+): { createdAt: Date; id: string } | undefined => {
+  if (!value) return undefined;
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(value, 'base64url').toString('utf8'),
+    ) as { createdAt?: unknown; id?: unknown };
+    if (typeof parsed.createdAt !== 'string' || typeof parsed.id !== 'string') {
+      throw new Error('invalid cursor');
+    }
+    const createdAt = new Date(parsed.createdAt);
+    if (Number.isNaN(createdAt.getTime())) throw new Error('invalid cursor');
+    return { createdAt, id: parsed.id };
+  } catch {
+    throw new SocialWorkoutPostServiceError(
+      'SOCIAL_WORKOUT_POST_INVALID_CURSOR',
+    );
+  }
+};
+
+const requireProfile = async (
+  repositories: RepositoryLayer,
+  userId: string,
+): Promise<SocialProfileRow> => {
+  const profile = await repositories.socialProfiles.getByUserId(userId);
+  if (!profile) {
+    throw new SocialWorkoutPostServiceError('SOCIAL_PROFILE_REQUIRED');
+  }
+  return profile;
+};
+
+const assertViewerCanRead = async (
+  repositories: RepositoryLayer,
+  viewerUserId: string,
+  author: SocialProfileRow,
+): Promise<void> => {
+  if (viewerUserId === author.userId) return;
+  const relationship = await repositories.socialGraph.getRelationship(
+    viewerUserId,
+    author.userId,
+  );
+  assertSocialRelationshipIsNotBlocked(relationship);
+  if (author.visibility === 'private' && !relationship.following) {
+    throw new SocialGraphServiceError('SOCIAL_PROFILE_PRIVATE');
+  }
+};
+
+const toDto = (
+  row: SocialWorkoutPostRow,
+  author: SocialProfileRow,
+): SocialWorkoutPostDto => ({
+  schemaVersion: 1,
+  id: row.id,
+  author: toSocialProfileDto(author),
+  caption: row.caption,
+  workout: row.snapshot,
+  createdAt: row.createdAt.toISOString(),
+});
+
+export type SocialWorkoutPostService = {
+  create(userId: string, input: CreateSocialWorkoutPostInput): Promise<SocialWorkoutPostDto>;
+  get(viewerUserId: string, postId: string): Promise<SocialWorkoutPostDto>;
+  listByUsername(
+    viewerUserId: string,
+    username: string,
+    input: { limit: number; cursor?: string },
+  ): Promise<SocialWorkoutPostPageDto>;
+  deleteOwn(userId: string, postId: string): Promise<void>;
+};
+
+export const createSocialWorkoutPostService = (
+  db: Database,
+): SocialWorkoutPostService => {
+  const repositories = createRepositoryLayer(db);
+
+  return {
+    async create(userId, input) {
+      const profile = await requireProfile(repositories, userId);
+      const source = await repositories.socialWorkoutPosts.loadOwnedSource(
+        userId,
+        input.sourceWorkoutSessionId,
+      );
+      if (!source) {
+        throw new SocialWorkoutPostServiceError(
+          'SOCIAL_WORKOUT_SOURCE_NOT_FOUND',
+        );
+      }
+      if (source.session.status !== 'completed' || !source.session.endedAt) {
+        throw new SocialWorkoutPostServiceError(
+          'SOCIAL_WORKOUT_SOURCE_NOT_COMPLETED',
+        );
+      }
+
+      const caption = normalizeCaption(input.caption);
+      const snapshot = buildSnapshot(source, input.share);
+      if (!caption && !hasWorkoutContent(snapshot)) {
+        throw new SocialWorkoutPostServiceError('SOCIAL_WORKOUT_POST_EMPTY');
+      }
+
+      const row = await repositories.socialWorkoutPosts.create({
+        userId,
+        sourceWorkoutSessionId: source.session.id,
+        sourceWorkoutRevision: source.session.revision,
+        snapshot,
+        caption,
+        idempotencyKey: input.idempotencyKey,
+      });
+      return toDto(row, profile);
+    },
+
+    async get(viewerUserId, postId) {
+      const row = await repositories.socialWorkoutPosts.getById(postId);
+      if (!row) {
+        throw new SocialWorkoutPostServiceError('SOCIAL_WORKOUT_POST_NOT_FOUND');
+      }
+      const author = await requireProfile(repositories, row.userId);
+      await assertViewerCanRead(repositories, viewerUserId, author);
+      return toDto(row, author);
+    },
+
+    async listByUsername(viewerUserId, username, input) {
+      const author = await repositories.socialProfiles.getByUsername(username);
+      if (!author) {
+        throw new SocialWorkoutPostServiceError('SOCIAL_WORKOUT_POST_NOT_FOUND');
+      }
+      await assertViewerCanRead(repositories, viewerUserId, author);
+      const rows = await repositories.socialWorkoutPosts.listByUserId(
+        author.userId,
+        input.limit + 1,
+        decodeCursor(input.cursor),
+      );
+      const hasMore = rows.length > input.limit;
+      const pageRows = rows.slice(0, input.limit);
+      return {
+        items: pageRows.map((row) => toDto(row, author)),
+        nextCursor:
+          hasMore && pageRows.length > 0
+            ? encodeCursor(pageRows[pageRows.length - 1]!)
+            : null,
+      };
+    },
+
+    async deleteOwn(userId, postId) {
+      const deleted = await repositories.socialWorkoutPosts.softDeleteOwned(
+        postId,
+        userId,
+      );
+      if (!deleted) {
+        throw new SocialWorkoutPostServiceError('SOCIAL_WORKOUT_POST_NOT_FOUND');
+      }
+    },
+  };
+};

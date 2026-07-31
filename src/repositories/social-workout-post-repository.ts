@@ -1,0 +1,214 @@
+import { and, asc, desc, eq, isNull, lt, or } from 'drizzle-orm';
+
+import { BaseRepository } from './base.js';
+import { workoutSessionExercises } from '../schema/fitness/workout-session-exercises.js';
+import {
+  workoutSessions,
+  type WorkoutSessionRow,
+} from '../schema/fitness/workout-sessions.js';
+import { workoutSets } from '../schema/fitness/workout-sets.js';
+import {
+  socialWorkoutPosts,
+  type SocialWorkoutPostRow,
+  type SocialWorkoutPostSnapshotV1,
+} from '../schema/social-workout-posts.js';
+
+export type SocialWorkoutSourceSet = {
+  exerciseId: string;
+  exerciseName: string;
+  exerciseOrder: number;
+  setOrder: number;
+  weight: number;
+  reps: number;
+  completed: boolean;
+  actualRpe: number | null;
+};
+
+export type SocialWorkoutSource = {
+  session: WorkoutSessionRow;
+  sets: SocialWorkoutSourceSet[];
+};
+
+export type CreateSocialWorkoutPostInput = {
+  userId: string;
+  sourceWorkoutSessionId: string;
+  sourceWorkoutRevision: bigint;
+  snapshot: SocialWorkoutPostSnapshotV1;
+  caption: string | null;
+  idempotencyKey: string;
+};
+
+export type SocialWorkoutPostCursor = {
+  createdAt: Date;
+  id: string;
+};
+
+export class SocialWorkoutPostRepository extends BaseRepository {
+  async loadOwnedSource(
+    userId: string,
+    workoutSessionId: string,
+  ): Promise<SocialWorkoutSource | null> {
+    return this.execute(async () => {
+      const [session] = await this.db
+        .select()
+        .from(workoutSessions)
+        .where(
+          and(
+            eq(workoutSessions.id, workoutSessionId),
+            eq(workoutSessions.userId, userId),
+            isNull(workoutSessions.deletedAt),
+          ),
+        )
+        .limit(1);
+      if (!session) return null;
+
+      const sets = await this.db
+        .select({
+          exerciseId: workoutSets.exerciseId,
+          exerciseName: workoutSets.exerciseName,
+          exerciseOrder: workoutSessionExercises.exerciseOrder,
+          setOrder: workoutSets.setOrder,
+          weight: workoutSets.weight,
+          reps: workoutSets.reps,
+          completed: workoutSets.completed,
+          actualRpe: workoutSets.actualRpe,
+        })
+        .from(workoutSets)
+        .innerJoin(
+          workoutSessionExercises,
+          eq(workoutSets.workoutSessionExerciseId, workoutSessionExercises.id),
+        )
+        .where(
+          and(
+            eq(workoutSets.workoutSessionId, workoutSessionId),
+            eq(workoutSets.userId, userId),
+          ),
+        )
+        .orderBy(
+          asc(workoutSessionExercises.exerciseOrder),
+          asc(workoutSets.setOrder),
+        );
+
+      return { session, sets };
+    }, 'Failed to load workout source for social post');
+  }
+
+  async getById(postId: string): Promise<SocialWorkoutPostRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(socialWorkoutPosts)
+        .where(
+          and(
+            eq(socialWorkoutPosts.id, postId),
+            isNull(socialWorkoutPosts.deletedAt),
+          ),
+        )
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to load social workout post');
+  }
+
+  async getByIdempotencyKey(
+    userId: string,
+    idempotencyKey: string,
+  ): Promise<SocialWorkoutPostRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(socialWorkoutPosts)
+        .where(
+          and(
+            eq(socialWorkoutPosts.userId, userId),
+            eq(socialWorkoutPosts.idempotencyKey, idempotencyKey),
+          ),
+        )
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to load idempotent social workout post');
+  }
+
+  async create(input: CreateSocialWorkoutPostInput): Promise<SocialWorkoutPostRow> {
+    return this.execute(async () => {
+      const existing = await this.getByIdempotencyKey(
+        input.userId,
+        input.idempotencyKey,
+      );
+      if (existing) return existing;
+
+      const [row] = await this.db
+        .insert(socialWorkoutPosts)
+        .values({
+          userId: input.userId,
+          sourceWorkoutSessionId: input.sourceWorkoutSessionId,
+          sourceWorkoutRevision: input.sourceWorkoutRevision,
+          snapshotVersion: 1,
+          snapshot: input.snapshot,
+          caption: input.caption,
+          idempotencyKey: input.idempotencyKey,
+        })
+        .onConflictDoNothing({
+          target: [socialWorkoutPosts.userId, socialWorkoutPosts.idempotencyKey],
+        })
+        .returning();
+      if (row) return row;
+
+      const replayed = await this.getByIdempotencyKey(
+        input.userId,
+        input.idempotencyKey,
+      );
+      if (!replayed) {
+        throw new Error('Social workout post insert returned no row');
+      }
+      return replayed;
+    }, 'Failed to create social workout post');
+  }
+
+  async listByUserId(
+    userId: string,
+    limit: number,
+    cursor?: SocialWorkoutPostCursor,
+  ): Promise<SocialWorkoutPostRow[]> {
+    return this.execute(async () => {
+      const conditions = [
+        eq(socialWorkoutPosts.userId, userId),
+        isNull(socialWorkoutPosts.deletedAt),
+      ];
+      if (cursor) {
+        conditions.push(
+          or(
+            lt(socialWorkoutPosts.createdAt, cursor.createdAt),
+            and(
+              eq(socialWorkoutPosts.createdAt, cursor.createdAt),
+              lt(socialWorkoutPosts.id, cursor.id),
+            ),
+          )!,
+        );
+      }
+
+      return this.db
+        .select()
+        .from(socialWorkoutPosts)
+        .where(and(...conditions))
+        .orderBy(desc(socialWorkoutPosts.createdAt), desc(socialWorkoutPosts.id))
+        .limit(limit);
+    }, 'Failed to list social workout posts');
+  }
+
+  async softDeleteOwned(postId: string, userId: string): Promise<boolean> {
+    return this.execute(async () => {
+      const rows = await this.db
+        .update(socialWorkoutPosts)
+        .set({ deletedAt: new Date() })
+        .where(
+          and(
+            eq(socialWorkoutPosts.id, postId),
+            eq(socialWorkoutPosts.userId, userId),
+            isNull(socialWorkoutPosts.deletedAt),
+          ),
+        )
+        .returning({ id: socialWorkoutPosts.id });
+      return rows.length > 0;
+    }, 'Failed to delete social workout post');
+  }
+}
