@@ -6,6 +6,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createApp } from '../src/app/createApp.js';
 
+process.env.AUTH_ACCESS_TOKEN_SECRET =
+  'social-test-access-secret-000000000000000000000001';
+process.env.AUTH_REFRESH_TOKEN_SECRET =
+  'social-test-refresh-secret-00000000000000000000002';
+process.env.AUTH_ACCESS_TOKEN_TTL_SECONDS = '900';
+process.env.AUTH_REFRESH_TOKEN_TTL_SECONDS = '3600';
+process.env.AUTH_ISSUER = 'smart-fitness-backend';
+process.env.AUTH_AUDIENCE = 'smart-fitness-backend';
+
 const baseDatabaseUrl = process.env.DATABASE_URL;
 const runSocialTests = baseDatabaseUrl ? describe : describe.skip;
 const databaseName = 'smart_fitness_backend_social_profile_test';
