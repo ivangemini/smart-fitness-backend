@@ -138,47 +138,50 @@ export const createSocialWorkoutCommentService = (
 
   return {
     async create(userId, postId, input) {
-      const profile = await requireProfile(repositories, userId);
       await posts.get(userId, postId);
       const post = await repositories.socialWorkoutPosts.getById(postId);
       if (!post) throw new Error('Readable social workout post disappeared');
       const body = input.body.trim();
-      const notify = (row: SocialWorkoutCommentRow) =>
-        createWorkoutCommentNotification(
-          repositories,
-          userId,
+
+      return repositories.runInTransaction(async (tx) => {
+        const profile = await requireProfile(tx, userId);
+        const notify = (row: SocialWorkoutCommentRow) =>
+          createWorkoutCommentNotification(
+            tx,
+            userId,
+            postId,
+            post.userId,
+            row.id,
+          );
+        const existing =
+          await tx.socialWorkoutComments.getByIdempotencyKey(
+            userId,
+            input.idempotencyKey,
+          );
+        if (existing) {
+          if (existing.postId !== postId || existing.body !== body) {
+            throw new SocialWorkoutCommentServiceError(
+              'SOCIAL_WORKOUT_COMMENT_IDEMPOTENCY_KEY_REUSE',
+            );
+          }
+          await notify(existing);
+          return toDto(existing, profile);
+        }
+
+        const row = await tx.socialWorkoutComments.create({
           postId,
-          post.userId,
-          row.id,
-        );
-      const existing =
-        await repositories.socialWorkoutComments.getByIdempotencyKey(
           userId,
-          input.idempotencyKey,
-        );
-      if (existing) {
-        if (existing.postId !== postId || existing.body !== body) {
+          body,
+          idempotencyKey: input.idempotencyKey,
+        });
+        if (row.postId !== postId || row.body !== body) {
           throw new SocialWorkoutCommentServiceError(
             'SOCIAL_WORKOUT_COMMENT_IDEMPOTENCY_KEY_REUSE',
           );
         }
-        await notify(existing);
-        return toDto(existing, profile);
-      }
-
-      const row = await repositories.socialWorkoutComments.create({
-        postId,
-        userId,
-        body,
-        idempotencyKey: input.idempotencyKey,
+        await notify(row);
+        return toDto(row, profile);
       });
-      if (row.postId !== postId || row.body !== body) {
-        throw new SocialWorkoutCommentServiceError(
-          'SOCIAL_WORKOUT_COMMENT_IDEMPOTENCY_KEY_REUSE',
-        );
-      }
-      await notify(row);
-      return toDto(row, profile);
     },
 
     async list(viewerUserId, postId, input) {
