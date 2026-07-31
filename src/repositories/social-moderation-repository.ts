@@ -23,6 +23,14 @@ export type SocialModerationQueueItem = {
   updatedAt: Date;
 };
 
+export type SocialModerationRestrictionTarget = {
+  targetType: SocialReportTargetType;
+  targetUserId: string;
+  postId: string | null;
+  commentId: string | null;
+  status: SocialReportStatus;
+};
+
 export type CreateSocialModerationActionInput = {
   reportId: string;
   operatorId: string;
@@ -74,6 +82,25 @@ export class SocialModerationRepository extends BaseRepository {
         .limit(1);
       return row ?? null;
     }, 'Failed to load social moderation report');
+  }
+
+  async getRestrictionTarget(
+    reportId: string,
+  ): Promise<SocialModerationRestrictionTarget | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select({
+          targetType: socialReports.targetType,
+          targetUserId: socialReports.targetUserId,
+          postId: socialReports.postId,
+          commentId: socialReports.commentId,
+          status: socialReports.status,
+        })
+        .from(socialReports)
+        .where(eq(socialReports.id, reportId))
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to load social moderation restriction target');
   }
 
   async updateStatusIfCurrent(

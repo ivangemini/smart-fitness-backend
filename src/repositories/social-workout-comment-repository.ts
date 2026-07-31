@@ -5,11 +5,17 @@ import {
   exists,
   gt,
   inArray,
+  isNull,
   notExists,
   or,
 } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
+import {
+  commentIsNotModerationRestricted,
+  postIsNotModerationRestricted,
+  profileIsNotModerationRestricted,
+} from './social-moderation-visibility.js';
 import {
   socialBlocks,
   socialFollows,
@@ -59,11 +65,23 @@ export class SocialWorkoutCommentRepository extends BaseRepository {
           and(
             eq(socialWorkoutComments.userId, userId),
             eq(socialWorkoutComments.idempotencyKey, idempotencyKey),
+            profileIsNotModerationRestricted(
+              this.db,
+              socialWorkoutComments.userId,
+            ),
+            postIsNotModerationRestricted(
+              this.db,
+              socialWorkoutComments.postId,
+            ),
+            commentIsNotModerationRestricted(
+              this.db,
+              socialWorkoutComments.id,
+            ),
           ),
         )
         .limit(1);
       return row ?? null;
-    }, 'Failed to load idempotent social workout comment');
+    }, 'Failed to load visible idempotent social workout comment');
   }
 
   async create(
@@ -93,7 +111,7 @@ export class SocialWorkoutCommentRepository extends BaseRepository {
         input.idempotencyKey,
       );
       if (!replayed) {
-        throw new Error('Social workout comment insert returned no row');
+        throw new Error('Social workout comment insert returned no visible row');
       }
       return replayed;
     }, 'Failed to create social workout comment');
@@ -108,6 +126,17 @@ export class SocialWorkoutCommentRepository extends BaseRepository {
     return this.execute(async () => {
       const conditions = [
         eq(socialWorkoutComments.postId, postId),
+        isNull(socialWorkoutPosts.deletedAt),
+        profileIsNotModerationRestricted(
+          this.db,
+          socialWorkoutComments.userId,
+        ),
+        profileIsNotModerationRestricted(this.db, socialWorkoutPosts.userId),
+        postIsNotModerationRestricted(this.db, socialWorkoutPosts.id),
+        commentIsNotModerationRestricted(
+          this.db,
+          socialWorkoutComments.id,
+        ),
         or(
           eq(socialWorkoutComments.userId, viewerUserId),
           eq(socialProfiles.visibility, 'public'),
@@ -169,13 +198,17 @@ export class SocialWorkoutCommentRepository extends BaseRepository {
           socialProfiles,
           eq(socialProfiles.userId, socialWorkoutComments.userId),
         )
+        .innerJoin(
+          socialWorkoutPosts,
+          eq(socialWorkoutPosts.id, socialWorkoutComments.postId),
+        )
         .where(and(...conditions))
         .orderBy(
           asc(socialWorkoutComments.createdAt),
           asc(socialWorkoutComments.id),
         )
         .limit(limit);
-    }, 'Failed to list social workout comments');
+    }, 'Failed to list visible social workout comments');
   }
 
   async getDeleteTarget(

@@ -8,6 +8,12 @@ import {
   type SocialModerationReasonCode,
 } from '../schema/social-moderation-actions.js';
 import {
+  SOCIAL_MODERATION_HIDE_REASONS,
+  SOCIAL_MODERATION_RESTORE_REASONS,
+  type SocialModerationHideReason,
+  type SocialModerationRestoreReason,
+} from '../schema/social-moderation-restrictions.js';
+import {
   SOCIAL_REPORT_STATUSES,
   type SocialReportStatus,
 } from '../schema/social-reports.js';
@@ -15,6 +21,14 @@ import {
   createSocialModerationService,
   SocialModerationServiceError,
 } from '../services/social-moderation/index.js';
+import {
+  createSocialModerationRestrictionService,
+  SocialModerationRestrictionServiceError,
+} from '../services/social-moderation-restriction/index.js';
+
+const operatorIdSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._@-]{2,79}$/);
 
 const listCommandSchema = z
   .object({
@@ -29,10 +43,28 @@ const transitionCommandSchema = z
     command: z.literal('transition'),
     reportId: z.string().uuid(),
     toStatus: z.enum(SOCIAL_REPORT_STATUSES),
-    operatorId: z
-      .string()
-      .regex(/^[A-Za-z0-9][A-Za-z0-9._@-]{2,79}$/),
+    operatorId: operatorIdSchema,
     reasonCode: z.enum(SOCIAL_MODERATION_REASON_CODES),
+  })
+  .strict();
+
+const hideRestrictionCommandSchema = z
+  .object({
+    command: z.literal('restrict'),
+    action: z.literal('hide'),
+    reportId: z.string().uuid(),
+    operatorId: operatorIdSchema,
+    reason: z.enum(SOCIAL_MODERATION_HIDE_REASONS),
+  })
+  .strict();
+
+const restoreRestrictionCommandSchema = z
+  .object({
+    command: z.literal('restrict'),
+    action: z.literal('restore'),
+    reportId: z.string().uuid(),
+    operatorId: operatorIdSchema,
+    reason: z.enum(SOCIAL_MODERATION_RESTORE_REASONS),
   })
   .strict();
 
@@ -48,6 +80,20 @@ export type SocialModerationCliCommand =
       toStatus: SocialReportStatus;
       operatorId: string;
       reasonCode: SocialModerationReasonCode;
+    }
+  | {
+      command: 'restrict';
+      action: 'hide';
+      reportId: string;
+      operatorId: string;
+      reason: SocialModerationHideReason;
+    }
+  | {
+      command: 'restrict';
+      action: 'restore';
+      reportId: string;
+      operatorId: string;
+      reason: SocialModerationRestoreReason;
     };
 
 const readFlags = (args: string[]): Map<string, string> => {
@@ -109,8 +155,27 @@ export const parseSocialModerationCliArgs = (
     });
   }
 
+  if (command === 'restrict') {
+    rejectUnknownFlags(flags, [
+      'action',
+      'report-id',
+      'operator-id',
+      'reason',
+    ]);
+    const input = {
+      command,
+      action: flags.get('action'),
+      reportId: flags.get('report-id'),
+      operatorId: flags.get('operator-id'),
+      reason: flags.get('reason'),
+    };
+    return input.action === 'hide'
+      ? hideRestrictionCommandSchema.parse(input)
+      : restoreRestrictionCommandSchema.parse(input);
+  }
+
   throw new Error(
-    'Expected `list` or `transition` moderation command',
+    'Expected `list`, `transition`, or `restrict` moderation command',
   );
 };
 
@@ -131,18 +196,40 @@ export const runSocialModerationCli = async (
   const command = parseSocialModerationCliArgs(args);
   const { db, pool } = createDatabase(requireDatabaseUrl(env));
   try {
-    const service = createSocialModerationService(db);
     if (command.command === 'list') {
+      const service = createSocialModerationService(db);
       return {
         reports: await service.listReports(command.status, command.limit),
       };
     }
+    if (command.command === 'transition') {
+      const service = createSocialModerationService(db);
+      return {
+        report: await service.transitionReport({
+          reportId: command.reportId,
+          toStatus: command.toStatus,
+          operatorId: command.operatorId,
+          reasonCode: command.reasonCode,
+        }),
+      };
+    }
+    const service = createSocialModerationRestrictionService(db);
+    if (command.action === 'hide') {
+      return {
+        restriction: await service.apply({
+          reportId: command.reportId,
+          action: 'hide',
+          operatorId: command.operatorId,
+          reason: command.reason,
+        }),
+      };
+    }
     return {
-      report: await service.transitionReport({
+      restriction: await service.apply({
         reportId: command.reportId,
-        toStatus: command.toStatus,
+        action: 'restore',
         operatorId: command.operatorId,
-        reasonCode: command.reasonCode,
+        reason: command.reason,
       }),
     };
   } finally {
@@ -156,7 +243,8 @@ const main = async (): Promise<void> => {
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   } catch (error) {
     const code =
-      error instanceof SocialModerationServiceError
+      error instanceof SocialModerationServiceError ||
+      error instanceof SocialModerationRestrictionServiceError
         ? error.code
         : 'SOCIAL_MODERATION_CLI_ERROR';
     const message = error instanceof Error ? error.message : 'Moderation command failed';

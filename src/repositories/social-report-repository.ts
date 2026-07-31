@@ -2,6 +2,11 @@ import { and, eq, isNull } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
 import {
+  commentIsNotModerationRestricted,
+  postIsNotModerationRestricted,
+  profileIsNotModerationRestricted,
+} from './social-moderation-visibility.js';
+import {
   socialReports,
   type SocialReportReasonCode,
   type SocialReportTargetSnapshotV1,
@@ -74,11 +79,16 @@ export class SocialReportRepository extends BaseRepository {
           and(
             eq(socialWorkoutPosts.id, postId),
             isNull(socialWorkoutPosts.deletedAt),
+            profileIsNotModerationRestricted(
+              this.db,
+              socialWorkoutPosts.userId,
+            ),
+            postIsNotModerationRestricted(this.db, socialWorkoutPosts.id),
           ),
         )
         .limit(1);
       return row ?? null;
-    }, 'Failed to load social workout post report target');
+    }, 'Failed to load visible social workout post report target');
   }
 
   async getWorkoutCommentTarget(
@@ -103,10 +113,23 @@ export class SocialReportRepository extends BaseRepository {
             eq(socialWorkoutComments.id, commentId),
             eq(socialWorkoutComments.postId, postId),
             isNull(socialWorkoutPosts.deletedAt),
+            profileIsNotModerationRestricted(
+              this.db,
+              socialWorkoutComments.userId,
+            ),
+            profileIsNotModerationRestricted(
+              this.db,
+              socialWorkoutPosts.userId,
+            ),
+            postIsNotModerationRestricted(this.db, socialWorkoutPosts.id),
+            commentIsNotModerationRestricted(
+              this.db,
+              socialWorkoutComments.id,
+            ),
           ),
         )
         .limit(1);
       return row ?? null;
-    }, 'Failed to load social workout comment report target');
+    }, 'Failed to load visible social workout comment report target');
   }
 }

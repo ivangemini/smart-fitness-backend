@@ -2,6 +2,7 @@ import {
   and,
   desc,
   eq,
+  isNull,
   lt,
   notExists,
   or,
@@ -9,6 +10,11 @@ import {
 } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
+import {
+  commentIsNotModerationRestricted,
+  postIsNotModerationRestricted,
+  profileIsNotModerationRestricted,
+} from './social-moderation-visibility.js';
 import { socialBlocks } from '../schema/social-graph.js';
 import {
   socialNotifications,
@@ -66,6 +72,24 @@ export class SocialNotificationRepository extends BaseRepository {
     return this.execute(async () => {
       const conditions = [
         eq(socialNotifications.userId, userId),
+        profileIsNotModerationRestricted(
+          this.db,
+          socialNotifications.actorUserId,
+        ),
+        or(
+          isNull(socialNotifications.postId),
+          postIsNotModerationRestricted(
+            this.db,
+            socialNotifications.postId,
+          ),
+        )!,
+        or(
+          isNull(socialNotifications.commentId),
+          commentIsNotModerationRestricted(
+            this.db,
+            socialNotifications.commentId,
+          ),
+        )!,
         notExists(
           this.db
             .select({ id: socialBlocks.id })
@@ -109,7 +133,7 @@ export class SocialNotificationRepository extends BaseRepository {
           desc(socialNotifications.id),
         )
         .limit(limit);
-    }, 'Failed to list social notifications');
+    }, 'Failed to list visible social notifications');
   }
 
   async getByIdForUser(
@@ -128,11 +152,29 @@ export class SocialNotificationRepository extends BaseRepository {
           and(
             eq(socialNotifications.id, notificationId),
             eq(socialNotifications.userId, userId),
+            profileIsNotModerationRestricted(
+              this.db,
+              socialNotifications.actorUserId,
+            ),
+            or(
+              isNull(socialNotifications.postId),
+              postIsNotModerationRestricted(
+                this.db,
+                socialNotifications.postId,
+              ),
+            )!,
+            or(
+              isNull(socialNotifications.commentId),
+              commentIsNotModerationRestricted(
+                this.db,
+                socialNotifications.commentId,
+              ),
+            )!,
           ),
         )
         .limit(1);
       return row ?? null;
-    }, 'Failed to load social notification');
+    }, 'Failed to load visible social notification');
   }
 
   async markRead(userId: string, notificationId: string): Promise<boolean> {

@@ -1,6 +1,7 @@
 import { and, eq, inArray, or, sql } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
+import { profileIsNotModerationRestricted } from './social-moderation-visibility.js';
 import { socialWorkoutPosts } from '../schema/social-workout-posts.js';
 import { socialWorkoutReactions } from '../schema/social-workout-reactions.js';
 
@@ -25,13 +26,21 @@ export class SocialWorkoutReactionRepository extends BaseRepository {
           )`,
         })
         .from(socialWorkoutReactions)
-        .where(eq(socialWorkoutReactions.postId, postId));
+        .where(
+          and(
+            eq(socialWorkoutReactions.postId, postId),
+            profileIsNotModerationRestricted(
+              this.db,
+              socialWorkoutReactions.userId,
+            ),
+          ),
+        );
 
       return {
         reacted: Boolean(row?.reacted),
         reactionCount: Number(row?.reactionCount ?? 0),
       };
-    }, 'Failed to load social workout reaction state');
+    }, 'Failed to load visible social workout reaction state');
   }
 
   async add(postId: string, userId: string): Promise<void> {

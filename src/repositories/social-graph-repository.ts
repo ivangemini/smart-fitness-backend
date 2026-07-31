@@ -1,6 +1,7 @@
 import { and, desc, eq, lt, or } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
+import { profileIsNotModerationRestricted } from './social-moderation-visibility.js';
 import {
   socialBlocks,
   socialFollowRequests,
@@ -167,7 +168,10 @@ export class SocialGraphRepository extends BaseRepository {
     cursor?: SocialGraphListCursor,
   ): Promise<SocialGraphListRow[]> {
     return this.execute(async () => {
-      const conditions = [eq(socialFollows.followedUserId, userId)];
+      const conditions = [
+        eq(socialFollows.followedUserId, userId),
+        profileIsNotModerationRestricted(this.db, socialProfiles.userId),
+      ];
       if (cursor) {
         conditions.push(
           or(
@@ -203,7 +207,10 @@ export class SocialGraphRepository extends BaseRepository {
     cursor?: SocialGraphListCursor,
   ): Promise<SocialGraphListRow[]> {
     return this.execute(async () => {
-      const conditions = [eq(socialFollows.followerUserId, userId)];
+      const conditions = [
+        eq(socialFollows.followerUserId, userId),
+        profileIsNotModerationRestricted(this.db, socialProfiles.userId),
+      ];
       if (cursor) {
         conditions.push(
           or(
@@ -239,7 +246,10 @@ export class SocialGraphRepository extends BaseRepository {
     cursor?: SocialGraphListCursor,
   ): Promise<SocialGraphListRow[]> {
     return this.execute(async () => {
-      const conditions = [eq(socialFollowRequests.targetUserId, userId)];
+      const conditions = [
+        eq(socialFollowRequests.targetUserId, userId),
+        profileIsNotModerationRestricted(this.db, socialProfiles.userId),
+      ];
       if (cursor) {
         conditions.push(
           or(
@@ -278,7 +288,10 @@ export class SocialGraphRepository extends BaseRepository {
     cursor?: SocialGraphListCursor,
   ): Promise<SocialGraphListRow[]> {
     return this.execute(async () => {
-      const conditions = [eq(socialFollowRequests.requesterUserId, userId)];
+      const conditions = [
+        eq(socialFollowRequests.requesterUserId, userId),
+        profileIsNotModerationRestricted(this.db, socialProfiles.userId),
+      ];
       if (cursor) {
         conditions.push(
           or(

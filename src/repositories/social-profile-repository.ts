@@ -1,6 +1,7 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
+import { profileIsNotModerationRestricted } from './social-moderation-visibility.js';
 import {
   assertNonEmptyString,
   NotFoundRepositoryError,
@@ -109,6 +110,24 @@ export class SocialProfileRepository extends BaseRepository {
       const [row] = await this.db
         .select()
         .from(socialProfiles)
+        .where(
+          and(
+            eq(socialProfiles.userId, userId),
+            profileIsNotModerationRestricted(this.db, socialProfiles.userId),
+          ),
+        )
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to load visible social profile by user');
+  }
+
+  async getByUserIdIncludingRestricted(
+    userId: string,
+  ): Promise<SocialProfileRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(socialProfiles)
         .where(eq(socialProfiles.userId, userId))
         .limit(1);
       return row ?? null;
@@ -116,6 +135,24 @@ export class SocialProfileRepository extends BaseRepository {
   }
 
   async getByUsername(username: string): Promise<SocialProfileRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(socialProfiles)
+        .where(
+          and(
+            eq(socialProfiles.username, normalizeSocialUsername(username)),
+            profileIsNotModerationRestricted(this.db, socialProfiles.userId),
+          ),
+        )
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to load visible social profile by username');
+  }
+
+  async getByUsernameIncludingRestricted(
+    username: string,
+  ): Promise<SocialProfileRow | null> {
     return this.execute(async () => {
       const [row] = await this.db
         .select()
@@ -157,7 +194,12 @@ export class SocialProfileRepository extends BaseRepository {
       const [row] = await this.db
         .update(socialProfiles)
         .set(patch)
-        .where(eq(socialProfiles.userId, userId))
+        .where(
+          and(
+            eq(socialProfiles.userId, userId),
+            profileIsNotModerationRestricted(this.db, socialProfiles.userId),
+          ),
+        )
         .returning();
 
       return this.requireRow(
