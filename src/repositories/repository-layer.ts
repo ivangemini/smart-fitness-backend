@@ -18,6 +18,7 @@ import { SocialProfileRepository } from './social-profile-repository.js';
 import { SocialWorkoutCommentRepository } from './social-workout-comment-repository.js';
 import { SocialWorkoutPostRepository } from './social-workout-post-repository.js';
 import { SocialWorkoutReactionRepository } from './social-workout-reaction-repository.js';
+import { SocialWriteRateLimitRepository } from './social-write-rate-limit-repository.js';
 import { StrengthContextRepository } from './strength-context-repository.js';
 import { SyncRepository } from './sync-repository.js';
 import { TrainingProgramRepository } from './training-program-repository.js';
@@ -37,6 +38,7 @@ export class RepositoryLayer {
   readonly socialWorkoutPosts: SocialWorkoutPostRepository;
   readonly socialWorkoutReactions: SocialWorkoutReactionRepository;
   readonly socialWorkoutComments: SocialWorkoutCommentRepository;
+  readonly socialWriteRateLimits: SocialWriteRateLimitRepository;
   readonly sync: SyncRepository;
   readonly weightHistory: WeightHistoryRepository;
   readonly bodyMeasurements: BodyMeasurementRepository;
@@ -65,6 +67,7 @@ export class RepositoryLayer {
     this.socialWorkoutPosts = new SocialWorkoutPostRepository(db);
     this.socialWorkoutReactions = new SocialWorkoutReactionRepository(db);
     this.socialWorkoutComments = new SocialWorkoutCommentRepository(db);
+    this.socialWriteRateLimits = new SocialWriteRateLimitRepository(db);
     this.sync = new SyncRepository(db);
     this.weightHistory = new WeightHistoryRepository(db);
     this.bodyMeasurements = new BodyMeasurementRepository(db);
