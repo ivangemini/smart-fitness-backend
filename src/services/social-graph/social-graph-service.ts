@@ -277,6 +277,10 @@ export const createSocialGraphService = (db: Database): SocialGraphService => {
           viewerUserId,
           profile.userId,
         );
+        await tx.socialWorkoutComments.clearBetweenUsers(
+          viewerUserId,
+          profile.userId,
+        );
         return toSocialRelationshipDto(
           await tx.socialGraph.getRelationship(viewerUserId, profile.userId),
         );
