@@ -9,6 +9,7 @@ import {
   createSocialWorkoutPostService,
   SocialWorkoutPostServiceError,
 } from '../../services/social-workout-post/index.js';
+import { registerSocialWorkoutCommentRoutes } from './workout-comment-routes.js';
 import { registerSocialWorkoutReactionRoutes } from './workout-reaction-routes.js';
 import {
   createSocialWorkoutPostBodySchema,
@@ -151,4 +152,5 @@ export const registerSocialWorkoutPostRoutes = (
   );
 
   registerSocialWorkoutReactionRoutes(app);
+  registerSocialWorkoutCommentRoutes(app);
 };
