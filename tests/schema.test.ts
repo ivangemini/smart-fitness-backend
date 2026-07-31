@@ -24,6 +24,7 @@ describe('database schema foundation', () => {
       'recoveryCheckIns',
       'sessions',
       'socialBlocks',
+      'socialContentModerationRuns',
       'socialFollowRequests',
       'socialFollows',
       'socialModerationActions',
