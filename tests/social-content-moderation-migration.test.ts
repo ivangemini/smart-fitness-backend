@@ -9,14 +9,21 @@ const runTests = baseDatabaseUrl ? describe : describe.skip;
 const databaseName = 'smart_fitness_backend_moderation_migration_test';
 
 runTests('social content moderation migration', () => {
-  const testUrl = new URL(baseDatabaseUrl!);
-  testUrl.pathname = `/${databaseName}`;
-  const adminUrl = new URL(baseDatabaseUrl!);
-  adminUrl.pathname = '/postgres';
-  const adminPool = new Pool({ connectionString: adminUrl.toString() });
-  const pool = new Pool({ connectionString: testUrl.toString() });
+  let testUrl: URL;
+  let adminPool: Pool;
+  let pool: Pool;
 
   beforeAll(async () => {
+    if (!baseDatabaseUrl) {
+      throw new Error('DATABASE_URL is required for migration tests');
+    }
+    testUrl = new URL(baseDatabaseUrl);
+    testUrl.pathname = `/${databaseName}`;
+    const adminUrl = new URL(baseDatabaseUrl);
+    adminUrl.pathname = '/postgres';
+    adminPool = new Pool({ connectionString: adminUrl.toString() });
+    pool = new Pool({ connectionString: testUrl.toString() });
+
     const { rows } = await adminPool.query<{ exists: boolean }>(
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
@@ -25,7 +32,7 @@ runTests('social content moderation migration', () => {
       await adminPool.query(`create database ${databaseName};`);
     }
     await pool.query(
-      'drop schema if exists public cascade; create schema public;',
+      'drop schema if exists drizzle cascade; drop schema if exists public cascade; create schema public;',
     );
     for (let attempt = 0; attempt < 2; attempt += 1) {
       execSync('npm run db:migrate', {
@@ -37,8 +44,8 @@ runTests('social content moderation migration', () => {
   }, 120_000);
 
   afterAll(async () => {
-    await pool.end();
-    await adminPool.end();
+    await pool?.end();
+    await adminPool?.end();
   });
 
   it('creates the bounded table, indexes, and account cascade', async () => {
