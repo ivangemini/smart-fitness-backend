@@ -9,6 +9,7 @@ import type { SocialProfileRow } from '../../schema/social-profiles.js';
 import {
   createFollowAcceptedNotification,
   createFollowRequestNotification,
+  removeFollowAcceptedNotification,
   removeFollowRequestNotification,
 } from '../social-notification/index.js';
 import { toSocialProfileDto } from '../social-profile/social-profile-service.js';
@@ -242,6 +243,11 @@ export const createSocialGraphService = (db: Database): SocialGraphService => {
           tx,
           viewerUserId,
           profile.userId,
+        );
+        await removeFollowAcceptedNotification(
+          tx,
+          profile.userId,
+          viewerUserId,
         );
         return toSocialRelationshipDto(
           await tx.socialGraph.getRelationship(viewerUserId, profile.userId),
