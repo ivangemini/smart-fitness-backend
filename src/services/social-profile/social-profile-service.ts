@@ -29,7 +29,7 @@ export type SocialProfileDto = {
 
 export type UpsertOwnSocialProfileInput = {
   username: string;
-  displayName?: string | null;
+  displayName?: string;
   bio?: string | null;
   avatarUrl?: string | null;
   visibility?: SocialProfileVisibility;
@@ -105,7 +105,7 @@ export const createSocialProfileService = (
       try {
         if (existing) {
           const update: UpdateSocialProfileInput = { username };
-          if (input.displayName !== undefined && input.displayName !== null) {
+          if (input.displayName !== undefined) {
             update.displayName = input.displayName;
           }
           if (input.bio !== undefined) update.bio = input.bio;
