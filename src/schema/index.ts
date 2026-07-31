@@ -9,6 +9,7 @@ export * from './social-workout-posts.js';
 export * from './social-workout-reactions.js';
 export * from './social-workout-comments.js';
 export * from './social-notifications.js';
+export * from './social-write-rate-limits.js';
 export * from './fitness/index.js';
 export * from './catalog/index.js';
 export * from './sync/index.js';
@@ -44,6 +45,7 @@ import { socialProfiles } from './social-profiles.js';
 import { socialWorkoutComments } from './social-workout-comments.js';
 import { socialWorkoutPosts } from './social-workout-posts.js';
 import { socialWorkoutReactions } from './social-workout-reactions.js';
+import { socialWriteRateLimits } from './social-write-rate-limits.js';
 import { conflicts } from './sync/conflicts.js';
 import { syncOperations } from './sync/sync-operations.js';
 import { users } from './users.js';
@@ -64,6 +66,7 @@ export const schema = {
   socialWorkoutReactions,
   socialWorkoutComments,
   socialNotifications,
+  socialWriteRateLimits,
   workoutTemplates,
   workoutSessions,
   workoutSessionExercises,
