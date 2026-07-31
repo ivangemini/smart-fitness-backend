@@ -214,10 +214,20 @@ export const runSocialModerationCli = async (
       };
     }
     const service = createSocialModerationRestrictionService(db);
+    if (command.action === 'hide') {
+      return {
+        restriction: await service.apply({
+          reportId: command.reportId,
+          action: 'hide',
+          operatorId: command.operatorId,
+          reason: command.reason,
+        }),
+      };
+    }
     return {
       restriction: await service.apply({
         reportId: command.reportId,
-        action: command.action,
+        action: 'restore',
         operatorId: command.operatorId,
         reason: command.reason,
       }),
