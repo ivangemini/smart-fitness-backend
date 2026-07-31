@@ -11,6 +11,13 @@ export const socialProfileParamsSchema = z
   .object({ username: usernameSchema })
   .strict();
 
+export const socialRelationshipListQuerySchema = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+    cursor: z.string().trim().min(1).max(512).optional(),
+  })
+  .strict();
+
 export const upsertSocialProfileBodySchema = z
   .object({
     username: usernameSchema,
