@@ -4,7 +4,15 @@ import {
   type RepositoryLayer,
 } from '../../repositories/index.js';
 import type { SocialProfileRow } from '../../schema/social-profiles.js';
-import type { SocialReportReasonCode } from '../../schema/social-reports.js';
+import {
+  SOCIAL_REPORT_TARGET_SNAPSHOT_SCHEMA_VERSION,
+  type SocialReportEvidenceAuthorV1,
+  type SocialReportProfileTargetSnapshotV1,
+  type SocialReportReasonCode,
+  type SocialReportTargetSnapshotV1,
+  type SocialReportWorkoutCommentTargetSnapshotV1,
+  type SocialReportWorkoutPostTargetSnapshotV1,
+} from '../../schema/social-reports.js';
 
 export const SOCIAL_REPORT_RECEIPT_SCHEMA_VERSION = 1 as const;
 
@@ -74,7 +82,7 @@ const assertProfileTargetAvailable = async (
   repositories: RepositoryLayer,
   reporterUserId: string,
   target: SocialProfileRow,
-): Promise<void> => {
+): Promise<SocialProfileRow> => {
   assertNotSelf(reporterUserId, target.userId);
   const relationship = await repositories.socialGraph.getRelationship(
     reporterUserId,
@@ -90,13 +98,14 @@ const assertProfileTargetAvailable = async (
   ) {
     return targetNotFound();
   }
+  return target;
 };
 
 const assertContentTargetAvailable = async (
   repositories: RepositoryLayer,
   reporterUserId: string,
   targetUserId: string,
-): Promise<void> => {
+): Promise<SocialProfileRow> => {
   assertNotSelf(reporterUserId, targetUserId);
   const target = await loadTargetProfile(repositories, targetUserId);
   const relationship = await repositories.socialGraph.getRelationship(
@@ -110,6 +119,38 @@ const assertContentTargetAvailable = async (
   ) {
     return targetNotFound();
   }
+  return target;
+};
+
+const toEvidenceAuthor = (
+  profile: SocialProfileRow,
+): SocialReportEvidenceAuthorV1 => ({
+  username: profile.username,
+  displayName: profile.displayName,
+});
+
+const buildProfileSnapshot = (
+  target: SocialProfileRow,
+): SocialReportProfileTargetSnapshotV1 => ({
+  schemaVersion: SOCIAL_REPORT_TARGET_SNAPSHOT_SCHEMA_VERSION,
+  targetType: 'profile',
+  profile: {
+    ...toEvidenceAuthor(target),
+    bio: target.bio,
+    avatarUrl: target.avatarUrl,
+    visibility: target.visibility,
+    createdAt: target.createdAt.toISOString(),
+    updatedAt: target.updatedAt.toISOString(),
+  },
+});
+
+const assertSnapshotSize = <Snapshot extends SocialReportTargetSnapshotV1>(
+  snapshot: Snapshot,
+): Snapshot => {
+  if (Buffer.byteLength(JSON.stringify(snapshot), 'utf8') > 262_144) {
+    return targetNotFound();
+  }
+  return snapshot;
 };
 
 export const createSocialReportService = (
@@ -119,12 +160,13 @@ export const createSocialReportService = (
 
   return {
     async reportProfile(reporterUserId, username, reason) {
-      const target = await repositories.socialProfiles.getByUsername(username);
-      if (!target) return targetNotFound();
-      await assertProfileTargetAvailable(
+      const loadedTarget =
+        await repositories.socialProfiles.getByUsername(username);
+      if (!loadedTarget) return targetNotFound();
+      const target = await assertProfileTargetAvailable(
         repositories,
         reporterUserId,
-        target,
+        loadedTarget,
       );
       await repositories.socialReports.create({
         reporterUserId,
@@ -132,6 +174,7 @@ export const createSocialReportService = (
         targetUserId: target.userId,
         reason,
         dedupeKey: `profile:${target.userId}`,
+        targetSnapshot: assertSnapshotSize(buildProfileSnapshot(target)),
       });
       return receipt();
     },
@@ -139,11 +182,21 @@ export const createSocialReportService = (
     async reportWorkoutPost(reporterUserId, postId, reason) {
       const target = await repositories.socialReports.getWorkoutPostTarget(postId);
       if (!target) return targetNotFound();
-      await assertContentTargetAvailable(
+      const author = await assertContentTargetAvailable(
         repositories,
         reporterUserId,
         target.targetUserId,
       );
+      const targetSnapshot: SocialReportWorkoutPostTargetSnapshotV1 = {
+        schemaVersion: SOCIAL_REPORT_TARGET_SNAPSHOT_SCHEMA_VERSION,
+        targetType: 'workout_post',
+        post: {
+          author: toEvidenceAuthor(author),
+          caption: target.post.caption,
+          workout: target.post.snapshot,
+          createdAt: target.post.createdAt.toISOString(),
+        },
+      };
       await repositories.socialReports.create({
         reporterUserId,
         targetType: 'workout_post',
@@ -151,6 +204,7 @@ export const createSocialReportService = (
         postId,
         reason,
         dedupeKey: `workout_post:${postId}`,
+        targetSnapshot: assertSnapshotSize(targetSnapshot),
       });
       return receipt();
     },
@@ -161,25 +215,34 @@ export const createSocialReportService = (
       commentId,
       reason,
     ) {
-      const postTarget =
-        await repositories.socialReports.getWorkoutPostTarget(postId);
-      if (!postTarget) return targetNotFound();
-      await assertContentTargetAvailable(
-        repositories,
-        reporterUserId,
-        postTarget.targetUserId,
-      );
-
       const target = await repositories.socialReports.getWorkoutCommentTarget(
         postId,
         commentId,
       );
       if (!target) return targetNotFound();
-      await assertContentTargetAvailable(
+      const postAuthor = await assertContentTargetAvailable(
+        repositories,
+        reporterUserId,
+        target.postUserId,
+      );
+      const commentAuthor = await assertContentTargetAvailable(
         repositories,
         reporterUserId,
         target.targetUserId,
       );
+      const targetSnapshot: SocialReportWorkoutCommentTargetSnapshotV1 = {
+        schemaVersion: SOCIAL_REPORT_TARGET_SNAPSHOT_SCHEMA_VERSION,
+        targetType: 'workout_comment',
+        comment: {
+          author: toEvidenceAuthor(commentAuthor),
+          body: target.comment.body,
+          createdAt: target.comment.createdAt.toISOString(),
+        },
+        post: {
+          author: toEvidenceAuthor(postAuthor),
+          createdAt: target.post.createdAt.toISOString(),
+        },
+      };
       await repositories.socialReports.create({
         reporterUserId,
         targetType: 'workout_comment',
@@ -188,6 +251,7 @@ export const createSocialReportService = (
         commentId,
         reason,
         dedupeKey: `workout_comment:${postId}:${commentId}`,
+        targetSnapshot: assertSnapshotSize(targetSnapshot),
       });
       return receipt();
     },
