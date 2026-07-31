@@ -14,6 +14,7 @@ import { RecoveryCheckInRepository } from './recovery-check-in-repository.js';
 import { SessionRepository } from './session-repository.js';
 import { SocialGraphRepository } from './social-graph-repository.js';
 import { SocialProfileRepository } from './social-profile-repository.js';
+import { SocialWorkoutPostRepository } from './social-workout-post-repository.js';
 import { StrengthContextRepository } from './strength-context-repository.js';
 import { SyncRepository } from './sync-repository.js';
 import { TrainingProgramRepository } from './training-program-repository.js';
@@ -29,6 +30,7 @@ export class RepositoryLayer {
   readonly sessions: SessionRepository;
   readonly socialProfiles: SocialProfileRepository;
   readonly socialGraph: SocialGraphRepository;
+  readonly socialWorkoutPosts: SocialWorkoutPostRepository;
   readonly sync: SyncRepository;
   readonly weightHistory: WeightHistoryRepository;
   readonly bodyMeasurements: BodyMeasurementRepository;
@@ -53,6 +55,7 @@ export class RepositoryLayer {
     this.sessions = new SessionRepository(db);
     this.socialProfiles = new SocialProfileRepository(db);
     this.socialGraph = new SocialGraphRepository(db);
+    this.socialWorkoutPosts = new SocialWorkoutPostRepository(db);
     this.sync = new SyncRepository(db);
     this.weightHistory = new WeightHistoryRepository(db);
     this.bodyMeasurements = new BodyMeasurementRepository(db);
