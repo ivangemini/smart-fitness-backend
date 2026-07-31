@@ -6,6 +6,7 @@ import {
 import type { SocialProfileRow } from '../../schema/social-profiles.js';
 import { toSocialProfileDto } from '../social-profile/social-profile-service.js';
 import {
+  assertSocialProfileViewIsNotBlocked,
   assertSocialRelationshipIsNotBlocked,
   assertSocialTargetIsNotSelf,
   SocialGraphServiceError,
@@ -54,11 +55,12 @@ export const createSocialGraphService = (db: Database): SocialGraphService => {
         viewerUserId,
         profile.userId,
       );
-      assertSocialRelationshipIsNotBlocked(relationship);
+      assertSocialProfileViewIsNotBlocked(relationship);
       if (
         profile.visibility === 'private' &&
         profile.userId !== viewerUserId &&
-        !relationship.following
+        !relationship.following &&
+        !relationship.incomingRequest
       ) {
         throw new SocialGraphServiceError('SOCIAL_PROFILE_PRIVATE');
       }

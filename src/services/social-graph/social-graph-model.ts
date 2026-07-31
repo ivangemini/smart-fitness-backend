@@ -20,6 +20,7 @@ export type SocialProfileViewDto = {
 
 export type SocialGraphServiceErrorCode =
   | 'SOCIAL_FOLLOW_REQUEST_NOT_FOUND'
+  | 'SOCIAL_PROFILE_BLOCKED_BY_VIEWER'
   | 'SOCIAL_PROFILE_NOT_FOUND'
   | 'SOCIAL_PROFILE_PRIVATE'
   | 'SOCIAL_RELATION_BLOCKED'
@@ -45,6 +46,17 @@ export const assertSocialTargetIsNotSelf = (
 ): void => {
   if (viewerUserId === targetUserId) {
     throw new SocialGraphServiceError('SOCIAL_SELF_RELATION');
+  }
+};
+
+export const assertSocialProfileViewIsNotBlocked = (
+  relationship: SocialRelationshipState,
+): void => {
+  if (relationship.blockedByViewer) {
+    throw new SocialGraphServiceError('SOCIAL_PROFILE_BLOCKED_BY_VIEWER');
+  }
+  if (relationship.blocksViewer) {
+    throw new SocialGraphServiceError('SOCIAL_RELATION_BLOCKED');
   }
 };
 
