@@ -4,6 +4,10 @@ import {
   type RepositoryLayer,
   type SocialWorkoutReactionState,
 } from '../../repositories/index.js';
+import {
+  createWorkoutReactionNotification,
+  removeWorkoutReactionNotification,
+} from '../social-notification/index.js';
 import { createSocialWorkoutPostService } from '../social-workout-post/index.js';
 
 export type SocialWorkoutReactionDto = {
@@ -58,13 +62,16 @@ export const createSocialWorkoutReactionService = (
   const repositories = createRepositoryLayer(db);
   const workoutPosts = createSocialWorkoutPostService(db);
 
-  const assertReadable = async (userId: string, postId: string) => {
+  const loadReadablePost = async (userId: string, postId: string) => {
     await workoutPosts.get(userId, postId);
+    const post = await repositories.socialWorkoutPosts.getById(postId);
+    if (!post) throw new Error('Readable social workout post disappeared');
+    return post;
   };
 
   return {
     async get(userId, postId) {
-      await assertReadable(userId, postId);
+      await loadReadablePost(userId, postId);
       return toDto(
         await repositories.socialWorkoutReactions.getState(postId, userId),
       );
@@ -72,8 +79,14 @@ export const createSocialWorkoutReactionService = (
 
     async react(userId, postId) {
       await requireProfile(repositories, userId);
-      await assertReadable(userId, postId);
+      const post = await loadReadablePost(userId, postId);
       await repositories.socialWorkoutReactions.add(postId, userId);
+      await createWorkoutReactionNotification(
+        repositories,
+        userId,
+        postId,
+        post.userId,
+      );
       return toDto(
         await repositories.socialWorkoutReactions.getState(postId, userId),
       );
@@ -81,8 +94,14 @@ export const createSocialWorkoutReactionService = (
 
     async unreact(userId, postId) {
       await requireProfile(repositories, userId);
-      await assertReadable(userId, postId);
+      const post = await loadReadablePost(userId, postId);
       await repositories.socialWorkoutReactions.remove(postId, userId);
+      await removeWorkoutReactionNotification(
+        repositories,
+        userId,
+        postId,
+        post.userId,
+      );
       return toDto(
         await repositories.socialWorkoutReactions.getState(postId, userId),
       );
