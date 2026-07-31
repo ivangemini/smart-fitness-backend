@@ -62,6 +62,16 @@ export const createFollowAcceptedNotification = (
     dedupeKey: followAcceptedKey(actorUserId),
   });
 
+export const removeFollowAcceptedNotification = (
+  repositories: RepositoryLayer,
+  actorUserId: string,
+  targetUserId: string,
+): Promise<void> =>
+  repositories.socialNotifications.deleteByDedupeKey(
+    targetUserId,
+    followAcceptedKey(actorUserId),
+  );
+
 export const createWorkoutReactionNotification = (
   repositories: RepositoryLayer,
   actorUserId: string,
