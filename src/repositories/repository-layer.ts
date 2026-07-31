@@ -12,6 +12,7 @@ import { NutritionLibraryItemRepository } from './nutrition-library-item-reposit
 import { NutritionTargetRepository } from './nutrition-target-repository.js';
 import { RecoveryCheckInRepository } from './recovery-check-in-repository.js';
 import { SessionRepository } from './session-repository.js';
+import { SocialContentModerationRunRepository } from './social-content-moderation-run-repository.js';
 import { SocialGraphRepository } from './social-graph-repository.js';
 import { SocialModerationRepository } from './social-moderation-repository.js';
 import { SocialModerationRestrictionRepository } from './social-moderation-restriction-repository.js';
@@ -37,6 +38,7 @@ export class RepositoryLayer {
   readonly sessions: SessionRepository;
   readonly socialProfiles: SocialProfileRepository;
   readonly socialGraph: SocialGraphRepository;
+  readonly socialContentModerationRuns: SocialContentModerationRunRepository;
   readonly socialModeration: SocialModerationRepository;
   readonly socialModerationRestrictions: SocialModerationRestrictionRepository;
   readonly socialNotifications: SocialNotificationRepository;
@@ -69,6 +71,8 @@ export class RepositoryLayer {
     this.sessions = new SessionRepository(db);
     this.socialProfiles = new SocialProfileRepository(db);
     this.socialGraph = new SocialGraphRepository(db);
+    this.socialContentModerationRuns =
+      new SocialContentModerationRunRepository(db);
     this.socialModeration = new SocialModerationRepository(db);
     this.socialModerationRestrictions =
       new SocialModerationRestrictionRepository(db);
