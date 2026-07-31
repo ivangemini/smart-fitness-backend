@@ -26,6 +26,13 @@ export { SocialGraphRepository } from './social-graph-repository.js';
 export type { SocialGraphListCursor, SocialGraphListRow, SocialRelationshipState } from './social-graph-repository.js';
 export { SocialProfileRepository, normalizeSocialUsername } from './social-profile-repository.js';
 export type { CreateSocialProfileInput, UpdateSocialProfileInput } from './social-profile-repository.js';
+export { SocialWorkoutCommentRepository } from './social-workout-comment-repository.js';
+export type {
+  CreateSocialWorkoutCommentInput,
+  SocialWorkoutCommentCursor,
+  SocialWorkoutCommentDeleteTarget,
+  SocialWorkoutCommentListRow,
+} from './social-workout-comment-repository.js';
 export { SocialWorkoutPostRepository } from './social-workout-post-repository.js';
 export type {
   CreateSocialWorkoutPostInput,
