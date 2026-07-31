@@ -78,33 +78,37 @@ export const createSocialWorkoutReactionService = (
     },
 
     async react(userId, postId) {
-      await requireProfile(repositories, userId);
       const post = await loadReadablePost(userId, postId);
-      await repositories.socialWorkoutReactions.add(postId, userId);
-      await createWorkoutReactionNotification(
-        repositories,
-        userId,
-        postId,
-        post.userId,
-      );
-      return toDto(
-        await repositories.socialWorkoutReactions.getState(postId, userId),
-      );
+      return repositories.runInTransaction(async (tx) => {
+        await requireProfile(tx, userId);
+        await tx.socialWorkoutReactions.add(postId, userId);
+        await createWorkoutReactionNotification(
+          tx,
+          userId,
+          postId,
+          post.userId,
+        );
+        return toDto(
+          await tx.socialWorkoutReactions.getState(postId, userId),
+        );
+      });
     },
 
     async unreact(userId, postId) {
-      await requireProfile(repositories, userId);
       const post = await loadReadablePost(userId, postId);
-      await repositories.socialWorkoutReactions.remove(postId, userId);
-      await removeWorkoutReactionNotification(
-        repositories,
-        userId,
-        postId,
-        post.userId,
-      );
-      return toDto(
-        await repositories.socialWorkoutReactions.getState(postId, userId),
-      );
+      return repositories.runInTransaction(async (tx) => {
+        await requireProfile(tx, userId);
+        await tx.socialWorkoutReactions.remove(postId, userId);
+        await removeWorkoutReactionNotification(
+          tx,
+          userId,
+          postId,
+          post.userId,
+        );
+        return toDto(
+          await tx.socialWorkoutReactions.getState(postId, userId),
+        );
+      });
     },
   };
 };
