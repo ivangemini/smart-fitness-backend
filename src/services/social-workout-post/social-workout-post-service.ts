@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+
 import type { Database } from '../../db/client.js';
 import {
   assertModerationAllowed,
@@ -84,7 +86,8 @@ const readTitle = (source: SocialWorkoutSource): string | undefined => {
   const data = source.session.sessionData;
   const candidates = [data?.workoutTitle, data?.title, data?.name];
   const title = candidates.find(
-    (value): value is string => typeof value === 'string' && value.trim().length > 0,
+    (value): value is string =>
+      typeof value === 'string' && value.trim().length > 0,
   );
   return title?.trim().slice(0, 120);
 };
@@ -245,10 +248,13 @@ const matchesSubmission = (
   row.sourceWorkoutSessionId === source.session.id &&
   row.sourceWorkoutRevision === source.session.revision &&
   row.caption === caption &&
-  JSON.stringify(row.snapshot) === JSON.stringify(snapshot);
+  isDeepStrictEqual(row.snapshot, snapshot);
 
 export type SocialWorkoutPostService = {
-  create(userId: string, input: CreateSocialWorkoutPostInput): Promise<SocialWorkoutPostDto>;
+  create(
+    userId: string,
+    input: CreateSocialWorkoutPostInput,
+  ): Promise<SocialWorkoutPostDto>;
   get(viewerUserId: string, postId: string): Promise<SocialWorkoutPostDto>;
   listByUsername(
     viewerUserId: string,
