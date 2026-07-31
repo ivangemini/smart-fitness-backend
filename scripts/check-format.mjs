@@ -34,7 +34,7 @@ const changedFiles = read('git', [
   'diff',
   '--name-only',
   '--diff-filter=ACMRTUXB',
-  `${diffBase}...HEAD`,
+  `${diffBase}..HEAD`,
 ])
   .split('\n')
   .filter(Boolean)
