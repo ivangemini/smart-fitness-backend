@@ -96,16 +96,22 @@ export const createSocialProfileService = (
 
     async upsertOwnProfile(userId, input) {
       const username = normalizeSocialUsername(input.username);
-      const usernameOwner = await repositories.socialProfiles.getByUsername(
-        username,
-      );
+      const usernameOwner =
+        await repositories.socialProfiles.getByUsernameIncludingRestricted(
+          username,
+        );
       if (usernameOwner && usernameOwner.userId !== userId) {
         throw new SocialProfileServiceError('SOCIAL_USERNAME_TAKEN');
       }
 
-      const existing = await repositories.socialProfiles.getByUserId(userId);
+      const existing =
+        await repositories.socialProfiles.getByUserIdIncludingRestricted(userId);
       try {
         if (existing) {
+          const visible = await repositories.socialProfiles.getByUserId(userId);
+          if (!visible) {
+            throw new SocialProfileServiceError('SOCIAL_PROFILE_NOT_FOUND');
+          }
           const update: UpdateSocialProfileInput = { username };
           if (input.displayName !== undefined) {
             update.displayName = input.displayName;
@@ -137,8 +143,15 @@ export const createSocialProfileService = (
         );
       } catch (error) {
         if (error instanceof ConflictRepositoryError) {
-          const concurrent = await repositories.socialProfiles.getByUserId(userId);
+          const concurrent =
+            await repositories.socialProfiles.getByUserIdIncludingRestricted(
+              userId,
+            );
           if (concurrent?.username === username) {
+            const visible = await repositories.socialProfiles.getByUserId(userId);
+            if (!visible) {
+              throw new SocialProfileServiceError('SOCIAL_PROFILE_NOT_FOUND');
+            }
             return toSocialProfileDto(concurrent);
           }
           throw new SocialProfileServiceError('SOCIAL_USERNAME_TAKEN');
