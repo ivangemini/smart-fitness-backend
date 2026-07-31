@@ -61,6 +61,7 @@ const mapSocialServiceError = (error: unknown): AppError | null => {
     return new AppError(400, error.code, 'Cannot create a social relation to self');
   }
   if (
+    error.code === 'SOCIAL_PROFILE_BLOCKED_BY_VIEWER' ||
     error.code === 'SOCIAL_PROFILE_PRIVATE' ||
     error.code === 'SOCIAL_RELATION_BLOCKED'
   ) {
