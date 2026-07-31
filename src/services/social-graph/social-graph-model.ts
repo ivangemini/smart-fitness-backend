@@ -1,7 +1,14 @@
-import type { SocialRelationshipState } from '../../repositories/social-graph-repository.js';
-import type { SocialProfileDto } from '../social-profile/social-profile-service.js';
+import type {
+  SocialGraphListRow,
+  SocialRelationshipState,
+} from '../../repositories/social-graph-repository.js';
+import {
+  toSocialProfileDto,
+  type SocialProfileDto,
+} from '../social-profile/social-profile-service.js';
 
 export const SOCIAL_RELATIONSHIP_DTO_SCHEMA_VERSION = 1 as const;
+export const SOCIAL_PROFILE_LIST_DTO_SCHEMA_VERSION = 1 as const;
 
 export type SocialRelationshipDto = {
   schemaVersion: typeof SOCIAL_RELATIONSHIP_DTO_SCHEMA_VERSION;
@@ -18,12 +25,25 @@ export type SocialProfileViewDto = {
   relationship: SocialRelationshipDto;
 };
 
+export type SocialProfileListItemDto = {
+  profile: SocialProfileDto;
+  createdAt: string;
+};
+
+export type SocialProfileListPageDto = {
+  schemaVersion: typeof SOCIAL_PROFILE_LIST_DTO_SCHEMA_VERSION;
+  items: SocialProfileListItemDto[];
+  nextCursor: string | null;
+};
+
 export type SocialGraphServiceErrorCode =
   | 'SOCIAL_FOLLOW_REQUEST_NOT_FOUND'
   | 'SOCIAL_PROFILE_BLOCKED_BY_VIEWER'
   | 'SOCIAL_PROFILE_NOT_FOUND'
   | 'SOCIAL_PROFILE_PRIVATE'
+  | 'SOCIAL_PROFILE_REQUIRED'
   | 'SOCIAL_RELATION_BLOCKED'
+  | 'SOCIAL_RELATION_LIST_INVALID_CURSOR'
   | 'SOCIAL_SELF_RELATION';
 
 export class SocialGraphServiceError extends Error {
@@ -38,6 +58,13 @@ export const toSocialRelationshipDto = (
 ): SocialRelationshipDto => ({
   schemaVersion: SOCIAL_RELATIONSHIP_DTO_SCHEMA_VERSION,
   ...relationship,
+});
+
+export const toSocialProfileListItemDto = (
+  row: SocialGraphListRow,
+): SocialProfileListItemDto => ({
+  profile: toSocialProfileDto(row.profile),
+  createdAt: row.edgeCreatedAt.toISOString(),
 });
 
 export const assertSocialTargetIsNotSelf = (

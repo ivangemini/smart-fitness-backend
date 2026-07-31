@@ -1,4 +1,4 @@
-import { and, eq, or } from 'drizzle-orm';
+import { and, desc, eq, lt, or } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
 import {
@@ -6,6 +6,10 @@ import {
   socialFollowRequests,
   socialFollows,
 } from '../schema/social-graph.js';
+import {
+  socialProfiles,
+  type SocialProfileRow,
+} from '../schema/social-profiles.js';
 
 export type SocialRelationshipState = {
   following: boolean;
@@ -15,6 +19,59 @@ export type SocialRelationshipState = {
   blockedByViewer: boolean;
   blocksViewer: boolean;
 };
+
+export type SocialGraphListCursor = {
+  createdAt: Date;
+  id: string;
+};
+
+export type SocialGraphListRow = {
+  edgeId: string;
+  edgeCreatedAt: Date;
+  profile: SocialProfileRow;
+};
+
+type SocialGraphListProjection = {
+  edgeId: string;
+  edgeCreatedAt: Date;
+  profileId: string;
+  profileUserId: string;
+  username: string;
+  displayName: string;
+  bio: string | null;
+  avatarUrl: string | null;
+  visibility: SocialProfileRow['visibility'];
+  profileCreatedAt: Date;
+  profileUpdatedAt: Date;
+};
+
+const profileSelection = {
+  profileId: socialProfiles.id,
+  profileUserId: socialProfiles.userId,
+  username: socialProfiles.username,
+  displayName: socialProfiles.displayName,
+  bio: socialProfiles.bio,
+  avatarUrl: socialProfiles.avatarUrl,
+  visibility: socialProfiles.visibility,
+  profileCreatedAt: socialProfiles.createdAt,
+  profileUpdatedAt: socialProfiles.updatedAt,
+};
+
+const toListRow = (row: SocialGraphListProjection): SocialGraphListRow => ({
+  edgeId: row.edgeId,
+  edgeCreatedAt: row.edgeCreatedAt,
+  profile: {
+    id: row.profileId,
+    userId: row.profileUserId,
+    username: row.username,
+    displayName: row.displayName,
+    bio: row.bio,
+    avatarUrl: row.avatarUrl,
+    visibility: row.visibility,
+    createdAt: row.profileCreatedAt,
+    updatedAt: row.profileUpdatedAt,
+  },
+});
 
 const pair = (
   leftColumn: typeof socialFollows.followerUserId,
@@ -102,6 +159,156 @@ export class SocialGraphRepository extends BaseRepository {
         blocksViewer: blockedBy.length > 0,
       };
     }, 'Failed to load social relationship');
+  }
+
+  async listFollowers(
+    userId: string,
+    limit: number,
+    cursor?: SocialGraphListCursor,
+  ): Promise<SocialGraphListRow[]> {
+    return this.execute(async () => {
+      const conditions = [eq(socialFollows.followedUserId, userId)];
+      if (cursor) {
+        conditions.push(
+          or(
+            lt(socialFollows.createdAt, cursor.createdAt),
+            and(
+              eq(socialFollows.createdAt, cursor.createdAt),
+              lt(socialFollows.id, cursor.id),
+            ),
+          )!,
+        );
+      }
+      const rows = await this.db
+        .select({
+          edgeId: socialFollows.id,
+          edgeCreatedAt: socialFollows.createdAt,
+          ...profileSelection,
+        })
+        .from(socialFollows)
+        .innerJoin(
+          socialProfiles,
+          eq(socialFollows.followerUserId, socialProfiles.userId),
+        )
+        .where(and(...conditions))
+        .orderBy(desc(socialFollows.createdAt), desc(socialFollows.id))
+        .limit(limit);
+      return rows.map(toListRow);
+    }, 'Failed to list social followers');
+  }
+
+  async listFollowing(
+    userId: string,
+    limit: number,
+    cursor?: SocialGraphListCursor,
+  ): Promise<SocialGraphListRow[]> {
+    return this.execute(async () => {
+      const conditions = [eq(socialFollows.followerUserId, userId)];
+      if (cursor) {
+        conditions.push(
+          or(
+            lt(socialFollows.createdAt, cursor.createdAt),
+            and(
+              eq(socialFollows.createdAt, cursor.createdAt),
+              lt(socialFollows.id, cursor.id),
+            ),
+          )!,
+        );
+      }
+      const rows = await this.db
+        .select({
+          edgeId: socialFollows.id,
+          edgeCreatedAt: socialFollows.createdAt,
+          ...profileSelection,
+        })
+        .from(socialFollows)
+        .innerJoin(
+          socialProfiles,
+          eq(socialFollows.followedUserId, socialProfiles.userId),
+        )
+        .where(and(...conditions))
+        .orderBy(desc(socialFollows.createdAt), desc(socialFollows.id))
+        .limit(limit);
+      return rows.map(toListRow);
+    }, 'Failed to list followed social profiles');
+  }
+
+  async listIncomingFollowRequests(
+    userId: string,
+    limit: number,
+    cursor?: SocialGraphListCursor,
+  ): Promise<SocialGraphListRow[]> {
+    return this.execute(async () => {
+      const conditions = [eq(socialFollowRequests.targetUserId, userId)];
+      if (cursor) {
+        conditions.push(
+          or(
+            lt(socialFollowRequests.createdAt, cursor.createdAt),
+            and(
+              eq(socialFollowRequests.createdAt, cursor.createdAt),
+              lt(socialFollowRequests.id, cursor.id),
+            ),
+          )!,
+        );
+      }
+      const rows = await this.db
+        .select({
+          edgeId: socialFollowRequests.id,
+          edgeCreatedAt: socialFollowRequests.createdAt,
+          ...profileSelection,
+        })
+        .from(socialFollowRequests)
+        .innerJoin(
+          socialProfiles,
+          eq(socialFollowRequests.requesterUserId, socialProfiles.userId),
+        )
+        .where(and(...conditions))
+        .orderBy(
+          desc(socialFollowRequests.createdAt),
+          desc(socialFollowRequests.id),
+        )
+        .limit(limit);
+      return rows.map(toListRow);
+    }, 'Failed to list incoming social follow requests');
+  }
+
+  async listOutgoingFollowRequests(
+    userId: string,
+    limit: number,
+    cursor?: SocialGraphListCursor,
+  ): Promise<SocialGraphListRow[]> {
+    return this.execute(async () => {
+      const conditions = [eq(socialFollowRequests.requesterUserId, userId)];
+      if (cursor) {
+        conditions.push(
+          or(
+            lt(socialFollowRequests.createdAt, cursor.createdAt),
+            and(
+              eq(socialFollowRequests.createdAt, cursor.createdAt),
+              lt(socialFollowRequests.id, cursor.id),
+            ),
+          )!,
+        );
+      }
+      const rows = await this.db
+        .select({
+          edgeId: socialFollowRequests.id,
+          edgeCreatedAt: socialFollowRequests.createdAt,
+          ...profileSelection,
+        })
+        .from(socialFollowRequests)
+        .innerJoin(
+          socialProfiles,
+          eq(socialFollowRequests.targetUserId, socialProfiles.userId),
+        )
+        .where(and(...conditions))
+        .orderBy(
+          desc(socialFollowRequests.createdAt),
+          desc(socialFollowRequests.id),
+        )
+        .limit(limit);
+      return rows.map(toListRow);
+    }, 'Failed to list outgoing social follow requests');
   }
 
   async createFollow(
