@@ -12,9 +12,6 @@ import type {
   TextModerationProviderResult,
 } from '../../src/modules/content-moderation/index.js';
 
-export const MODERATION_TEST_DATABASE =
-  'smart_fitness_backend_content_moderation_test';
-
 export type TestUser = {
   user: { id: string; email: string };
   accessToken: string;
@@ -73,7 +70,10 @@ export class SocialContentModerationFixture {
   databaseUrl!: string;
   disabledApp!: FastifyInstance;
 
-  constructor(private readonly baseDatabaseUrl: string) {
+  constructor(
+    private readonly baseDatabaseUrl: string,
+    private readonly databaseName: string,
+  ) {
     const adminUrl = new URL(baseDatabaseUrl);
     adminUrl.pathname = '/postgres';
     this.adminPool = new Pool({ connectionString: adminUrl.toString() });
@@ -81,20 +81,20 @@ export class SocialContentModerationFixture {
 
   async setup(): Promise<void> {
     const testUrl = new URL(this.baseDatabaseUrl);
-    testUrl.pathname = `/${MODERATION_TEST_DATABASE}`;
+    testUrl.pathname = `/${this.databaseName}`;
     this.databaseUrl = testUrl.toString();
 
     const { rows } = await this.adminPool.query<{ exists: boolean }>(
       'select exists (select 1 from pg_database where datname = $1) as exists;',
-      [MODERATION_TEST_DATABASE],
+      [this.databaseName],
     );
     if (!rows[0]?.exists) {
-      await this.adminPool.query(`create database ${MODERATION_TEST_DATABASE};`);
+      await this.adminPool.query(`create database ${this.databaseName};`);
     }
 
     const resetPool = new Pool({ connectionString: this.databaseUrl });
     await resetPool.query(
-      'drop schema if exists public cascade; create schema public;',
+      'drop schema if exists drizzle cascade; drop schema if exists public cascade; create schema public;',
     );
     await resetPool.end();
     execSync('npm run db:migrate', {
