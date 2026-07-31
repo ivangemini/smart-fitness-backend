@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import process from 'node:process';
 
 const prettierExtensions = new Set([
   '.cjs',
@@ -38,11 +39,13 @@ const changedFiles = run('git', [
   });
 
 if (changedFiles.length === 0) {
-  console.log('No changed Prettier-supported files.');
+  process.stdout.write('No changed Prettier-supported files.\n');
   process.exit(0);
 }
 
-console.log(`Checking formatting for ${changedFiles.length} changed files.`);
+process.stdout.write(
+  `Checking formatting for ${changedFiles.length} changed files.\n`,
+);
 execFileSync('npx', ['prettier', '--check', ...changedFiles], {
   stdio: 'inherit',
 });
