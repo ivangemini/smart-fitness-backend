@@ -29,6 +29,7 @@ export type { CreateSocialProfileInput, UpdateSocialProfileInput } from './socia
 export { SocialWorkoutPostRepository } from './social-workout-post-repository.js';
 export type {
   CreateSocialWorkoutPostInput,
+  SocialWorkoutFeedRow,
   SocialWorkoutPostCursor,
   SocialWorkoutSource,
   SocialWorkoutSourceSet,

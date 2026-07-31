@@ -212,12 +212,32 @@ const toDto = (
   createdAt: row.createdAt.toISOString(),
 });
 
+const toPage = (
+  rows: SocialWorkoutPostRow[],
+  limit: number,
+  mapRow: (row: SocialWorkoutPostRow) => SocialWorkoutPostDto,
+): SocialWorkoutPostPageDto => {
+  const hasMore = rows.length > limit;
+  const pageRows = rows.slice(0, limit);
+  return {
+    items: pageRows.map(mapRow),
+    nextCursor:
+      hasMore && pageRows.length > 0
+        ? encodeCursor(pageRows[pageRows.length - 1]!)
+        : null,
+  };
+};
+
 export type SocialWorkoutPostService = {
   create(userId: string, input: CreateSocialWorkoutPostInput): Promise<SocialWorkoutPostDto>;
   get(viewerUserId: string, postId: string): Promise<SocialWorkoutPostDto>;
   listByUsername(
     viewerUserId: string,
     username: string,
+    input: { limit: number; cursor?: string },
+  ): Promise<SocialWorkoutPostPageDto>;
+  listFollowingFeed(
+    viewerUserId: string,
     input: { limit: number; cursor?: string },
   ): Promise<SocialWorkoutPostPageDto>;
   deleteOwn(userId: string, postId: string): Promise<void>;
@@ -284,13 +304,22 @@ export const createSocialWorkoutPostService = (
         input.limit + 1,
         decodeCursor(input.cursor),
       );
+      return toPage(rows, input.limit, (row) => toDto(row, author));
+    },
+
+    async listFollowingFeed(viewerUserId, input) {
+      const rows = await repositories.socialWorkoutPosts.listFollowingFeed(
+        viewerUserId,
+        input.limit + 1,
+        decodeCursor(input.cursor),
+      );
       const hasMore = rows.length > input.limit;
       const pageRows = rows.slice(0, input.limit);
       return {
-        items: pageRows.map((row) => toDto(row, author)),
+        items: pageRows.map(({ post, author }) => toDto(post, author)),
         nextCursor:
           hasMore && pageRows.length > 0
-            ? encodeCursor(pageRows[pageRows.length - 1]!)
+            ? encodeCursor(pageRows[pageRows.length - 1]!.post)
             : null,
       };
     },
