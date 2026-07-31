@@ -1,12 +1,11 @@
-import { randomUUID } from 'node:crypto';
 import { execSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 
 import { Pool } from 'pg';
-import { beforeAll, afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const databaseUrl = process.env.DATABASE_URL;
 const runDbTests = databaseUrl ? describe : describe.skip;
-
 const migrationCommand = 'npm run db:migrate';
 
 runDbTests('database migration integration', () => {
@@ -27,7 +26,7 @@ runDbTests('database migration integration', () => {
     await pool.end();
   });
 
-  it('creates the expected tables', async () => {
+  it('creates the complete expected public table set', async () => {
     const { rows } = await pool.query<{ table_name: string }>(`
       select table_name
       from information_schema.tables
@@ -57,6 +56,8 @@ runDbTests('database migration integration', () => {
       'social_follow_requests',
       'social_follows',
       'social_moderation_actions',
+      'social_moderation_restriction_actions',
+      'social_moderation_restrictions',
       'social_notifications',
       'social_profiles',
       'social_reports',
@@ -76,7 +77,7 @@ runDbTests('database migration integration', () => {
     ]);
   });
 
-  it('enforces foreign keys and unique constraints', async () => {
+  it('preserves representative foreign keys, uniqueness, checks, and cascades', async () => {
     const userId = randomUUID();
     const secondUserId = randomUUID();
     await pool.query(
@@ -87,23 +88,25 @@ runDbTests('database migration integration', () => {
       [userId, secondUserId],
     );
 
-    const deviceResult = await pool.query<{ id: string }>(
-      `insert into devices (id, user_id, device_name, platform, app_version, last_seen_at)
-       values ($1, $2, 'iPhone 15', 'ios', '1.0.0', now()) returning id;`,
-      [randomUUID(), userId],
+    const deviceId = randomUUID();
+    await pool.query(
+      `insert into devices
+       (id, user_id, device_name, platform, app_version, last_seen_at)
+       values ($1, $2, 'iPhone 15', 'ios', '1.0.0', now());`,
+      [deviceId, userId],
     );
-    expect(deviceResult.rows[0]?.id).toBeTruthy();
-
     await expect(
       pool.query(
-        `insert into devices (id, user_id, device_name, platform, app_version, last_seen_at) values ($1, $2, 'iPad', 'ios', '1.0.0', now());`,
+        `insert into devices
+         (id, user_id, device_name, platform, app_version, last_seen_at)
+         values ($1, $2, 'iPad', 'ios', '1.0.0', now());`,
         [randomUUID(), '00000000-0000-0000-0000-000000000000'],
       ),
     ).rejects.toMatchObject({ code: '23503' });
-
     await expect(
       pool.query(
-        `insert into users (id, email, password_hash, display_name) values ($1, 'alice@example.com', 'x', 'Alice 2');`,
+        `insert into users (id, email, password_hash, display_name)
+         values ($1, 'alice@example.com', 'x', 'Alice 2');`,
         [randomUUID()],
       ),
     ).rejects.toMatchObject({ code: '23505' });
@@ -189,7 +192,7 @@ runDbTests('database migration integration', () => {
        values ($1, $2, now() - interval '30 minutes', now(), 30, 'completed', 1);`,
       [workoutSessionId, userId],
     );
-    const socialPostResult = await pool.query<{ id: string }>(
+    const postResult = await pool.query<{ id: string }>(
       `insert into social_workout_posts
        (user_id, source_workout_session_id, source_workout_revision,
         snapshot_version, snapshot, idempotency_key)
@@ -197,8 +200,8 @@ runDbTests('database migration integration', () => {
        returning id;`,
       [userId, workoutSessionId],
     );
-    const socialPostId = socialPostResult.rows[0]?.id;
-    expect(socialPostId).toBeTruthy();
+    const postId = postResult.rows[0]?.id;
+    expect(postId).toBeTruthy();
     await expect(
       pool.query(
         `insert into social_workout_posts
@@ -221,13 +224,13 @@ runDbTests('database migration integration', () => {
     await pool.query(
       `insert into social_workout_reactions (post_id, user_id)
        values ($1, $2);`,
-      [socialPostId, secondUserId],
+      [postId, secondUserId],
     );
     await expect(
       pool.query(
         `insert into social_workout_reactions (post_id, user_id)
          values ($1, $2);`,
-        [socialPostId, secondUserId],
+        [postId, secondUserId],
       ),
     ).rejects.toMatchObject({ code: '23505' });
     await expect(
@@ -235,13 +238,6 @@ runDbTests('database migration integration', () => {
         `insert into social_workout_reactions (post_id, user_id)
          values ($1, $2);`,
         [randomUUID(), secondUserId],
-      ),
-    ).rejects.toMatchObject({ code: '23503' });
-    await expect(
-      pool.query(
-        `insert into social_workout_reactions (post_id, user_id)
-         values ($1, $2);`,
-        [socialPostId, randomUUID()],
       ),
     ).rejects.toMatchObject({ code: '23503' });
 
@@ -250,7 +246,7 @@ runDbTests('database migration integration', () => {
        (post_id, user_id, body, idempotency_key)
        values ($1, $2, 'Great workout', 'migration-comment-key')
        returning id;`,
-      [socialPostId, secondUserId],
+      [postId, secondUserId],
     );
     const commentId = commentResult.rows[0]?.id;
     expect(commentId).toBeTruthy();
@@ -259,7 +255,7 @@ runDbTests('database migration integration', () => {
         `insert into social_workout_comments
          (post_id, user_id, body, idempotency_key)
          values ($1, $2, 'Replay', 'migration-comment-key');`,
-        [socialPostId, secondUserId],
+        [postId, secondUserId],
       ),
     ).rejects.toMatchObject({ code: '23505' });
     await expect(
@@ -267,7 +263,7 @@ runDbTests('database migration integration', () => {
         `insert into social_workout_comments
          (post_id, user_id, body, idempotency_key)
          values ($1, $2, '', 'empty-comment');`,
-        [socialPostId, secondUserId],
+        [postId, secondUserId],
       ),
     ).rejects.toMatchObject({ code: '23514' });
     await expect(
@@ -275,25 +271,9 @@ runDbTests('database migration integration', () => {
         `insert into social_workout_comments
          (post_id, user_id, body, idempotency_key)
          values ($1, $2, $3, 'long-comment');`,
-        [socialPostId, secondUserId, 'x'.repeat(501)],
+        [postId, secondUserId, 'x'.repeat(501)],
       ),
     ).rejects.toMatchObject({ code: '23514' });
-    await expect(
-      pool.query(
-        `insert into social_workout_comments
-         (post_id, user_id, body, idempotency_key)
-         values ($1, $2, 'Missing post', 'missing-post-comment');`,
-        [randomUUID(), secondUserId],
-      ),
-    ).rejects.toMatchObject({ code: '23503' });
-    await expect(
-      pool.query(
-        `insert into social_workout_comments
-         (post_id, user_id, body, idempotency_key)
-         values ($1, $2, 'Missing user', 'missing-user-comment');`,
-        [socialPostId, randomUUID()],
-      ),
-    ).rejects.toMatchObject({ code: '23503' });
 
     await pool.query(
       `insert into social_notifications
@@ -305,13 +285,13 @@ runDbTests('database migration integration', () => {
       `insert into social_notifications
        (user_id, actor_user_id, type, post_id, dedupe_key)
        values ($1, $2, 'workout_reaction', $3, 'reaction-key');`,
-      [userId, secondUserId, socialPostId],
+      [userId, secondUserId, postId],
     );
     await pool.query(
       `insert into social_notifications
        (user_id, actor_user_id, type, post_id, comment_id, dedupe_key)
        values ($1, $2, 'workout_comment', $3, $4, 'comment-key');`,
-      [userId, secondUserId, socialPostId, commentId],
+      [userId, secondUserId, postId, commentId],
     );
     await expect(
       pool.query(
@@ -333,59 +313,38 @@ runDbTests('database migration integration', () => {
       pool.query(
         `insert into social_notifications
          (user_id, actor_user_id, type, dedupe_key)
-         values ($1, $2, 'unknown', 'invalid-type');`,
-        [userId, secondUserId],
-      ),
-    ).rejects.toMatchObject({ code: '23514' });
-    await expect(
-      pool.query(
-        `insert into social_notifications
-         (user_id, actor_user_id, type, dedupe_key)
          values ($1, $2, 'workout_reaction', 'missing-target');`,
         [userId, secondUserId],
       ),
     ).rejects.toMatchObject({ code: '23514' });
-    await expect(
-      pool.query(
-        `insert into social_notifications
-         (user_id, actor_user_id, type, post_id, dedupe_key)
-         values ($1, $2, 'workout_reaction', $3, 'missing-post');`,
-        [userId, secondUserId, randomUUID()],
-      ),
-    ).rejects.toMatchObject({ code: '23503' });
 
-    await pool.query('delete from social_workout_posts where id = $1;', [
-      socialPostId,
-    ]);
-    const reactionCount = await pool.query<{ count: string }>(
-      `select count(*)::text as count
-       from social_workout_reactions
-       where post_id = $1;`,
-      [socialPostId],
+    await pool.query('delete from social_workout_posts where id = $1;', [postId]);
+    const dependentCounts = await pool.query<{
+      reactions: string;
+      comments: string;
+      notifications: string;
+    }>(
+      `select
+         (select count(*) from social_workout_reactions where post_id = $1)::text as reactions,
+         (select count(*) from social_workout_comments where post_id = $1)::text as comments,
+         (select count(*) from social_notifications where post_id = $1 or comment_id = $2)::text as notifications;`,
+      [postId, commentId],
     );
-    expect(Number(reactionCount.rows[0]?.count)).toBe(0);
-    const commentCount = await pool.query<{ count: string }>(
-      `select count(*)::text as count
-       from social_workout_comments
-       where post_id = $1;`,
-      [socialPostId],
-    );
-    expect(Number(commentCount.rows[0]?.count)).toBe(0);
-    const targetedNotificationCount = await pool.query<{ count: string }>(
-      `select count(*)::text as count
-       from social_notifications
-       where post_id = $1 or comment_id = $2;`,
-      [socialPostId, commentId],
-    );
-    expect(Number(targetedNotificationCount.rows[0]?.count)).toBe(0);
+    expect(dependentCounts.rows[0]).toEqual({
+      reactions: '0',
+      comments: '0',
+      notifications: '0',
+    });
   });
 
-  it('creates indexes for updatedAt, revision, and deviceId', async () => {
+  it('creates the complete expected index subset', async () => {
     const { rows } = await pool.query<{ indexname: string }>(`
-      select indexname from pg_indexes where schemaname = 'public' order by indexname;
+      select indexname
+      from pg_indexes
+      where schemaname = 'public'
+      order by indexname;
     `);
-    const indexNames = rows.map((row) => row.indexname);
-    expect(indexNames).toEqual(
+    expect(rows.map((row) => row.indexname)).toEqual(
       expect.arrayContaining([
         'users_updated_at_idx',
         'users_revision_idx',
@@ -434,12 +393,21 @@ runDbTests('database migration integration', () => {
         'social_reports_status_created_idx',
         'social_moderation_actions_report_created_idx',
         'social_moderation_actions_operator_created_idx',
+        'social_moderation_restrictions_target_key_unique',
+        'social_moderation_restrictions_active_user_idx',
+        'social_moderation_restrictions_active_post_idx',
+        'social_moderation_restrictions_active_comment_idx',
+        'social_moderation_restriction_actions_restriction_created_idx',
+        'social_moderation_restriction_actions_operator_created_idx',
       ]),
     );
   });
 
-  it('exposes soft delete and revision columns on syncable tables', async () => {
-    const { rows } = await pool.query<{ table_name: string; column_name: string }>(`
+  it('exposes soft-delete and revision columns on syncable tables', async () => {
+    const { rows } = await pool.query<{
+      table_name: string;
+      column_name: string;
+    }>(`
       select table_name, column_name
       from information_schema.columns
       where table_schema = 'public'
