@@ -56,6 +56,7 @@ runDbTests('database migration integration', () => {
       'social_blocks',
       'social_follow_requests',
       'social_follows',
+      'social_moderation_actions',
       'social_notifications',
       'social_profiles',
       'social_reports',
@@ -431,6 +432,8 @@ runDbTests('database migration integration', () => {
         'social_reports_post_idx',
         'social_reports_comment_idx',
         'social_reports_status_created_idx',
+        'social_moderation_actions_report_created_idx',
+        'social_moderation_actions_operator_created_idx',
       ]),
     );
   });

@@ -24,6 +24,11 @@ export type { DeleteRecoveryCheckInInput, UpsertRecoveryCheckInInput } from './r
 export { SessionRepository } from './session-repository.js';
 export { SocialGraphRepository } from './social-graph-repository.js';
 export type { SocialGraphListCursor, SocialGraphListRow, SocialRelationshipState } from './social-graph-repository.js';
+export { SocialModerationRepository } from './social-moderation-repository.js';
+export type {
+  CreateSocialModerationActionInput,
+  SocialModerationQueueItem,
+} from './social-moderation-repository.js';
 export { SocialNotificationRepository } from './social-notification-repository.js';
 export type {
   CreateSocialNotificationInput,

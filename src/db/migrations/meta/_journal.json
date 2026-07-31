@@ -22,6 +22,7 @@
     {"idx":17,"version":"7","when":1785520800000,"tag":"0017_social_notifications","breakpoints":true},
     {"idx":18,"version":"7","when":1785524400000,"tag":"0018_social_write_rate_limits","breakpoints":true},
     {"idx":19,"version":"7","when":1785528000000,"tag":"0019_social_reports","breakpoints":true},
-    {"idx":20,"version":"7","when":1785531600000,"tag":"0020_social_report_evidence","breakpoints":true}
+    {"idx":20,"version":"7","when":1785531600000,"tag":"0020_social_report_evidence","breakpoints":true},
+    {"idx":21,"version":"7","when":1785535200000,"tag":"0021_social_moderation_actions","breakpoints":true}
   ]
 }
