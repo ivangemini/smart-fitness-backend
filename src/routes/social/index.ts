@@ -21,7 +21,7 @@ const getDb = (server: unknown): Database =>
 
 const buildUpsertInput = (body: {
   username: string;
-  displayName?: string | null | undefined;
+  displayName?: string | undefined;
   bio?: string | null | undefined;
   avatarUrl?: string | null | undefined;
   visibility?: 'public' | 'private' | undefined;
