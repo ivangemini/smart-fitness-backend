@@ -146,13 +146,13 @@ runSocialTests('social profile foundation', () => {
     expect(serialized).not.toContain('accessToken');
   });
 
-  it('looks up a profile by case-insensitive canonical username', async () => {
+  it('looks up a public profile by case-insensitive canonical username', async () => {
     const { body } = await register();
     await app().inject({
       method: 'PUT',
       url: '/v1/social/profile',
       headers: auth(body.accessToken),
-      payload: { username: 'Runner_One' },
+      payload: { username: 'Runner_One', visibility: 'public' },
     });
 
     const response = await app().inject({
@@ -164,6 +164,41 @@ runSocialTests('social profile foundation', () => {
     expect(response.json()).toMatchObject({
       profile: { username: 'runner_one', schemaVersion: 1 },
     });
+  });
+
+  it('allows the owner to read a private profile and denies another user', async () => {
+    const owner = await register('Private Owner');
+    const viewer = await register('Other Viewer');
+    await app().inject({
+      method: 'PUT',
+      url: '/v1/social/profile',
+      headers: auth(owner.body.accessToken),
+      payload: {
+        username: 'private_owner',
+        bio: 'Owner-only until follow contracts exist.',
+        visibility: 'private',
+      },
+    });
+
+    const ownLookup = await app().inject({
+      method: 'GET',
+      url: '/v1/social/profiles/PRIVATE_OWNER',
+      headers: auth(owner.body.accessToken),
+    });
+    expect(ownLookup.statusCode).toBe(200);
+
+    const otherLookup = await app().inject({
+      method: 'GET',
+      url: '/v1/social/profiles/private_owner',
+      headers: auth(viewer.body.accessToken),
+    });
+    expect(otherLookup.statusCode).toBe(403);
+    expect(otherLookup.json()).toMatchObject({
+      error: { code: 'SOCIAL_PROFILE_PRIVATE' },
+    });
+    expect(JSON.stringify(otherLookup.json())).not.toContain(
+      'Owner-only until follow contracts exist.',
+    );
   });
 
   it('updates the existing profile instead of creating a second row', async () => {
