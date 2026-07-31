@@ -10,8 +10,6 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { createUuid } from './common.js';
-import { socialWorkoutComments } from './social-workout-comments.js';
-import { socialWorkoutPosts } from './social-workout-posts.js';
 import { users } from './users.js';
 
 export const SOCIAL_REPORT_TARGET_TYPES = [
@@ -58,12 +56,8 @@ export const socialReports = pgTable(
     targetUserId: uuid('target_user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    postId: uuid('post_id').references(() => socialWorkoutPosts.id, {
-      onDelete: 'cascade',
-    }),
-    commentId: uuid('comment_id').references(() => socialWorkoutComments.id, {
-      onDelete: 'cascade',
-    }),
+    postId: uuid('post_id'),
+    commentId: uuid('comment_id'),
     reason: varchar('reason', { length: 32 })
       .$type<SocialReportReasonCode>()
       .notNull(),
@@ -109,6 +103,10 @@ export const socialReports = pgTable(
     check(
       'social_reports_status_check',
       sql`${table.status} in ('received', 'reviewing', 'actioned', 'dismissed')`,
+    ),
+    check(
+      'social_reports_dedupe_key_check',
+      sql`char_length(btrim(${table.dedupeKey})) between 1 and 192`,
     ),
     check(
       'social_reports_target_shape_check',
