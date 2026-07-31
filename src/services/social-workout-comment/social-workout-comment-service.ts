@@ -1,5 +1,12 @@
 import type { Database } from '../../db/client.js';
 import {
+  assertModerationAllowed,
+  assertModerationHash,
+  ContentModerationError,
+  ContentModerationOrchestrator,
+  type ContentModerationOrchestratorOptions,
+} from '../../modules/content-moderation/index.js';
+import {
   createRepositoryLayer,
   type RepositoryLayer,
   type SocialWorkoutCommentListRow,
@@ -130,18 +137,66 @@ export type SocialWorkoutCommentService = {
   ): Promise<void>;
 };
 
+export type SocialWorkoutCommentServiceOptions = {
+  contentModeration?: ContentModerationOrchestratorOptions;
+};
+
 export const createSocialWorkoutCommentService = (
   db: Database,
+  options: SocialWorkoutCommentServiceOptions = {},
 ): SocialWorkoutCommentService => {
   const repositories = createRepositoryLayer(db);
   const posts = createSocialWorkoutPostService(db);
+  const moderation = options.contentModeration
+    ? new ContentModerationOrchestrator(db, options.contentModeration)
+    : undefined;
 
   return {
     async create(userId, postId, input) {
       await posts.get(userId, postId);
       const post = await repositories.socialWorkoutPosts.getById(postId);
       if (!post) throw new Error('Readable social workout post disappeared');
-      const body = input.body.trim();
+      let body = input.body.trim();
+
+      const replay =
+        await repositories.socialWorkoutComments.getByIdempotencyKey(
+          userId,
+          input.idempotencyKey,
+        );
+      if (replay && (replay.postId !== postId || replay.body !== body)) {
+        throw new SocialWorkoutCommentServiceError(
+          'SOCIAL_WORKOUT_COMMENT_IDEMPOTENCY_KEY_REUSE',
+        );
+      }
+
+      await requireProfile(repositories, userId);
+      if (!replay && moderation) {
+        try {
+          const moderated = await moderation.moderateText({
+            userId,
+            surface: 'workout_comment',
+            submissionKey: `comment:${input.idempotencyKey}`,
+            text: body,
+          });
+          assertModerationAllowed(moderated.outcome);
+          assertModerationHash(
+            'workout_comment',
+            moderated.normalizedText,
+            moderated.outcome.contentHash,
+          );
+          body = moderated.normalizedText;
+        } catch (error) {
+          if (
+            error instanceof ContentModerationError &&
+            error.code === 'SOCIAL_CONTENT_MODERATION_IDEMPOTENCY_KEY_REUSE'
+          ) {
+            throw new SocialWorkoutCommentServiceError(
+              'SOCIAL_WORKOUT_COMMENT_IDEMPOTENCY_KEY_REUSE',
+            );
+          }
+          throw error;
+        }
+      }
 
       return repositories.runInTransaction(async (tx) => {
         const profile = await requireProfile(tx, userId);
@@ -153,11 +208,10 @@ export const createSocialWorkoutCommentService = (
             post.userId,
             row.id,
           );
-        const existing =
-          await tx.socialWorkoutComments.getByIdempotencyKey(
-            userId,
-            input.idempotencyKey,
-          );
+        const existing = await tx.socialWorkoutComments.getByIdempotencyKey(
+          userId,
+          input.idempotencyKey,
+        );
         if (existing) {
           if (existing.postId !== postId || existing.body !== body) {
             throw new SocialWorkoutCommentServiceError(

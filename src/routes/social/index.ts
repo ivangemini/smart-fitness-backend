@@ -1,8 +1,10 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
+import type { AppConfig } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import { repositoryErrorToAppError } from '../../lib/repository-errors.js';
+import type { ContentModerationProvider } from '../../modules/content-moderation/index.js';
 import { requireAuth } from '../../plugins/auth.js';
 import {
   createSocialGraphService,
@@ -13,6 +15,10 @@ import {
   SocialProfileServiceError,
   type UpsertOwnSocialProfileInput,
 } from '../../services/social-profile/index.js';
+import {
+  buildContentModerationOptions,
+  mapContentModerationError,
+} from './content-moderation.js';
 import { registerSocialNotificationRoutes } from './notification-routes.js';
 import {
   socialProfileParamsSchema,
@@ -23,6 +29,11 @@ import { registerSocialWorkoutPostRoutes } from './workout-post-routes.js';
 import { createSocialWriteRateLimitPreHandler } from './write-rate-limit.js';
 
 type RequestWithDb = { db: Database };
+type AppWithConfig = FastifyInstance & { config: AppConfig };
+
+export type SocialRouteOptions = {
+  contentModerationProvider?: ContentModerationProvider;
+};
 
 const getDb = (server: unknown): Database =>
   (server as unknown as RequestWithDb).db;
@@ -50,6 +61,8 @@ const buildUpsertInput = (body: {
 };
 
 const mapSocialServiceError = (error: unknown): AppError | null => {
+  const moderationError = mapContentModerationError(error);
+  if (moderationError) return moderationError;
   if (error instanceof SocialProfileServiceError) {
     if (error.code === 'SOCIAL_USERNAME_TAKEN') {
       return new AppError(409, error.code, 'Username is already taken');
@@ -87,7 +100,34 @@ const rethrowSocialError = (error: unknown): never => {
   throw error;
 };
 
-export const registerSocialRoutes = (app: FastifyInstance): void => {
+export const registerSocialRoutes = (
+  app: FastifyInstance,
+  options: SocialRouteOptions = {},
+): void => {
+  const config = (app as AppWithConfig).config;
+  const moderationOptions = buildContentModerationOptions(
+    config,
+    options.contentModerationProvider,
+  );
+
+  app.get(
+    '/v1/social/capabilities',
+    { preHandler: requireAuth },
+    async (request) => {
+      requireUserId(request);
+      return {
+        capabilities: {
+          schemaVersion: 1,
+          textModeration: {
+            schemaVersion: 1,
+            enforcementRequired: moderationOptions.enforcementEnabled,
+            reviewRequiredBehavior: 'not_public' as const,
+          },
+        },
+      };
+    },
+  );
+
   app.get('/v1/social/profile', { preHandler: requireAuth }, async (request) => {
     const userId = requireUserId(request);
     try {
@@ -114,6 +154,7 @@ export const registerSocialRoutes = (app: FastifyInstance): void => {
       try {
         const profile = await createSocialProfileService(
           getDb(request.server),
+          { contentModeration: moderationOptions },
         ).upsertOwnProfile(userId, buildUpsertInput(body));
         return { profile };
       } catch (error) {
@@ -310,5 +351,9 @@ export const registerSocialRoutes = (app: FastifyInstance): void => {
   );
 
   registerSocialNotificationRoutes(app);
-  registerSocialWorkoutPostRoutes(app);
+  registerSocialWorkoutPostRoutes(app, {
+    ...(options.contentModerationProvider
+      ? { contentModerationProvider: options.contentModerationProvider }
+      : {}),
+  });
 };

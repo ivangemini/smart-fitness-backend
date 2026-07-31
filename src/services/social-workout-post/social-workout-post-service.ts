@@ -1,4 +1,13 @@
+import { isDeepStrictEqual } from 'node:util';
+
 import type { Database } from '../../db/client.js';
+import {
+  assertModerationAllowed,
+  assertModerationHash,
+  ContentModerationError,
+  ContentModerationOrchestrator,
+  type ContentModerationOrchestratorOptions,
+} from '../../modules/content-moderation/index.js';
 import {
   createRepositoryLayer,
   type RepositoryLayer,
@@ -57,7 +66,8 @@ export type SocialWorkoutPostServiceErrorCode =
   | 'SOCIAL_WORKOUT_SOURCE_TOO_LARGE'
   | 'SOCIAL_WORKOUT_POST_EMPTY'
   | 'SOCIAL_WORKOUT_POST_NOT_FOUND'
-  | 'SOCIAL_WORKOUT_POST_INVALID_CURSOR';
+  | 'SOCIAL_WORKOUT_POST_INVALID_CURSOR'
+  | 'SOCIAL_WORKOUT_POST_IDEMPOTENCY_KEY_REUSE';
 
 export class SocialWorkoutPostServiceError extends Error {
   constructor(readonly code: SocialWorkoutPostServiceErrorCode) {
@@ -76,7 +86,8 @@ const readTitle = (source: SocialWorkoutSource): string | undefined => {
   const data = source.session.sessionData;
   const candidates = [data?.workoutTitle, data?.title, data?.name];
   const title = candidates.find(
-    (value): value is string => typeof value === 'string' && value.trim().length > 0,
+    (value): value is string =>
+      typeof value === 'string' && value.trim().length > 0,
   );
   return title?.trim().slice(0, 120);
 };
@@ -228,8 +239,22 @@ const toPage = (
   };
 };
 
+const matchesSubmission = (
+  row: SocialWorkoutPostRow,
+  source: SocialWorkoutSource,
+  caption: string | null,
+  snapshot: SocialWorkoutPostSnapshotV1,
+): boolean =>
+  row.sourceWorkoutSessionId === source.session.id &&
+  row.sourceWorkoutRevision === source.session.revision &&
+  row.caption === caption &&
+  isDeepStrictEqual(row.snapshot, snapshot);
+
 export type SocialWorkoutPostService = {
-  create(userId: string, input: CreateSocialWorkoutPostInput): Promise<SocialWorkoutPostDto>;
+  create(
+    userId: string,
+    input: CreateSocialWorkoutPostInput,
+  ): Promise<SocialWorkoutPostDto>;
   get(viewerUserId: string, postId: string): Promise<SocialWorkoutPostDto>;
   listByUsername(
     viewerUserId: string,
@@ -243,10 +268,18 @@ export type SocialWorkoutPostService = {
   deleteOwn(userId: string, postId: string): Promise<void>;
 };
 
+export type SocialWorkoutPostServiceOptions = {
+  contentModeration?: ContentModerationOrchestratorOptions;
+};
+
 export const createSocialWorkoutPostService = (
   db: Database,
+  options: SocialWorkoutPostServiceOptions = {},
 ): SocialWorkoutPostService => {
   const repositories = createRepositoryLayer(db);
+  const moderation = options.contentModeration
+    ? new ContentModerationOrchestrator(db, options.contentModeration)
+    : undefined;
 
   return {
     async create(userId, input) {
@@ -266,10 +299,51 @@ export const createSocialWorkoutPostService = (
         );
       }
 
-      const caption = normalizeCaption(input.caption);
+      let caption = normalizeCaption(input.caption);
       const snapshot = buildSnapshot(source, input.share);
       if (!caption && !hasWorkoutContent(snapshot)) {
         throw new SocialWorkoutPostServiceError('SOCIAL_WORKOUT_POST_EMPTY');
+      }
+
+      const replay = await repositories.socialWorkoutPosts.getByIdempotencyKey(
+        userId,
+        input.idempotencyKey,
+      );
+      if (replay) {
+        if (!matchesSubmission(replay, source, caption, snapshot)) {
+          throw new SocialWorkoutPostServiceError(
+            'SOCIAL_WORKOUT_POST_IDEMPOTENCY_KEY_REUSE',
+          );
+        }
+        return toDto(replay, profile);
+      }
+
+      if (caption && moderation) {
+        try {
+          const moderated = await moderation.moderateText({
+            userId,
+            surface: 'workout_caption',
+            submissionKey: `caption:${input.idempotencyKey}`,
+            text: caption,
+          });
+          assertModerationAllowed(moderated.outcome);
+          assertModerationHash(
+            'workout_caption',
+            moderated.normalizedText,
+            moderated.outcome.contentHash,
+          );
+          caption = moderated.normalizedText;
+        } catch (error) {
+          if (
+            error instanceof ContentModerationError &&
+            error.code === 'SOCIAL_CONTENT_MODERATION_IDEMPOTENCY_KEY_REUSE'
+          ) {
+            throw new SocialWorkoutPostServiceError(
+              'SOCIAL_WORKOUT_POST_IDEMPOTENCY_KEY_REUSE',
+            );
+          }
+          throw error;
+        }
       }
 
       const row = await repositories.socialWorkoutPosts.create({
@@ -280,6 +354,11 @@ export const createSocialWorkoutPostService = (
         caption,
         idempotencyKey: input.idempotencyKey,
       });
+      if (!matchesSubmission(row, source, caption, snapshot)) {
+        throw new SocialWorkoutPostServiceError(
+          'SOCIAL_WORKOUT_POST_IDEMPOTENCY_KEY_REUSE',
+        );
+      }
       return toDto(row, profile);
     },
 

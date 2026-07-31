@@ -52,6 +52,19 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+      - name: Check formatting
+        id: format
+        run: npm run format:check > format-check.log 2>&1
+
+      - name: Upload formatting log
+        if: failure() && steps.format.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-format-check-log
+          path: format-check.log
+          if-no-files-found: error
+          retention-days: 3
+
       - name: Build
         id: build
         run: npm run build > build.log 2>&1
@@ -76,11 +89,16 @@ jobs:
           AUTH_REFRESH_TOKEN_SECRET: ci-refresh-token-secret-at-least-32-characters
           CORS_ALLOWLIST: http://localhost:8081
           COACH_MODEL_ENABLED: 'false'
+          SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED: 'false'
         run: >-
           node --input-type=module -e
           "import('./dist/config/env.js').then(({loadEnv}) => {
             const value = loadEnv(process.env);
-            if (value.NODE_ENV !== 'production' || value.COACH_MODEL_ENABLED !== false) process.exit(1);
+            if (
+              value.NODE_ENV !== 'production' ||
+              value.COACH_MODEL_ENABLED !== false ||
+              value.SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED !== false
+            ) process.exit(1);
           })" > config-validation.log 2>&1
 
       - name: Upload configuration validation log
@@ -127,7 +145,10 @@ jobs:
         env:
           DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
         run: >-
-          npx vitest run tests/migration.test.ts --maxWorkers=1 --no-file-parallelism
+          npx vitest run
+          tests/migration.test.ts
+          tests/social-content-moderation-migration.test.ts
+          --maxWorkers=1 --no-file-parallelism
           > migration-test.log 2>&1
 
       - name: Upload migration integration log
@@ -159,6 +180,8 @@ jobs:
           tests/social-report-evidence.test.ts
           tests/social-moderation.test.ts
           tests/social-moderation-restrictions.test.ts
+          tests/social-content-moderation-api.test.ts
+          tests/social-content-moderation-surfaces.test.ts
           --maxWorkers=1 --no-file-parallelism
           > social-api-test.log 2>&1
 
@@ -197,6 +220,7 @@ jobs:
           AUTH_REFRESH_TOKEN_SECRET: ci-refresh-token-secret-at-least-32-characters
           CORS_ALLOWLIST: http://localhost:8081
           COACH_MODEL_ENABLED: 'false'
+          SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED: 'false'
         shell: bash
         run: |
           npm run start:production > production-startup.log 2>&1 &

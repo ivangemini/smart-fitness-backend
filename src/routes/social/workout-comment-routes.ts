@@ -1,8 +1,10 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
+import type { AppConfig } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import { repositoryErrorToAppError } from '../../lib/repository-errors.js';
+import type { ContentModerationProvider } from '../../modules/content-moderation/index.js';
 import { requireAuth } from '../../plugins/auth.js';
 import { SocialGraphServiceError } from '../../services/social-graph/index.js';
 import {
@@ -10,6 +12,10 @@ import {
   SocialWorkoutCommentServiceError,
 } from '../../services/social-workout-comment/index.js';
 import { SocialWorkoutPostServiceError } from '../../services/social-workout-post/index.js';
+import {
+  buildContentModerationOptions,
+  mapContentModerationError,
+} from './content-moderation.js';
 import {
   createSocialWorkoutCommentBodySchema,
   socialWorkoutCommentListQuerySchema,
@@ -19,6 +25,11 @@ import { socialWorkoutPostParamsSchema } from './workout-post-schemas.js';
 import { createSocialWriteRateLimitPreHandler } from './write-rate-limit.js';
 
 type RequestWithDb = { db: Database };
+type AppWithConfig = FastifyInstance & { config: AppConfig };
+
+export type SocialWorkoutCommentRouteOptions = {
+  contentModerationProvider?: ContentModerationProvider;
+};
 
 const getDb = (server: unknown): Database =>
   (server as unknown as RequestWithDb).db;
@@ -31,6 +42,8 @@ const requireUserId = (request: FastifyRequest): string => {
 };
 
 const rethrowCommentError = (error: unknown): never => {
+  const moderationError = mapContentModerationError(error);
+  if (moderationError) throw moderationError;
   if (error instanceof SocialWorkoutCommentServiceError) {
     if (error.code === 'SOCIAL_PROFILE_REQUIRED') {
       throw new AppError(409, error.code, 'Social profile is required');
@@ -65,7 +78,13 @@ const rethrowCommentError = (error: unknown): never => {
 
 export const registerSocialWorkoutCommentRoutes = (
   app: FastifyInstance,
+  options: SocialWorkoutCommentRouteOptions = {},
 ): void => {
+  const moderationOptions = buildContentModerationOptions(
+    (app as AppWithConfig).config,
+    options.contentModerationProvider,
+  );
+
   app.get(
     '/v1/social/workout-posts/:postId/comments',
     { preHandler: requireAuth },
@@ -101,6 +120,7 @@ export const registerSocialWorkoutCommentRoutes = (
       try {
         const comment = await createSocialWorkoutCommentService(
           getDb(request.server),
+          { contentModeration: moderationOptions },
         ).create(userId, params.postId, body);
         return { comment };
       } catch (error) {

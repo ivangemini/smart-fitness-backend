@@ -1,4 +1,13 @@
+import { createHash } from 'node:crypto';
+
 import type { Database } from '../../db/client.js';
+import {
+  assertModerationAllowed,
+  assertModerationHash,
+  ContentModerationOrchestrator,
+  type ContentModerationOrchestratorOptions,
+  type TextModerationSurface,
+} from '../../modules/content-moderation/index.js';
 import {
   ConflictRepositoryError,
   NotFoundRepositoryError,
@@ -59,6 +68,10 @@ export type SocialProfileService = {
   ): Promise<SocialProfileDto>;
 };
 
+export type SocialProfileServiceOptions = {
+  contentModeration?: ContentModerationOrchestratorOptions;
+};
+
 export const toSocialProfileDto = (
   profile: SocialProfileRow,
 ): SocialProfileDto => ({
@@ -72,10 +85,40 @@ export const toSocialProfileDto = (
   updatedAt: profile.updatedAt.toISOString(),
 });
 
+const profileSubmissionKey = (
+  surface: TextModerationSurface,
+  text: string,
+): string =>
+  `profile:${createHash('sha256')
+    .update(`${surface}\u0000${text}`, 'utf8')
+    .digest('hex')}`;
+
+const moderateProfileField = async (
+  moderation: ContentModerationOrchestrator | undefined,
+  userId: string,
+  surface: TextModerationSurface,
+  text: string,
+): Promise<string> => {
+  if (!moderation) return text.trim();
+  const moderated = await moderation.moderateText({
+    userId,
+    surface,
+    submissionKey: profileSubmissionKey(surface, text),
+    text,
+  });
+  assertModerationAllowed(moderated.outcome);
+  assertModerationHash(surface, moderated.normalizedText, moderated.outcome.contentHash);
+  return moderated.normalizedText;
+};
+
 export const createSocialProfileService = (
   db: Database,
+  options: SocialProfileServiceOptions = {},
 ): SocialProfileService => {
   const repositories = createRepositoryLayer(db);
+  const moderation = options.contentModeration
+    ? new ContentModerationOrchestrator(db, options.contentModeration)
+    : undefined;
 
   return {
     async getOwnProfile(userId) {
@@ -95,7 +138,7 @@ export const createSocialProfileService = (
     },
 
     async upsertOwnProfile(userId, input) {
-      const username = normalizeSocialUsername(input.username);
+      let username = normalizeSocialUsername(input.username);
       const usernameOwner =
         await repositories.socialProfiles.getByUsernameIncludingRestricted(
           username,
@@ -106,17 +149,58 @@ export const createSocialProfileService = (
 
       const existing =
         await repositories.socialProfiles.getByUserIdIncludingRestricted(userId);
+      if (existing) {
+        const visible = await repositories.socialProfiles.getByUserId(userId);
+        if (!visible) {
+          throw new SocialProfileServiceError('SOCIAL_PROFILE_NOT_FOUND');
+        }
+      }
+
+      let userDisplayName: string | null = null;
+      let userAvatarUrl: string | null = null;
+      if (!existing) {
+        const user = await repositories.users.getById(userId);
+        if (!user) {
+          throw new NotFoundRepositoryError('User not found', { userId });
+        }
+        userDisplayName = user.displayName;
+        userAvatarUrl = user.avatarUrl;
+      }
+
+      username = await moderateProfileField(
+        moderation,
+        userId,
+        'profile_username',
+        username,
+      );
+      const proposedDisplayName = existing
+        ? input.displayName
+        : input.displayName?.trim() || userDisplayName || username;
+      const displayName =
+        proposedDisplayName === undefined
+          ? undefined
+          : await moderateProfileField(
+              moderation,
+              userId,
+              'profile_display_name',
+              proposedDisplayName,
+            );
+      const proposedBio = input.bio;
+      const bio =
+        proposedBio === undefined || proposedBio === null || !proposedBio.trim()
+          ? proposedBio
+          : await moderateProfileField(
+              moderation,
+              userId,
+              'profile_bio',
+              proposedBio,
+            );
+
       try {
         if (existing) {
-          const visible = await repositories.socialProfiles.getByUserId(userId);
-          if (!visible) {
-            throw new SocialProfileServiceError('SOCIAL_PROFILE_NOT_FOUND');
-          }
           const update: UpdateSocialProfileInput = { username };
-          if (input.displayName !== undefined) {
-            update.displayName = input.displayName;
-          }
-          if (input.bio !== undefined) update.bio = input.bio;
+          if (displayName !== undefined) update.displayName = displayName;
+          if (bio !== undefined) update.bio = bio;
           if (input.avatarUrl !== undefined) update.avatarUrl = input.avatarUrl;
           if (input.visibility !== undefined) {
             update.visibility = input.visibility;
@@ -126,16 +210,12 @@ export const createSocialProfileService = (
           );
         }
 
-        const user = await repositories.users.getById(userId);
-        if (!user) {
-          throw new NotFoundRepositoryError('User not found', { userId });
-        }
         const create: CreateSocialProfileInput = {
           userId,
           username,
-          displayName: input.displayName?.trim() || user.displayName || username,
-          bio: input.bio ?? null,
-          avatarUrl: input.avatarUrl ?? user.avatarUrl ?? null,
+          displayName: displayName ?? username,
+          bio: bio ?? null,
+          avatarUrl: input.avatarUrl ?? userAvatarUrl,
           visibility: input.visibility ?? 'public',
         };
         return toSocialProfileDto(

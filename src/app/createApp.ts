@@ -6,6 +6,10 @@ import {
   createConfiguredStructuredModelClient,
   type StructuredModelClient,
 } from '../modules/coach/agents/index.js';
+import {
+  createConfiguredContentModerationProvider,
+  type ContentModerationProvider,
+} from '../modules/content-moderation/index.js';
 import { registerAuthDecorators } from '../plugins/auth.js';
 import { registerCors } from '../plugins/cors.js';
 import { registerDatabase } from '../plugins/database.js';
@@ -24,6 +28,7 @@ export type CreateAppOptions = {
   config?: Partial<AppConfig>;
   db?: Database;
   modelClient?: StructuredModelClient;
+  contentModerationProvider?: ContentModerationProvider;
   passwordResetDelivery?: PasswordResetDelivery;
 };
 
@@ -31,6 +36,9 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   const config = options.config ?? loadEnv();
   const modelClient =
     options.modelClient ?? createConfiguredStructuredModelClient(config);
+  const contentModerationProvider =
+    options.contentModerationProvider ??
+    createConfiguredContentModerationProvider(config);
   const app = Fastify({
     ...createFastifyLoggerOptions(config.LOG_LEVEL ?? 'info'),
     trustProxy: config.TRUST_PROXY ?? false,
@@ -54,7 +62,9 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   );
   registerCoachRoutes(app, modelClient ? { modelClient } : {});
   registerFoodRoutes(app);
-  registerSocialRoutes(app);
+  registerSocialRoutes(app, {
+    ...(contentModerationProvider ? { contentModerationProvider } : {}),
+  });
   registerSocialReportRoutes(app);
   registerSyncRoutes(app);
 

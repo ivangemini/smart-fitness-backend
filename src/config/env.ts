@@ -5,10 +5,7 @@ import { z } from 'zod';
 import { APP_VERSION } from '../lib/version.js';
 
 const parseCsv = (value: unknown): string[] => {
-  if (typeof value !== 'string') {
-    return [];
-  }
-
+  if (typeof value !== 'string') return [];
   return value
     .split(',')
     .map((entry) => entry.trim())
@@ -16,31 +13,14 @@ const parseCsv = (value: unknown): string[] => {
 };
 
 const parseTrustProxy = (value: unknown): boolean | number | string[] => {
-  if (value === undefined || value === null || value === '') {
-    return false;
-  }
-
-  if (typeof value === 'boolean' || typeof value === 'number') {
-    return value;
-  }
-
-  if (typeof value !== 'string') {
-    return false;
-  }
+  if (value === undefined || value === null || value === '') return false;
+  if (typeof value === 'boolean' || typeof value === 'number') return value;
+  if (typeof value !== 'string') return false;
 
   const normalized = value.trim().toLowerCase();
-  if (normalized === 'true') {
-    return true;
-  }
-
-  if (normalized === 'false') {
-    return false;
-  }
-
-  if (/^\d+$/.test(normalized)) {
-    return Number(normalized);
-  }
-
+  if (normalized === 'true') return true;
+  if (normalized === 'false') return false;
+  if (/^\d+$/.test(normalized)) return Number(normalized);
   return value
     .split(',')
     .map((entry) => entry.trim())
@@ -51,7 +31,6 @@ const parseBoolean = (value: unknown): boolean => {
   if (value === true || value === 'true' || value === '1' || value === 1) {
     return true;
   }
-
   if (
     value === false ||
     value === 'false' ||
@@ -63,40 +42,28 @@ const parseBoolean = (value: unknown): boolean => {
   ) {
     return false;
   }
-
   if (typeof value === 'string') {
     return ['yes', 'y', 'on'].includes(value.trim().toLowerCase());
   }
-
   return Boolean(value);
 };
 
 const parseEnvFile = (
   filePath = join(process.cwd(), '.env'),
 ): NodeJS.ProcessEnv => {
-  if (!existsSync(filePath)) {
-    return {};
-  }
-
+  if (!existsSync(filePath)) return {};
   const entries: NodeJS.ProcessEnv = {};
   const content = readFileSync(filePath, 'utf8');
 
   for (const line of content.split(/\r?\n/)) {
     const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) {
-      continue;
-    }
-
+    if (!trimmed || trimmed.startsWith('#')) continue;
     const equalsIndex = trimmed.indexOf('=');
-    if (equalsIndex <= 0) {
-      continue;
-    }
-
+    if (equalsIndex <= 0) continue;
     const key = trimmed.slice(0, equalsIndex).trim();
     const rawValue = trimmed.slice(equalsIndex + 1).trim();
     entries[key] = rawValue.replace(/^['"]|['"]$/g, '');
   }
-
   return entries;
 };
 
@@ -185,6 +152,28 @@ const envSchema = z
       .min(256)
       .max(8_192)
       .default(1_200),
+    SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED: z.preprocess(
+      (value: unknown) => parseBoolean(value),
+      z.boolean().default(false),
+    ),
+    SOCIAL_CONTENT_MODERATION_PROVIDER: z
+      .enum(['openai_compatible'])
+      .default('openai_compatible'),
+    SOCIAL_CONTENT_MODERATION_BASE_URL: optionalUrl,
+    SOCIAL_CONTENT_MODERATION_API_KEY: optionalTrimmedString,
+    SOCIAL_CONTENT_MODERATION_MODEL: optionalTrimmedString,
+    SOCIAL_CONTENT_MODERATION_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .max(30_000)
+      .default(8_000),
+    SOCIAL_CONTENT_MODERATION_MAX_ATTEMPTS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(3)
+      .default(2),
     TRUST_PROXY: z.preprocess(
       (value: unknown) => parseTrustProxy(value),
       z
@@ -197,16 +186,12 @@ const envSchema = z
     ),
   })
   .superRefine((value, context) => {
-    if (!value.COACH_MODEL_ENABLED) {
-      return;
-    }
-
+    if (!value.COACH_MODEL_ENABLED) return;
     const requiredFields = [
       ['COACH_MODEL_BASE_URL', value.COACH_MODEL_BASE_URL],
       ['COACH_MODEL_API_KEY', value.COACH_MODEL_API_KEY],
       ['COACH_MODEL_DEFAULT_MODEL', value.COACH_MODEL_DEFAULT_MODEL],
     ] as const;
-
     for (const [field, fieldValue] of requiredFields) {
       if (!fieldValue?.trim()) {
         context.addIssue({
@@ -232,7 +217,6 @@ export type AppConfig = AppEnv & {
 export const loadEnv = (source?: NodeJS.ProcessEnv): AppEnv => {
   const envSource = source ?? { ...parseEnvFile(), ...process.env };
   const parsed = envSchema.parse(envSource);
-
   return {
     ...parsed,
     OPEN_FOOD_FACTS_BASE_URL:

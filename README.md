@@ -34,6 +34,7 @@ Run `npm run db:migrate` before starting a deployment that includes new schema m
 - AI Coach architecture: [docs/architecture/ai-coach.md](docs/architecture/ai-coach.md)
 - Coach proposal confirmation: [docs/architecture/coach-proposal-confirmation.md](docs/architecture/coach-proposal-confirmation.md)
 - Safety and Recovery boundary: [docs/architecture/safety-recovery.md](docs/architecture/safety-recovery.md)
+- Social content moderation: [docs/architecture/social-content-moderation.md](docs/architecture/social-content-moderation.md)
 - Production deployment: [docs/deployment.md](docs/deployment.md)
 
 The AI Coach must use the deterministic-first pipeline documented above:
@@ -64,7 +65,7 @@ A monolithic LLM prompt is not an accepted implementation.
 - `GET /v1/user`
 - `PATCH /v1/user`
 
-Account deletion requires a valid access token and the current password. Ownership is derived only from the authenticated session. A successful deletion permanently removes the user row; PostgreSQL cascades remove owned sessions, devices, synchronization records, Coach runs, workouts, nutrition records, measurements, templates, and custom entities. Existing tokens become invalid, and the deleted email can be registered again.
+Account deletion requires a valid access token and the current password. Ownership is derived only from the authenticated session. A successful deletion permanently removes the user row; PostgreSQL cascades remove owned sessions, devices, synchronization records, Coach runs, workouts, nutrition records, measurements, templates, custom entities, and Social moderation audit rows. Existing tokens become invalid, and the deleted email can be registered again.
 
 ## Synchronization
 
@@ -150,6 +151,19 @@ Capability schema v6 advertises the read-only Combined review after the strict m
 ## Structured model provider
 
 The provider-neutral structured subagent runtime supports a server-only OpenAI-compatible adapter behind a feature flag. With no configured provider, structured strategy requests return typed provider-unavailable results while all deterministic reviews continue to work.
+
+## Social proactive text moderation
+
+- `GET /v1/social/capabilities`
+- pre-publication gates on workout captions, comments, usernames, display names, and bios
+
+Social moderation is a separate backend domain module and does not route through Coach orchestrators or Coach run contracts. A provider returns strict versioned category signals; the deterministic `social-text-v1` TypeScript policy worker makes the final `allow | review_required | reject` decision.
+
+Migration `0023_social_content_moderation_runs` stores privacy-safe audit metadata, content hashes, bounded provider/model identifiers, category signals, decisions, attempts, latency, and terminal states. It does not store raw Social text, raw provider payloads, prompts, or chain-of-thought.
+
+`review_required` is currently a typed non-public result. A failed display-name or bio revision does not replace the previously approved profile. Comment creation and notification remain atomic.
+
+Production enforcement is disabled by default with `SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED=false`. Source completion does not apply the migration to production, configure provider credentials, or activate the provider. See [the architecture document](docs/architecture/social-content-moderation.md) for rollout variables and failure semantics.
 
 ## Foods
 
