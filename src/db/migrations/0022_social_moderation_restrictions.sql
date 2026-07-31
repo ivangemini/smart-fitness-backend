@@ -95,6 +95,19 @@ CREATE OR REPLACE FUNCTION "prevent_social_moderation_restriction_action_mutatio
 RETURNS trigger AS $$
 BEGIN
   IF TG_OP = 'UPDATE' THEN
+    IF
+      pg_trigger_depth() > 1
+      AND OLD."source_report_id" IS NOT NULL
+      AND NEW."source_report_id" IS NULL
+      AND NEW."id" IS NOT DISTINCT FROM OLD."id"
+      AND NEW."restriction_id" IS NOT DISTINCT FROM OLD."restriction_id"
+      AND NEW."operator_id" IS NOT DISTINCT FROM OLD."operator_id"
+      AND NEW."action" IS NOT DISTINCT FROM OLD."action"
+      AND NEW."reason_code" IS NOT DISTINCT FROM OLD."reason_code"
+      AND NEW."created_at" IS NOT DISTINCT FROM OLD."created_at"
+    THEN
+      RETURN NEW;
+    END IF;
     RAISE EXCEPTION 'social moderation restriction actions are append-only'
       USING ERRCODE = '55000';
   END IF;
