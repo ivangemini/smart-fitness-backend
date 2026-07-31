@@ -18,20 +18,19 @@ const prettierExtensions = new Set([
   '.yml',
 ]);
 
-const run = (command, args, options = {}) =>
-  execFileSync(command, args, {
-    encoding: 'utf8',
-    ...options,
-  }).trim();
+const read = (command, args) =>
+  execFileSync(command, args, { encoding: 'utf8' }).trim();
 
 const baseRef = process.env.GITHUB_BASE_REF;
 let diffBase = 'HEAD^';
 if (baseRef) {
-  run('git', ['fetch', '--depth=1', 'origin', baseRef], { stdio: 'inherit' });
+  execFileSync('git', ['fetch', '--depth=1', 'origin', baseRef], {
+    stdio: 'inherit',
+  });
   diffBase = 'FETCH_HEAD';
 }
 
-const changedFiles = run('git', [
+const changedFiles = read('git', [
   'diff',
   '--name-only',
   '--diff-filter=ACMRTUXB',
