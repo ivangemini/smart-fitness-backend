@@ -173,6 +173,66 @@ runTests('Social moderated text surfaces', () => {
     expect(provider.calls).toHaveLength(0);
   });
 
+  it('gives active profile restrictions precedence over the provider', async () => {
+    const user = await fixture.register('restricted_profile');
+    await fixture.pool.query(
+      `insert into social_moderation_restrictions
+       (target_type, target_user_id, target_key, hidden_by, hidden_reason)
+       values ('profile', $1, $2, 'operator.test', 'policy_violation');`,
+      [user.user.id, `profile:${user.user.id}`],
+    );
+    const provider = new FixtureModerationProvider(() => completedModeration());
+    const app = fixture.createApp(true, provider);
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/v1/social/profile',
+      headers: fixture.auth(user.accessToken),
+      payload: {
+        username: 'restricted_profile',
+        displayName: 'Should not be moderated',
+      },
+    });
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toMatchObject({
+      error: { code: 'SOCIAL_PROFILE_NOT_FOUND' },
+    });
+    expect(provider.calls).toHaveLength(0);
+  });
+
+  it('gives comment rate limits precedence over the provider', async () => {
+    const { commenter, postId } = await preparePost();
+    await fixture.pool.query(
+      `insert into social_write_rate_limits
+       (user_id, policy_key, window_seconds, window_started_at, request_count)
+       values (
+         $1,
+         'comment_create_10m',
+         600,
+         to_timestamp(floor(extract(epoch from now()) / 600) * 600),
+         20
+       );`,
+      [commenter.user.id],
+    );
+    const provider = new FixtureModerationProvider(() => completedModeration());
+    const app = fixture.createApp(true, provider);
+
+    const response = await app.inject({
+      method: 'POST',
+      url: `/v1/social/workout-posts/${postId}/comments`,
+      headers: fixture.auth(commenter.accessToken),
+      payload: {
+        body: 'Rate limited before moderation',
+        idempotencyKey: `comment-${randomUUID()}`,
+      },
+    });
+    expect(response.statusCode).toBe(429);
+    expect(response.json()).toMatchObject({
+      error: { code: 'SOCIAL_RATE_LIMITED' },
+    });
+    expect(provider.calls).toHaveLength(0);
+  });
+
   it.each([
     {
       name: 'review',
