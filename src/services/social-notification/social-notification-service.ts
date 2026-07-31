@@ -125,6 +125,15 @@ export const createSocialNotificationService = (
     },
 
     async markRead(userId, notificationId) {
+      const current = await repositories.socialNotifications.getByIdForUser(
+        userId,
+        notificationId,
+      );
+      if (!current) {
+        throw new SocialNotificationServiceError(
+          'SOCIAL_NOTIFICATION_NOT_FOUND',
+        );
+      }
       const marked = await repositories.socialNotifications.markRead(
         userId,
         notificationId,
