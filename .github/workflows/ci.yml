@@ -158,6 +158,7 @@ jobs:
           tests/social-reports.test.ts
           tests/social-report-evidence.test.ts
           tests/social-moderation.test.ts
+          tests/social-moderation-restrictions.test.ts
           --maxWorkers=1 --no-file-parallelism
           > social-api-test.log 2>&1
 
