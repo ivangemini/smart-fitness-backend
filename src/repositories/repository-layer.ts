@@ -14,6 +14,7 @@ import { RecoveryCheckInRepository } from './recovery-check-in-repository.js';
 import { SessionRepository } from './session-repository.js';
 import { SocialGraphRepository } from './social-graph-repository.js';
 import { SocialModerationRepository } from './social-moderation-repository.js';
+import { SocialModerationRestrictionRepository } from './social-moderation-restriction-repository.js';
 import { SocialNotificationRepository } from './social-notification-repository.js';
 import { SocialProfileRepository } from './social-profile-repository.js';
 import { SocialReportRepository } from './social-report-repository.js';
@@ -37,6 +38,7 @@ export class RepositoryLayer {
   readonly socialProfiles: SocialProfileRepository;
   readonly socialGraph: SocialGraphRepository;
   readonly socialModeration: SocialModerationRepository;
+  readonly socialModerationRestrictions: SocialModerationRestrictionRepository;
   readonly socialNotifications: SocialNotificationRepository;
   readonly socialReports: SocialReportRepository;
   readonly socialWorkoutPosts: SocialWorkoutPostRepository;
@@ -68,6 +70,8 @@ export class RepositoryLayer {
     this.socialProfiles = new SocialProfileRepository(db);
     this.socialGraph = new SocialGraphRepository(db);
     this.socialModeration = new SocialModerationRepository(db);
+    this.socialModerationRestrictions =
+      new SocialModerationRestrictionRepository(db);
     this.socialNotifications = new SocialNotificationRepository(db);
     this.socialReports = new SocialReportRepository(db);
     this.socialWorkoutPosts = new SocialWorkoutPostRepository(db);
