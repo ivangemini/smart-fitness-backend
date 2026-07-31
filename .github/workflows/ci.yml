@@ -139,20 +139,23 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-      - name: Validate social profile API against PostgreSQL
-        id: social-profile-test
+      - name: Validate social API against PostgreSQL
+        id: social-api-test
         env:
           DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
         run: >-
-          npx vitest run tests/social-profile.test.ts --maxWorkers=1 --no-file-parallelism
-          > social-profile-test.log 2>&1
+          npx vitest run
+          tests/social-profile.test.ts
+          tests/social-follow-graph.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          > social-api-test.log 2>&1
 
-      - name: Upload social profile integration log
-        if: failure() && steps.social-profile-test.outcome == 'failure'
+      - name: Upload social API integration log
+        if: failure() && steps.social-api-test.outcome == 'failure'
         uses: actions/upload-artifact@v4
         with:
-          name: backend-social-profile-integration-log
-          path: social-profile-test.log
+          name: backend-social-api-integration-log
+          path: social-api-test.log
           if-no-files-found: error
           retention-days: 3
 
