@@ -2,6 +2,8 @@ import { sql } from 'drizzle-orm';
 import {
   check,
   index,
+  integer,
+  jsonb,
   pgTable,
   timestamp,
   uniqueIndex,
@@ -10,6 +12,8 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { createUuid } from './common.js';
+import type { SocialProfileVisibility } from './social-profiles.js';
+import type { SocialWorkoutPostSnapshotV1 } from './social-workout-posts.js';
 import { users } from './users.js';
 
 export const SOCIAL_REPORT_TARGET_TYPES = [
@@ -37,11 +41,66 @@ export const SOCIAL_REPORT_STATUSES = [
   'dismissed',
 ] as const;
 
+export const SOCIAL_REPORT_TARGET_SNAPSHOT_SCHEMA_VERSION = 1 as const;
+
 export type SocialReportTargetType =
   (typeof SOCIAL_REPORT_TARGET_TYPES)[number];
 export type SocialReportReasonCode =
   (typeof SOCIAL_REPORT_REASON_CODES)[number];
 export type SocialReportStatus = (typeof SOCIAL_REPORT_STATUSES)[number];
+
+export type SocialReportEvidenceAuthorV1 = {
+  username: string;
+  displayName: string;
+};
+
+export type SocialReportProfileTargetSnapshotV1 = {
+  schemaVersion: typeof SOCIAL_REPORT_TARGET_SNAPSHOT_SCHEMA_VERSION;
+  targetType: 'profile';
+  profile: SocialReportEvidenceAuthorV1 & {
+    bio: string | null;
+    avatarUrl: string | null;
+    visibility: SocialProfileVisibility;
+    createdAt: string;
+    updatedAt: string;
+  };
+};
+
+export type SocialReportWorkoutPostTargetSnapshotV1 = {
+  schemaVersion: typeof SOCIAL_REPORT_TARGET_SNAPSHOT_SCHEMA_VERSION;
+  targetType: 'workout_post';
+  post: {
+    author: SocialReportEvidenceAuthorV1;
+    caption: string | null;
+    workout: SocialWorkoutPostSnapshotV1;
+    createdAt: string;
+  };
+};
+
+export type SocialReportWorkoutCommentTargetSnapshotV1 = {
+  schemaVersion: typeof SOCIAL_REPORT_TARGET_SNAPSHOT_SCHEMA_VERSION;
+  targetType: 'workout_comment';
+  comment: {
+    author: SocialReportEvidenceAuthorV1;
+    body: string;
+    createdAt: string;
+  };
+  post: {
+    author: SocialReportEvidenceAuthorV1;
+    createdAt: string;
+  };
+};
+
+export type SocialReportUnavailableTargetSnapshotV1 = {
+  schemaVersion: typeof SOCIAL_REPORT_TARGET_SNAPSHOT_SCHEMA_VERSION;
+  targetType: 'unavailable';
+};
+
+export type SocialReportTargetSnapshotV1 =
+  | SocialReportProfileTargetSnapshotV1
+  | SocialReportWorkoutPostTargetSnapshotV1
+  | SocialReportWorkoutCommentTargetSnapshotV1
+  | SocialReportUnavailableTargetSnapshotV1;
 
 export const socialReports = pgTable(
   'social_reports',
@@ -66,6 +125,13 @@ export const socialReports = pgTable(
       .notNull()
       .default('received'),
     dedupeKey: varchar('dedupe_key', { length: 192 }).notNull(),
+    snapshotVersion: integer('snapshot_version').notNull().default(1),
+    targetSnapshot: jsonb('target_snapshot')
+      .$type<SocialReportTargetSnapshotV1>()
+      .notNull()
+      .default(
+        sql`'{"schemaVersion":1,"targetType":"unavailable"}'::jsonb`,
+      ),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),
@@ -115,6 +181,27 @@ export const socialReports = pgTable(
         or (${table.targetType} = 'workout_post' and ${table.postId} is not null and ${table.commentId} is null)
         or (${table.targetType} = 'workout_comment' and ${table.postId} is not null and ${table.commentId} is not null)
       )`,
+    ),
+    check(
+      'social_reports_snapshot_version_check',
+      sql`${table.snapshotVersion} = 1`,
+    ),
+    check(
+      'social_reports_target_snapshot_object_check',
+      sql`jsonb_typeof(${table.targetSnapshot}) = 'object'`,
+    ),
+    check(
+      'social_reports_target_snapshot_version_check',
+      sql`(${table.targetSnapshot} ->> 'schemaVersion') = '1'`,
+    ),
+    check(
+      'social_reports_target_snapshot_type_check',
+      sql`(${table.targetSnapshot} ->> 'targetType') = ${table.targetType}
+        or (${table.targetSnapshot} ->> 'targetType') = 'unavailable'`,
+    ),
+    check(
+      'social_reports_target_snapshot_size_check',
+      sql`octet_length(${table.targetSnapshot}::text) <= 262144`,
     ),
   ],
 );

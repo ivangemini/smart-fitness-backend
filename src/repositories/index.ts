@@ -35,7 +35,8 @@ export type { CreateSocialProfileInput, UpdateSocialProfileInput } from './socia
 export { SocialReportRepository } from './social-report-repository.js';
 export type {
   CreateSocialReportInput,
-  SocialReportTarget,
+  SocialReportWorkoutCommentTarget,
+  SocialReportWorkoutPostTarget,
 } from './social-report-repository.js';
 export { SocialWorkoutCommentRepository } from './social-workout-comment-repository.js';
 export type {
