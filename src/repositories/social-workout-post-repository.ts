@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, lt, or } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, lt, notExists, or } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
 import { workoutSessionExercises } from '../schema/fitness/workout-session-exercises.js';
@@ -7,6 +7,14 @@ import {
   type WorkoutSessionRow,
 } from '../schema/fitness/workout-sessions.js';
 import { workoutSets } from '../schema/fitness/workout-sets.js';
+import {
+  socialBlocks,
+  socialFollows,
+} from '../schema/social-graph.js';
+import {
+  socialProfiles,
+  type SocialProfileRow,
+} from '../schema/social-profiles.js';
 import {
   socialWorkoutPosts,
   type SocialWorkoutPostRow,
@@ -41,6 +49,11 @@ export type CreateSocialWorkoutPostInput = {
 export type SocialWorkoutPostCursor = {
   createdAt: Date;
   id: string;
+};
+
+export type SocialWorkoutFeedRow = {
+  post: SocialWorkoutPostRow;
+  author: SocialProfileRow;
 };
 
 export class SocialWorkoutPostRepository extends BaseRepository {
@@ -193,6 +206,62 @@ export class SocialWorkoutPostRepository extends BaseRepository {
         .orderBy(desc(socialWorkoutPosts.createdAt), desc(socialWorkoutPosts.id))
         .limit(limit);
     }, 'Failed to list social workout posts');
+  }
+
+  async listFollowingFeed(
+    viewerUserId: string,
+    limit: number,
+    cursor?: SocialWorkoutPostCursor,
+  ): Promise<SocialWorkoutFeedRow[]> {
+    return this.execute(async () => {
+      const conditions = [
+        eq(socialFollows.followerUserId, viewerUserId),
+        isNull(socialWorkoutPosts.deletedAt),
+        notExists(
+          this.db
+            .select({ id: socialBlocks.id })
+            .from(socialBlocks)
+            .where(
+              or(
+                and(
+                  eq(socialBlocks.blockerUserId, viewerUserId),
+                  eq(socialBlocks.blockedUserId, socialWorkoutPosts.userId),
+                ),
+                and(
+                  eq(socialBlocks.blockerUserId, socialWorkoutPosts.userId),
+                  eq(socialBlocks.blockedUserId, viewerUserId),
+                ),
+              ),
+            ),
+        ),
+      ];
+      if (cursor) {
+        conditions.push(
+          or(
+            lt(socialWorkoutPosts.createdAt, cursor.createdAt),
+            and(
+              eq(socialWorkoutPosts.createdAt, cursor.createdAt),
+              lt(socialWorkoutPosts.id, cursor.id),
+            ),
+          )!,
+        );
+      }
+
+      return this.db
+        .select({ post: socialWorkoutPosts, author: socialProfiles })
+        .from(socialWorkoutPosts)
+        .innerJoin(
+          socialFollows,
+          eq(socialFollows.followedUserId, socialWorkoutPosts.userId),
+        )
+        .innerJoin(
+          socialProfiles,
+          eq(socialProfiles.userId, socialWorkoutPosts.userId),
+        )
+        .where(and(...conditions))
+        .orderBy(desc(socialWorkoutPosts.createdAt), desc(socialWorkoutPosts.id))
+        .limit(limit);
+    }, 'Failed to list following workout feed');
   }
 
   async softDeleteOwned(postId: string, userId: string): Promise<boolean> {
