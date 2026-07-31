@@ -58,11 +58,13 @@ export class SocialContentModerationRunRepository extends BaseRepository {
     input: CreateSocialContentModerationRunInput,
   ): Promise<SocialContentModerationRunRow> {
     return this.execute(async () => {
+      const terminalTimestamp = new Date();
       const [created] = await this.db
         .insert(socialContentModerationRuns)
         .values({
           ...input,
-          finishedAt: new Date(),
+          createdAt: terminalTimestamp,
+          finishedAt: terminalTimestamp,
         })
         .onConflictDoNothing({
           target: [
