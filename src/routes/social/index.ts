@@ -39,6 +39,9 @@ const mapSocialServiceError = (error: unknown): AppError | null => {
   if (error.code === 'SOCIAL_USERNAME_TAKEN') {
     return new AppError(409, error.code, 'Username is already taken');
   }
+  if (error.code === 'SOCIAL_PROFILE_PRIVATE') {
+    return new AppError(403, error.code, 'Social profile is private');
+  }
   return new AppError(404, error.code, 'Social profile not found');
 };
 
@@ -91,7 +94,7 @@ export const registerSocialRoutes = (app: FastifyInstance): void => {
       try {
         const profile = await createSocialProfileService(
           getDb(request.server),
-        ).getProfileByUsername(params.username);
+        ).getProfileByUsername(request.auth.user.id, params.username);
         return { profile };
       } catch (error) {
         return rethrowSocialError(error);
