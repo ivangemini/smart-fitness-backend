@@ -4,10 +4,17 @@ import { BaseRepository } from './base.js';
 import {
   socialReports,
   type SocialReportReasonCode,
+  type SocialReportTargetSnapshotV1,
   type SocialReportTargetType,
 } from '../schema/social-reports.js';
-import { socialWorkoutComments } from '../schema/social-workout-comments.js';
-import { socialWorkoutPosts } from '../schema/social-workout-posts.js';
+import {
+  socialWorkoutComments,
+  type SocialWorkoutCommentRow,
+} from '../schema/social-workout-comments.js';
+import {
+  socialWorkoutPosts,
+  type SocialWorkoutPostRow,
+} from '../schema/social-workout-posts.js';
 
 export type CreateSocialReportInput = {
   reporterUserId: string;
@@ -17,10 +24,19 @@ export type CreateSocialReportInput = {
   commentId?: string | null;
   reason: SocialReportReasonCode;
   dedupeKey: string;
+  targetSnapshot: SocialReportTargetSnapshotV1;
 };
 
-export type SocialReportTarget = {
+export type SocialReportWorkoutPostTarget = {
   targetUserId: string;
+  post: SocialWorkoutPostRow;
+};
+
+export type SocialReportWorkoutCommentTarget = {
+  targetUserId: string;
+  postUserId: string;
+  comment: SocialWorkoutCommentRow;
+  post: SocialWorkoutPostRow;
 };
 
 export class SocialReportRepository extends BaseRepository {
@@ -36,6 +52,7 @@ export class SocialReportRepository extends BaseRepository {
           commentId: input.commentId ?? null,
           reason: input.reason,
           dedupeKey: input.dedupeKey,
+          targetSnapshot: input.targetSnapshot,
         })
         .onConflictDoNothing({
           target: [socialReports.reporterUserId, socialReports.dedupeKey],
@@ -45,10 +62,13 @@ export class SocialReportRepository extends BaseRepository {
 
   async getWorkoutPostTarget(
     postId: string,
-  ): Promise<SocialReportTarget | null> {
+  ): Promise<SocialReportWorkoutPostTarget | null> {
     return this.execute(async () => {
       const [row] = await this.db
-        .select({ targetUserId: socialWorkoutPosts.userId })
+        .select({
+          targetUserId: socialWorkoutPosts.userId,
+          post: socialWorkoutPosts,
+        })
         .from(socialWorkoutPosts)
         .where(
           and(
@@ -64,10 +84,15 @@ export class SocialReportRepository extends BaseRepository {
   async getWorkoutCommentTarget(
     postId: string,
     commentId: string,
-  ): Promise<SocialReportTarget | null> {
+  ): Promise<SocialReportWorkoutCommentTarget | null> {
     return this.execute(async () => {
       const [row] = await this.db
-        .select({ targetUserId: socialWorkoutComments.userId })
+        .select({
+          targetUserId: socialWorkoutComments.userId,
+          postUserId: socialWorkoutPosts.userId,
+          comment: socialWorkoutComments,
+          post: socialWorkoutPosts,
+        })
         .from(socialWorkoutComments)
         .innerJoin(
           socialWorkoutPosts,
