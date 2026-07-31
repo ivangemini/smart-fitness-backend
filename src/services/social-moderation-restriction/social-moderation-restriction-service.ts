@@ -106,7 +106,11 @@ const requireTargetExists = async (
   },
 ): Promise<void> => {
   if (target.targetType === 'profile') {
-    if (!(await repositories.socialProfiles.getByUserId(target.targetUserId))) {
+    if (
+      !(await repositories.socialProfiles.getByUserIdIncludingRestricted(
+        target.targetUserId,
+      ))
+    ) {
       throw new SocialModerationRestrictionServiceError(
         'SOCIAL_MODERATION_RESTRICTION_TARGET_NOT_FOUND',
       );
@@ -172,12 +176,12 @@ export const createSocialModerationRestrictionService = (
               'SOCIAL_MODERATION_RESTRICTION_INVALID_REPORT_STATUS',
             );
           }
-          await requireTargetExists(transaction, target);
           const existing =
             await transaction.socialModerationRestrictions.getByTargetKey(
               targetKey,
             );
           if (existing?.active) return toDto(input.reportId, existing);
+          await requireTargetExists(transaction, target);
 
           const hidden = existing
             ? await transaction.socialModerationRestrictions.reactivateIfInactive(
