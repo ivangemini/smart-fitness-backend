@@ -55,6 +55,11 @@ const rethrowWorkoutPostError = (error: unknown): never => {
   throw error;
 };
 
+const toListInput = (query: { limit: number; cursor?: string | undefined }) => ({
+  limit: query.limit,
+  ...(query.cursor !== undefined ? { cursor: query.cursor } : {}),
+});
+
 export const registerSocialWorkoutPostRoutes = (
   app: FastifyInstance,
 ): void => {
@@ -79,6 +84,18 @@ export const registerSocialWorkoutPostRoutes = (
       }
     },
   );
+
+  app.get('/v1/social/feed', { preHandler: requireAuth }, async (request) => {
+    const userId = requireUserId(request);
+    const query = socialWorkoutPostListQuerySchema.parse(request.query);
+    try {
+      return await createSocialWorkoutPostService(
+        getDb(request.server),
+      ).listFollowingFeed(userId, toListInput(query));
+    } catch (error) {
+      return rethrowWorkoutPostError(error);
+    }
+  });
 
   app.get(
     '/v1/social/workout-posts/:postId',
@@ -125,10 +142,7 @@ export const registerSocialWorkoutPostRoutes = (
       try {
         return await createSocialWorkoutPostService(
           getDb(request.server),
-        ).listByUsername(userId, params.username, {
-          limit: query.limit,
-          ...(query.cursor !== undefined ? { cursor: query.cursor } : {}),
-        });
+        ).listByUsername(userId, params.username, toListInput(query));
       } catch (error) {
         return rethrowWorkoutPostError(error);
       }
