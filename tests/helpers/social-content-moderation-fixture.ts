@@ -64,25 +64,27 @@ export const moderationSignal = (
 
 export class SocialContentModerationFixture {
   readonly apps: FastifyInstance[] = [];
-  readonly adminPool: Pool;
+  adminPool!: Pool;
   pool!: Pool;
   db!: Database;
   databaseUrl!: string;
   disabledApp!: FastifyInstance;
 
   constructor(
-    private readonly baseDatabaseUrl: string,
+    private readonly baseDatabaseUrl: string | undefined,
     private readonly databaseName = `smart_fitness_backend_content_moderation_${randomUUID().replaceAll('-', '')}`,
-  ) {
-    const adminUrl = new URL(baseDatabaseUrl);
-    adminUrl.pathname = '/postgres';
-    this.adminPool = new Pool({ connectionString: adminUrl.toString() });
-  }
+  ) {}
 
   async setup(): Promise<void> {
+    if (!this.baseDatabaseUrl) {
+      throw new Error('DATABASE_URL is required for moderation PostgreSQL tests');
+    }
     const testUrl = new URL(this.baseDatabaseUrl);
     testUrl.pathname = `/${this.databaseName}`;
     this.databaseUrl = testUrl.toString();
+    const adminUrl = new URL(this.baseDatabaseUrl);
+    adminUrl.pathname = '/postgres';
+    this.adminPool = new Pool({ connectionString: adminUrl.toString() });
 
     const { rows } = await this.adminPool.query<{ exists: boolean }>(
       'select exists (select 1 from pg_database where datname = $1) as exists;',
@@ -137,8 +139,8 @@ export class SocialContentModerationFixture {
 
   async close(): Promise<void> {
     while (this.apps.length) await this.apps.pop()?.close();
-    await this.pool.end();
-    await this.adminPool.end();
+    await this.pool?.end();
+    await this.adminPool?.end();
   }
 
   auth(token: string): { authorization: string } {
