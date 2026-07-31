@@ -14,7 +14,7 @@ export const socialProfileParamsSchema = z
 export const upsertSocialProfileBodySchema = z
   .object({
     username: usernameSchema,
-    displayName: z.string().trim().min(1).max(80).nullable().optional(),
+    displayName: z.string().trim().min(1).max(80).optional(),
     bio: z.string().trim().max(280).nullable().optional(),
     avatarUrl: z.string().url().nullable().optional(),
     visibility: z.enum(['public', 'private']).optional(),
