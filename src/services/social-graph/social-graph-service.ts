@@ -257,6 +257,7 @@ export const createSocialGraphService = (db: Database): SocialGraphService => {
 
     approveFollowRequest(viewerUserId, requesterUsername) {
       return repositories.runInTransaction(async (tx) => {
+        await requireOwnProfile(tx, viewerUserId);
         const requester = await loadTargetProfile(tx, requesterUsername);
         assertSocialTargetIsNotSelf(viewerUserId, requester.userId);
         const relationship = await tx.socialGraph.getRelationship(
