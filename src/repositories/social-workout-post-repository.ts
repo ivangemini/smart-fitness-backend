@@ -1,6 +1,10 @@
 import { and, asc, desc, eq, isNull, lt, notExists, or } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
+import {
+  postIsNotModerationRestricted,
+  profileIsNotModerationRestricted,
+} from './social-moderation-visibility.js';
 import { workoutSessionExercises } from '../schema/fitness/workout-session-exercises.js';
 import {
   workoutSessions,
@@ -115,11 +119,16 @@ export class SocialWorkoutPostRepository extends BaseRepository {
           and(
             eq(socialWorkoutPosts.id, postId),
             isNull(socialWorkoutPosts.deletedAt),
+            profileIsNotModerationRestricted(
+              this.db,
+              socialWorkoutPosts.userId,
+            ),
+            postIsNotModerationRestricted(this.db, socialWorkoutPosts.id),
           ),
         )
         .limit(1);
       return row ?? null;
-    }, 'Failed to load social workout post');
+    }, 'Failed to load visible social workout post');
   }
 
   async getByIdempotencyKey(
@@ -134,11 +143,16 @@ export class SocialWorkoutPostRepository extends BaseRepository {
           and(
             eq(socialWorkoutPosts.userId, userId),
             eq(socialWorkoutPosts.idempotencyKey, idempotencyKey),
+            profileIsNotModerationRestricted(
+              this.db,
+              socialWorkoutPosts.userId,
+            ),
+            postIsNotModerationRestricted(this.db, socialWorkoutPosts.id),
           ),
         )
         .limit(1);
       return row ?? null;
-    }, 'Failed to load idempotent social workout post');
+    }, 'Failed to load visible idempotent social workout post');
   }
 
   async create(input: CreateSocialWorkoutPostInput): Promise<SocialWorkoutPostRow> {
@@ -171,7 +185,7 @@ export class SocialWorkoutPostRepository extends BaseRepository {
         input.idempotencyKey,
       );
       if (!replayed) {
-        throw new Error('Social workout post insert returned no row');
+        throw new Error('Social workout post insert returned no visible row');
       }
       return replayed;
     }, 'Failed to create social workout post');
@@ -186,6 +200,8 @@ export class SocialWorkoutPostRepository extends BaseRepository {
       const conditions = [
         eq(socialWorkoutPosts.userId, userId),
         isNull(socialWorkoutPosts.deletedAt),
+        profileIsNotModerationRestricted(this.db, socialWorkoutPosts.userId),
+        postIsNotModerationRestricted(this.db, socialWorkoutPosts.id),
       ];
       if (cursor) {
         conditions.push(
@@ -205,7 +221,7 @@ export class SocialWorkoutPostRepository extends BaseRepository {
         .where(and(...conditions))
         .orderBy(desc(socialWorkoutPosts.createdAt), desc(socialWorkoutPosts.id))
         .limit(limit);
-    }, 'Failed to list social workout posts');
+    }, 'Failed to list visible social workout posts');
   }
 
   async listFollowingFeed(
@@ -217,6 +233,8 @@ export class SocialWorkoutPostRepository extends BaseRepository {
       const conditions = [
         eq(socialFollows.followerUserId, viewerUserId),
         isNull(socialWorkoutPosts.deletedAt),
+        profileIsNotModerationRestricted(this.db, socialWorkoutPosts.userId),
+        postIsNotModerationRestricted(this.db, socialWorkoutPosts.id),
         notExists(
           this.db
             .select({ id: socialBlocks.id })
@@ -261,7 +279,7 @@ export class SocialWorkoutPostRepository extends BaseRepository {
         .where(and(...conditions))
         .orderBy(desc(socialWorkoutPosts.createdAt), desc(socialWorkoutPosts.id))
         .limit(limit);
-    }, 'Failed to list following workout feed');
+    }, 'Failed to list visible following workout feed');
   }
 
   async softDeleteOwned(postId: string, userId: string): Promise<boolean> {
