@@ -4,6 +4,7 @@ export * from './devices.js';
 export * from './sessions.js';
 export * from './password-reset-tokens.js';
 export * from './social-profiles.js';
+export * from './social-graph.js';
 export * from './fitness/index.js';
 export * from './catalog/index.js';
 export * from './sync/index.js';
@@ -29,6 +30,11 @@ import { foodCatalog } from './catalog/food-catalog.js';
 import { foodCache } from './catalog/food-cache.js';
 import { sessions } from './sessions.js';
 import { passwordResetTokens } from './password-reset-tokens.js';
+import {
+  socialBlocks,
+  socialFollowRequests,
+  socialFollows,
+} from './social-graph.js';
 import { socialProfiles } from './social-profiles.js';
 import { conflicts } from './sync/conflicts.js';
 import { syncOperations } from './sync/sync-operations.js';
@@ -43,6 +49,9 @@ export const schema = {
   sessions,
   passwordResetTokens,
   socialProfiles,
+  socialFollows,
+  socialFollowRequests,
+  socialBlocks,
   workoutTemplates,
   workoutSessions,
   workoutSessionExercises,

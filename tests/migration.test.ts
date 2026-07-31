@@ -53,6 +53,9 @@ runDbTests('database migration integration', () => {
       'password_reset_tokens',
       'recovery_check_ins',
       'sessions',
+      'social_blocks',
+      'social_follow_requests',
+      'social_follows',
       'social_profiles',
       'sync_operations',
       'training_programs',
@@ -77,11 +80,10 @@ runDbTests('database migration integration', () => {
       [userId, secondUserId],
     );
 
-    const deviceId = randomUUID();
     const deviceResult = await pool.query<{ id: string }>(
       `insert into devices (id, user_id, device_name, platform, app_version, last_seen_at)
        values ($1, $2, 'iPhone 15', 'ios', '1.0.0', now()) returning id;`,
-      [deviceId, userId],
+      [randomUUID(), userId],
     );
     expect(deviceResult.rows[0]?.id).toBeTruthy();
 
@@ -138,6 +140,40 @@ runDbTests('database migration integration', () => {
         [secondUserId],
       ),
     ).rejects.toMatchObject({ code: '23514' });
+
+    await pool.query(
+      `insert into social_follows (follower_user_id, followed_user_id)
+       values ($1, $2);`,
+      [userId, secondUserId],
+    );
+    await expect(
+      pool.query(
+        `insert into social_follows (follower_user_id, followed_user_id)
+         values ($1, $2);`,
+        [userId, secondUserId],
+      ),
+    ).rejects.toMatchObject({ code: '23505' });
+    await expect(
+      pool.query(
+        `insert into social_follows (follower_user_id, followed_user_id)
+         values ($1, $1);`,
+        [userId],
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      pool.query(
+        `insert into social_follow_requests (requester_user_id, target_user_id)
+         values ($1, $1);`,
+        [userId],
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      pool.query(
+        `insert into social_blocks (blocker_user_id, blocked_user_id)
+         values ($1, $1);`,
+        [userId],
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
   });
 
   it('creates indexes for updatedAt, revision, and deviceId', async () => {
@@ -163,6 +199,15 @@ runDbTests('database migration integration', () => {
         'social_profiles_user_unique',
         'social_profiles_username_unique',
         'social_profiles_visibility_idx',
+        'social_follows_pair_unique',
+        'social_follows_follower_idx',
+        'social_follows_followed_idx',
+        'social_follow_requests_pair_unique',
+        'social_follow_requests_requester_idx',
+        'social_follow_requests_target_idx',
+        'social_blocks_pair_unique',
+        'social_blocks_blocker_idx',
+        'social_blocks_blocked_idx',
       ]),
     );
   });

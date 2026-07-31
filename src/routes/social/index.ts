@@ -1,9 +1,13 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import { repositoryErrorToAppError } from '../../lib/repository-errors.js';
 import { requireAuth } from '../../plugins/auth.js';
+import {
+  createSocialGraphService,
+  SocialGraphServiceError,
+} from '../../services/social-graph/index.js';
 import {
   createSocialProfileService,
   SocialProfileServiceError,
@@ -18,6 +22,13 @@ type RequestWithDb = { db: Database };
 
 const getDb = (server: unknown): Database =>
   (server as unknown as RequestWithDb).db;
+
+const requireUserId = (request: FastifyRequest): string => {
+  if (!request.auth) {
+    throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
+  }
+  return request.auth.user.id;
+};
 
 const buildUpsertInput = (body: {
   username: string;
@@ -35,14 +46,26 @@ const buildUpsertInput = (body: {
 };
 
 const mapSocialServiceError = (error: unknown): AppError | null => {
-  if (!(error instanceof SocialProfileServiceError)) return null;
-  if (error.code === 'SOCIAL_USERNAME_TAKEN') {
-    return new AppError(409, error.code, 'Username is already taken');
+  if (error instanceof SocialProfileServiceError) {
+    if (error.code === 'SOCIAL_USERNAME_TAKEN') {
+      return new AppError(409, error.code, 'Username is already taken');
+    }
+    if (error.code === 'SOCIAL_PROFILE_PRIVATE') {
+      return new AppError(403, error.code, 'Social profile is private');
+    }
+    return new AppError(404, error.code, 'Social profile not found');
   }
-  if (error.code === 'SOCIAL_PROFILE_PRIVATE') {
-    return new AppError(403, error.code, 'Social profile is private');
+  if (!(error instanceof SocialGraphServiceError)) return null;
+  if (error.code === 'SOCIAL_SELF_RELATION') {
+    return new AppError(400, error.code, 'Cannot create a social relation to self');
   }
-  return new AppError(404, error.code, 'Social profile not found');
+  if (
+    error.code === 'SOCIAL_PROFILE_PRIVATE' ||
+    error.code === 'SOCIAL_RELATION_BLOCKED'
+  ) {
+    return new AppError(403, error.code, 'Social relation is not available');
+  }
+  return new AppError(404, error.code, 'Social relation was not found');
 };
 
 const rethrowSocialError = (error: unknown): never => {
@@ -55,13 +78,11 @@ const rethrowSocialError = (error: unknown): never => {
 
 export const registerSocialRoutes = (app: FastifyInstance): void => {
   app.get('/v1/social/profile', { preHandler: requireAuth }, async (request) => {
-    if (!request.auth) {
-      throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
-    }
+    const userId = requireUserId(request);
     try {
       const profile = await createSocialProfileService(
         getDb(request.server),
-      ).getOwnProfile(request.auth.user.id);
+      ).getOwnProfile(userId);
       return { profile };
     } catch (error) {
       return rethrowSocialError(error);
@@ -69,14 +90,12 @@ export const registerSocialRoutes = (app: FastifyInstance): void => {
   });
 
   app.put('/v1/social/profile', { preHandler: requireAuth }, async (request) => {
-    if (!request.auth) {
-      throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
-    }
+    const userId = requireUserId(request);
     const body = upsertSocialProfileBodySchema.parse(request.body);
     try {
       const profile = await createSocialProfileService(
         getDb(request.server),
-      ).upsertOwnProfile(request.auth.user.id, buildUpsertInput(body));
+      ).upsertOwnProfile(userId, buildUpsertInput(body));
       return { profile };
     } catch (error) {
       return rethrowSocialError(error);
@@ -87,15 +106,114 @@ export const registerSocialRoutes = (app: FastifyInstance): void => {
     '/v1/social/profiles/:username',
     { preHandler: requireAuth },
     async (request) => {
-      if (!request.auth) {
-        throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
-      }
+      const userId = requireUserId(request);
       const params = socialProfileParamsSchema.parse(request.params);
       try {
-        const profile = await createSocialProfileService(
+        return await createSocialGraphService(
           getDb(request.server),
-        ).getProfileByUsername(request.auth.user.id, params.username);
-        return { profile };
+        ).getProfileView(userId, params.username);
+      } catch (error) {
+        return rethrowSocialError(error);
+      }
+    },
+  );
+
+  app.post(
+    '/v1/social/profiles/:username/follow',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      const params = socialProfileParamsSchema.parse(request.params);
+      try {
+        const relationship = await createSocialGraphService(
+          getDb(request.server),
+        ).follow(userId, params.username);
+        return { relationship };
+      } catch (error) {
+        return rethrowSocialError(error);
+      }
+    },
+  );
+
+  app.delete(
+    '/v1/social/profiles/:username/follow',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      const params = socialProfileParamsSchema.parse(request.params);
+      try {
+        const relationship = await createSocialGraphService(
+          getDb(request.server),
+        ).unfollow(userId, params.username);
+        return { relationship };
+      } catch (error) {
+        return rethrowSocialError(error);
+      }
+    },
+  );
+
+  app.post(
+    '/v1/social/follow-requests/:username/approve',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      const params = socialProfileParamsSchema.parse(request.params);
+      try {
+        const relationship = await createSocialGraphService(
+          getDb(request.server),
+        ).approveFollowRequest(userId, params.username);
+        return { relationship };
+      } catch (error) {
+        return rethrowSocialError(error);
+      }
+    },
+  );
+
+  app.post(
+    '/v1/social/follow-requests/:username/reject',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      const params = socialProfileParamsSchema.parse(request.params);
+      try {
+        const relationship = await createSocialGraphService(
+          getDb(request.server),
+        ).rejectFollowRequest(userId, params.username);
+        return { relationship };
+      } catch (error) {
+        return rethrowSocialError(error);
+      }
+    },
+  );
+
+  app.post(
+    '/v1/social/profiles/:username/block',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      const params = socialProfileParamsSchema.parse(request.params);
+      try {
+        const relationship = await createSocialGraphService(
+          getDb(request.server),
+        ).block(userId, params.username);
+        return { relationship };
+      } catch (error) {
+        return rethrowSocialError(error);
+      }
+    },
+  );
+
+  app.delete(
+    '/v1/social/profiles/:username/block',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      const params = socialProfileParamsSchema.parse(request.params);
+      try {
+        const relationship = await createSocialGraphService(
+          getDb(request.server),
+        ).unblock(userId, params.username);
+        return { relationship };
       } catch (error) {
         return rethrowSocialError(error);
       }

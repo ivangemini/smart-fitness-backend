@@ -22,6 +22,8 @@ export type { DeleteNutritionTargetInput, UpsertNutritionTargetInput } from './n
 export { RecoveryCheckInRepository } from './recovery-check-in-repository.js';
 export type { DeleteRecoveryCheckInInput, UpsertRecoveryCheckInInput } from './recovery-check-in-repository.js';
 export { SessionRepository } from './session-repository.js';
+export { SocialGraphRepository } from './social-graph-repository.js';
+export type { SocialRelationshipState } from './social-graph-repository.js';
 export { SocialProfileRepository, normalizeSocialUsername } from './social-profile-repository.js';
 export type { CreateSocialProfileInput, UpdateSocialProfileInput } from './social-profile-repository.js';
 export { StrengthContextRepository } from './strength-context-repository.js';

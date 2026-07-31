@@ -12,6 +12,7 @@ import { NutritionLibraryItemRepository } from './nutrition-library-item-reposit
 import { NutritionTargetRepository } from './nutrition-target-repository.js';
 import { RecoveryCheckInRepository } from './recovery-check-in-repository.js';
 import { SessionRepository } from './session-repository.js';
+import { SocialGraphRepository } from './social-graph-repository.js';
 import { SocialProfileRepository } from './social-profile-repository.js';
 import { StrengthContextRepository } from './strength-context-repository.js';
 import { SyncRepository } from './sync-repository.js';
@@ -27,6 +28,7 @@ export class RepositoryLayer {
   readonly devices: DeviceRepository;
   readonly sessions: SessionRepository;
   readonly socialProfiles: SocialProfileRepository;
+  readonly socialGraph: SocialGraphRepository;
   readonly sync: SyncRepository;
   readonly weightHistory: WeightHistoryRepository;
   readonly bodyMeasurements: BodyMeasurementRepository;
@@ -50,6 +52,7 @@ export class RepositoryLayer {
     this.devices = new DeviceRepository(db);
     this.sessions = new SessionRepository(db);
     this.socialProfiles = new SocialProfileRepository(db);
+    this.socialGraph = new SocialGraphRepository(db);
     this.sync = new SyncRepository(db);
     this.weightHistory = new WeightHistoryRepository(db);
     this.bodyMeasurements = new BodyMeasurementRepository(db);
