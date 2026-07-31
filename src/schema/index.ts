@@ -6,6 +6,7 @@ export * from './password-reset-tokens.js';
 export * from './social-profiles.js';
 export * from './social-graph.js';
 export * from './social-workout-posts.js';
+export * from './social-workout-reactions.js';
 export * from './fitness/index.js';
 export * from './catalog/index.js';
 export * from './sync/index.js';
@@ -38,6 +39,7 @@ import {
 } from './social-graph.js';
 import { socialProfiles } from './social-profiles.js';
 import { socialWorkoutPosts } from './social-workout-posts.js';
+import { socialWorkoutReactions } from './social-workout-reactions.js';
 import { conflicts } from './sync/conflicts.js';
 import { syncOperations } from './sync/sync-operations.js';
 import { users } from './users.js';
@@ -55,6 +57,7 @@ export const schema = {
   socialFollowRequests,
   socialBlocks,
   socialWorkoutPosts,
+  socialWorkoutReactions,
   workoutTemplates,
   workoutSessions,
   workoutSessionExercises,

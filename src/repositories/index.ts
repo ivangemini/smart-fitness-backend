@@ -34,6 +34,8 @@ export type {
   SocialWorkoutSource,
   SocialWorkoutSourceSet,
 } from './social-workout-post-repository.js';
+export { SocialWorkoutReactionRepository } from './social-workout-reaction-repository.js';
+export type { SocialWorkoutReactionState } from './social-workout-reaction-repository.js';
 export { StrengthContextRepository } from './strength-context-repository.js';
 export type { StrengthContextSessionRecord, StrengthContextSetRecord, StrengthContextWeightRecord } from './strength-context-repository.js';
 export { SyncRepository } from './sync-repository.js';

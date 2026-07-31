@@ -58,6 +58,7 @@ runDbTests('database migration integration', () => {
       'social_follows',
       'social_profiles',
       'social_workout_posts',
+      'social_workout_reactions',
       'sync_operations',
       'training_programs',
       'user_limitations',
@@ -183,13 +184,16 @@ runDbTests('database migration integration', () => {
        values ($1, $2, now() - interval '30 minutes', now(), 30, 'completed', 1);`,
       [workoutSessionId, userId],
     );
-    await pool.query(
+    const socialPostResult = await pool.query<{ id: string }>(
       `insert into social_workout_posts
        (user_id, source_workout_session_id, source_workout_revision,
         snapshot_version, snapshot, idempotency_key)
-       values ($1, $2, 1, 1, '{"schemaVersion":1}'::jsonb, 'migration-post-key');`,
+       values ($1, $2, 1, 1, '{"schemaVersion":1}'::jsonb, 'migration-post-key')
+       returning id;`,
       [userId, workoutSessionId],
     );
+    const socialPostId = socialPostResult.rows[0]?.id;
+    expect(socialPostId).toBeTruthy();
     await expect(
       pool.query(
         `insert into social_workout_posts
@@ -208,6 +212,44 @@ runDbTests('database migration integration', () => {
         [userId],
       ),
     ).rejects.toMatchObject({ code: '23514' });
+
+    await pool.query(
+      `insert into social_workout_reactions (post_id, user_id)
+       values ($1, $2);`,
+      [socialPostId, secondUserId],
+    );
+    await expect(
+      pool.query(
+        `insert into social_workout_reactions (post_id, user_id)
+         values ($1, $2);`,
+        [socialPostId, secondUserId],
+      ),
+    ).rejects.toMatchObject({ code: '23505' });
+    await expect(
+      pool.query(
+        `insert into social_workout_reactions (post_id, user_id)
+         values ($1, $2);`,
+        [randomUUID(), secondUserId],
+      ),
+    ).rejects.toMatchObject({ code: '23503' });
+    await expect(
+      pool.query(
+        `insert into social_workout_reactions (post_id, user_id)
+         values ($1, $2);`,
+        [socialPostId, randomUUID()],
+      ),
+    ).rejects.toMatchObject({ code: '23503' });
+
+    await pool.query('delete from social_workout_posts where id = $1;', [
+      socialPostId,
+    ]);
+    const reactionCount = await pool.query<{ count: string }>(
+      `select count(*)::text as count
+       from social_workout_reactions
+       where post_id = $1;`,
+      [socialPostId],
+    );
+    expect(Number(reactionCount.rows[0]?.count)).toBe(0);
   });
 
   it('creates indexes for updatedAt, revision, and deviceId', async () => {
@@ -245,6 +287,9 @@ runDbTests('database migration integration', () => {
         'social_workout_posts_user_idempotency_unique',
         'social_workout_posts_user_created_idx',
         'social_workout_posts_source_session_idx',
+        'social_workout_reactions_post_user_unique',
+        'social_workout_reactions_post_idx',
+        'social_workout_reactions_user_idx',
       ]),
     );
   });
