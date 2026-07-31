@@ -150,6 +150,7 @@ jobs:
           tests/social-profile-relationship-visibility.test.ts
           tests/social-relationship-lists.test.ts
           tests/social-workout-posts.test.ts
+          tests/social-following-feed.test.ts
           --maxWorkers=1 --no-file-parallelism
           > social-api-test.log 2>&1
 
