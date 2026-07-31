@@ -211,7 +211,7 @@ export class SocialContentModerationFixture {
     sourceWorkoutSessionId: string,
     input: { caption: string; idempotencyKey?: string },
   ) {
-    return app.inject({
+    const response = await app.inject({
       method: 'POST',
       url: '/v1/social/workout-posts',
       headers: this.auth(user.accessToken),
@@ -231,5 +231,9 @@ export class SocialContentModerationFixture {
         },
       },
     });
+    if (app === this.disabledApp && response.statusCode !== 200) {
+      throw new Error(`Disabled moderation changed Social behavior: ${response.body}`);
+    }
+    return response;
   }
 }
