@@ -17,6 +17,7 @@ import {
   socialProfileParamsSchema,
   upsertSocialProfileBodySchema,
 } from './schemas.js';
+import { registerSocialWorkoutPostRoutes } from './workout-post-routes.js';
 
 type RequestWithDb = { db: Database };
 
@@ -219,4 +220,6 @@ export const registerSocialRoutes = (app: FastifyInstance): void => {
       }
     },
   );
+
+  registerSocialWorkoutPostRoutes(app);
 };
