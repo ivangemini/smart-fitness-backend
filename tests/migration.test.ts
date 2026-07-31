@@ -57,6 +57,7 @@ runDbTests('database migration integration', () => {
       'social_follow_requests',
       'social_follows',
       'social_profiles',
+      'social_workout_posts',
       'sync_operations',
       'training_programs',
       'user_limitations',
@@ -174,6 +175,39 @@ runDbTests('database migration integration', () => {
         [userId],
       ),
     ).rejects.toMatchObject({ code: '23514' });
+
+    const workoutSessionId = randomUUID();
+    await pool.query(
+      `insert into workout_sessions
+       (id, user_id, started_at, ended_at, duration_minutes, status, revision)
+       values ($1, $2, now() - interval '30 minutes', now(), 30, 'completed', 1);`,
+      [workoutSessionId, userId],
+    );
+    await pool.query(
+      `insert into social_workout_posts
+       (user_id, source_workout_session_id, source_workout_revision,
+        snapshot_version, snapshot, idempotency_key)
+       values ($1, $2, 1, 1, '{"schemaVersion":1}'::jsonb, 'migration-post-key');`,
+      [userId, workoutSessionId],
+    );
+    await expect(
+      pool.query(
+        `insert into social_workout_posts
+         (user_id, source_workout_session_id, source_workout_revision,
+          snapshot_version, snapshot, idempotency_key)
+         values ($1, $2, 1, 1, '{"schemaVersion":1}'::jsonb, 'migration-post-key');`,
+        [userId, workoutSessionId],
+      ),
+    ).rejects.toMatchObject({ code: '23505' });
+    await expect(
+      pool.query(
+        `insert into social_workout_posts
+         (user_id, source_workout_revision, snapshot_version, snapshot,
+          idempotency_key)
+         values ($1, 1, 2, '{"schemaVersion":2}'::jsonb, 'bad-version');`,
+        [userId],
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
   });
 
   it('creates indexes for updatedAt, revision, and deviceId', async () => {
@@ -208,6 +242,9 @@ runDbTests('database migration integration', () => {
         'social_blocks_pair_unique',
         'social_blocks_blocker_idx',
         'social_blocks_blocked_idx',
+        'social_workout_posts_user_idempotency_unique',
+        'social_workout_posts_user_created_idx',
+        'social_workout_posts_source_session_idx',
       ]),
     );
   });
