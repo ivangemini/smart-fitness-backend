@@ -13,6 +13,7 @@ export * from './social-write-rate-limits.js';
 export * from './social-reports.js';
 export * from './social-moderation-actions.js';
 export * from './social-moderation-restrictions.js';
+export * from './social-content-moderation-runs.js';
 export * from './fitness/index.js';
 export * from './catalog/index.js';
 export * from './sync/index.js';
@@ -38,6 +39,7 @@ import { foodCatalog } from './catalog/food-catalog.js';
 import { foodCache } from './catalog/food-cache.js';
 import { sessions } from './sessions.js';
 import { passwordResetTokens } from './password-reset-tokens.js';
+import { socialContentModerationRuns } from './social-content-moderation-runs.js';
 import {
   socialBlocks,
   socialFollowRequests,
@@ -80,6 +82,7 @@ export const schema = {
   socialModerationActions,
   socialModerationRestrictions,
   socialModerationRestrictionActions,
+  socialContentModerationRuns,
   workoutTemplates,
   workoutSessions,
   workoutSessionExercises,
