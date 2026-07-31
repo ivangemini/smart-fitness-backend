@@ -16,12 +16,6 @@ CREATE TABLE IF NOT EXISTS "social_reports" (
   CONSTRAINT "social_reports_target_user_id_users_id_fk"
     FOREIGN KEY ("target_user_id") REFERENCES "public"."users"("id")
     ON DELETE cascade ON UPDATE no action,
-  CONSTRAINT "social_reports_post_id_social_workout_posts_id_fk"
-    FOREIGN KEY ("post_id") REFERENCES "public"."social_workout_posts"("id")
-    ON DELETE cascade ON UPDATE no action,
-  CONSTRAINT "social_reports_comment_id_social_workout_comments_id_fk"
-    FOREIGN KEY ("comment_id") REFERENCES "public"."social_workout_comments"("id")
-    ON DELETE cascade ON UPDATE no action,
   CONSTRAINT "social_reports_not_self_check"
     CHECK ("reporter_user_id" <> "target_user_id"),
   CONSTRAINT "social_reports_target_type_check"
@@ -30,6 +24,8 @@ CREATE TABLE IF NOT EXISTS "social_reports" (
     CHECK ("reason" in ('spam', 'harassment', 'hate_speech', 'violence', 'sexual_content', 'self_harm', 'privacy', 'impersonation', 'other')),
   CONSTRAINT "social_reports_status_check"
     CHECK ("status" in ('received', 'reviewing', 'actioned', 'dismissed')),
+  CONSTRAINT "social_reports_dedupe_key_check"
+    CHECK (char_length(btrim("dedupe_key")) between 1 and 192),
   CONSTRAINT "social_reports_target_shape_check"
     CHECK (
       ("target_type" = 'profile' and "post_id" is null and "comment_id" is null)
