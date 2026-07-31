@@ -15,6 +15,7 @@ import {
 } from '../../services/social-profile/index.js';
 import {
   socialProfileParamsSchema,
+  socialRelationshipListQuerySchema,
   upsertSocialProfileBodySchema,
 } from './schemas.js';
 import { registerSocialWorkoutPostRoutes } from './workout-post-routes.js';
@@ -57,8 +58,14 @@ const mapSocialServiceError = (error: unknown): AppError | null => {
     return new AppError(404, error.code, 'Social profile not found');
   }
   if (!(error instanceof SocialGraphServiceError)) return null;
-  if (error.code === 'SOCIAL_SELF_RELATION') {
-    return new AppError(400, error.code, 'Cannot create a social relation to self');
+  if (
+    error.code === 'SOCIAL_SELF_RELATION' ||
+    error.code === 'SOCIAL_RELATION_LIST_INVALID_CURSOR'
+  ) {
+    return new AppError(400, error.code, 'Invalid social relation request');
+  }
+  if (error.code === 'SOCIAL_PROFILE_REQUIRED') {
+    return new AppError(409, error.code, 'Social profile is required');
   }
   if (
     error.code === 'SOCIAL_PROFILE_BLOCKED_BY_VIEWER' ||
@@ -103,6 +110,70 @@ export const registerSocialRoutes = (app: FastifyInstance): void => {
       return rethrowSocialError(error);
     }
   });
+
+  app.get(
+    '/v1/social/followers',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      const query = socialRelationshipListQuerySchema.parse(request.query);
+      try {
+        return await createSocialGraphService(
+          getDb(request.server),
+        ).listFollowers(userId, query);
+      } catch (error) {
+        return rethrowSocialError(error);
+      }
+    },
+  );
+
+  app.get(
+    '/v1/social/following',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      const query = socialRelationshipListQuerySchema.parse(request.query);
+      try {
+        return await createSocialGraphService(
+          getDb(request.server),
+        ).listFollowing(userId, query);
+      } catch (error) {
+        return rethrowSocialError(error);
+      }
+    },
+  );
+
+  app.get(
+    '/v1/social/follow-requests/incoming',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      const query = socialRelationshipListQuerySchema.parse(request.query);
+      try {
+        return await createSocialGraphService(
+          getDb(request.server),
+        ).listIncomingFollowRequests(userId, query);
+      } catch (error) {
+        return rethrowSocialError(error);
+      }
+    },
+  );
+
+  app.get(
+    '/v1/social/follow-requests/outgoing',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      const query = socialRelationshipListQuerySchema.parse(request.query);
+      try {
+        return await createSocialGraphService(
+          getDb(request.server),
+        ).listOutgoingFollowRequests(userId, query);
+      } catch (error) {
+        return rethrowSocialError(error);
+      }
+    },
+  );
 
   app.get(
     '/v1/social/profiles/:username',
