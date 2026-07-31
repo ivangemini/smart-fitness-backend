@@ -26,6 +26,13 @@ export { SocialGraphRepository } from './social-graph-repository.js';
 export type { SocialRelationshipState } from './social-graph-repository.js';
 export { SocialProfileRepository, normalizeSocialUsername } from './social-profile-repository.js';
 export type { CreateSocialProfileInput, UpdateSocialProfileInput } from './social-profile-repository.js';
+export { SocialWorkoutPostRepository } from './social-workout-post-repository.js';
+export type {
+  CreateSocialWorkoutPostInput,
+  SocialWorkoutPostCursor,
+  SocialWorkoutSource,
+  SocialWorkoutSourceSet,
+} from './social-workout-post-repository.js';
 export { StrengthContextRepository } from './strength-context-repository.js';
 export type { StrengthContextSessionRecord, StrengthContextSetRecord, StrengthContextWeightRecord } from './strength-context-repository.js';
 export { SyncRepository } from './sync-repository.js';
