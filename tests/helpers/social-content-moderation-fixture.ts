@@ -72,7 +72,7 @@ export class SocialContentModerationFixture {
 
   constructor(
     private readonly baseDatabaseUrl: string,
-    private readonly databaseName: string,
+    private readonly databaseName = `smart_fitness_backend_content_moderation_${randomUUID().replaceAll('-', '')}`,
   ) {
     const adminUrl = new URL(baseDatabaseUrl);
     adminUrl.pathname = '/postgres';
