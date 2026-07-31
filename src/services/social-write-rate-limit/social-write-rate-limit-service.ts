@@ -7,6 +7,7 @@ export const SOCIAL_WRITE_RATE_LIMIT_ACTIONS = [
   'workout_post_create',
   'reaction_toggle',
   'comment_create',
+  'report_create',
 ] as const;
 
 export type SocialWriteRateLimitAction =
@@ -40,6 +41,10 @@ const POLICIES: Record<
   comment_create: [
     { policyKey: 'comment_create_10m', limit: 20, windowSeconds: 600 },
     { policyKey: 'comment_create_day', limit: 100, windowSeconds: 86400 },
+  ],
+  report_create: [
+    { policyKey: 'report_create_10m', limit: 10, windowSeconds: 600 },
+    { policyKey: 'report_create_day', limit: 50, windowSeconds: 86400 },
   ],
 };
 
