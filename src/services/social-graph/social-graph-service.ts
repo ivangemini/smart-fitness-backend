@@ -2,6 +2,8 @@ import type { Database } from '../../db/client.js';
 import {
   createRepositoryLayer,
   type RepositoryLayer,
+  type SocialGraphListCursor,
+  type SocialGraphListRow,
 } from '../../repositories/index.js';
 import type { SocialProfileRow } from '../../schema/social-profiles.js';
 import { toSocialProfileDto } from '../social-profile/social-profile-service.js';
@@ -9,17 +11,41 @@ import {
   assertSocialProfileViewIsNotBlocked,
   assertSocialRelationshipIsNotBlocked,
   assertSocialTargetIsNotSelf,
+  SOCIAL_PROFILE_LIST_DTO_SCHEMA_VERSION,
   SocialGraphServiceError,
+  toSocialProfileListItemDto,
   toSocialRelationshipDto,
+  type SocialProfileListPageDto,
   type SocialProfileViewDto,
   type SocialRelationshipDto,
 } from './social-graph-model.js';
+
+export type SocialGraphListInput = {
+  limit: number;
+  cursor?: string;
+};
 
 export type SocialGraphService = {
   getProfileView(
     viewerUserId: string,
     username: string,
   ): Promise<SocialProfileViewDto>;
+  listFollowers(
+    viewerUserId: string,
+    input: SocialGraphListInput,
+  ): Promise<SocialProfileListPageDto>;
+  listFollowing(
+    viewerUserId: string,
+    input: SocialGraphListInput,
+  ): Promise<SocialProfileListPageDto>;
+  listIncomingFollowRequests(
+    viewerUserId: string,
+    input: SocialGraphListInput,
+  ): Promise<SocialProfileListPageDto>;
+  listOutgoingFollowRequests(
+    viewerUserId: string,
+    input: SocialGraphListInput,
+  ): Promise<SocialProfileListPageDto>;
   follow(viewerUserId: string, username: string): Promise<SocialRelationshipDto>;
   unfollow(viewerUserId: string, username: string): Promise<SocialRelationshipDto>;
   approveFollowRequest(
@@ -43,6 +69,71 @@ const loadTargetProfile = async (
     throw new SocialGraphServiceError('SOCIAL_PROFILE_NOT_FOUND');
   }
   return profile;
+};
+
+const requireOwnProfile = async (
+  repositories: RepositoryLayer,
+  userId: string,
+): Promise<void> => {
+  const profile = await repositories.socialProfiles.getByUserId(userId);
+  if (!profile) {
+    throw new SocialGraphServiceError('SOCIAL_PROFILE_REQUIRED');
+  }
+};
+
+const encodeListCursor = (row: SocialGraphListRow): string =>
+  Buffer.from(
+    JSON.stringify({
+      createdAt: row.edgeCreatedAt.toISOString(),
+      id: row.edgeId,
+    }),
+    'utf8',
+  ).toString('base64url');
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const decodeListCursor = (
+  value: string | undefined,
+): SocialGraphListCursor | undefined => {
+  if (!value) return undefined;
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(value, 'base64url').toString('utf8'),
+    ) as { createdAt?: unknown; id?: unknown };
+    if (
+      typeof parsed.createdAt !== 'string' ||
+      typeof parsed.id !== 'string' ||
+      !UUID_PATTERN.test(parsed.id)
+    ) {
+      throw new Error('invalid cursor');
+    }
+    const createdAt = new Date(parsed.createdAt);
+    if (Number.isNaN(createdAt.getTime())) throw new Error('invalid cursor');
+    return { createdAt, id: parsed.id };
+  } catch {
+    throw new SocialGraphServiceError('SOCIAL_RELATION_LIST_INVALID_CURSOR');
+  }
+};
+
+const loadListPage = async (
+  input: SocialGraphListInput,
+  load: (
+    limit: number,
+    cursor?: SocialGraphListCursor,
+  ) => Promise<SocialGraphListRow[]>,
+): Promise<SocialProfileListPageDto> => {
+  const rows = await load(input.limit + 1, decodeListCursor(input.cursor));
+  const hasMore = rows.length > input.limit;
+  const pageRows = rows.slice(0, input.limit);
+  return {
+    schemaVersion: SOCIAL_PROFILE_LIST_DTO_SCHEMA_VERSION,
+    items: pageRows.map(toSocialProfileListItemDto),
+    nextCursor:
+      hasMore && pageRows.length > 0
+        ? encodeListCursor(pageRows[pageRows.length - 1]!)
+        : null,
+  };
 };
 
 export const createSocialGraphService = (db: Database): SocialGraphService => {
@@ -70,8 +161,41 @@ export const createSocialGraphService = (db: Database): SocialGraphService => {
       };
     },
 
+    listFollowers(viewerUserId, input) {
+      return loadListPage(input, (limit, cursor) =>
+        repositories.socialGraph.listFollowers(viewerUserId, limit, cursor),
+      );
+    },
+
+    listFollowing(viewerUserId, input) {
+      return loadListPage(input, (limit, cursor) =>
+        repositories.socialGraph.listFollowing(viewerUserId, limit, cursor),
+      );
+    },
+
+    listIncomingFollowRequests(viewerUserId, input) {
+      return loadListPage(input, (limit, cursor) =>
+        repositories.socialGraph.listIncomingFollowRequests(
+          viewerUserId,
+          limit,
+          cursor,
+        ),
+      );
+    },
+
+    listOutgoingFollowRequests(viewerUserId, input) {
+      return loadListPage(input, (limit, cursor) =>
+        repositories.socialGraph.listOutgoingFollowRequests(
+          viewerUserId,
+          limit,
+          cursor,
+        ),
+      );
+    },
+
     follow(viewerUserId, username) {
       return repositories.runInTransaction(async (tx) => {
+        await requireOwnProfile(tx, viewerUserId);
         const profile = await loadTargetProfile(tx, username);
         assertSocialTargetIsNotSelf(viewerUserId, profile.userId);
         const relationship = await tx.socialGraph.getRelationship(
