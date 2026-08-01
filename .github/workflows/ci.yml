@@ -39,6 +39,7 @@ jobs:
         run: |
           node scripts/apply-s7-2-integration.mjs
           node scripts/refine-s7-2.mjs
+          node scripts/fix-s7-2-fixtures.mjs
 
       - name: Format changed files
         run: >-
@@ -55,6 +56,7 @@ jobs:
           src/routes/social/index.ts
           src/routes/social/media-routes.ts
           src/schema/social-media-assets.ts
+          src/services/social-media/social-media-service.test.ts
           src/services/social-media-upload/*.ts
           src/services/social-write-rate-limit/social-write-rate-limit-service.ts
           tests/helpers/social-media-upload-fixture.ts
@@ -67,6 +69,7 @@ jobs:
           rm -f .github/workflows/prepare-s7-2-branch.yml
           rm -f scripts/apply-s7-2-integration.mjs
           rm -f scripts/refine-s7-2.mjs
+          rm -f scripts/fix-s7-2-fixtures.mjs
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add --all
