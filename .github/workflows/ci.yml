@@ -48,7 +48,6 @@ jobs:
           package-lock.json
           src/app/createApp.ts
           src/config/env.ts
-          src/db/migrations/0025_social_media_private_quarantine.sql
           src/db/migrations/meta/_journal.json
           src/modules/object-storage/*.ts
           src/modules/social-media/*.ts
