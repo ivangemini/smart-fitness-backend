@@ -148,6 +148,7 @@ jobs:
           npx vitest run
           tests/migration.test.ts
           tests/social-content-moderation-migration.test.ts
+          tests/social-media-assets-migration.test.ts
           --maxWorkers=1 --no-file-parallelism
           > migration-test.log 2>&1
 
