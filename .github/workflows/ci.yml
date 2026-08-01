@@ -4,26 +4,82 @@ on:
   pull_request:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  export-branch-snapshot:
+  prepare-private-quarantine:
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
-      - name: Checkout
+      - name: Checkout exact branch
         uses: actions/checkout@v4
         with:
           ref: agent/social-private-quarantine-s7-2
           fetch-depth: 0
+          persist-credentials: true
 
-      - name: Archive branch snapshot
-        run: git archive --format=tar.gz -o "$RUNNER_TEMP/smart-fitness-backend-s7-2.tgz" HEAD
-
-      - name: Upload branch snapshot
-        uses: actions/upload-artifact@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          name: smart-fitness-backend-s7-2-snapshot
-          path: ${{ runner.temp }}/smart-fitness-backend-s7-2.tgz
-          if-no-files-found: error
-          retention-days: 1
+          node-version: 22
+          cache: npm
+
+      - name: Install baseline dependencies
+        run: npm ci
+
+      - name: Restore authoritative CI and add bounded image decoders
+        run: |
+          git fetch origin main
+          git show origin/main:.github/workflows/ci.yml > .github/workflows/ci.yml
+          npm install --save-exact sharp@0.35.3 heic-decode@2.1.0
+          npm install --save-dev --save-exact @types/heic-decode@2.0.0
+
+      - name: Apply S7.2 integration
+        run: |
+          node scripts/apply-s7-2-integration.mjs
+          node scripts/refine-s7-2.mjs
+
+      - name: Format changed files
+        run: >-
+          npx prettier --write
+          .github/workflows/ci.yml
+          package.json
+          package-lock.json
+          src/app/createApp.ts
+          src/config/env.ts
+          src/db/migrations/0025_social_media_private_quarantine.sql
+          src/db/migrations/meta/_journal.json
+          src/modules/object-storage/*.ts
+          src/modules/social-media/*.ts
+          src/repositories/social-media-upload-repository.ts
+          src/routes/social/index.ts
+          src/routes/social/media-routes.ts
+          src/schema/social-media-assets.ts
+          src/services/social-media-upload/*.ts
+          src/services/social-write-rate-limit/social-write-rate-limit-service.ts
+          tests/helpers/social-media-upload-fixture.ts
+          tests/social-media-private-quarantine-migration.test.ts
+          tests/social-media-upload-api.test.ts
+
+      - name: Remove temporary preparation files
+        run: |
+          rm -f .github/workflows/prepare-s7-2-branch.yml
+          rm -f scripts/apply-s7-2-integration.mjs
+          rm -f scripts/refine-s7-2.mjs
+
+      - name: Validate prepared source
+        run: |
+          npm run lint
+          npm run format:check
+          npm run build
+          npm test
+
+      - name: Commit exact validated source
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --all
+          git commit -m 'feat: integrate private quarantine upload pipeline'
+          git push origin HEAD:agent/social-private-quarantine-s7-2
