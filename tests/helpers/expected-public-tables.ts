@@ -20,6 +20,7 @@ export const EXPECTED_PUBLIC_TABLES = [
   'social_content_moderation_runs',
   'social_follow_requests',
   'social_follows',
+  'social_media_assets',
   'social_moderation_actions',
   'social_moderation_restriction_actions',
   'social_moderation_restrictions',
