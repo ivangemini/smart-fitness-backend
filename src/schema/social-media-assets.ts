@@ -38,17 +38,17 @@ export const socialMediaAssets = pgTable(
     stateVersion: integer('state_version').notNull().default(1),
     idempotencyKey: varchar('idempotency_key', { length: 128 }).notNull(),
     requestHash: varchar('request_hash', { length: 64 }).notNull(),
-    stateReasonCode: varchar('state_reason_code', { length: 64 }).$type<
-      SocialMediaStateReasonCode | null
-    >(),
+    stateReasonCode: varchar('state_reason_code', {
+      length: 64,
+    }).$type<SocialMediaStateReasonCode | null>(),
     processingToken: uuid('processing_token'),
     processingLeaseExpiresAt: timestamp('processing_lease_expires_at', {
       withTimezone: true,
       mode: 'date',
     }),
-    publicDescriptor: jsonb('public_descriptor').$type<
-      SocialMediaPublicDescriptor | null
-    >(),
+    publicDescriptor: jsonb(
+      'public_descriptor',
+    ).$type<SocialMediaPublicDescriptor | null>(),
     retentionUntil: timestamp('retention_until', {
       withTimezone: true,
       mode: 'date',

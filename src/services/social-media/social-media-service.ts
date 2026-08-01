@@ -87,9 +87,7 @@ const buildRequestHash = (input: CreateSocialMediaAssetInput): string =>
 const toIso = (value: Date | null): string | null =>
   value ? value.toISOString() : null;
 
-const toInternalDto = (
-  row: SocialMediaAssetRow,
-): SocialMediaAssetInternalDto =>
+const toInternalDto = (row: SocialMediaAssetRow): SocialMediaAssetInternalDto =>
   socialMediaAssetInternalDtoSchema.parse({
     schemaVersion: SOCIAL_MEDIA_LIFECYCLE_VERSION,
     assetId: row.id,
@@ -113,7 +111,9 @@ const toInternalDto = (
     deletedAt: toIso(row.deletedAt),
   });
 
-const requireOwnedRow = (row: SocialMediaAssetRow | null): SocialMediaAssetRow => {
+const requireOwnedRow = (
+  row: SocialMediaAssetRow | null,
+): SocialMediaAssetRow => {
   if (!row) {
     throw new SocialMediaServiceError(
       'SOCIAL_MEDIA_ASSET_NOT_FOUND',
@@ -186,7 +186,10 @@ export class SocialMediaService {
   ): Promise<{ asset: SocialMediaAssetInternalDto; processingToken: string }> {
     const now = options.now ?? new Date();
     const leaseMs = options.leaseMs ?? DEFAULT_PROCESSING_LEASE_MS;
-    if (leaseMs < MIN_PROCESSING_LEASE_MS || leaseMs > MAX_PROCESSING_LEASE_MS) {
+    if (
+      leaseMs < MIN_PROCESSING_LEASE_MS ||
+      leaseMs > MAX_PROCESSING_LEASE_MS
+    ) {
       throw new SocialMediaServiceError(
         'SOCIAL_MEDIA_INVALID_TRANSITION',
         'Processing lease is outside the bounded range',
@@ -297,11 +300,12 @@ export class SocialMediaService {
     });
   }
 
-  async recoverStaleProcessing(
-    now = new Date(),
-    limit = 25,
-  ): Promise<number> {
-    if (!Number.isInteger(limit) || limit < 1 || limit > MAX_STALE_RECOVERY_BATCH) {
+  async recoverStaleProcessing(now = new Date(), limit = 25): Promise<number> {
+    if (
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > MAX_STALE_RECOVERY_BATCH
+    ) {
       throw new SocialMediaServiceError(
         'SOCIAL_MEDIA_INVALID_TRANSITION',
         'Stale recovery batch limit is invalid',
@@ -395,4 +399,5 @@ export class SocialMediaService {
 
 export const createSocialMediaService = (
   db: RepositoryDb,
-): SocialMediaService => new SocialMediaService(new SocialMediaAssetRepository(db));
+): SocialMediaService =>
+  new SocialMediaService(new SocialMediaAssetRepository(db));

@@ -225,18 +225,14 @@ describe('SocialMediaService', () => {
       }),
     ).rejects.toMatchObject({ code: 'SOCIAL_MEDIA_STALE_STATE' });
 
-    const approved = await service.completeProcessing(
-      userId,
-      created.assetId,
-      {
-        expectedStateVersion: started.asset.stateVersion,
-        processingToken: started.processingToken,
-        nextState: 'approved',
-        reasonCode: null,
-        publicDescriptor: createDescriptor(created.assetId),
-        now: new Date('2026-08-02T00:02:10.000Z'),
-      },
-    );
+    const approved = await service.completeProcessing(userId, created.assetId, {
+      expectedStateVersion: started.asset.stateVersion,
+      processingToken: started.processingToken,
+      nextState: 'approved',
+      reasonCode: null,
+      publicDescriptor: createDescriptor(created.assetId),
+      now: new Date('2026-08-02T00:02:10.000Z'),
+    });
     expect(approved.state).toBe('approved');
     expect(approved.publicDescriptor?.assetId).toBe(created.assetId);
 
@@ -271,14 +267,10 @@ describe('SocialMediaService', () => {
     );
 
     await expect(
-      service.recoverStaleProcessing(
-        new Date('2026-08-02T00:00:29.000Z'),
-      ),
+      service.recoverStaleProcessing(new Date('2026-08-02T00:00:29.000Z')),
     ).resolves.toBe(0);
     await expect(
-      service.recoverStaleProcessing(
-        new Date('2026-08-02T00:00:31.000Z'),
-      ),
+      service.recoverStaleProcessing(new Date('2026-08-02T00:00:31.000Z')),
     ).resolves.toBe(1);
     const recovered = await service.getOwnedAsset(userId, created.assetId);
     expect(recovered.state).toBe('quarantined');
@@ -309,17 +301,13 @@ describe('SocialMediaService', () => {
       created.assetId,
       quarantined.stateVersion,
     );
-    const approved = await service.completeProcessing(
-      userId,
-      created.assetId,
-      {
-        expectedStateVersion: started.asset.stateVersion,
-        processingToken: started.processingToken,
-        nextState: 'approved',
-        reasonCode: null,
-        publicDescriptor: createDescriptor(created.assetId),
-      },
-    );
+    const approved = await service.completeProcessing(userId, created.assetId, {
+      expectedStateVersion: started.asset.stateVersion,
+      processingToken: started.processingToken,
+      nextState: 'approved',
+      reasonCode: null,
+      publicDescriptor: createDescriptor(created.assetId),
+    });
     const deleted = await service.deleteOwnedAsset(
       userId,
       created.assetId,
@@ -330,18 +318,10 @@ describe('SocialMediaService', () => {
     expect(deleted.stateReasonCode).toBe('user_deleted');
 
     await expect(
-      service.deleteOwnedAsset(
-        userId,
-        created.assetId,
-        deleted.stateVersion,
-      ),
+      service.deleteOwnedAsset(userId, created.assetId, deleted.stateVersion),
     ).resolves.toEqual(deleted);
     await expect(
-      service.deleteOwnedAsset(
-        userId,
-        created.assetId,
-        approved.stateVersion,
-      ),
+      service.deleteOwnedAsset(userId, created.assetId, approved.stateVersion),
     ).rejects.toBeInstanceOf(SocialMediaServiceError);
   });
 });

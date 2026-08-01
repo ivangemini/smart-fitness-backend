@@ -7,8 +7,7 @@ export const SOCIAL_MEDIA_ASSET_TYPES = [
   'avatar',
   'workout_post_image',
 ] as const;
-export type SocialMediaAssetType =
-  (typeof SOCIAL_MEDIA_ASSET_TYPES)[number];
+export type SocialMediaAssetType = (typeof SOCIAL_MEDIA_ASSET_TYPES)[number];
 
 export const SOCIAL_MEDIA_STATES = [
   'upload_pending',

@@ -37,13 +37,9 @@ const descriptor: SocialMediaPublicDescriptor = {
 };
 
 describe('Social media lifecycle state machine', () => {
-  it.each<[
-    SocialMediaState,
-    SocialMediaState,
-    string | null,
-    boolean,
-    boolean,
-  ]>([
+  it.each<
+    [SocialMediaState, SocialMediaState, string | null, boolean, boolean]
+  >([
     ['upload_pending', 'quarantined', null, false, false],
     ['quarantined', 'processing', null, false, false],
     ['processing', 'quarantined', null, true, false],
@@ -55,22 +51,10 @@ describe('Social media lifecycle state machine', () => {
       false,
     ],
     ['processing', 'approved', null, true, true],
-    [
-      'processing',
-      'rejected',
-      'moderation_rejected',
-      true,
-      false,
-    ],
+    ['processing', 'rejected', 'moderation_rejected', true, false],
     ['processing', 'failed', 'processing_failed', true, false],
     ['review_required', 'approved', null, false, true],
-    [
-      'review_required',
-      'rejected',
-      'moderation_rejected',
-      false,
-      false,
-    ],
+    ['review_required', 'rejected', 'moderation_rejected', false, false],
     ['approved', 'deleted', 'user_deleted', false, false],
     ['rejected', 'deleted', 'user_deleted', false, false],
     ['failed', 'upload_pending', null, false, false],

@@ -99,10 +99,7 @@ export class SocialMediaAssetRepository extends BaseRepository {
           lastTransitionAt: now,
         })
         .onConflictDoNothing({
-          target: [
-            socialMediaAssets.userId,
-            socialMediaAssets.idempotencyKey,
-          ],
+          target: [socialMediaAssets.userId, socialMediaAssets.idempotencyKey],
         })
         .returning();
       if (created) return created;
@@ -130,10 +127,7 @@ export class SocialMediaAssetRepository extends BaseRepository {
       ];
       if (input.expectedProcessingToken !== null) {
         conditions.push(
-          eq(
-            socialMediaAssets.processingToken,
-            input.expectedProcessingToken,
-          ),
+          eq(socialMediaAssets.processingToken, input.expectedProcessingToken),
         );
       }
 

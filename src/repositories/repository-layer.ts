@@ -73,8 +73,9 @@ export class RepositoryLayer {
     this.sessions = new SessionRepository(db);
     this.socialProfiles = new SocialProfileRepository(db);
     this.socialGraph = new SocialGraphRepository(db);
-    this.socialContentModerationRuns =
-      new SocialContentModerationRunRepository(db);
+    this.socialContentModerationRuns = new SocialContentModerationRunRepository(
+      db,
+    );
     this.socialMediaAssets = new SocialMediaAssetRepository(db);
     this.socialModeration = new SocialModerationRepository(db);
     this.socialModerationRestrictions =
