@@ -80,6 +80,18 @@ runTests('social media assets migration', () => {
       'rejected_at',
       'failed_at',
       'deleted_at',
+      'quarantine_object_key',
+      'upload_expires_at',
+      'declared_media_type',
+      'declared_byte_size',
+      'upload_attempt_count',
+      'validation_version',
+      'validated_media_type',
+      'validated_byte_size',
+      'source_width',
+      'source_height',
+      'source_pixel_count',
+      'source_sha256',
     ]);
     expect(columns.rows.map((row) => row.column_name)).not.toEqual(
       expect.arrayContaining(['bytes', 'image_bytes', 'binary_data']),
@@ -93,6 +105,7 @@ runTests('social media assets migration', () => {
       expect.arrayContaining([
         'social_media_assets_owner_idempotency_unique',
         'social_media_assets_owner_state_updated_idx',
+        'social_media_assets_upload_expiry_idx',
         'social_media_assets_processing_lease_idx',
         'social_media_assets_retention_idx',
       ]),

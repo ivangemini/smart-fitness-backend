@@ -90,6 +90,7 @@ jobs:
           CORS_ALLOWLIST: http://localhost:8081
           COACH_MODEL_ENABLED: 'false'
           SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED: 'false'
+          SOCIAL_MEDIA_UPLOADS_ENABLED: 'false'
         run: >-
           node --input-type=module -e
           "import('./dist/config/env.js').then(({loadEnv}) => {
@@ -97,7 +98,8 @@ jobs:
             if (
               value.NODE_ENV !== 'production' ||
               value.COACH_MODEL_ENABLED !== false ||
-              value.SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED !== false
+              value.SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED !== false ||
+              value.SOCIAL_MEDIA_UPLOADS_ENABLED !== false
             ) process.exit(1);
           })" > config-validation.log 2>&1
 
@@ -149,6 +151,7 @@ jobs:
           tests/migration.test.ts
           tests/social-content-moderation-migration.test.ts
           tests/social-media-assets-migration.test.ts
+          tests/social-media-private-quarantine-migration.test.ts
           --maxWorkers=1 --no-file-parallelism
           > migration-test.log 2>&1
 
@@ -183,6 +186,7 @@ jobs:
           tests/social-moderation-restrictions.test.ts
           tests/social-content-moderation-api.test.ts
           tests/social-content-moderation-surfaces.test.ts
+          tests/social-media-upload-api.test.ts
           --maxWorkers=1 --no-file-parallelism
           > social-api-test.log 2>&1
 
@@ -222,6 +226,7 @@ jobs:
           CORS_ALLOWLIST: http://localhost:8081
           COACH_MODEL_ENABLED: 'false'
           SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED: 'false'
+          SOCIAL_MEDIA_UPLOADS_ENABLED: 'false'
         shell: bash
         run: |
           npm run start:production > production-startup.log 2>&1 &

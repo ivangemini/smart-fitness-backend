@@ -5,6 +5,8 @@ import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import { repositoryErrorToAppError } from '../../lib/repository-errors.js';
 import type { ContentModerationProvider } from '../../modules/content-moderation/index.js';
+import type { PrivateObjectStorageProvider } from '../../modules/object-storage/index.js';
+import type { SocialMediaImageValidator } from '../../modules/social-media/index.js';
 import { requireAuth } from '../../plugins/auth.js';
 import {
   createSocialGraphService,
@@ -19,6 +21,7 @@ import {
   buildContentModerationOptions,
   mapContentModerationError,
 } from './content-moderation.js';
+import { registerSocialMediaRoutes } from './media-routes.js';
 import { registerSocialNotificationRoutes } from './notification-routes.js';
 import {
   socialProfileParamsSchema,
@@ -33,6 +36,8 @@ type AppWithConfig = FastifyInstance & { config: AppConfig };
 
 export type SocialRouteOptions = {
   contentModerationProvider?: ContentModerationProvider;
+  objectStorageProvider?: PrivateObjectStorageProvider;
+  socialMediaImageValidator?: SocialMediaImageValidator;
 };
 
 const getDb = (server: unknown): Database =>
@@ -128,17 +133,21 @@ export const registerSocialRoutes = (
     },
   );
 
-  app.get('/v1/social/profile', { preHandler: requireAuth }, async (request) => {
-    const userId = requireUserId(request);
-    try {
-      const profile = await createSocialProfileService(
-        getDb(request.server),
-      ).getOwnProfile(userId);
-      return { profile };
-    } catch (error) {
-      return rethrowSocialError(error);
-    }
-  });
+  app.get(
+    '/v1/social/profile',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      try {
+        const profile = await createSocialProfileService(
+          getDb(request.server),
+        ).getOwnProfile(userId);
+        return { profile };
+      } catch (error) {
+        return rethrowSocialError(error);
+      }
+    },
+  );
 
   app.put(
     '/v1/social/profile',
@@ -350,6 +359,15 @@ export const registerSocialRoutes = (
     },
   );
 
+  registerSocialMediaRoutes(app, {
+    uploadsEnabled: config.SOCIAL_MEDIA_UPLOADS_ENABLED === true,
+    ...(options.objectStorageProvider
+      ? { objectStorageProvider: options.objectStorageProvider }
+      : {}),
+    ...(options.socialMediaImageValidator
+      ? { imageValidator: options.socialMediaImageValidator }
+      : {}),
+  });
   registerSocialNotificationRoutes(app);
   registerSocialWorkoutPostRoutes(app, {
     ...(options.contentModerationProvider

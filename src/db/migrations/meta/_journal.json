@@ -176,6 +176,13 @@
       "when": 1785628800000,
       "tag": "0024_social_media_assets",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1785632400000,
+      "tag": "0025_social_media_private_quarantine",
+      "breakpoints": true
     }
   ]
 }
