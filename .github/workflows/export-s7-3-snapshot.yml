@@ -1,0 +1,27 @@
+name: Export S7.3 snapshot
+
+on:
+  push:
+    branches:
+      - agent/social-media-normalization-s7-3
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/social-media-normalization-s7-3
+          fetch-depth: 0
+      - name: Archive exact Git tree
+        run: git archive --format=tar.gz -o "$RUNNER_TEMP/smart-fitness-backend-s7-3.tgz" HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smart-fitness-backend-s7-3-snapshot
+          path: ${{ runner.temp }}/smart-fitness-backend-s7-3.tgz
+          if-no-files-found: error
+          retention-days: 1
