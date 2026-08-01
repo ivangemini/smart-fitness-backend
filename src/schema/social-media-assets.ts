@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   check,
   index,
   integer,
@@ -17,6 +18,7 @@ import type {
   SocialMediaState,
   SocialMediaStateReasonCode,
 } from '../modules/social-media/contracts.js';
+import type { SocialMediaUploadType } from '../modules/social-media/upload-contracts.js';
 import { createUuid } from './common.js';
 import { users } from './users.js';
 
@@ -41,6 +43,25 @@ export const socialMediaAssets = pgTable(
     stateReasonCode: varchar('state_reason_code', {
       length: 64,
     }).$type<SocialMediaStateReasonCode | null>(),
+    quarantineObjectKey: varchar('quarantine_object_key', { length: 512 }),
+    uploadExpiresAt: timestamp('upload_expires_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
+    declaredMediaType: varchar('declared_media_type', { length: 32 }).$type<
+      SocialMediaUploadType | null
+    >(),
+    declaredByteSize: integer('declared_byte_size'),
+    uploadAttemptCount: integer('upload_attempt_count').notNull().default(0),
+    validationVersion: integer('validation_version'),
+    validatedMediaType: varchar('validated_media_type', { length: 32 }).$type<
+      SocialMediaUploadType | null
+    >(),
+    validatedByteSize: integer('validated_byte_size'),
+    sourceWidth: integer('source_width'),
+    sourceHeight: integer('source_height'),
+    sourcePixelCount: bigint('source_pixel_count', { mode: 'number' }),
+    sourceSha256: varchar('source_sha256', { length: 64 }),
     processingToken: uuid('processing_token'),
     processingLeaseExpiresAt: timestamp('processing_lease_expires_at', {
       withTimezone: true,
@@ -105,6 +126,11 @@ export const socialMediaAssets = pgTable(
       table.updatedAt,
       table.id,
     ),
+    index('social_media_assets_upload_expiry_idx').on(
+      table.state,
+      table.uploadExpiresAt,
+      table.id,
+    ),
     index('social_media_assets_processing_lease_idx').on(
       table.state,
       table.processingLeaseExpiresAt,
@@ -134,6 +160,46 @@ export const socialMediaAssets = pgTable(
     check(
       'social_media_assets_request_hash_check',
       sql`${table.requestHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+    check(
+      'social_media_assets_upload_metadata_check',
+      sql`(
+        ${table.quarantineObjectKey} is null
+        and ${table.uploadExpiresAt} is null
+        and ${table.declaredMediaType} is null
+        and ${table.declaredByteSize} is null
+      ) or (
+        ${table.quarantineObjectKey} is not null
+        and ${table.uploadExpiresAt} is not null
+        and ${table.declaredMediaType} in ('image/jpeg', 'image/png', 'image/heic', 'image/heif')
+        and ${table.declaredByteSize} between 1 and 15728640
+        and ${table.quarantineObjectKey} like 'private/quarantine/v1/%'
+      )`,
+    ),
+    check(
+      'social_media_assets_upload_attempt_check',
+      sql`${table.uploadAttemptCount} between 0 and 20`,
+    ),
+    check(
+      'social_media_assets_validation_metadata_check',
+      sql`(
+        ${table.validationVersion} is null
+        and ${table.validatedMediaType} is null
+        and ${table.validatedByteSize} is null
+        and ${table.sourceWidth} is null
+        and ${table.sourceHeight} is null
+        and ${table.sourcePixelCount} is null
+        and ${table.sourceSha256} is null
+      ) or (
+        ${table.validationVersion} = 1
+        and ${table.validatedMediaType} in ('image/jpeg', 'image/png', 'image/heic', 'image/heif')
+        and ${table.validatedByteSize} between 1 and 15728640
+        and ${table.sourceWidth} between 1 and 12000
+        and ${table.sourceHeight} between 1 and 12000
+        and ${table.sourcePixelCount} = ${table.sourceWidth}::bigint * ${table.sourceHeight}::bigint
+        and ${table.sourcePixelCount} between 1 and 40000000
+        and ${table.sourceSha256} ~ '^[0-9a-f]{64}$'
+      )`,
     ),
     check(
       'social_media_assets_reason_check',
