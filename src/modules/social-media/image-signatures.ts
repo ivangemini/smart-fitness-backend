@@ -7,9 +7,7 @@ export type ImageSignatureResult = {
 };
 
 export type ImageSignatureErrorCode =
-  | 'unsupported_container'
-  | 'animated_image'
-  | 'malformed_container';
+  'unsupported_container' | 'animated_image' | 'malformed_container';
 
 export class ImageSignatureError extends Error {
   constructor(
@@ -27,8 +25,7 @@ const PNG_SIGNATURE = Buffer.from([
 const GIF_87A = Buffer.from('GIF87a', 'ascii');
 const GIF_89A = Buffer.from('GIF89a', 'ascii');
 const JPEG_SOF_MARKERS = new Set([
-  0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce,
-  0xcf,
+  0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
 ]);
 const HEIC_BRANDS = new Set([
   'heic',
@@ -47,7 +44,12 @@ const readAscii = (buffer: Buffer, offset: number, length: number): string =>
   buffer.toString('ascii', offset, offset + length);
 
 const ensureDimensions = (width: number, height: number): void => {
-  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
+  if (
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width < 1 ||
+    height < 1
+  ) {
     throw new ImageSignatureError(
       'malformed_container',
       'Image dimensions are missing or invalid',
@@ -171,7 +173,11 @@ const parseFtypBrands = (buffer: Buffer): string[] => {
     );
   }
   const boxSize = buffer.readUInt32BE(0);
-  if (boxSize < 16 || boxSize > buffer.length || readAscii(buffer, 4, 4) !== 'ftyp') {
+  if (
+    boxSize < 16 ||
+    boxSize > buffer.length ||
+    readAscii(buffer, 4, 4) !== 'ftyp'
+  ) {
     throw new ImageSignatureError(
       'malformed_container',
       'HEIF file type box is invalid',
@@ -227,7 +233,10 @@ const parseHeif = (buffer: Buffer): ImageSignatureResult => {
 };
 
 export const detectImageSignature = (buffer: Buffer): ImageSignatureResult => {
-  if (buffer.subarray(0, 6).equals(GIF_87A) || buffer.subarray(0, 6).equals(GIF_89A)) {
+  if (
+    buffer.subarray(0, 6).equals(GIF_87A) ||
+    buffer.subarray(0, 6).equals(GIF_89A)
+  ) {
     throw new ImageSignatureError(
       'animated_image',
       'GIF uploads are not supported',

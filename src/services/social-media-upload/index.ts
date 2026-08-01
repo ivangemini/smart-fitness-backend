@@ -5,6 +5,7 @@ import { SocialMediaUploadRepository } from '../../repositories/social-media-upl
 
 import { SocialMediaUploadService } from './social-media-upload-service.js';
 
+export * from './owner-dto.js';
 export * from './social-media-upload-service.js';
 
 export const createSocialMediaUploadService = (

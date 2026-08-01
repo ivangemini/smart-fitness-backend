@@ -106,7 +106,13 @@ const decodeRasterImage = async (
       'Decoded image format or page count is invalid',
     );
   }
-  await image.clone().rotate().resize(1, 1).toColourspace('srgb').raw().toBuffer();
+  await image
+    .clone()
+    .rotate()
+    .resize(1, 1)
+    .toColourspace('srgb')
+    .raw()
+    .toBuffer();
 };
 
 const decodeHeicImage = async (

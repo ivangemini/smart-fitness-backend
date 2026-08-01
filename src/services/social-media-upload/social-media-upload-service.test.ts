@@ -3,7 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
 import { DeterministicMemoryObjectStorageProvider } from '../../modules/object-storage/index.js';
-import type { SocialMediaImageValidator } from '../../modules/social-media/image-validator.js';
+import {
+  SocialMediaImageValidationError,
+  type SocialMediaImageValidator,
+} from '../../modules/social-media/image-validator.js';
 import type { ValidatedSocialMediaSource } from '../../modules/social-media/upload-contracts.js';
 import type {
   CreatePendingMediaUploadRowInput,
@@ -226,7 +229,9 @@ const createUpload = async (
     idempotencyKey,
   });
 
-const toSignedUpload = (upload: Awaited<ReturnType<typeof createUpload>>['upload']) => ({
+const toSignedUpload = (
+  upload: Awaited<ReturnType<typeof createUpload>>['upload'],
+) => ({
   ...upload,
   expiresAt: new Date(upload.expiresAt),
 });
@@ -267,9 +272,13 @@ describe('SocialMediaUploadService', () => {
     );
     const userId = randomUUID();
     const upload = await createUpload(service, userId);
-    await storage.putSignedUpload(toSignedUpload(upload.upload), Buffer.alloc(4), {
-      now: new Date('2026-08-02T00:01:00.000Z'),
-    });
+    await storage.putSignedUpload(
+      toSignedUpload(upload.upload),
+      Buffer.alloc(4),
+      {
+        now: new Date('2026-08-02T00:01:00.000Z'),
+      },
+    );
 
     const completed = await service.completePrivateUpload(
       userId,
@@ -293,10 +302,10 @@ describe('SocialMediaUploadService', () => {
   it('fails validation, removes the private object, and keeps it non-public', async () => {
     const failingValidator = {
       validate: async () => {
-        const error = new Error('malformed') as Error & { code: string };
-        error.name = 'SocialMediaImageValidationError';
-        error.code = 'malformed_image';
-        throw error;
+        throw new SocialMediaImageValidationError(
+          'malformed_image',
+          'malformed',
+        );
       },
     } as unknown as SocialMediaImageValidator;
     const store = new InMemoryUploadStore();
@@ -310,9 +319,13 @@ describe('SocialMediaUploadService', () => {
     );
     const userId = randomUUID();
     const upload = await createUpload(service, userId);
-    await storage.putSignedUpload(toSignedUpload(upload.upload), Buffer.alloc(4), {
-      now: new Date('2026-08-02T00:00:30.000Z'),
-    });
+    await storage.putSignedUpload(
+      toSignedUpload(upload.upload),
+      Buffer.alloc(4),
+      {
+        now: new Date('2026-08-02T00:00:30.000Z'),
+      },
+    );
 
     await expect(
       service.completePrivateUpload(userId, upload.asset.assetId, {

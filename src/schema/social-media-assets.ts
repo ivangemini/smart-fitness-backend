@@ -48,15 +48,15 @@ export const socialMediaAssets = pgTable(
       withTimezone: true,
       mode: 'date',
     }),
-    declaredMediaType: varchar('declared_media_type', { length: 32 }).$type<
-      SocialMediaUploadType | null
-    >(),
+    declaredMediaType: varchar('declared_media_type', {
+      length: 32,
+    }).$type<SocialMediaUploadType | null>(),
     declaredByteSize: integer('declared_byte_size'),
     uploadAttemptCount: integer('upload_attempt_count').notNull().default(0),
     validationVersion: integer('validation_version'),
-    validatedMediaType: varchar('validated_media_type', { length: 32 }).$type<
-      SocialMediaUploadType | null
-    >(),
+    validatedMediaType: varchar('validated_media_type', {
+      length: 32,
+    }).$type<SocialMediaUploadType | null>(),
     validatedByteSize: integer('validated_byte_size'),
     sourceWidth: integer('source_width'),
     sourceHeight: integer('source_height'),

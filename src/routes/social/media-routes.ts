@@ -43,9 +43,17 @@ const rethrowMediaUploadError = (error: unknown): never => {
     switch (error.code) {
       case 'SOCIAL_MEDIA_UPLOADS_UNAVAILABLE':
       case 'SOCIAL_MEDIA_UPLOAD_STORAGE_UNAVAILABLE':
-        throw new AppError(503, error.code, 'Managed media upload is unavailable');
+        throw new AppError(
+          503,
+          error.code,
+          'Managed media upload is unavailable',
+        );
       case 'SOCIAL_MEDIA_ASSET_NOT_FOUND':
-        throw new AppError(404, error.code, 'Managed media asset was not found');
+        throw new AppError(
+          404,
+          error.code,
+          'Managed media asset was not found',
+        );
       case 'SOCIAL_MEDIA_UPLOAD_EXPIRED':
         throw new AppError(410, error.code, 'Managed media upload expired');
       case 'SOCIAL_MEDIA_UPLOAD_VALIDATION_FAILED':

@@ -24,7 +24,8 @@ runTests('social media private quarantine migration', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
+    if (!rows[0]?.exists)
+      await adminPool.query(`create database ${databaseName};`);
     pool = new Pool({ connectionString: testUrl.toString() });
     await pool.query(
       'drop schema if exists drizzle cascade; drop schema if exists public cascade; create schema public;',

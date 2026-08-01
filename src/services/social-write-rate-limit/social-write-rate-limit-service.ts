@@ -8,6 +8,8 @@ export const SOCIAL_WRITE_RATE_LIMIT_ACTIONS = [
   'reaction_toggle',
   'comment_create',
   'report_create',
+  'media_upload_create',
+  'media_upload_complete',
 ] as const;
 
 export type SocialWriteRateLimitAction =
@@ -46,6 +48,14 @@ const POLICIES: Record<
     { policyKey: 'report_create_10m', limit: 10, windowSeconds: 600 },
     { policyKey: 'report_create_day', limit: 50, windowSeconds: 86400 },
   ],
+  media_upload_create: [
+    { policyKey: 'media_upload_create_10m', limit: 5, windowSeconds: 600 },
+    { policyKey: 'media_upload_create_day', limit: 20, windowSeconds: 86400 },
+  ],
+  media_upload_complete: [
+    { policyKey: 'media_upload_complete_10m', limit: 10, windowSeconds: 600 },
+    { policyKey: 'media_upload_complete_day', limit: 40, windowSeconds: 86400 },
+  ],
 };
 
 export class SocialWriteRateLimitServiceError extends Error {
@@ -73,8 +83,7 @@ const getRetryAfterSeconds = (
   Math.max(
     1,
     Math.ceil(
-      (windowStartedAt.getTime() + windowSeconds * 1000 - now.getTime()) /
-        1000,
+      (windowStartedAt.getTime() + windowSeconds * 1000 - now.getTime()) / 1000,
     ),
   );
 
@@ -93,10 +102,7 @@ export class SocialWriteRateLimitService {
 
     await repositories.runInTransaction(async (transaction) => {
       for (const policy of POLICIES[action]) {
-        const windowStartedAt = getWindowStartedAt(
-          now,
-          policy.windowSeconds,
-        );
+        const windowStartedAt = getWindowStartedAt(now, policy.windowSeconds);
         const usage = await transaction.socialWriteRateLimits.consume({
           userId,
           policyKey: policy.policyKey,

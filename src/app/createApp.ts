@@ -10,6 +10,11 @@ import {
   createConfiguredContentModerationProvider,
   type ContentModerationProvider,
 } from '../modules/content-moderation/index.js';
+import type { PrivateObjectStorageProvider } from '../modules/object-storage/index.js';
+import {
+  decodeHeicImage,
+  SocialMediaImageValidator,
+} from '../modules/social-media/index.js';
 import { registerAuthDecorators } from '../plugins/auth.js';
 import { registerCors } from '../plugins/cors.js';
 import { registerDatabase } from '../plugins/database.js';
@@ -29,6 +34,8 @@ export type CreateAppOptions = {
   db?: Database;
   modelClient?: StructuredModelClient;
   contentModerationProvider?: ContentModerationProvider;
+  objectStorageProvider?: PrivateObjectStorageProvider;
+  socialMediaImageValidator?: SocialMediaImageValidator;
   passwordResetDelivery?: PasswordResetDelivery;
 };
 
@@ -39,6 +46,9 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   const contentModerationProvider =
     options.contentModerationProvider ??
     createConfiguredContentModerationProvider(config);
+  const socialMediaImageValidator =
+    options.socialMediaImageValidator ??
+    new SocialMediaImageValidator(decodeHeicImage);
   const app = Fastify({
     ...createFastifyLoggerOptions(config.LOG_LEVEL ?? 'info'),
     trustProxy: config.TRUST_PROXY ?? false,
@@ -64,6 +74,10 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   registerFoodRoutes(app);
   registerSocialRoutes(app, {
     ...(contentModerationProvider ? { contentModerationProvider } : {}),
+    ...(options.objectStorageProvider
+      ? { objectStorageProvider: options.objectStorageProvider }
+      : {}),
+    socialMediaImageValidator,
   });
   registerSocialReportRoutes(app);
   registerSyncRoutes(app);

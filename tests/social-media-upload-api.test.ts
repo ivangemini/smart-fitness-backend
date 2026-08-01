@@ -29,11 +29,7 @@ type CreateUploadResponse = {
 
 type AssetResponse = { asset: SocialMediaOwnerAssetDto };
 
-const insertPngChunk = (
-  png: Buffer,
-  type: string,
-  data: Buffer,
-): Buffer => {
+const insertPngChunk = (png: Buffer, type: string, data: Buffer): Buffer => {
   const idatOffset = png.indexOf(Buffer.from('IDAT', 'ascii')) - 4;
   const chunk = Buffer.alloc(12 + data.length);
   chunk.writeUInt32BE(data.length, 0);
@@ -110,10 +106,7 @@ runTests('Social private quarantine upload API', () => {
     expect(JSON.stringify(created)).not.toContain('quarantineObjectKey');
     expect(JSON.stringify(created)).not.toContain('provider');
 
-    await storage.putSignedUpload(
-      fixture.toSignedUpload(created.upload),
-      png,
-    );
+    await storage.putSignedUpload(fixture.toSignedUpload(created.upload), png);
     const complete = await app.inject({
       method: 'POST',
       url: `/v1/social/media/assets/${created.asset.assetId}/complete`,
@@ -321,7 +314,10 @@ runTests('Social private quarantine upload API', () => {
       idempotencyKey: `media-${randomUUID()}`,
     });
     const deletable = deletableResponse.json() as CreateUploadResponse;
-    await storage.putSignedUpload(fixture.toSignedUpload(deletable.upload), png);
+    await storage.putSignedUpload(
+      fixture.toSignedUpload(deletable.upload),
+      png,
+    );
     const deleted = await app.inject({
       method: 'DELETE',
       url: `/v1/social/media/assets/${deletable.asset.assetId}`,
@@ -355,9 +351,9 @@ runTests('Social private quarantine upload API', () => {
         }),
       );
     }
-    expect(responses.slice(0, 5).map((response) => response.statusCode)).toEqual([
-      200, 200, 200, 200, 200,
-    ]);
+    expect(
+      responses.slice(0, 5).map((response) => response.statusCode),
+    ).toEqual([200, 200, 200, 200, 200]);
     expect(responses[5]?.statusCode).toBe(429);
     expect(responses[5]?.json()).toMatchObject({
       error: { code: 'SOCIAL_RATE_LIMITED' },

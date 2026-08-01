@@ -2,31 +2,187 @@
   "version": "7",
   "dialect": "postgresql",
   "entries": [
-    { "idx": 0, "version": "7", "when": 1784105833296, "tag": "0000_overrated_black_knight", "breakpoints": true },
-    { "idx": 1, "version": "7", "when": 1784107280287, "tag": "0001_medical_shen", "breakpoints": true },
-    { "idx": 2, "version": "7", "when": 1784109000000, "tag": "0002_food_cache", "breakpoints": true },
-    { "idx": 3, "version": "7", "when": 1784739600000, "tag": "0003_normalized_workout_sets", "breakpoints": true },
-    { "idx": 4, "version": "7", "when": 1784742000000, "tag": "0004_coach_runs", "breakpoints": true },
-    { "idx": 5, "version": "7", "when": 1784746800000, "tag": "0005_food_entry_sync_identity", "breakpoints": true },
-    { "idx": 6, "version": "7", "when": 1784750400000, "tag": "0006_fitness_profiles", "breakpoints": true },
-    { "idx": 7, "version": "7", "when": 1784760000000, "tag": "0007_safety_recovery", "breakpoints": true },
-    { "idx": 8, "version": "7", "when": 1784851200000, "tag": "0008_custom_exercises", "breakpoints": true },
-    { "idx": 9, "version": "7", "when": 1784937600000, "tag": "0009_meal_templates", "breakpoints": true },
-    { "idx": 10, "version": "7", "when": 1785024000000, "tag": "0010_nutrition_library_items", "breakpoints": true },
-    { "idx": 11, "version": "7", "when": 1785369600000, "tag": "0011_password_reset_tokens", "breakpoints": true },
-    { "idx": 12, "version": "7", "when": 1785479280000, "tag": "0012_social_profiles", "breakpoints": true },
-    { "idx": 13, "version": "7", "when": 1785484200000, "tag": "0013_social_graph", "breakpoints": true },
-    { "idx": 14, "version": "7", "when": 1785488400000, "tag": "0014_social_workout_posts", "breakpoints": true },
-    { "idx": 15, "version": "7", "when": 1785513600000, "tag": "0015_social_workout_reactions", "breakpoints": true },
-    { "idx": 16, "version": "7", "when": 1785517200000, "tag": "0016_social_workout_comments", "breakpoints": true },
-    { "idx": 17, "version": "7", "when": 1785520800000, "tag": "0017_social_notifications", "breakpoints": true },
-    { "idx": 18, "version": "7", "when": 1785524400000, "tag": "0018_social_write_rate_limits", "breakpoints": true },
-    { "idx": 19, "version": "7", "when": 1785528000000, "tag": "0019_social_reports", "breakpoints": true },
-    { "idx": 20, "version": "7", "when": 1785531600000, "tag": "0020_social_report_evidence", "breakpoints": true },
-    { "idx": 21, "version": "7", "when": 1785535200000, "tag": "0021_social_moderation_actions", "breakpoints": true },
-    { "idx": 22, "version": "7", "when": 1785538800000, "tag": "0022_social_moderation_restrictions", "breakpoints": true },
-    { "idx": 23, "version": "7", "when": 1785542400000, "tag": "0023_social_content_moderation_runs", "breakpoints": true },
-    { "idx": 24, "version": "7", "when": 1785628800000, "tag": "0024_social_media_assets", "breakpoints": true },
-    { "idx": 25, "version": "7", "when": 1785632400000, "tag": "0025_social_media_private_quarantine", "breakpoints": true }
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1784105833296,
+      "tag": "0000_overrated_black_knight",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1784107280287,
+      "tag": "0001_medical_shen",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1784109000000,
+      "tag": "0002_food_cache",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1784739600000,
+      "tag": "0003_normalized_workout_sets",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1784742000000,
+      "tag": "0004_coach_runs",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1784746800000,
+      "tag": "0005_food_entry_sync_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1784750400000,
+      "tag": "0006_fitness_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1784760000000,
+      "tag": "0007_safety_recovery",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1784851200000,
+      "tag": "0008_custom_exercises",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1784937600000,
+      "tag": "0009_meal_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1785024000000,
+      "tag": "0010_nutrition_library_items",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1785369600000,
+      "tag": "0011_password_reset_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1785479280000,
+      "tag": "0012_social_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1785484200000,
+      "tag": "0013_social_graph",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1785488400000,
+      "tag": "0014_social_workout_posts",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1785513600000,
+      "tag": "0015_social_workout_reactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1785517200000,
+      "tag": "0016_social_workout_comments",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1785520800000,
+      "tag": "0017_social_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1785524400000,
+      "tag": "0018_social_write_rate_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1785528000000,
+      "tag": "0019_social_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1785531600000,
+      "tag": "0020_social_report_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1785535200000,
+      "tag": "0021_social_moderation_actions",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1785538800000,
+      "tag": "0022_social_moderation_restrictions",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1785542400000,
+      "tag": "0023_social_content_moderation_runs",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1785628800000,
+      "tag": "0024_social_media_assets",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1785632400000,
+      "tag": "0025_social_media_private_quarantine",
+      "breakpoints": true
+    }
   ]
 }

@@ -31,11 +31,7 @@ const buildHeif = (
   return Buffer.concat([ftyp, ispe]);
 };
 
-const insertPngChunk = (
-  png: Buffer,
-  type: string,
-  data: Buffer,
-): Buffer => {
+const insertPngChunk = (png: Buffer, type: string, data: Buffer): Buffer => {
   const idatOffset = png.indexOf(Buffer.from('IDAT', 'ascii')) - 4;
   const chunk = Buffer.alloc(12 + data.length);
   chunk.writeUInt32BE(data.length, 0);
@@ -151,11 +147,23 @@ describe('SocialMediaImageValidator', () => {
       .toBuffer();
     const apng = insertPngChunk(png, 'acTL', Buffer.alloc(8));
     const cases = [
-      { body: Buffer.from('GIF89a', 'ascii'), mediaType: 'image/png', code: 'animated_image' },
+      {
+        body: Buffer.from('GIF89a', 'ascii'),
+        mediaType: 'image/png',
+        code: 'animated_image',
+      },
       { body: apng, mediaType: 'image/png', code: 'animated_image' },
-      { body: buildHeif('avif', 2, 2, ['mif1', 'avif']), mediaType: 'image/heif', code: 'unsupported_container' },
+      {
+        body: buildHeif('avif', 2, 2, ['mif1', 'avif']),
+        mediaType: 'image/heif',
+        code: 'unsupported_container',
+      },
       { body: png, mediaType: 'image/jpeg', code: 'signature_mismatch' },
-      { body: Buffer.from('not-an-image'), mediaType: 'image/png', code: 'unsupported_container' },
+      {
+        body: Buffer.from('not-an-image'),
+        mediaType: 'image/png',
+        code: 'unsupported_container',
+      },
     ] as const;
 
     for (const testCase of cases) {

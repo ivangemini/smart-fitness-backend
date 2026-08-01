@@ -174,6 +174,10 @@ const envSchema = z
       .min(1)
       .max(3)
       .default(2),
+    SOCIAL_MEDIA_UPLOADS_ENABLED: z.preprocess(
+      (value: unknown) => parseBoolean(value),
+      z.boolean().default(false),
+    ),
     TRUST_PROXY: z.preprocess(
       (value: unknown) => parseTrustProxy(value),
       z

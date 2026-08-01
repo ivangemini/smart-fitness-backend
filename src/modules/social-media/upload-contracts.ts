@@ -17,8 +17,7 @@ export const SOCIAL_MEDIA_UPLOAD_TYPES = [
   'image/heic',
   'image/heif',
 ] as const;
-export type SocialMediaUploadType =
-  (typeof SOCIAL_MEDIA_UPLOAD_TYPES)[number];
+export type SocialMediaUploadType = (typeof SOCIAL_MEDIA_UPLOAD_TYPES)[number];
 
 export const SOCIAL_MEDIA_UPLOAD_LIMITS = {
   avatar: {
@@ -38,7 +37,11 @@ export const createSocialMediaUploadSchema = z
     schemaVersion: z.literal(SOCIAL_MEDIA_UPLOAD_VERSION),
     assetType: z.enum(SOCIAL_MEDIA_ASSET_TYPES),
     mediaType: z.enum(SOCIAL_MEDIA_UPLOAD_TYPES),
-    byteSize: z.number().int().positive().max(15 * 1024 * 1024),
+    byteSize: z
+      .number()
+      .int()
+      .positive()
+      .max(15 * 1024 * 1024),
     idempotencyKey: z.string().min(16).max(128),
   })
   .strict()
@@ -97,7 +100,11 @@ export const validatedSocialMediaSourceSchema = z
   .object({
     validationVersion: z.literal(SOCIAL_MEDIA_VALIDATION_VERSION),
     mediaType: z.enum(SOCIAL_MEDIA_UPLOAD_TYPES),
-    byteSize: z.number().int().positive().max(15 * 1024 * 1024),
+    byteSize: z
+      .number()
+      .int()
+      .positive()
+      .max(15 * 1024 * 1024),
     width: z.number().int().positive().max(12_000),
     height: z.number().int().positive().max(12_000),
     pixelCount: z.number().int().positive().max(40_000_000),
@@ -141,9 +148,7 @@ export const buildPrivateQuarantineObjectKey = (
   assetId: string,
 ): string => `private/quarantine/v1/${ownerId}/${assetId}/source`;
 
-export const assertSupportedMediaLifecycleVersion = (
-  version: number,
-): void => {
+export const assertSupportedMediaLifecycleVersion = (version: number): void => {
   if (version !== SOCIAL_MEDIA_LIFECYCLE_VERSION) {
     throw new Error('Unsupported Social media lifecycle version');
   }

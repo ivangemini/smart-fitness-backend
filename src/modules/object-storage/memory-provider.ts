@@ -32,9 +32,7 @@ const buildToken = (input: CreateSignedPrivateUploadInput): string =>
     )
     .digest('hex');
 
-export class DeterministicMemoryObjectStorageProvider
-  implements PrivateObjectStorageProvider
-{
+export class DeterministicMemoryObjectStorageProvider implements PrivateObjectStorageProvider {
   private readonly grants = new Map<string, UploadGrant>();
   private readonly objects = new Map<string, StoredObjectEntry>();
   readonly deletedObjectKeys: string[] = [];
@@ -44,7 +42,9 @@ export class DeterministicMemoryObjectStorageProvider
   ): Promise<SignedPrivateUpload> {
     assertPrivateQuarantineObjectKey(input.objectKey);
     if (!Number.isInteger(input.contentLength) || input.contentLength < 1) {
-      throw new Error('Signed upload content length must be a positive integer');
+      throw new Error(
+        'Signed upload content length must be a positive integer',
+      );
     }
     const token = buildToken(input);
     this.grants.set(token, { ...input, token });
