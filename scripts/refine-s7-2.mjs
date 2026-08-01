@@ -19,6 +19,18 @@ replaceOnce(
 );
 replaceOnce(
   'src/services/social-media-upload/social-media-upload-service.ts',
+  `import type {
+  CreatePendingMediaUploadRowInput,
+  DeleteUploadedAssetRowInput,
+  MarkUploadFailedRowInput,
+  MarkValidatedQuarantineRowInput,
+  SocialMediaUploadRepository,
+} from '../../repositories/social-media-upload-repository.js';`,
+  `import type { SocialMediaUploadRepository } from '../../repositories/social-media-upload-repository.js';`,
+  'remove obsolete upload repository type imports',
+);
+replaceOnce(
+  'src/services/social-media-upload/social-media-upload-service.ts',
   `import type { SocialMediaAssetRow } from '../../schema/social-media-assets.js';
 
 const UPLOAD_TTL_MS`,
