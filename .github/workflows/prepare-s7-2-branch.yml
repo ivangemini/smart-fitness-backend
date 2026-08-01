@@ -1,0 +1,60 @@
+name: Prepare S7.2 branch
+
+on:
+  push:
+    branches:
+      - agent/social-private-quarantine-s7-2
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/social-private-quarantine-s7-2
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Add bounded image decoders
+        run: |
+          npm install --save-exact sharp@0.35.3 heic-decode@2.1.0
+          npm install --save-dev --save-exact @types/heic-decode@2.0.0
+      - name: Apply integration edits
+        run: node scripts/apply-s7-2-integration.mjs
+      - name: Format S7.2 changes
+        run: >-
+          npx prettier --write
+          .github/workflows/ci.yml
+          package.json
+          package-lock.json
+          scripts/apply-s7-2-integration.mjs
+          src/app/createApp.ts
+          src/config/env.ts
+          src/db/migrations/0025_social_media_private_quarantine.sql
+          src/db/migrations/meta/_journal.json
+          src/modules/object-storage/*.ts
+          src/modules/social-media/*.ts
+          src/repositories/social-media-upload-repository.ts
+          src/routes/social/index.ts
+          src/routes/social/media-routes.ts
+          src/schema/social-media-assets.ts
+          src/services/social-media-upload/*.ts
+          src/services/social-write-rate-limit/social-write-rate-limit-service.ts
+          tests/helpers/social-media-upload-fixture.ts
+          tests/social-media-private-quarantine-migration.test.ts
+          tests/social-media-upload-api.test.ts
+      - name: Commit prepared branch
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --all
+          git commit -m 'build: integrate private quarantine uploads'
+          git push origin HEAD:agent/social-private-quarantine-s7-2
