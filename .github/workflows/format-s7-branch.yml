@@ -1,0 +1,49 @@
+name: Format S7 branch
+
+on:
+  push:
+    branches:
+      - agent/social-media-domain-s7-1
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/social-media-domain-s7-1
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Format changed files
+        run: >-
+          npx prettier --write
+          .github/workflows/ci.yml
+          src/db/migrations/meta/_journal.json
+          src/modules/social-media/*.ts
+          src/repositories/repository-layer.ts
+          src/repositories/social-media-asset-repository.ts
+          src/schema/index.ts
+          src/schema/social-media-assets.ts
+          src/services/social-media/*.ts
+          tests/helpers/expected-public-tables.ts
+          tests/schema.test.ts
+          tests/social-media-assets-migration.test.ts
+      - name: Commit formatting
+        shell: bash
+        run: |
+          if git diff --quiet; then
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --all
+          git commit -m 'style: format Social media lifecycle files'
+          git push origin HEAD:agent/social-media-domain-s7-1
