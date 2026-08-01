@@ -3,6 +3,9 @@ import { z } from 'zod';
 import {
   SOCIAL_MEDIA_ASSET_TYPES,
   SOCIAL_MEDIA_LIFECYCLE_VERSION,
+  SOCIAL_MEDIA_STATES,
+  SOCIAL_MEDIA_STATE_REASON_CODES,
+  socialMediaPublicDescriptorSchema,
 } from './contracts.js';
 
 export const SOCIAL_MEDIA_UPLOAD_VERSION = 1 as const;
@@ -63,11 +66,19 @@ export type CompleteSocialMediaUploadInput = z.infer<
   typeof completeSocialMediaUploadSchema
 >;
 
+export const deleteSocialMediaAssetSchema = z
+  .object({
+    schemaVersion: z.literal(SOCIAL_MEDIA_UPLOAD_VERSION),
+    expectedStateVersion: z.number().int().positive(),
+  })
+  .strict();
+
 export const socialMediaAssetParamsSchema = z
   .object({ assetId: z.string().uuid() })
   .strict();
 
 const isoTimestampSchema = z.string().datetime({ offset: true });
+const sha256Schema = z.string().regex(/^[0-9a-f]{64}$/u);
 
 export const signedPrivateUploadDtoSchema = z
   .object({
@@ -82,15 +93,48 @@ export type SignedPrivateUploadDto = z.infer<
   typeof signedPrivateUploadDtoSchema
 >;
 
-export type ValidatedSocialMediaSource = {
-  validationVersion: typeof SOCIAL_MEDIA_VALIDATION_VERSION;
-  mediaType: SocialMediaUploadType;
-  byteSize: number;
-  width: number;
-  height: number;
-  pixelCount: number;
-  sha256: string;
-};
+export const validatedSocialMediaSourceSchema = z
+  .object({
+    validationVersion: z.literal(SOCIAL_MEDIA_VALIDATION_VERSION),
+    mediaType: z.enum(SOCIAL_MEDIA_UPLOAD_TYPES),
+    byteSize: z.number().int().positive().max(15 * 1024 * 1024),
+    width: z.number().int().positive().max(12_000),
+    height: z.number().int().positive().max(12_000),
+    pixelCount: z.number().int().positive().max(40_000_000),
+    sha256: sha256Schema,
+  })
+  .strict()
+  .refine((source) => source.pixelCount === source.width * source.height, {
+    path: ['pixelCount'],
+    message: 'Validated pixel count does not match dimensions',
+  });
+export type ValidatedSocialMediaSource = z.infer<
+  typeof validatedSocialMediaSourceSchema
+>;
+
+export const socialMediaOwnerAssetDtoSchema = z
+  .object({
+    schemaVersion: z.literal(SOCIAL_MEDIA_LIFECYCLE_VERSION),
+    assetId: z.string().uuid(),
+    assetType: z.enum(SOCIAL_MEDIA_ASSET_TYPES),
+    state: z.enum(SOCIAL_MEDIA_STATES),
+    stateVersion: z.number().int().positive(),
+    stateReasonCode: z.enum(SOCIAL_MEDIA_STATE_REASON_CODES).nullable(),
+    uploadExpiresAt: isoTimestampSchema.nullable(),
+    declaredMediaType: z.enum(SOCIAL_MEDIA_UPLOAD_TYPES).nullable(),
+    declaredByteSize: z.number().int().positive().nullable(),
+    source: validatedSocialMediaSourceSchema.nullable(),
+    publicDescriptor: socialMediaPublicDescriptorSchema.nullable(),
+    createdAt: isoTimestampSchema,
+    updatedAt: isoTimestampSchema,
+    quarantinedAt: isoTimestampSchema.nullable(),
+    failedAt: isoTimestampSchema.nullable(),
+    deletedAt: isoTimestampSchema.nullable(),
+  })
+  .strict();
+export type SocialMediaOwnerAssetDto = z.infer<
+  typeof socialMediaOwnerAssetDtoSchema
+>;
 
 export const buildPrivateQuarantineObjectKey = (
   ownerId: string,
