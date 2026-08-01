@@ -22,10 +22,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Apply descriptor hardening
+        run: node scripts/harden-s7-media-service.mjs
       - name: Format changed files
         run: >-
           npx prettier --write
           .github/workflows/ci.yml
+          scripts/harden-s7-media-service.mjs
           src/db/migrations/meta/_journal.json
           src/modules/social-media/*.ts
           src/repositories/repository-layer.ts
@@ -45,5 +48,5 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add --all
-          git commit -m 'style: format Social media lifecycle files'
+          git commit -m 'fix: bind public descriptors to asset type'
           git push origin HEAD:agent/social-media-domain-s7-1
