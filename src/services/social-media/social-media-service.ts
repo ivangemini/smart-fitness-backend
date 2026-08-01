@@ -4,6 +4,7 @@ import type { RepositoryDb } from '../../db/repository.js';
 import {
   createSocialMediaAssetInputSchema,
   SOCIAL_MEDIA_LIFECYCLE_VERSION,
+  SOCIAL_MEDIA_PUBLIC_DESCRIPTOR_VERSION,
   socialMediaAssetInternalDtoSchema,
   socialMediaPublicDescriptorSchema,
   type CreateSocialMediaAssetInput,
@@ -221,10 +222,13 @@ export class SocialMediaService {
     const publicDescriptor = input.publicDescriptor
       ? socialMediaPublicDescriptorSchema.parse(input.publicDescriptor)
       : null;
+    const row = requireOwnedRow(await this.store.getOwnedById(userId, assetId));
     if (
       publicDescriptor &&
       (publicDescriptor.assetId !== assetId ||
-        publicDescriptor.schemaVersion !== SOCIAL_MEDIA_LIFECYCLE_VERSION)
+        publicDescriptor.assetType !== row.assetType ||
+        publicDescriptor.schemaVersion !==
+          SOCIAL_MEDIA_PUBLIC_DESCRIPTOR_VERSION)
     ) {
       throw new SocialMediaServiceError(
         'SOCIAL_MEDIA_INVALID_TRANSITION',

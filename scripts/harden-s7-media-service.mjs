@@ -11,8 +11,8 @@ const servicePath = 'src/services/social-media/social-media-service.ts';
 let service = readFileSync(servicePath, 'utf8');
 service = replaceOnce(
   service,
-  "  SOCIAL_MEDIA_LIFECYCLE_VERSION,\n  socialMediaAssetInternalDtoSchema,",
-  "  SOCIAL_MEDIA_LIFECYCLE_VERSION,\n  SOCIAL_MEDIA_PUBLIC_DESCRIPTOR_VERSION,\n  socialMediaAssetInternalDtoSchema,",
+  '  SOCIAL_MEDIA_LIFECYCLE_VERSION,\n  socialMediaAssetInternalDtoSchema,',
+  '  SOCIAL_MEDIA_LIFECYCLE_VERSION,\n  SOCIAL_MEDIA_PUBLIC_DESCRIPTOR_VERSION,\n  socialMediaAssetInternalDtoSchema,',
   'descriptor version import',
 );
 service = replaceOnce(
@@ -44,7 +44,8 @@ writeFileSync(servicePath, service);
 
 const testPath = 'src/services/social-media/social-media-service.test.ts';
 let test = readFileSync(testPath, 'utf8');
-const insertionMarker = "  it('uses state version and processing token to reject stale worker results', async () => {";
+const insertionMarker =
+  "  it('uses state version and processing token to reject stale worker results', async () => {";
 const newTest = `  it('rejects an approved descriptor for another media asset type', async () => {
     const service = new SocialMediaService(new InMemoryMediaAssetStore());
     const userId = randomUUID();

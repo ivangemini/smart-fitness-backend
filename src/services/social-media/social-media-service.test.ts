@@ -194,6 +194,37 @@ describe('SocialMediaService', () => {
     ).rejects.toMatchObject({ code: 'SOCIAL_MEDIA_ASSET_NOT_FOUND' });
   });
 
+  it('rejects an approved descriptor for another media asset type', async () => {
+    const service = new SocialMediaService(new InMemoryMediaAssetStore());
+    const userId = randomUUID();
+    const created = await createAsset(
+      service,
+      userId,
+      'workout_post_image',
+      'media-request-00000002',
+    );
+    const quarantined = await service.markQuarantined(
+      userId,
+      created.assetId,
+      created.stateVersion,
+    );
+    const started = await service.beginProcessing(
+      userId,
+      created.assetId,
+      quarantined.stateVersion,
+    );
+
+    await expect(
+      service.completeProcessing(userId, created.assetId, {
+        expectedStateVersion: started.asset.stateVersion,
+        processingToken: started.processingToken,
+        nextState: 'approved',
+        reasonCode: null,
+        publicDescriptor: createDescriptor(created.assetId, 'avatar'),
+      }),
+    ).rejects.toMatchObject({ code: 'SOCIAL_MEDIA_INVALID_TRANSITION' });
+  });
+
   it('uses state version and processing token to reject stale worker results', async () => {
     const service = new SocialMediaService(new InMemoryMediaAssetStore());
     const userId = randomUUID();
