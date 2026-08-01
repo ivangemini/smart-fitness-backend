@@ -27,7 +27,9 @@ jobs:
           npm install --save-exact sharp@0.35.3 heic-decode@2.1.0
           npm install --save-dev --save-exact @types/heic-decode@2.0.0
       - name: Apply integration edits
-        run: node scripts/apply-s7-2-integration.mjs
+        run: |
+          node scripts/apply-s7-2-integration.mjs
+          node scripts/refine-s7-2.mjs
       - name: Format S7.2 changes
         run: >-
           npx prettier --write
@@ -35,6 +37,7 @@ jobs:
           package.json
           package-lock.json
           scripts/apply-s7-2-integration.mjs
+          scripts/refine-s7-2.mjs
           src/app/createApp.ts
           src/config/env.ts
           src/db/migrations/0025_social_media_private_quarantine.sql
