@@ -6,7 +6,10 @@ import type {
   MediaClassifierProvider,
   MediaOcrProvider,
 } from '../modules/media-moderation/index.js';
-import { DeterministicMemoryObjectStorageProvider } from '../modules/object-storage/index.js';
+import {
+  DeterministicMemoryObjectStorageProvider,
+  S3CompatiblePrivateObjectStorageProvider,
+} from '../modules/object-storage/index.js';
 import type { PasswordResetDelivery } from '../services/auth/index.js';
 import { createProviderRuntime } from './provider-runtime.js';
 
@@ -90,11 +93,20 @@ describe('provider composition runtime', () => {
     expect(runtime.passwordResetDelivery.enabled).toBe(false);
   });
 
-  it('reports configured separately from ready and enabled without leaking settings', () => {
+  it('composes configured S3 private storage without activating products', () => {
     const runtime = createProviderRuntime(configuredExternalSettings);
     const summary = JSON.stringify(runtime.configurationSummary);
 
+    expect(runtime.objectStorageProvider).toBeInstanceOf(
+      S3CompatiblePrivateObjectStorageProvider,
+    );
     expect(runtime.configurationSummary.privateObjectStorage).toMatchObject({
+      configured: true,
+      ready: true,
+      enabled: false,
+      state: 'disabled',
+    });
+    expect(runtime.configurationSummary.immutableMediaDelivery).toMatchObject({
       configured: true,
       ready: false,
       enabled: false,
@@ -106,9 +118,26 @@ describe('provider composition runtime', () => {
       enabled: false,
       state: 'disabled',
     });
+    expect(runtime.capabilities.managedAvatars.ready).toBe(false);
     expect(summary).not.toContain('private-secret');
-    expect(summary).not.toContain('classifier.example.test');
+    expect(summary).not.toContain('storage.example.test');
     expect(summary).not.toContain('no-reply@example.test');
+  });
+
+  it('does not create an S3 provider from incomplete settings', () => {
+    const runtime = createProviderRuntime({
+      NODE_ENV: 'production',
+      PRIVATE_OBJECT_STORAGE_PROVIDER: 's3_compatible',
+      PRIVATE_OBJECT_STORAGE_ENDPOINT_URL: 'https://storage.example.test',
+      PRIVATE_OBJECT_STORAGE_REGION: 'test-region-1',
+      PRIVATE_OBJECT_STORAGE_BUCKET: 'private-media-test',
+    });
+
+    expect(runtime.objectStorageProvider).toBeUndefined();
+    expect(runtime.configurationSummary.privateObjectStorage).toMatchObject({
+      configured: false,
+      ready: false,
+    });
   });
 
   it('makes capabilities available only with explicit enablement and ready providers', () => {

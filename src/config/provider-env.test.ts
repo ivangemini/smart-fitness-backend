@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ZodError } from 'zod';
 
 import { loadEnv } from './env.js';
 
@@ -81,13 +82,31 @@ describe('provider environment validation', () => {
     ).toThrow(/required for the enabled capability/u);
   });
 
-  it('rejects enabled production adapters that are not implemented yet', () => {
-    expect(() =>
+  it('recognizes private S3 support while rejecting remaining source gaps', () => {
+    try {
       loadEnv({
         ...baseProductionEnv(),
         ...completeManagedMediaEnv(),
         SOCIAL_MEDIA_UPLOADS_ENABLED: 'true',
-      }),
-    ).toThrow(/not available in this source version/u);
+      });
+      throw new Error('Expected production provider validation to fail');
+    } catch (error) {
+      expect(error).toBeInstanceOf(ZodError);
+      if (!(error instanceof ZodError)) throw error;
+      const unavailablePaths = error.issues
+        .filter((issue) =>
+          issue.message.includes('not available in this source version'),
+        )
+        .map((issue) => String(issue.path[0]));
+
+      expect(unavailablePaths).not.toContain('PRIVATE_OBJECT_STORAGE_PROVIDER');
+      expect(unavailablePaths).toEqual(
+        expect.arrayContaining([
+          'IMMUTABLE_MEDIA_DELIVERY_PROVIDER',
+          'MEDIA_CLASSIFIER_PROVIDER',
+          'MEDIA_OCR_PROVIDER',
+        ]),
+      );
+    }
   });
 });

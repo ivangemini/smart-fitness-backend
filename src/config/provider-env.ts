@@ -376,11 +376,6 @@ const validateManagedMedia = (
 
   rejectUnavailableSourceAdapter(
     context,
-    'PRIVATE_OBJECT_STORAGE_PROVIDER',
-    value.PRIVATE_OBJECT_STORAGE_PROVIDER === 's3_compatible',
-  );
-  rejectUnavailableSourceAdapter(
-    context,
     'IMMUTABLE_MEDIA_DELIVERY_PROVIDER',
     value.IMMUTABLE_MEDIA_DELIVERY_PROVIDER === 's3_compatible',
   );
