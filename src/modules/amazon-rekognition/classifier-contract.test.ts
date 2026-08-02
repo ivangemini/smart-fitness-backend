@@ -88,9 +88,7 @@ describe('Amazon Rekognition classifier request contract', () => {
       input({ mimeType: 'image/png' as never }),
       input({ image: Buffer.alloc(0) }),
       input({
-        image: Buffer.alloc(
-          AMAZON_REKOGNITION_CLASSIFIER_MAX_IMAGE_BYTES + 1,
-        ),
+        image: Buffer.alloc(AMAZON_REKOGNITION_CLASSIFIER_MAX_IMAGE_BYTES + 1),
       }),
       input({ width: 0 }),
       input({ height: 0 }),
@@ -114,12 +112,7 @@ describe('Amazon Rekognition classifier response contract', () => {
           label('Explicit', '', 1, 96),
           label('Explicit Sexual Activity', 'Explicit', 2, 96),
           label('Swimwear or Underwear', '', 1, 88),
-          label(
-            'Female Swimwear or Underwear',
-            'Swimwear or Underwear',
-            2,
-            88,
-          ),
+          label('Female Swimwear or Underwear', 'Swimwear or Underwear', 2, 88),
           label('Violence', '', 1, 95),
           label('Graphic Violence', 'Violence', 2, 95),
           label('Self-Harm', 'Graphic Violence', 3, 95),
