@@ -17,8 +17,7 @@ const completeManagedMediaEnv = (): NodeJS.ProcessEnv => ({
   PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID: 'configured-access-key',
   PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY: 'configured-secret-key',
   IMMUTABLE_MEDIA_DELIVERY_PROVIDER: 's3_compatible',
-  IMMUTABLE_MEDIA_DELIVERY_ENDPOINT_URL:
-    'https://delivery-origin.example.test',
+  IMMUTABLE_MEDIA_DELIVERY_ENDPOINT_URL: 'https://delivery-origin.example.test',
   IMMUTABLE_MEDIA_DELIVERY_REGION: 'test-region-1',
   IMMUTABLE_MEDIA_DELIVERY_BUCKET: 'public-media-test',
   IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL: 'https://media.example.test',

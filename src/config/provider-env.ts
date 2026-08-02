@@ -101,12 +101,7 @@ export const providerEnvSchema = z.object({
     .min(100)
     .max(30_000)
     .default(8_000),
-  MEDIA_OCR_MAX_ATTEMPTS: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(3)
-    .default(2),
+  MEDIA_OCR_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(3).default(2),
   SOCIAL_MEDIA_WORKER_CONCURRENCY: z.coerce
     .number()
     .int()
@@ -145,11 +140,7 @@ type ProductionProviderEnv = ProviderEnv & {
 };
 
 type ValidationIssueContext = {
-  addIssue(issue: {
-    code: 'custom';
-    path: string[];
-    message: string;
-  }): void;
+  addIssue(issue: { code: 'custom'; path: string[]; message: string }): void;
 };
 
 const isHttpsUrl = (value: string | undefined): boolean => {
@@ -167,10 +158,10 @@ const isValidRegion = (value: string | undefined): boolean =>
 const isValidBucket = (value: string | undefined): boolean =>
   Boolean(
     value &&
-      value.length >= 3 &&
-      value.length <= 63 &&
-      /^[a-z0-9][a-z0-9.-]*[a-z0-9]$/u.test(value) &&
-      !value.includes('..'),
+    value.length >= 3 &&
+    value.length <= 63 &&
+    /^[a-z0-9][a-z0-9.-]*[a-z0-9]$/u.test(value) &&
+    !value.includes('..'),
   );
 
 const addIssue = (
@@ -187,7 +178,11 @@ const requireFields = (
 ): void => {
   for (const [field, value] of fields) {
     if (!value?.trim()) {
-      addIssue(context, field, `${field} is required for the enabled capability`);
+      addIssue(
+        context,
+        field,
+        `${field} is required for the enabled capability`,
+      );
     }
   }
 };
@@ -249,7 +244,11 @@ const validateManagedMedia = (
     'MEDIA_CLASSIFIER_PROVIDER',
     value.MEDIA_CLASSIFIER_PROVIDER,
   );
-  rejectFallbackProvider(context, 'MEDIA_OCR_PROVIDER', value.MEDIA_OCR_PROVIDER);
+  rejectFallbackProvider(
+    context,
+    'MEDIA_OCR_PROVIDER',
+    value.MEDIA_OCR_PROVIDER,
+  );
 
   if (value.PRIVATE_OBJECT_STORAGE_PROVIDER === 's3_compatible') {
     requireFields(context, [
@@ -412,7 +411,10 @@ const validatePasswordReset = (
         'PASSWORD_RESET_DELIVERY_ENDPOINT_URL',
         value.PASSWORD_RESET_DELIVERY_ENDPOINT_URL,
       ],
-      ['PASSWORD_RESET_DELIVERY_API_KEY', value.PASSWORD_RESET_DELIVERY_API_KEY],
+      [
+        'PASSWORD_RESET_DELIVERY_API_KEY',
+        value.PASSWORD_RESET_DELIVERY_API_KEY,
+      ],
       ['PASSWORD_RESET_FROM_ADDRESS', value.PASSWORD_RESET_FROM_ADDRESS],
       [
         'PASSWORD_RESET_APP_LINK_BASE_URL',

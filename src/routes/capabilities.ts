@@ -13,14 +13,10 @@ export const registerCapabilityRoutes = (
 ): void => {
   const response = appCapabilitiesResponseSchema.parse({ capabilities });
 
-  app.get(
-    '/v1/capabilities',
-    { preHandler: requireAuth },
-    async (request) => {
-      if (!request.auth) {
-        throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
-      }
-      return response;
-    },
-  );
+  app.get('/v1/capabilities', { preHandler: requireAuth }, async (request) => {
+    if (!request.auth) {
+      throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
+    }
+    return response;
+  });
 };

@@ -119,10 +119,8 @@ describe('provider composition runtime', () => {
         PASSWORD_RESET_DELIVERY_ENABLED: true,
       },
       {
-        objectStorageProvider:
-          new DeterministicMemoryObjectStorageProvider(),
-        mediaDeliveryProvider:
-          new DeterministicMemoryMediaDeliveryProvider(),
+        objectStorageProvider: new DeterministicMemoryObjectStorageProvider(),
+        mediaDeliveryProvider: new DeterministicMemoryMediaDeliveryProvider(),
         mediaClassifierProvider: classifierProvider,
         mediaOcrProvider: ocrProvider,
         passwordResetDelivery,

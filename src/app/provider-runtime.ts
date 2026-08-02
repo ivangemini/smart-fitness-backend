@@ -61,7 +61,9 @@ export type ProviderRuntime = {
 
 const hasText = (value: string | undefined): boolean => Boolean(value?.trim());
 
-const privateObjectStorageConfigured = (config: Partial<AppConfig>): boolean => {
+const privateObjectStorageConfigured = (
+  config: Partial<AppConfig>,
+): boolean => {
   switch (config.PRIVATE_OBJECT_STORAGE_PROVIDER ?? 'unavailable') {
     case 'memory':
       return true;
@@ -280,8 +282,7 @@ export const createProviderRuntime = (
     }),
     mediaModeration: buildProviderCapability({
       sourceSupported: true,
-      configured:
-        mediaClassifierState.configured && mediaOcrState.configured,
+      configured: mediaClassifierState.configured && mediaOcrState.configured,
       ready: mediaClassifierState.ready && mediaOcrState.ready,
       enabled: socialMediaEnabled,
     }),
