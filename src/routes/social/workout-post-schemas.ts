@@ -17,6 +17,14 @@ export const createSocialWorkoutPostBodySchema = z
         volume: z.boolean(),
       })
       .strict(),
+    image: z
+      .object({
+        schemaVersion: z.literal(1),
+        assetId: z.string().uuid(),
+        expectedStateVersion: z.number().int().positive(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 

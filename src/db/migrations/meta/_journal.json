@@ -204,6 +204,13 @@
       "when": 1785643200000,
       "tag": "0028_social_profile_managed_avatar",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1785646800000,
+      "tag": "0029_social_workout_post_media",
+      "breakpoints": true
     }
   ]
 }

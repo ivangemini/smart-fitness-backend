@@ -155,6 +155,7 @@ jobs:
           tests/social-media-normalization-moderation-migration.test.ts
           tests/social-media-approved-delivery-migration.test.ts
           tests/social-profile-managed-avatar-migration.test.ts
+          tests/social-workout-post-media-migration.test.ts
           --maxWorkers=1 --no-file-parallelism
           > migration-test.log 2>&1
 
@@ -193,6 +194,7 @@ jobs:
           tests/social-media-moderation-worker.test.ts
           tests/social-media-delivery-worker.test.ts
           tests/social-managed-avatar-profile.test.ts
+          tests/social-workout-post-media.test.ts
           --maxWorkers=1 --no-file-parallelism
           > social-api-test.log 2>&1
 

@@ -8,6 +8,7 @@ import {
   ContentModerationOrchestrator,
   type ContentModerationOrchestratorOptions,
 } from '../../modules/content-moderation/index.js';
+import type { SocialMediaPublicDescriptor } from '../../modules/social-media/contracts.js';
 import {
   createRepositoryLayer,
   type RepositoryLayer,
@@ -26,6 +27,18 @@ import {
   toSocialProfileDto,
   type SocialProfileDto,
 } from '../social-profile/social-profile-service.js';
+import {
+  decodeSocialWorkoutPostCursor,
+  encodeSocialWorkoutPostCursor,
+  type SocialWorkoutPostCursor,
+} from './social-workout-post-cursor.js';
+import {
+  deleteOwnedWorkoutPost,
+  getPostMediaDescriptor,
+  loadApprovedWorkoutPostMedia,
+  requireAttachableWorkoutPostMedia,
+  type SocialWorkoutPostMediaInput,
+} from './social-workout-post-media.js';
 
 export type SocialWorkoutShareControls = {
   title: boolean;
@@ -43,14 +56,16 @@ export type CreateSocialWorkoutPostInput = {
   caption?: string | null;
   idempotencyKey: string;
   share: SocialWorkoutShareControls;
+  image?: SocialWorkoutPostMediaInput;
 };
 
 export type SocialWorkoutPostDto = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   id: string;
   author: SocialProfileDto;
   caption: string | null;
   workout: SocialWorkoutPostSnapshotV1;
+  image: SocialMediaPublicDescriptor | null;
   createdAt: string;
 };
 
@@ -134,7 +149,9 @@ const buildSnapshot = (
       exercises.set(set.exerciseId, exercise);
     }
     if (exercises.size > 100) {
-      throw new SocialWorkoutPostServiceError('SOCIAL_WORKOUT_SOURCE_TOO_LARGE');
+      throw new SocialWorkoutPostServiceError(
+        'SOCIAL_WORKOUT_SOURCE_TOO_LARGE',
+      );
     }
     snapshot.exercises = [...exercises.values()].map((exercise) => ({
       name: exercise.name,
@@ -157,31 +174,16 @@ const hasWorkoutContent = (snapshot: SocialWorkoutPostSnapshotV1): boolean =>
   snapshot.exercises !== undefined ||
   snapshot.totalVolume !== undefined;
 
-const encodeCursor = (row: SocialWorkoutPostRow): string =>
-  Buffer.from(
-    JSON.stringify({ createdAt: row.createdAt.toISOString(), id: row.id }),
-    'utf8',
-  ).toString('base64url');
-
-const decodeCursor = (
+const requireCursor = (
   value: string | undefined,
-): { createdAt: Date; id: string } | undefined => {
-  if (!value) return undefined;
-  try {
-    const parsed = JSON.parse(
-      Buffer.from(value, 'base64url').toString('utf8'),
-    ) as { createdAt?: unknown; id?: unknown };
-    if (typeof parsed.createdAt !== 'string' || typeof parsed.id !== 'string') {
-      throw new Error('invalid cursor');
-    }
-    const createdAt = new Date(parsed.createdAt);
-    if (Number.isNaN(createdAt.getTime())) throw new Error('invalid cursor');
-    return { createdAt, id: parsed.id };
-  } catch {
+): SocialWorkoutPostCursor | undefined => {
+  const cursor = decodeSocialWorkoutPostCursor(value);
+  if (cursor === null) {
     throw new SocialWorkoutPostServiceError(
       'SOCIAL_WORKOUT_POST_INVALID_CURSOR',
     );
   }
+  return cursor;
 };
 
 const requireProfile = async (
@@ -214,12 +216,14 @@ const assertViewerCanRead = async (
 const toDto = (
   row: SocialWorkoutPostRow,
   author: SocialProfileRow,
+  image: SocialMediaPublicDescriptor | null,
 ): SocialWorkoutPostDto => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   id: row.id,
   author: toSocialProfileDto(author),
   caption: row.caption,
   workout: row.snapshot,
+  image,
   createdAt: row.createdAt.toISOString(),
 });
 
@@ -234,7 +238,7 @@ const toPage = (
     items: pageRows.map(mapRow),
     nextCursor:
       hasMore && pageRows.length > 0
-        ? encodeCursor(pageRows[pageRows.length - 1]!)
+        ? encodeSocialWorkoutPostCursor(pageRows[pageRows.length - 1]!)
         : null,
   };
 };
@@ -244,10 +248,12 @@ const matchesSubmission = (
   source: SocialWorkoutSource,
   caption: string | null,
   snapshot: SocialWorkoutPostSnapshotV1,
+  mediaAssetId: string | null,
 ): boolean =>
   row.sourceWorkoutSessionId === source.session.id &&
   row.sourceWorkoutRevision === source.session.revision &&
   row.caption === caption &&
+  row.mediaAssetId === mediaAssetId &&
   isDeepStrictEqual(row.snapshot, snapshot);
 
 export type SocialWorkoutPostService = {
@@ -301,7 +307,8 @@ export const createSocialWorkoutPostService = (
 
       let caption = normalizeCaption(input.caption);
       const snapshot = buildSnapshot(source, input.share);
-      if (!caption && !hasWorkoutContent(snapshot)) {
+      const mediaAssetId = input.image?.assetId ?? null;
+      if (!caption && !hasWorkoutContent(snapshot) && !mediaAssetId) {
         throw new SocialWorkoutPostServiceError('SOCIAL_WORKOUT_POST_EMPTY');
       }
 
@@ -310,12 +317,21 @@ export const createSocialWorkoutPostService = (
         input.idempotencyKey,
       );
       if (replay) {
-        if (!matchesSubmission(replay, source, caption, snapshot)) {
+        if (
+          !matchesSubmission(replay, source, caption, snapshot, mediaAssetId)
+        ) {
           throw new SocialWorkoutPostServiceError(
             'SOCIAL_WORKOUT_POST_IDEMPOTENCY_KEY_REUSE',
           );
         }
-        return toDto(replay, profile);
+        const descriptors = await loadApprovedWorkoutPostMedia(repositories, [
+          replay,
+        ]);
+        return toDto(
+          replay,
+          profile,
+          getPostMediaDescriptor(replay, descriptors),
+        );
       }
 
       if (caption && moderation) {
@@ -346,70 +362,136 @@ export const createSocialWorkoutPostService = (
         }
       }
 
-      const row = await repositories.socialWorkoutPosts.create({
-        userId,
-        sourceWorkoutSessionId: source.session.id,
-        sourceWorkoutRevision: source.session.revision,
-        snapshot,
-        caption,
-        idempotencyKey: input.idempotencyKey,
+      const row = await repositories.runInTransaction(async (transaction) => {
+        const concurrent =
+          await transaction.socialWorkoutPosts.getByIdempotencyKey(
+            userId,
+            input.idempotencyKey,
+          );
+        if (concurrent) {
+          if (
+            !matchesSubmission(
+              concurrent,
+              source,
+              caption,
+              snapshot,
+              mediaAssetId,
+            )
+          ) {
+            throw new SocialWorkoutPostServiceError(
+              'SOCIAL_WORKOUT_POST_IDEMPOTENCY_KEY_REUSE',
+            );
+          }
+          return concurrent;
+        }
+
+        const media = input.image
+          ? await requireAttachableWorkoutPostMedia(
+              transaction,
+              userId,
+              input.image,
+            )
+          : null;
+        const created = await transaction.socialWorkoutPosts.create({
+          userId,
+          sourceWorkoutSessionId: source.session.id,
+          sourceWorkoutRevision: source.session.revision,
+          snapshot,
+          caption,
+          mediaAssetId: media?.id ?? null,
+          idempotencyKey: input.idempotencyKey,
+        });
+        if (
+          !matchesSubmission(
+            created,
+            source,
+            caption,
+            snapshot,
+            media?.id ?? null,
+          )
+        ) {
+          throw new SocialWorkoutPostServiceError(
+            'SOCIAL_WORKOUT_POST_IDEMPOTENCY_KEY_REUSE',
+          );
+        }
+        return created;
       });
-      if (!matchesSubmission(row, source, caption, snapshot)) {
-        throw new SocialWorkoutPostServiceError(
-          'SOCIAL_WORKOUT_POST_IDEMPOTENCY_KEY_REUSE',
-        );
-      }
-      return toDto(row, profile);
+      const descriptors = await loadApprovedWorkoutPostMedia(repositories, [
+        row,
+      ]);
+      return toDto(row, profile, getPostMediaDescriptor(row, descriptors));
     },
 
     async get(viewerUserId, postId) {
       const row = await repositories.socialWorkoutPosts.getById(postId);
       if (!row) {
-        throw new SocialWorkoutPostServiceError('SOCIAL_WORKOUT_POST_NOT_FOUND');
+        throw new SocialWorkoutPostServiceError(
+          'SOCIAL_WORKOUT_POST_NOT_FOUND',
+        );
       }
       const author = await requireProfile(repositories, row.userId);
       await assertViewerCanRead(repositories, viewerUserId, author);
-      return toDto(row, author);
+      const descriptors = await loadApprovedWorkoutPostMedia(repositories, [
+        row,
+      ]);
+      return toDto(row, author, getPostMediaDescriptor(row, descriptors));
     },
 
     async listByUsername(viewerUserId, username, input) {
       const author = await repositories.socialProfiles.getByUsername(username);
       if (!author) {
-        throw new SocialWorkoutPostServiceError('SOCIAL_WORKOUT_POST_NOT_FOUND');
+        throw new SocialWorkoutPostServiceError(
+          'SOCIAL_WORKOUT_POST_NOT_FOUND',
+        );
       }
       await assertViewerCanRead(repositories, viewerUserId, author);
       const rows = await repositories.socialWorkoutPosts.listByUserId(
         author.userId,
         input.limit + 1,
-        decodeCursor(input.cursor),
+        requireCursor(input.cursor),
       );
-      return toPage(rows, input.limit, (row) => toDto(row, author));
+      const descriptors = await loadApprovedWorkoutPostMedia(
+        repositories,
+        rows,
+      );
+      return toPage(rows, input.limit, (row) =>
+        toDto(row, author, getPostMediaDescriptor(row, descriptors)),
+      );
     },
 
     async listFollowingFeed(viewerUserId, input) {
       const rows = await repositories.socialWorkoutPosts.listFollowingFeed(
         viewerUserId,
         input.limit + 1,
-        decodeCursor(input.cursor),
+        requireCursor(input.cursor),
+      );
+      const descriptors = await loadApprovedWorkoutPostMedia(
+        repositories,
+        rows.map(({ post }) => post),
       );
       const hasMore = rows.length > input.limit;
       const pageRows = rows.slice(0, input.limit);
       return {
-        items: pageRows.map(({ post, author }) => toDto(post, author)),
+        items: pageRows.map(({ post, author }) =>
+          toDto(post, author, getPostMediaDescriptor(post, descriptors)),
+        ),
         nextCursor:
           hasMore && pageRows.length > 0
-            ? encodeCursor(pageRows[pageRows.length - 1]!.post)
+            ? encodeSocialWorkoutPostCursor(pageRows[pageRows.length - 1]!.post)
             : null,
       };
     },
 
     async deleteOwn(userId, postId) {
-      const deleted = await repositories.socialWorkoutPosts.softDeleteOwned(
-        postId,
+      const deleted = await deleteOwnedWorkoutPost(
+        repositories,
         userId,
+        postId,
       );
       if (!deleted) {
-        throw new SocialWorkoutPostServiceError('SOCIAL_WORKOUT_POST_NOT_FOUND');
+        throw new SocialWorkoutPostServiceError(
+          'SOCIAL_WORKOUT_POST_NOT_FOUND',
+        );
       }
     },
   };

@@ -11,10 +11,7 @@ import {
   type WorkoutSessionRow,
 } from '../schema/fitness/workout-sessions.js';
 import { workoutSets } from '../schema/fitness/workout-sets.js';
-import {
-  socialBlocks,
-  socialFollows,
-} from '../schema/social-graph.js';
+import { socialBlocks, socialFollows } from '../schema/social-graph.js';
 import {
   socialProfiles,
   type SocialProfileRow,
@@ -47,6 +44,7 @@ export type CreateSocialWorkoutPostInput = {
   sourceWorkoutRevision: bigint;
   snapshot: SocialWorkoutPostSnapshotV1;
   caption: string | null;
+  mediaAssetId: string | null;
   idempotencyKey: string;
 };
 
@@ -131,6 +129,39 @@ export class SocialWorkoutPostRepository extends BaseRepository {
     }, 'Failed to load visible social workout post');
   }
 
+  async getOwnedById(
+    postId: string,
+    userId: string,
+  ): Promise<SocialWorkoutPostRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(socialWorkoutPosts)
+        .where(
+          and(
+            eq(socialWorkoutPosts.id, postId),
+            eq(socialWorkoutPosts.userId, userId),
+            isNull(socialWorkoutPosts.deletedAt),
+          ),
+        )
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to load owned social workout post');
+  }
+
+  async getByMediaAssetId(
+    mediaAssetId: string,
+  ): Promise<SocialWorkoutPostRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(socialWorkoutPosts)
+        .where(eq(socialWorkoutPosts.mediaAssetId, mediaAssetId))
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to load workout post by media asset');
+  }
+
   async getByIdempotencyKey(
     userId: string,
     idempotencyKey: string,
@@ -155,7 +186,9 @@ export class SocialWorkoutPostRepository extends BaseRepository {
     }, 'Failed to load visible idempotent social workout post');
   }
 
-  async create(input: CreateSocialWorkoutPostInput): Promise<SocialWorkoutPostRow> {
+  async create(
+    input: CreateSocialWorkoutPostInput,
+  ): Promise<SocialWorkoutPostRow> {
     return this.execute(async () => {
       const existing = await this.getByIdempotencyKey(
         input.userId,
@@ -172,10 +205,14 @@ export class SocialWorkoutPostRepository extends BaseRepository {
           snapshotVersion: 1,
           snapshot: input.snapshot,
           caption: input.caption,
+          mediaAssetId: input.mediaAssetId,
           idempotencyKey: input.idempotencyKey,
         })
         .onConflictDoNothing({
-          target: [socialWorkoutPosts.userId, socialWorkoutPosts.idempotencyKey],
+          target: [
+            socialWorkoutPosts.userId,
+            socialWorkoutPosts.idempotencyKey,
+          ],
         })
         .returning();
       if (row) return row;
@@ -219,7 +256,10 @@ export class SocialWorkoutPostRepository extends BaseRepository {
         .select()
         .from(socialWorkoutPosts)
         .where(and(...conditions))
-        .orderBy(desc(socialWorkoutPosts.createdAt), desc(socialWorkoutPosts.id))
+        .orderBy(
+          desc(socialWorkoutPosts.createdAt),
+          desc(socialWorkoutPosts.id),
+        )
         .limit(limit);
     }, 'Failed to list visible social workout posts');
   }
@@ -277,7 +317,10 @@ export class SocialWorkoutPostRepository extends BaseRepository {
           eq(socialProfiles.userId, socialWorkoutPosts.userId),
         )
         .where(and(...conditions))
-        .orderBy(desc(socialWorkoutPosts.createdAt), desc(socialWorkoutPosts.id))
+        .orderBy(
+          desc(socialWorkoutPosts.createdAt),
+          desc(socialWorkoutPosts.id),
+        )
         .limit(limit);
     }, 'Failed to list visible following workout feed');
   }
