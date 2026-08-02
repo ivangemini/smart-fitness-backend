@@ -173,10 +173,14 @@ describe('social media upload expiry worker CLI', () => {
   });
 
   it('keeps aggregate output free of media and provider identifiers', async () => {
-    const summary = await runSocialMediaUploadExpiry([], {}, {
-      createResources: async () => resources(async () => 0),
-      runtime: { now: () => 0 },
-    });
+    const summary = await runSocialMediaUploadExpiry(
+      [],
+      {},
+      {
+        createResources: async () => resources(async () => 0),
+        runtime: { now: () => 0 },
+      },
+    );
     const serialized = JSON.stringify(summary);
 
     expect(serialized).not.toMatch(
