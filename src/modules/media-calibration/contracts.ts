@@ -58,7 +58,9 @@ const imagePathSchema = z
     if (
       value.startsWith('/') ||
       value.includes('\\') ||
-      segments.some((segment) => !segment || segment === '.' || segment === '..') ||
+      segments.some(
+        (segment) => !segment || segment === '.' || segment === '..',
+      ) ||
       !/\.(?:jpe?g)$/iu.test(value)
     ) {
       context.addIssue({

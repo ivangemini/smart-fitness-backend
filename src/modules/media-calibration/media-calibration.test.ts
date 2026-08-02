@@ -17,7 +17,10 @@ import {
   mediaCalibrationManifestSchema,
   type MediaCalibrationManifest,
 } from './contracts.js';
-import { renderMediaCalibrationCsv, renderMediaCalibrationJson } from './report.js';
+import {
+  renderMediaCalibrationCsv,
+  renderMediaCalibrationJson,
+} from './report.js';
 import { runMediaCalibration } from './runner.js';
 
 const completedTextOutcome = (): ContentModerationOutcome => ({
@@ -138,7 +141,9 @@ const manifest = (): MediaCalibrationManifest => ({
 
 describe('media calibration contracts', () => {
   it('accepts a strict bounded manifest', () => {
-    expect(mediaCalibrationManifestSchema.parse(manifest())).toEqual(manifest());
+    expect(mediaCalibrationManifestSchema.parse(manifest())).toEqual(
+      manifest(),
+    );
   });
 
   it('rejects duplicate IDs, unsafe paths, and unknown fields', () => {
@@ -212,7 +217,9 @@ describe('media calibration runner', () => {
       actualDecisions: { allow: 1, review_required: 0, reject: 0 },
     });
     expect(
-      report.categories.find((category) => category.category === 'text_overlay'),
+      report.categories.find(
+        (category) => category.category === 'text_overlay',
+      ),
     ).toMatchObject({
       caseCount: 1,
       processedCount: 0,

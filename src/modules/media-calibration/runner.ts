@@ -204,11 +204,7 @@ const runCase = async (
     classifier: classifier.output,
     ocrOutcome,
   });
-  recordDecision(
-    reports,
-    calibrationCase.expectedDecision,
-    result.decision,
-  );
+  recordDecision(reports, calibrationCase.expectedDecision, result.decision);
 };
 
 const categoryIndex = new Map<MediaCalibrationCategory, number>(
