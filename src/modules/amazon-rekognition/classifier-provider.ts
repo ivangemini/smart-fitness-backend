@@ -64,10 +64,7 @@ const failure = (
 
 const boundedRetryAfter = (value: number | null): number | undefined => {
   if (value === null || !Number.isFinite(value)) return undefined;
-  return Math.min(
-    MAX_PROVIDER_RETRY_AFTER_MS,
-    Math.max(0, Math.trunc(value)),
-  );
+  return Math.min(MAX_PROVIDER_RETRY_AFTER_MS, Math.max(0, Math.trunc(value)));
 };
 
 const boundedLatency = (startedAt: number, finishedAt: number): number => {
@@ -79,13 +76,14 @@ const normalizeAwsErrorCode = (value: string): string | null => {
   if (!value || value.length > 256 || /[\r\n]/u.test(value)) return null;
   const hashSegment = value.split('#').at(-1) ?? value;
   const colonSegment = hashSegment.split(':')[0] ?? hashSegment;
-  return /^[A-Za-z][A-Za-z0-9]+$/u.test(colonSegment)
-    ? colonSegment
-    : null;
+  return /^[A-Za-z][A-Za-z0-9]+$/u.test(colonSegment) ? colonSegment : null;
 };
 
 const parseAwsErrorCode = (body: Buffer): string | null => {
-  if (!body.length || body.length > AMAZON_REKOGNITION_CLASSIFIER_MAX_RESPONSE_BYTES) {
+  if (
+    !body.length ||
+    body.length > AMAZON_REKOGNITION_CLASSIFIER_MAX_RESPONSE_BYTES
+  ) {
     return null;
   }
   let decoded: unknown;

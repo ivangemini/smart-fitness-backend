@@ -105,7 +105,10 @@ describe('Amazon Rekognition classifier provider', () => {
       nowMs: () => ticks.shift() ?? 1_123,
     });
 
-    const result = await provider.classifyImage(classifierInput(), callContext());
+    const result = await provider.classifyImage(
+      classifierInput(),
+      callContext(),
+    );
 
     expect(result).toEqual({
       ok: true,
@@ -212,7 +215,9 @@ describe('Amazon Rekognition classifier provider', () => {
         body: Buffer.from('{"Message":"denied"}'),
       }),
     ];
-    const fake = createTransport(async () => responses.shift() ?? httpResponse());
+    const fake = createTransport(
+      async () => responses.shift() ?? httpResponse(),
+    );
     const provider = createAmazonRekognitionClassifierProvider({
       region: 'eu-west-2',
       credentials,
@@ -301,7 +306,9 @@ describe('Amazon Rekognition classifier provider', () => {
         ),
       }),
     ];
-    const fake = createTransport(async () => responses.shift() ?? httpResponse());
+    const fake = createTransport(
+      async () => responses.shift() ?? httpResponse(),
+    );
     const provider = createAmazonRekognitionClassifierProvider({
       region: 'ap-southeast-1',
       credentials,
@@ -369,14 +376,19 @@ describe('Amazon Rekognition classifier provider', () => {
       transport: fake.transport,
     });
 
-    const result = await provider.classifyImage(classifierInput(), callContext());
+    const result = await provider.classifyImage(
+      classifierInput(),
+      callContext(),
+    );
     expect(result).toEqual({
       ok: false,
       reason: 'classifier_unavailable',
       retryable: false,
     });
     expect(JSON.stringify(result)).not.toContain(secret);
-    expect(JSON.stringify(result)).not.toContain('raw-provider-sensitive-detail');
+    expect(JSON.stringify(result)).not.toContain(
+      'raw-provider-sensitive-detail',
+    );
     expect(fake.requests).toHaveLength(0);
   });
 });

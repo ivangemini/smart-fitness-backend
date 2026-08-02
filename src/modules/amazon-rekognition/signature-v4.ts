@@ -148,11 +148,7 @@ export const createAmazonRekognitionSignedRequest = (input: {
   ].join('\n');
   const signature = createHmac(
     'sha256',
-    createSigningKey(
-      input.credentials.secretAccessKey,
-      date,
-      input.region,
-    ),
+    createSigningKey(input.credentials.secretAccessKey, date, input.region),
   )
     .update(stringToSign)
     .digest('hex');

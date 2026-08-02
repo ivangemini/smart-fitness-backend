@@ -22,9 +22,7 @@ export const AMAZON_REKOGNITION_CLASSIFIER_REGIONS = [
 export type AmazonRekognitionClassifierRegion =
   (typeof AMAZON_REKOGNITION_CLASSIFIER_REGIONS)[number];
 
-const supportedRegions = new Set<string>(
-  AMAZON_REKOGNITION_CLASSIFIER_REGIONS,
-);
+const supportedRegions = new Set<string>(AMAZON_REKOGNITION_CLASSIFIER_REGIONS);
 
 export const AMAZON_REKOGNITION_ENDPOINT_ERROR_CODES = [
   'unsupported_region',

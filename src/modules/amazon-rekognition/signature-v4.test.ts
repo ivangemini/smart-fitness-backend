@@ -58,9 +58,9 @@ describe('Amazon Rekognition endpoint contract', () => {
     expect(buildAmazonRekognitionClassifierEndpoint('eu-central-1').href).toBe(
       'https://rekognition.eu-central-1.amazonaws.com/',
     );
-    expect(
-      buildAmazonRekognitionClassifierEndpoint('us-gov-west-1').href,
-    ).toBe('https://rekognition.us-gov-west-1.amazonaws.com/');
+    expect(buildAmazonRekognitionClassifierEndpoint('us-gov-west-1').href).toBe(
+      'https://rekognition.us-gov-west-1.amazonaws.com/',
+    );
     expect(isAmazonRekognitionClassifierRegion('eu-west-2')).toBe(true);
     expect(isAmazonRekognitionClassifierRegion('ca-central-1')).toBe(false);
   });
@@ -91,9 +91,7 @@ describe('Amazon Rekognition SigV4 contract', () => {
       now: new Date('2026-08-02T12:34:56.000Z'),
     });
 
-    expect(signed.url).toBe(
-      'https://rekognition.eu-central-1.amazonaws.com/',
-    );
+    expect(signed.url).toBe('https://rekognition.eu-central-1.amazonaws.com/');
     expect(signed.body).toEqual(request.body);
     expect(signed.headers).toEqual({
       'content-type': 'application/x-amz-json-1.1',
