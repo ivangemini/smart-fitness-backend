@@ -56,6 +56,24 @@ const buildPostDescriptor = (
   },
 });
 
+const buildAvatarDescriptor = (
+  assetId: string,
+): SocialMediaPublicDescriptor => ({
+  schemaVersion: 1,
+  assetId,
+  assetType: 'avatar',
+  width: 512,
+  height: 512,
+  aspectRatio: 1,
+  placeholder: { type: 'average_color', value: '#234567' },
+  variants: {
+    avatar_64: buildVariant(assetId, 'avatar_64', 64, 64),
+    avatar_128: buildVariant(assetId, 'avatar_128', 128, 128),
+    avatar_256: buildVariant(assetId, 'avatar_256', 256, 256),
+    avatar_512: buildVariant(assetId, 'avatar_512', 512, 512),
+  },
+});
+
 runTests('Social workout post managed media', () => {
   const fixture = new SocialMediaUploadFixture(
     databaseUrl,
@@ -123,8 +141,10 @@ runTests('Social workout post managed media', () => {
     const state = input.state ?? 'approved';
     const stateVersion = input.stateVersion ?? 6;
     const descriptor =
-      state === 'approved' && assetType === 'workout_post_image'
-        ? buildPostDescriptor(assetId)
+      state === 'approved'
+        ? assetType === 'avatar'
+          ? buildAvatarDescriptor(assetId)
+          : buildPostDescriptor(assetId)
         : null;
     await fixture.pool.query(
       `insert into social_media_assets
