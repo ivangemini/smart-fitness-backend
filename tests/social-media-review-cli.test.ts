@@ -1,4 +1,4 @@
-import { chmod, mkdtemp, readFile, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   parseSocialMediaReviewCliArgs,
-  SocialMediaReviewCliError,
   writeSocialMediaReviewEvidenceFile,
 } from '../src/scripts/social-media-review.js';
 
@@ -95,16 +94,18 @@ describe('Social media review evidence file writer', () => {
     const output = join(directory, 'evidence.jpg');
     const body = Buffer.from('review-evidence');
 
-    await writeSocialMediaReviewEvidenceFile(output, body);
+    try {
+      await writeSocialMediaReviewEvidenceFile(output, body);
 
-    expect(await readFile(output)).toEqual(body);
-    expect((await stat(output)).mode & 0o777).toBe(0o600);
-    await expect(
-      writeSocialMediaReviewEvidenceFile(output, Buffer.from('replacement')),
-    ).rejects.toMatchObject<Partial<SocialMediaReviewCliError>>({
-      code: 'SOCIAL_MEDIA_REVIEW_EVIDENCE_OUTPUT_EXISTS',
-    });
-
-    await chmod(directory, 0o700);
+      expect(await readFile(output)).toEqual(body);
+      expect((await stat(output)).mode & 0o777).toBe(0o600);
+      await expect(
+        writeSocialMediaReviewEvidenceFile(output, Buffer.from('replacement')),
+      ).rejects.toMatchObject({
+        code: 'SOCIAL_MEDIA_REVIEW_EVIDENCE_OUTPUT_EXISTS',
+      });
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
   });
 });
