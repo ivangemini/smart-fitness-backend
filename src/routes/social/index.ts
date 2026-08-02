@@ -22,6 +22,7 @@ import {
   buildContentModerationOptions,
   mapContentModerationError,
 } from './content-moderation.js';
+import { registerSocialManagedAvatarRoutes } from './managed-avatar-routes.js';
 import { registerSocialMediaRoutes } from './media-routes.js';
 import { registerSocialNotificationRoutes } from './notification-routes.js';
 import {
@@ -56,13 +57,11 @@ const buildUpsertInput = (body: {
   username: string;
   displayName?: string | undefined;
   bio?: string | null | undefined;
-  avatarUrl?: string | null | undefined;
   visibility?: 'public' | 'private' | undefined;
 }): UpsertOwnSocialProfileInput => {
   const input: UpsertOwnSocialProfileInput = { username: body.username };
   if (body.displayName !== undefined) input.displayName = body.displayName;
   if (body.bio !== undefined) input.bio = body.bio;
-  if (body.avatarUrl !== undefined) input.avatarUrl = body.avatarUrl;
   if (body.visibility !== undefined) input.visibility = body.visibility;
   return input;
 };
@@ -361,6 +360,7 @@ export const registerSocialRoutes = (
     },
   );
 
+  registerSocialManagedAvatarRoutes(app);
   registerSocialMediaRoutes(app, {
     uploadsEnabled: config.SOCIAL_MEDIA_UPLOADS_ENABLED === true,
     ...(options.objectStorageProvider
