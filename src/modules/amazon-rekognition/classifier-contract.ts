@@ -334,12 +334,22 @@ const signalForLabel = (
 
 const confidenceFromRank = (
   rank: number,
-): MediaModerationCategorySignal['confidence'] =>
-  (['none', 'low', 'medium', 'high'] as const)[rank];
+): MediaModerationCategorySignal['confidence'] => {
+  const value = (['none', 'low', 'medium', 'high'] as const)[rank];
+  if (!value) {
+    throw new AmazonRekognitionClassifierContractError('invalid_response');
+  }
+  return value;
+};
 const severityFromRank = (
   rank: number,
-): MediaModerationCategorySignal['severity'] =>
-  (['none', 'low', 'medium', 'high', 'critical'] as const)[rank];
+): MediaModerationCategorySignal['severity'] => {
+  const value = (['none', 'low', 'medium', 'high', 'critical'] as const)[rank];
+  if (!value) {
+    throw new AmazonRekognitionClassifierContractError('invalid_response');
+  }
+  return value;
+};
 
 const addCandidate = (
   byCategory: Map<MediaModerationCategory, MediaModerationCategorySignal>,
@@ -449,7 +459,7 @@ export const parseAmazonRekognitionClassifierResponse = (
     throw new AmazonRekognitionClassifierContractError('unsupported_model');
   }
 
-  const names = assertTaxonomy(parsed.data.ModerationLabels);
+  assertTaxonomy(parsed.data.ModerationLabels);
   assertUniqueContentTypes(parsed.data.ContentTypes ?? []);
 
   const byCategory = new Map<
@@ -457,8 +467,8 @@ export const parseAmazonRekognitionClassifierResponse = (
     MediaModerationCategorySignal
   >();
   const riskContexts = new Set<MediaRiskContext>();
-  for (const [index, name] of names.entries()) {
-    const label = parsed.data.ModerationLabels[index];
+  for (const label of parsed.data.ModerationLabels) {
+    const name = label.Name as SupportedModerationLabel;
     const candidate = signalForLabel(name, label.Confidence);
     if (candidate) addCandidate(byCategory, candidate);
     addRiskContext(riskContexts, name);
