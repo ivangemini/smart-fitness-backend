@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import type { AppConfig } from '../config/env.js';
-import { DeterministicMemoryMediaDeliveryProvider } from '../modules/media-delivery/index.js';
+import {
+  DeterministicMemoryMediaDeliveryProvider,
+  S3CompatibleMediaDeliveryProvider,
+} from '../modules/media-delivery/index.js';
 import type {
   MediaClassifierProvider,
   MediaOcrProvider,
@@ -93,12 +96,15 @@ describe('provider composition runtime', () => {
     expect(runtime.passwordResetDelivery.enabled).toBe(false);
   });
 
-  it('composes configured S3 private storage without activating products', () => {
+  it('composes configured S3 storage and delivery without activating products', () => {
     const runtime = createProviderRuntime(configuredExternalSettings);
     const summary = JSON.stringify(runtime.configurationSummary);
 
     expect(runtime.objectStorageProvider).toBeInstanceOf(
       S3CompatiblePrivateObjectStorageProvider,
+    );
+    expect(runtime.mediaDeliveryProvider).toBeInstanceOf(
+      S3CompatibleMediaDeliveryProvider,
     );
     expect(runtime.configurationSummary.privateObjectStorage).toMatchObject({
       configured: true,
@@ -108,7 +114,7 @@ describe('provider composition runtime', () => {
     });
     expect(runtime.configurationSummary.immutableMediaDelivery).toMatchObject({
       configured: true,
-      ready: false,
+      ready: true,
       enabled: false,
       state: 'disabled',
     });
@@ -118,23 +124,37 @@ describe('provider composition runtime', () => {
       enabled: false,
       state: 'disabled',
     });
+    expect(runtime.capabilities.immutableMediaDelivery.ready).toBe(true);
     expect(runtime.capabilities.managedAvatars.ready).toBe(false);
     expect(summary).not.toContain('private-secret');
+    expect(summary).not.toContain('delivery-secret');
     expect(summary).not.toContain('storage.example.test');
+    expect(summary).not.toContain('media.example.test');
     expect(summary).not.toContain('no-reply@example.test');
   });
 
-  it('does not create an S3 provider from incomplete settings', () => {
+  it('does not create S3 providers from incomplete settings', () => {
     const runtime = createProviderRuntime({
       NODE_ENV: 'production',
       PRIVATE_OBJECT_STORAGE_PROVIDER: 's3_compatible',
       PRIVATE_OBJECT_STORAGE_ENDPOINT_URL: 'https://storage.example.test',
       PRIVATE_OBJECT_STORAGE_REGION: 'test-region-1',
       PRIVATE_OBJECT_STORAGE_BUCKET: 'private-media-test',
+      IMMUTABLE_MEDIA_DELIVERY_PROVIDER: 's3_compatible',
+      IMMUTABLE_MEDIA_DELIVERY_ENDPOINT_URL: 'https://origin.example.test',
+      IMMUTABLE_MEDIA_DELIVERY_REGION: 'test-region-1',
+      IMMUTABLE_MEDIA_DELIVERY_BUCKET: 'public-media-test',
+      IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID: 'delivery-access',
+      IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY: 'delivery-secret',
     });
 
     expect(runtime.objectStorageProvider).toBeUndefined();
+    expect(runtime.mediaDeliveryProvider).toBeUndefined();
     expect(runtime.configurationSummary.privateObjectStorage).toMatchObject({
+      configured: false,
+      ready: false,
+    });
+    expect(runtime.configurationSummary.immutableMediaDelivery).toMatchObject({
       configured: false,
       ready: false,
     });
