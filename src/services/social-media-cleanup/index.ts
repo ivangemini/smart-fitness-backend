@@ -9,6 +9,7 @@ import {
   type SocialMediaCleanupOptions,
 } from './social-media-cleanup-service.js';
 
+export * from './one-shot-runner.js';
 export * from './social-media-cleanup-service.js';
 
 export const createSocialMediaCleanupService = (
