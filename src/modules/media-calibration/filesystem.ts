@@ -1,18 +1,6 @@
 import { constants } from 'node:fs';
-import {
-  lstat,
-  open,
-  realpath,
-  stat,
-  type FileHandle,
-} from 'node:fs/promises';
-import {
-  isAbsolute,
-  join,
-  relative,
-  resolve,
-  sep,
-} from 'node:path';
+import { lstat, open, realpath, stat, type FileHandle } from 'node:fs/promises';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import { AMAZON_REKOGNITION_OCR_MAX_IMAGE_BYTES } from '../amazon-rekognition/index.js';
 import {
@@ -186,11 +174,7 @@ export const loadMediaCalibrationCorpus = async (input: {
         AMAZON_REKOGNITION_OCR_MAX_IMAGE_BYTES,
         SOCIAL_MEDIA_UPLOAD_LIMITS[assetType].maxBytes,
       );
-      const body = await readBoundedRegularFile(
-        root,
-        imagePath,
-        maximumBytes,
-      );
+      const body = await readBoundedRegularFile(root, imagePath, maximumBytes);
       try {
         const validated = await validator.validate({
           assetType,

@@ -59,7 +59,8 @@ const report = (): MediaCalibrationReport => ({
       'prohibited_content',
       'ambiguous_case',
     ].map((category) => ({
-      category: category as MediaCalibrationReport['categories'][number]['category'],
+      category:
+        category as MediaCalibrationReport['categories'][number]['category'],
       caseCount: 0,
       processedCount: 0,
       undeterminedCount: 0,
@@ -74,7 +75,9 @@ const report = (): MediaCalibrationReport => ({
 });
 
 afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true })));
+  await Promise.all(
+    roots.splice(0).map((root) => rm(root, { recursive: true })),
+  );
 });
 
 describe('media calibration report output', () => {

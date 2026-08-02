@@ -127,7 +127,9 @@ export const moderateCalibrationOcrText = async (
     });
 
     if (result.status === 'completed') {
-      const parsed = textModerationProviderOutputSchema.safeParse(result.output);
+      const parsed = textModerationProviderOutputSchema.safeParse(
+        result.output,
+      );
       if (parsed.success) {
         const policy = decideTextModeration({
           preprocessingSignals: preprocessed.signals,

@@ -94,8 +94,7 @@ export const runMediaModerationCalibration = async (
       moderateCalibrationOcrText(text, {
         enforcementEnabled:
           runtime.config.SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED === true,
-        maxAttempts:
-          runtime.config.SOCIAL_CONTENT_MODERATION_MAX_ATTEMPTS ?? 2,
+        maxAttempts: runtime.config.SOCIAL_CONTENT_MODERATION_MAX_ATTEMPTS ?? 2,
         ...(runtime.contentModerationProvider
           ? { provider: runtime.contentModerationProvider }
           : {}),

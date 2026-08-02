@@ -29,11 +29,7 @@ export type MediaCalibrationCliArguments = {
 };
 
 export type MediaCalibrationProcessOutcome =
-  | 'completed'
-  | 'invalid_arguments'
-  | 'unavailable'
-  | 'failed'
-  | 'interrupted';
+  'completed' | 'invalid_arguments' | 'unavailable' | 'failed' | 'interrupted';
 
 export type MediaCalibrationProcessResult = {
   schemaVersion: typeof MEDIA_CALIBRATION_PROCESS_SCHEMA_VERSION;
@@ -84,7 +80,9 @@ export const parseMediaCalibrationCliArguments = (
   for (let index = 0; index < argv.length; index += 2) {
     const flag = argv[index];
     const value = argv[index + 1];
-    const field = flag ? argumentMap[flag as keyof typeof argumentMap] : undefined;
+    const field = flag
+      ? argumentMap[flag as keyof typeof argumentMap]
+      : undefined;
     if (
       !field ||
       value === undefined ||

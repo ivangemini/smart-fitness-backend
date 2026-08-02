@@ -26,10 +26,13 @@ const completedProvider = (
 describe('calibration OCR text moderation', () => {
   it('uses deterministic preprocessing when enforcement is disabled', async () => {
     await expect(
-      moderateCalibrationOcrText('send crypto send crypto send crypto send crypto send crypto', {
-        enforcementEnabled: false,
-        maxAttempts: 2,
-      }),
+      moderateCalibrationOcrText(
+        'send crypto send crypto send crypto send crypto send crypto',
+        {
+          enforcementEnabled: false,
+          maxAttempts: 2,
+        },
+      ),
     ).resolves.toMatchObject({
       decision: 'reject',
       terminalState: 'completed',

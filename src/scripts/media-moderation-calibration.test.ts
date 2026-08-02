@@ -62,7 +62,9 @@ const ocr: MediaOcrProvider = {
 };
 
 afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true })));
+  await Promise.all(
+    roots.splice(0).map((root) => rm(root, { recursive: true })),
+  );
 });
 
 describe('media moderation calibration CLI composition', () => {
