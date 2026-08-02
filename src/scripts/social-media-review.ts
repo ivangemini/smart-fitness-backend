@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
 import { z } from 'zod';
@@ -8,11 +9,20 @@ import {
   SOCIAL_MEDIA_REVIEW_REASON_CODES,
 } from '../schema/social-media-review-actions.js';
 import {
+  createSocialMediaReviewEvidenceService,
   createSocialMediaReviewService,
+  type SocialMediaReviewEvidenceReader,
+  SocialMediaReviewEvidenceServiceError,
   SocialMediaReviewServiceError,
 } from '../services/social-media-review/index.js';
 
 const operatorIdSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._@-]{2,79}$/);
+const outputPathSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(4096)
+  .refine((value) => !value.includes('\0'));
 
 const listCommandSchema = z
   .object({
@@ -32,8 +42,41 @@ const decideCommandSchema = z
   })
   .strict();
 
+const exportCommandSchema = z
+  .object({
+    command: z.literal('export'),
+    assetId: z.string().uuid(),
+    expectedStateVersion: z.coerce.number().int().positive(),
+    operatorId: operatorIdSchema,
+    output: outputPathSchema,
+  })
+  .strict();
+
 export type SocialMediaReviewCliCommand =
-  z.infer<typeof listCommandSchema> | z.infer<typeof decideCommandSchema>;
+  | z.infer<typeof listCommandSchema>
+  | z.infer<typeof decideCommandSchema>
+  | z.infer<typeof exportCommandSchema>;
+
+export type SocialMediaReviewEvidenceFileWriter = (
+  path: string,
+  body: Buffer,
+) => Promise<void>;
+
+export type SocialMediaReviewCliDependencies = {
+  evidenceReader?: SocialMediaReviewEvidenceReader;
+  writeEvidenceFile?: SocialMediaReviewEvidenceFileWriter;
+};
+
+export class SocialMediaReviewCliError extends Error {
+  constructor(
+    readonly code:
+      | 'SOCIAL_MEDIA_REVIEW_EVIDENCE_OUTPUT_EXISTS'
+      | 'SOCIAL_MEDIA_REVIEW_EVIDENCE_OUTPUT_FAILED',
+  ) {
+    super(code);
+    this.name = 'SocialMediaReviewCliError';
+  }
+}
 
 const readFlags = (args: string[]): Map<string, string> => {
   const flags = new Map<string, string>();
@@ -89,7 +132,24 @@ export const parseSocialMediaReviewCliArgs = (
       reasonCode: flags.get('reason'),
     });
   }
-  throw new Error('Expected `list` or `decide` media review command');
+  if (command === 'export') {
+    rejectUnknownFlags(flags, [
+      'asset-id',
+      'expected-state-version',
+      'operator-id',
+      'output',
+    ]);
+    return exportCommandSchema.parse({
+      command,
+      assetId: flags.get('asset-id'),
+      expectedStateVersion: flags.get('expected-state-version'),
+      operatorId: flags.get('operator-id'),
+      output: flags.get('output'),
+    });
+  }
+  throw new Error(
+    'Expected `list`, `decide`, or `export` media review command',
+  );
 };
 
 const requireDatabaseUrl = (env: NodeJS.ProcessEnv): string => {
@@ -102,9 +162,30 @@ const requireDatabaseUrl = (env: NodeJS.ProcessEnv): string => {
   return value;
 };
 
+export const writeSocialMediaReviewEvidenceFile: SocialMediaReviewEvidenceFileWriter =
+  async (path, body) => {
+    try {
+      await writeFile(path, body, { flag: 'wx', mode: 0o600 });
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        'code' in error &&
+        error.code === 'EEXIST'
+      ) {
+        throw new SocialMediaReviewCliError(
+          'SOCIAL_MEDIA_REVIEW_EVIDENCE_OUTPUT_EXISTS',
+        );
+      }
+      throw new SocialMediaReviewCliError(
+        'SOCIAL_MEDIA_REVIEW_EVIDENCE_OUTPUT_FAILED',
+      );
+    }
+  };
+
 export const runSocialMediaReviewCli = async (
   args: string[],
   env: NodeJS.ProcessEnv = process.env,
+  dependencies: SocialMediaReviewCliDependencies = {},
 ): Promise<unknown> => {
   const command = parseSocialMediaReviewCliArgs(args);
   const { db, pool } = createDatabase(requireDatabaseUrl(env));
@@ -113,7 +194,33 @@ export const runSocialMediaReviewCli = async (
     if (command.command === 'list') {
       return { assets: await service.list(command.limit) };
     }
-    return { asset: await service.decide(command) };
+    if (command.command === 'decide') {
+      return { asset: await service.decide(command) };
+    }
+    if (!dependencies.evidenceReader) {
+      throw new SocialMediaReviewEvidenceServiceError(
+        'SOCIAL_MEDIA_REVIEW_EVIDENCE_UNAVAILABLE',
+      );
+    }
+    const evidence = await createSocialMediaReviewEvidenceService(
+      db,
+      dependencies.evidenceReader,
+    ).export(command);
+    await (
+      dependencies.writeEvidenceFile ?? writeSocialMediaReviewEvidenceFile
+    )(command.output, evidence.body);
+    return {
+      evidence: {
+        schemaVersion: evidence.schemaVersion,
+        assetId: evidence.assetId,
+        stateVersion: evidence.stateVersion,
+        contentType: evidence.contentType,
+        contentLength: evidence.contentLength,
+        sha256: evidence.sha256,
+        exportedAt: evidence.exportedAt,
+        output: command.output,
+      },
+    };
   } finally {
     await pool.end();
   }
@@ -125,7 +232,9 @@ const main = async (): Promise<void> => {
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   } catch (error) {
     const code =
-      error instanceof SocialMediaReviewServiceError
+      error instanceof SocialMediaReviewServiceError ||
+      error instanceof SocialMediaReviewEvidenceServiceError ||
+      error instanceof SocialMediaReviewCliError
         ? error.code
         : 'SOCIAL_MEDIA_REVIEW_CLI_ERROR';
     const message =

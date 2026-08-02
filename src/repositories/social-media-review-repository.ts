@@ -14,6 +14,7 @@ import {
   type SocialMediaReviewAction,
   type SocialMediaReviewReasonCode,
 } from '../schema/social-media-review-actions.js';
+import { socialMediaReviewEvidenceExports } from '../schema/social-media-review-evidence-exports.js';
 import { BaseRepository } from './base.js';
 
 export type CreateSocialMediaReviewActionInput = {
@@ -23,6 +24,15 @@ export type CreateSocialMediaReviewActionInput = {
   reasonCode: SocialMediaReviewReasonCode;
   fromStateVersion: number;
   toStateVersion: number;
+  now: Date;
+};
+
+export type CreateSocialMediaReviewEvidenceExportInput = {
+  assetId: string;
+  operatorId: string;
+  stateVersion: number;
+  sha256: string;
+  contentLength: number;
   now: Date;
 };
 
@@ -64,6 +74,20 @@ export class SocialMediaReviewRepository extends BaseRepository {
         .limit(1);
       return row ?? null;
     }, 'Failed to load Social media review candidate');
+  }
+
+  async getReviewRequiredForUpdate(
+    assetId: string,
+  ): Promise<SocialMediaAssetRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(socialMediaAssets)
+        .where(and(eq(socialMediaAssets.id, assetId), reviewCandidate()))
+        .limit(1)
+        .for('update');
+      return row ?? null;
+    }, 'Failed to lock Social media review candidate');
   }
 
   async getPendingAppeal(
@@ -196,6 +220,23 @@ export class SocialMediaReviewRepository extends BaseRepository {
           createdAt: input.now,
         }),
       'Failed to append Social media review action',
+    );
+  }
+
+  async createEvidenceExport(
+    input: CreateSocialMediaReviewEvidenceExportInput,
+  ): Promise<void> {
+    await this.execute(
+      () =>
+        this.db.insert(socialMediaReviewEvidenceExports).values({
+          assetId: input.assetId,
+          operatorId: input.operatorId,
+          stateVersion: input.stateVersion,
+          sha256: input.sha256,
+          contentLength: input.contentLength,
+          createdAt: input.now,
+        }),
+      'Failed to append Social media review evidence export',
     );
   }
 }
