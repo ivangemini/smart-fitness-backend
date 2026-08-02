@@ -56,21 +56,26 @@ if cli.count(old_metadata) != 1:
     raise SystemExit('CLI metadata anchor mismatch')
 cli_path.write_text(cli.replace(old_metadata, new_metadata))
 
-for test_name in (
-    'tests/social-media-review-evidence.test.ts',
-    'tests/social-media-review-cli.test.ts',
-):
-    path = Path(test_name)
-    source = path.read_text()
-    source = source.replace(
-        '.rejects.toMatchObject<Partial<SocialMediaReviewEvidenceServiceError>>(',
-        '.rejects.toMatchObject(',
-    )
-    source = source.replace(
-        '.rejects.toMatchObject<Partial<SocialMediaReviewCliError>>(',
-        '.rejects.toMatchObject(',
-    )
-    path.write_text(source)
+evidence_test_path = Path('tests/social-media-review-evidence.test.ts')
+evidence_test = evidence_test_path.read_text()
+evidence_test = evidence_test.replace(
+    '  SocialMediaReviewEvidenceServiceError,\n',
+    '',
+)
+evidence_test = evidence_test.replace(
+    '.rejects.toMatchObject<Partial<SocialMediaReviewEvidenceServiceError>>(',
+    '.rejects.toMatchObject(',
+)
+evidence_test_path.write_text(evidence_test)
+
+cli_test_path = Path('tests/social-media-review-cli.test.ts')
+cli_test = cli_test_path.read_text()
+cli_test = cli_test.replace('  SocialMediaReviewCliError,\n', '')
+cli_test = cli_test.replace(
+    '.rejects.toMatchObject<Partial<SocialMediaReviewCliError>>(',
+    '.rejects.toMatchObject(',
+)
+cli_test_path.write_text(cli_test)
 
 Path('scripts/finalize-social-media-review-evidence-s7-7.py').unlink()
 Path('.github/workflows/finalize-social-media-review-evidence-s7-7.yml').unlink()
