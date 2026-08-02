@@ -67,7 +67,6 @@ simple_replacements = {
     ],
     'src/modules/media-delivery/memory-provider.test.ts': [
         ('    const ownerId = randomUUID();\n', ''),
-        ('      ownerId,\n', ''),
         ('      ownerId: randomUUID(),\n', ''),
         ('buildManagedMediaAssetPrefix(ownerId, assetId)', 'buildManagedMediaAssetPrefix(assetId)'),
     ],
@@ -81,6 +80,16 @@ for filename, replacements in simple_replacements.items():
             raise SystemExit(f'{filename}: expected one {old_value!r}, found {count}')
         text = text.replace(old_value, new_value)
     path.write_text(text)
+
+memory_test_path = Path('src/modules/media-delivery/memory-provider.test.ts')
+memory_test = memory_test_path.read_text()
+owner_argument = '      ownerId,\n'
+owner_argument_count = memory_test.count(owner_argument)
+if owner_argument_count != 2:
+    raise SystemExit(
+        f'{memory_test_path}: expected two {owner_argument!r}, found {owner_argument_count}'
+    )
+memory_test_path.write_text(memory_test.replace(owner_argument, ''))
 
 url_files = [
     'src/modules/social-media/state-machine.test.ts',
