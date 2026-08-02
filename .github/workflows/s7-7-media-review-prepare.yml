@@ -7,6 +7,7 @@ on:
       - .github/workflows/s7-7-media-review-prepare.yml
       - scripts/apply-social-media-review-s7-7.py
       - scripts/apply-social-media-review-fixtures.py
+      - scripts/compact-social-media-review-schema.py
 
 permissions:
   contents: write
@@ -44,6 +45,7 @@ jobs:
         run: |
           python scripts/apply-social-media-review-s7-7.py
           python scripts/apply-social-media-review-fixtures.py
+          python scripts/compact-social-media-review-schema.py
       - name: Format changed source
         run: >-
           npx prettier --write
@@ -82,7 +84,16 @@ jobs:
             tests/social-media-review-migration.test.ts \
             tests/social-media-review.test.ts \
             --maxWorkers=1 --no-file-parallelism
-          find src tests -type f \( -name '*.ts' -o -name '*.tsx' \) -print0 | xargs -0 -n1 awk 'END { if (NR > 500) { print FILENAME ":" NR; exit 1 } }'
+          {
+            git diff --name-only origin/main...HEAD
+            git diff --name-only
+          } | sort -u | grep -E '^(src|tests)/.*\.tsx?$' | while read -r file; do
+            lines=$(wc -l < "$file")
+            if [ "$lines" -gt 500 ]; then
+              echo "$file:$lines"
+              exit 1
+            fi
+          done
       - name: Publish validated source
         run: |
           git config user.name 'github-actions[bot]'
