@@ -76,13 +76,42 @@ describe('S3-compatible Signature Version 4', () => {
     expect(JSON.stringify(signed)).not.toContain('configured-secret-key');
   });
 
-  it('rejects unsafe endpoints, object keys, and expiry windows', () => {
+  it('signs a deterministic bucket-level ListObjectsV2 query', () => {
+    const prefix =
+      'public/social-media/v1/11111111-1111-4111-8111-111111111111/';
+    const signed = createS3AuthorizedRequest({
+      config,
+      method: 'GET',
+      query: [
+        ['encoding-type', 'url'],
+        ['list-type', '2'],
+        ['max-keys', '64'],
+        ['prefix', prefix],
+      ],
+      now,
+    });
+
+    expect(signed.url).toBe(
+      'https://storage.example.test/private-media-test?encoding-type=url&list-type=2&max-keys=64&prefix=public%2Fsocial-media%2Fv1%2F11111111-1111-4111-8111-111111111111%2F',
+    );
+    expect(signed.headers.authorization).toBe(
+      'AWS4-HMAC-SHA256 Credential=configured-access-key/20260802/test-region-1/s3/aws4_request,SignedHeaders=host;x-amz-content-sha256;x-amz-date,Signature=b32562029e78092dbf17f3d8878f9ba9ea707e78838ae302ee82b5a4457b9902',
+    );
+  });
+
+  it('rejects unsafe endpoints, object keys, bucket modes, and expiry windows', () => {
     expect(() =>
       validateS3CompatibleClientConfig({
         ...config,
         endpointUrl: 'https://storage.example.test/internal',
       }),
     ).toThrow('endpoint');
+    expect(() =>
+      validateS3CompatibleClientConfig({
+        ...config,
+        bucket: 'directory--zone--x-s3',
+      }),
+    ).toThrow('bucket');
     expect(() =>
       createS3AuthorizedRequest({
         config,
