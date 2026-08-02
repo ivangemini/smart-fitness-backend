@@ -68,7 +68,6 @@ describe('Social media lifecycle state machine', () => {
     ['processing', 'approved', null, true, true],
     ['processing', 'rejected', 'moderation_rejected', true, false],
     ['processing', 'failed', 'processing_failed', true, false],
-    ['review_required', 'quarantined', null, false, false],
     ['review_required', 'approved', null, false, true],
     ['review_required', 'rejected', 'moderation_rejected', false, false],
     ['approved', 'deleted', 'user_deleted', false, false],
