@@ -1,0 +1,97 @@
+name: Finalize Social S7.7 review evidence
+
+on:
+  push:
+    branches:
+      - agent/social-media-review-evidence-s7-7
+    paths:
+      - .github/workflows/finalize-social-media-review-evidence-s7-7.yml
+      - scripts/finalize-social-media-review-evidence-s7-7.py
+
+permissions:
+  contents: write
+
+jobs:
+  finalize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: smart_fitness_ci
+          POSTGRES_USER: smart_fitness
+          POSTGRES_PASSWORD: smart_fitness_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U smart_fitness -d smart_fitness_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/social-media-review-evidence-s7-7
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Finalize integration
+        run: python scripts/finalize-social-media-review-evidence-s7-7.py
+      - name: Format changed source
+        run: >-
+          npx prettier --write
+          .github/workflows/ci.yml
+          src/db/migrations/meta/_journal.json
+          src/repositories/social-media-review-repository.ts
+          src/schema/index.ts
+          src/schema/social-media-review-evidence-exports.ts
+          src/scripts/social-media-review.ts
+          src/services/social-media-review/index.ts
+          src/services/social-media-review/social-media-review-evidence-service.ts
+          tests/helpers/expected-public-tables.ts
+          tests/social-media-review-cli.test.ts
+          tests/social-media-review-evidence-migration.test.ts
+          tests/social-media-review-evidence.test.ts
+      - name: Validate source
+        run: |
+          npm run lint
+          npm run format:check
+          npm run build
+      - name: Validate migrations and focused behavior
+        env:
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+        run: |
+          npm run db:migrate
+          npm run db:migrate
+          npx vitest run \
+            tests/social-media-review-evidence-migration.test.ts \
+            tests/social-media-review-evidence.test.ts \
+            tests/social-media-review-cli.test.ts \
+            tests/social-media-review.test.ts \
+            tests/social-media-appeals.test.ts \
+            --maxWorkers=1 --no-file-parallelism
+      - name: Validate changed file limits
+        run: |
+          for file in \
+            src/repositories/social-media-review-repository.ts \
+            src/schema/social-media-review-evidence-exports.ts \
+            src/scripts/social-media-review.ts \
+            src/services/social-media-review/social-media-review-evidence-service.ts \
+            tests/social-media-review-cli.test.ts \
+            tests/social-media-review-evidence-migration.test.ts \
+            tests/social-media-review-evidence.test.ts; do
+            lines=$(wc -l < "$file")
+            test "$lines" -le 500 || { echo "$file has $lines lines"; exit 1; }
+          done
+      - name: Publish validated source
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --check
+          git commit -m 'feat: complete managed-media review evidence export'
+          git push origin HEAD:agent/social-media-review-evidence-s7-7
