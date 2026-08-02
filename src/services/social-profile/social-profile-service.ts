@@ -184,7 +184,9 @@ export const createSocialProfileService = (
       }
 
       const existing =
-        await repositories.socialProfiles.getByUserIdIncludingRestricted(userId);
+        await repositories.socialProfiles.getByUserIdIncludingRestricted(
+          userId,
+        );
       if (existing) {
         const visible = await repositories.socialProfiles.getByUserId(userId);
         if (!visible) {
@@ -260,7 +262,8 @@ export const createSocialProfileService = (
               userId,
             );
           if (concurrent?.username === username) {
-            const visible = await repositories.socialProfiles.getByUserId(userId);
+            const visible =
+              await repositories.socialProfiles.getByUserId(userId);
             if (!visible) {
               throw new SocialProfileServiceError('SOCIAL_PROFILE_NOT_FOUND');
             }
@@ -326,22 +329,26 @@ export const createSocialProfileService = (
             profile.avatarMediaAssetId,
           );
           if (previous && previous.state !== 'deleted') {
-            const deleted = await transaction.socialMediaAssets.transitionOwned({
-              assetId: previous.id,
-              userId,
-              expectedState: previous.state,
-              expectedStateVersion: previous.stateVersion,
-              expectedProcessingToken:
-                previous.state === 'processing' ? previous.processingToken : null,
-              nextState: 'deleted',
-              nextStateReasonCode: 'user_deleted',
-              nextProcessingToken: null,
-              nextProcessingLeaseExpiresAt: null,
-              nextPublicDescriptor: null,
-              nextRetentionUntil: now,
-              transitionAt: now,
-              timestampField: 'deletedAt',
-            });
+            const deleted = await transaction.socialMediaAssets.transitionOwned(
+              {
+                assetId: previous.id,
+                userId,
+                expectedState: previous.state,
+                expectedStateVersion: previous.stateVersion,
+                expectedProcessingToken:
+                  previous.state === 'processing'
+                    ? previous.processingToken
+                    : null,
+                nextState: 'deleted',
+                nextStateReasonCode: 'user_deleted',
+                nextProcessingToken: null,
+                nextProcessingLeaseExpiresAt: null,
+                nextPublicDescriptor: null,
+                nextRetentionUntil: now,
+                transitionAt: now,
+                timestampField: 'deletedAt',
+              },
+            );
             if (!deleted) {
               throw new SocialProfileServiceError(
                 'SOCIAL_MEDIA_AVATAR_STALE_STATE',
