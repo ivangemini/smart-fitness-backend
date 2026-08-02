@@ -4,6 +4,7 @@ import type { Database } from '../../db/client.js';
 import {
   assertPrivateModerationMasterObjectKey,
   type PrivateObjectStorageProvider,
+  type PrivateStoredObject,
 } from '../../modules/object-storage/index.js';
 import {
   createRepositoryLayer,
@@ -73,8 +74,8 @@ const getEvidenceMetadata = (row: SocialMediaAssetRow) => {
   if (
     !objectKey ||
     row.normalizedMediaType !== 'image/jpeg' ||
-    !Number.isSafeInteger(contentLength) ||
     contentLength === null ||
+    !Number.isSafeInteger(contentLength) ||
     contentLength < 1 ||
     contentLength > MAX_REVIEW_EVIDENCE_BYTES ||
     !sha256 ||
@@ -144,7 +145,7 @@ export class SocialMediaReviewEvidenceService {
     }
     const expected = getEvidenceMetadata(current);
 
-    let stored;
+    let stored: PrivateStoredObject | null;
     try {
       stored = await this.reader.getPrivateObject(
         expected.objectKey,
