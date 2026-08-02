@@ -69,18 +69,35 @@ jobs:
           path: appeal-build.log
           if-no-files-found: error
           retention-days: 3
-      - name: Validate migrations and focused behavior
+      - name: Validate migrations
         env:
           DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
         run: |
           npm run db:migrate
           npm run db:migrate
-          npx vitest run \
-            tests/social-media-appeals-migration.test.ts \
-            tests/social-media-appeals.test.ts \
-            tests/social-media-review.test.ts \
-            tests/social-write-rate-limits.test.ts \
-            --maxWorkers=1 --no-file-parallelism
+      - name: Validate focused behavior
+        id: focused-tests
+        env:
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+        run: >-
+          npx vitest run
+          tests/social-media-appeals-migration.test.ts
+          tests/social-media-appeals.test.ts
+          tests/social-media-review.test.ts
+          tests/social-write-rate-limits.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          > appeal-focused-tests.log 2>&1
+      - name: Upload appeal focused test log
+        if: failure() && steps.focused-tests.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: social-media-appeal-focused-test-log
+          path: appeal-focused-tests.log
+          if-no-files-found: error
+          retention-days: 3
+      - name: Validate changed file limits
+        shell: bash
+        run: |
           {
             git diff --name-only origin/main...HEAD
             git diff --name-only
