@@ -137,7 +137,14 @@ export const parseSocialMediaCleanupWorkerArgs = (
     ) {
       throw new SocialMediaCleanupWorkerError('invalid_arguments');
     }
-    return command;
+    return {
+      mode: command.mode,
+      batchSize: command.batchSize,
+      pollIntervalMs: command.pollIntervalMs,
+      ...(command.maxIterations !== undefined
+        ? { maxIterations: command.maxIterations }
+        : {}),
+    };
   } catch (error) {
     if (error instanceof SocialMediaCleanupWorkerError) throw error;
     throw new SocialMediaCleanupWorkerError('invalid_arguments');
