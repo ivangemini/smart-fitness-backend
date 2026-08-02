@@ -1,0 +1,18 @@
+[Unit]
+Description=Smart Fitness expired media-moderation claim recovery (one shot)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/smart-fitness/workers.enabled
+
+[Service]
+Type=oneshot
+User=smart-fitness
+Group=smart-fitness
+WorkingDirectory=/opt/smart-fitness/backend
+EnvironmentFile=/etc/smart-fitness/backend.env
+ExecStart=/usr/bin/npm run social:media-moderation-worker -- --operation recover --mode once --batch-size 25
+TimeoutStartSec=10min
+KillSignal=SIGTERM
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
