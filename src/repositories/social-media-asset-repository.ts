@@ -1,4 +1,4 @@
-import { and, asc, eq, lte } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, lte } from 'drizzle-orm';
 
 import type {
   SocialMediaAssetType,
@@ -43,6 +43,11 @@ export type TransitionSocialMediaAssetRowInput = {
     | null;
 };
 
+export type ApprovedSocialMediaDescriptorRow = {
+  id: string;
+  publicDescriptor: SocialMediaPublicDescriptor;
+};
+
 export class SocialMediaAssetRepository extends BaseRepository {
   async getOwnedById(
     userId: string,
@@ -61,6 +66,53 @@ export class SocialMediaAssetRepository extends BaseRepository {
         .limit(1);
       return row ?? null;
     }, 'Failed to load owned social media asset');
+  }
+
+  async getOwnedByIdForUpdate(
+    userId: string,
+    assetId: string,
+  ): Promise<SocialMediaAssetRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(socialMediaAssets)
+        .where(
+          and(
+            eq(socialMediaAssets.id, assetId),
+            eq(socialMediaAssets.userId, userId),
+          ),
+        )
+        .limit(1)
+        .for('update');
+      return row ?? null;
+    }, 'Failed to lock owned social media asset');
+  }
+
+  async listApprovedWorkoutPostDescriptors(
+    assetIds: string[],
+  ): Promise<ApprovedSocialMediaDescriptorRow[]> {
+    const uniqueAssetIds = [...new Set(assetIds)];
+    if (uniqueAssetIds.length === 0) return [];
+    return this.execute(async () => {
+      const rows = await this.db
+        .select({
+          id: socialMediaAssets.id,
+          publicDescriptor: socialMediaAssets.publicDescriptor,
+        })
+        .from(socialMediaAssets)
+        .where(
+          and(
+            inArray(socialMediaAssets.id, uniqueAssetIds),
+            eq(socialMediaAssets.assetType, 'workout_post_image'),
+            eq(socialMediaAssets.state, 'approved'),
+            isNotNull(socialMediaAssets.publicDescriptor),
+          ),
+        );
+      return rows.map((row) => ({
+        id: row.id,
+        publicDescriptor: row.publicDescriptor!,
+      }));
+    }, 'Failed to load approved workout post media descriptors');
   }
 
   async getOwnedByIdempotencyKey(
