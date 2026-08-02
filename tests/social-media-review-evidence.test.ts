@@ -9,6 +9,15 @@ import {
 } from '../src/services/social-media-review/index.js';
 import { SocialMediaUploadFixture } from './helpers/social-media-upload-fixture.js';
 
+process.env.AUTH_ACCESS_TOKEN_SECRET =
+  'review-evidence-access-secret-0000000000000001';
+process.env.AUTH_REFRESH_TOKEN_SECRET =
+  'review-evidence-refresh-secret-000000000000001';
+process.env.AUTH_ACCESS_TOKEN_TTL_SECONDS = '900';
+process.env.AUTH_REFRESH_TOKEN_TTL_SECONDS = '3600';
+process.env.AUTH_ISSUER = 'smart-fitness-backend';
+process.env.AUTH_AUDIENCE = 'smart-fitness-backend';
+
 const databaseUrl = process.env.DATABASE_URL;
 const runTests = databaseUrl ? describe : describe.skip;
 
