@@ -109,8 +109,8 @@ jobs:
           service = service.replace('encodeCursor(', 'encodeSocialWorkoutPostCursor(')
           service_path.write_text(service)
 
-          test_path = Path('tests/social-workout-posts.test.ts')
-          test = test_path.read_text()
+          post_test_path = Path('tests/social-workout-posts.test.ts')
+          post_test = post_test_path.read_text()
           old_dto = """type PostDto = {
             schemaVersion: 1;
             id: string;
@@ -130,9 +130,42 @@ jobs:
             createdAt: string;
           };
           """
-          if test.count(old_dto) != 1:
+          if post_test.count(old_dto) != 1:
               raise SystemExit('existing PostDto target mismatch')
-          test_path.write_text(test.replace(old_dto, new_dto))
+          post_test_path.write_text(post_test.replace(old_dto, new_dto))
+
+          media_test_path = Path('tests/social-workout-post-media.test.ts')
+          media_test = media_test_path.read_text()
+          old_non_approved = """    const processing = await insertMedia(owner.user.id, {
+              state: 'processing',
+              stateVersion: 3,
+            });
+            const nonApproved = await createPost(app, owner.accessToken, workoutId, {
+              assetId: processing.assetId,
+              expectedStateVersion: processing.stateVersion,
+            });
+          """
+          new_non_approved = """    const pendingAssetId = randomUUID();
+            await fixture.pool.query(
+              `insert into social_media_assets
+               (id, user_id, asset_type, state, state_version, idempotency_key,
+                request_hash)
+               values ($1, $2, 'workout_post_image', 'upload_pending', 1, $3, $4);`,
+              [
+                pendingAssetId,
+                owner.user.id,
+                `workout-pending-${randomUUID()}`,
+                createHash('sha256').update(pendingAssetId).digest('hex'),
+              ],
+            );
+            const nonApproved = await createPost(app, owner.accessToken, workoutId, {
+              assetId: pendingAssetId,
+              expectedStateVersion: 1,
+            });
+          """
+          if media_test.count(old_non_approved) != 1:
+              raise SystemExit('non-approved fixture target mismatch')
+          media_test_path.write_text(media_test.replace(old_non_approved, new_non_approved))
 
           ci_path = Path('.github/workflows/ci.yml')
           ci = ci_path.read_text()
