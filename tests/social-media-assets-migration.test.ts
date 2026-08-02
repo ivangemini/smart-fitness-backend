@@ -127,6 +127,8 @@ runTests('social media assets migration', () => {
       'delivery_generated_at',
       'origin_cleanup_at',
       'delivery_cleanup_at',
+      'manual_review_decision',
+      'manual_reviewed_at',
     ]);
     expect(columns.rows.map((row) => row.column_name)).not.toEqual(
       expect.arrayContaining(['bytes', 'image_bytes', 'binary_data']),
