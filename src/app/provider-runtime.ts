@@ -8,6 +8,7 @@ import {
 } from '../modules/capabilities/index.js';
 import {
   DeterministicMemoryMediaDeliveryProvider,
+  S3CompatibleMediaDeliveryProvider,
   type ManagedMediaDeliveryProvider,
 } from '../modules/media-delivery/index.js';
 import {
@@ -179,6 +180,48 @@ const createConfiguredObjectStorageProvider = (
   });
 };
 
+const createConfiguredMediaDeliveryProvider = (
+  config: Partial<AppConfig>,
+  nodeEnv: string,
+): ManagedMediaDeliveryProvider | undefined => {
+  if (
+    config.IMMUTABLE_MEDIA_DELIVERY_PROVIDER === 'memory' &&
+    nodeEnv !== 'production'
+  ) {
+    return new DeterministicMemoryMediaDeliveryProvider(
+      config.IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL ??
+        'https://media.test.invalid/',
+    );
+  }
+  if (config.IMMUTABLE_MEDIA_DELIVERY_PROVIDER !== 's3_compatible') {
+    return undefined;
+  }
+  const endpointUrl = config.IMMUTABLE_MEDIA_DELIVERY_ENDPOINT_URL;
+  const region = config.IMMUTABLE_MEDIA_DELIVERY_REGION;
+  const bucket = config.IMMUTABLE_MEDIA_DELIVERY_BUCKET;
+  const publicBaseUrl = config.IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL;
+  const accessKeyId = config.IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID;
+  const secretAccessKey = config.IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY;
+  if (
+    !endpointUrl ||
+    !region ||
+    !bucket ||
+    !publicBaseUrl ||
+    !accessKeyId ||
+    !secretAccessKey
+  ) {
+    return undefined;
+  }
+  return new S3CompatibleMediaDeliveryProvider({
+    endpointUrl,
+    region,
+    bucket,
+    publicBaseUrl,
+    credentials: { accessKeyId, secretAccessKey },
+    timeoutMs: config.IMMUTABLE_MEDIA_DELIVERY_TIMEOUT_MS ?? 10_000,
+  });
+};
+
 const createMemoryPasswordResetDelivery = (): PasswordResetDelivery => ({
   enabled: true,
   async send() {
@@ -217,13 +260,7 @@ export const createProviderRuntime = (
 
   const mediaDeliveryProvider =
     overrides.mediaDeliveryProvider ??
-    (nodeEnv !== 'production' &&
-    config.IMMUTABLE_MEDIA_DELIVERY_PROVIDER === 'memory'
-      ? new DeterministicMemoryMediaDeliveryProvider(
-          config.IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL ??
-            'https://media.test.invalid/',
-        )
-      : undefined);
+    createConfiguredMediaDeliveryProvider(config, nodeEnv);
   const mediaDeliveryState: ProviderState = {
     configured:
       overrides.mediaDeliveryProvider !== undefined ||

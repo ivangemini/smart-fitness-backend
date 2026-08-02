@@ -36,10 +36,19 @@ export interface ManagedMediaDeliveryProvider {
   buildPublicUrl(objectKey: string): string;
 }
 
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
-const SHA256_PATTERN = /^[0-9a-f]{64}$/u;
-const SAFE_KEY_PATTERN = /^[a-z0-9/_-]+(?:\.jpg)?$/u;
+const UUID_SOURCE =
+  '[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
+const HASH_SOURCE = '[0-9a-f]{64}';
+const UUID_PATTERN = new RegExp(`^${UUID_SOURCE}$`, 'u');
+const SHA256_PATTERN = new RegExp(`^${HASH_SOURCE}$`, 'u');
+const ASSET_PREFIX_PATTERN = new RegExp(
+  `^${MANAGED_MEDIA_PUBLIC_KEY_PREFIX}${UUID_SOURCE}/$`,
+  'u',
+);
+const OBJECT_KEY_PATTERN = new RegExp(
+  `^${MANAGED_MEDIA_PUBLIC_KEY_PREFIX}${UUID_SOURCE}/[a-z0-9_]{3,32}/(${HASH_SOURCE})\\.jpg$`,
+  'u',
+);
 
 const assertUuid = (value: string, label: string): void => {
   if (!UUID_PATTERN.test(value)) {
@@ -67,29 +76,26 @@ export const buildManagedMediaVariantObjectKey = (input: {
 };
 
 export const assertManagedMediaAssetPrefix = (prefix: string): void => {
-  if (
-    !prefix.startsWith(MANAGED_MEDIA_PUBLIC_KEY_PREFIX) ||
-    !prefix.endsWith('/') ||
-    prefix.includes('..') ||
-    prefix.includes('\\') ||
-    prefix.length > 512 ||
-    !SAFE_KEY_PATTERN.test(prefix)
-  ) {
+  if (!ASSET_PREFIX_PATTERN.test(prefix)) {
     throw new Error('Managed media prefix is outside the immutable namespace');
   }
 };
 
 export const assertManagedMediaObjectKey = (objectKey: string): void => {
-  if (
-    !objectKey.startsWith(MANAGED_MEDIA_PUBLIC_KEY_PREFIX) ||
-    objectKey.includes('..') ||
-    objectKey.includes('\\') ||
-    objectKey.length > 768 ||
-    !SAFE_KEY_PATTERN.test(objectKey) ||
-    !/\/[0-9a-f]{64}\.jpg$/u.test(objectKey)
-  ) {
+  if (!OBJECT_KEY_PATTERN.test(objectKey)) {
     throw new Error('Managed media object key is invalid');
   }
+};
+
+export const readManagedMediaObjectContentHash = (
+  objectKey: string,
+): string => {
+  const match = OBJECT_KEY_PATTERN.exec(objectKey);
+  const contentHash = match?.[1];
+  if (!contentHash) {
+    throw new Error('Managed media object key is invalid');
+  }
+  return contentHash;
 };
 
 export const hashManagedMediaBody = (body: Buffer): string =>

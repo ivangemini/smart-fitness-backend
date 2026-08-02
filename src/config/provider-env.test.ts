@@ -82,7 +82,7 @@ describe('provider environment validation', () => {
     ).toThrow(/required for the enabled capability/u);
   });
 
-  it('recognizes private S3 support while rejecting remaining source gaps', () => {
+  it('recognizes storage and delivery support while rejecting remaining gaps', () => {
     try {
       loadEnv({
         ...baseProductionEnv(),
@@ -100,9 +100,11 @@ describe('provider environment validation', () => {
         .map((issue) => String(issue.path[0]));
 
       expect(unavailablePaths).not.toContain('PRIVATE_OBJECT_STORAGE_PROVIDER');
+      expect(unavailablePaths).not.toContain(
+        'IMMUTABLE_MEDIA_DELIVERY_PROVIDER',
+      );
       expect(unavailablePaths).toEqual(
         expect.arrayContaining([
-          'IMMUTABLE_MEDIA_DELIVERY_PROVIDER',
           'MEDIA_CLASSIFIER_PROVIDER',
           'MEDIA_OCR_PROVIDER',
         ]),

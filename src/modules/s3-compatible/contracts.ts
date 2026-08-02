@@ -1,7 +1,9 @@
 export const S3_COMPATIBLE_MAX_PRESIGN_SECONDS = 7 * 24 * 60 * 60;
 export const S3_COMPATIBLE_MAX_ERROR_BODY_BYTES = 64 * 1024;
+export const S3_COMPATIBLE_MAX_LIST_BODY_BYTES = 256 * 1024;
 
 export type S3CompatibleHttpMethod = 'PUT' | 'HEAD' | 'GET' | 'DELETE';
+export type S3CompatibleQueryEntry = readonly [string, string];
 
 export type S3CompatibleCredentials = {
   accessKeyId: string;

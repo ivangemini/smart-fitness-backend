@@ -376,11 +376,6 @@ const validateManagedMedia = (
 
   rejectUnavailableSourceAdapter(
     context,
-    'IMMUTABLE_MEDIA_DELIVERY_PROVIDER',
-    value.IMMUTABLE_MEDIA_DELIVERY_PROVIDER === 's3_compatible',
-  );
-  rejectUnavailableSourceAdapter(
-    context,
     'MEDIA_CLASSIFIER_PROVIDER',
     value.MEDIA_CLASSIFIER_PROVIDER === 'external_http',
   );
