@@ -1,18 +1,19 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, exists, isNotNull } from 'drizzle-orm';
 
-import { BaseRepository } from './base.js';
-import { profileIsNotModerationRestricted } from './social-moderation-visibility.js';
 import {
   assertNonEmptyString,
   NotFoundRepositoryError,
   ValidationRepositoryError,
 } from '../lib/repository-errors.js';
+import { socialMediaAssets } from '../schema/social-media-assets.js';
 import {
   SOCIAL_PROFILE_VISIBILITIES,
   socialProfiles,
   type SocialProfileRow,
   type SocialProfileVisibility,
 } from '../schema/social-profiles.js';
+import { BaseRepository } from './base.js';
+import { profileIsNotModerationRestricted } from './social-moderation-visibility.js';
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
 const RESERVED_USERNAMES = new Set([
@@ -31,7 +32,6 @@ export type CreateSocialProfileInput = {
   username: string;
   displayName: string;
   bio?: string | null;
-  avatarUrl?: string | null;
   visibility?: SocialProfileVisibility;
 };
 
@@ -39,8 +39,15 @@ export type UpdateSocialProfileInput = {
   username?: string;
   displayName?: string;
   bio?: string | null;
-  avatarUrl?: string | null;
   visibility?: SocialProfileVisibility;
+};
+
+export type BindApprovedManagedAvatarInput = {
+  userId: string;
+  assetId: string;
+  expectedStateVersion: number;
+  avatarUrl: string;
+  now: Date;
 };
 
 export const normalizeSocialUsername = (value: string): string => {
@@ -93,7 +100,8 @@ export class SocialProfileRepository extends BaseRepository {
           username: normalizeSocialUsername(input.username),
           displayName: normalizeDisplayName(input.displayName),
           bio: normalizeBio(input.bio),
-          avatarUrl: input.avatarUrl ?? null,
+          avatarUrl: null,
+          avatarMediaAssetId: null,
           visibility: assertVisibility(input.visibility ?? 'public'),
         })
         .returning();
@@ -175,12 +183,7 @@ export class SocialProfileRepository extends BaseRepository {
       if (input.displayName !== undefined) {
         patch.displayName = normalizeDisplayName(input.displayName);
       }
-      if (input.bio !== undefined) {
-        patch.bio = normalizeBio(input.bio);
-      }
-      if (input.avatarUrl !== undefined) {
-        patch.avatarUrl = input.avatarUrl;
-      }
+      if (input.bio !== undefined) patch.bio = normalizeBio(input.bio);
       if (input.visibility !== undefined) {
         patch.visibility = assertVisibility(input.visibility);
       }
@@ -207,5 +210,41 @@ export class SocialProfileRepository extends BaseRepository {
         new NotFoundRepositoryError('Social profile not found', { userId }),
       );
     }, 'Failed to update social profile');
+  }
+
+  async bindApprovedManagedAvatar(
+    input: BindApprovedManagedAvatarInput,
+  ): Promise<SocialProfileRow | null> {
+    return this.execute(async () => {
+      const approvedAsset = this.db
+        .select({ id: socialMediaAssets.id })
+        .from(socialMediaAssets)
+        .where(
+          and(
+            eq(socialMediaAssets.id, input.assetId),
+            eq(socialMediaAssets.userId, input.userId),
+            eq(socialMediaAssets.assetType, 'avatar'),
+            eq(socialMediaAssets.state, 'approved'),
+            eq(socialMediaAssets.stateVersion, input.expectedStateVersion),
+            isNotNull(socialMediaAssets.publicDescriptor),
+          ),
+        );
+      const [row] = await this.db
+        .update(socialProfiles)
+        .set({
+          avatarMediaAssetId: input.assetId,
+          avatarUrl: input.avatarUrl,
+          updatedAt: input.now,
+        })
+        .where(
+          and(
+            eq(socialProfiles.userId, input.userId),
+            profileIsNotModerationRestricted(this.db, socialProfiles.userId),
+            exists(approvedAsset),
+          ),
+        )
+        .returning();
+      return row ?? null;
+    }, 'Failed to bind approved managed avatar');
   }
 }
