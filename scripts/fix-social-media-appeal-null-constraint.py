@@ -2,8 +2,8 @@ from pathlib import Path
 
 replacements = {
     "src/schema/social-media-assets.ts": (
-        ("${table.manualReviewDecision} = 'allow'", "${table.manualReviewDecision} is not distinct from 'allow'", 2),
-        ("${table.manualReviewDecision} = 'reject'", "${table.manualReviewDecision} is not distinct from 'reject'", 2),
+        ("${table.manualReviewDecision} = 'allow'", "${table.manualReviewDecision} is not distinct from 'allow'", 4),
+        ("${table.manualReviewDecision} = 'reject'", "${table.manualReviewDecision} is not distinct from 'reject'", 4),
     ),
     "src/db/migrations/0031_social_media_owner_appeals.sql": (
         ('"manual_review_decision" = \'allow\'', '"manual_review_decision" is not distinct from \'allow\'', 2),
