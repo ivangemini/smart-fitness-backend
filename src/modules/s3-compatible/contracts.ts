@@ -39,10 +39,7 @@ export interface S3CompatibleHttpTransport {
 }
 
 export type S3CompatibleTransportErrorCode =
-  | 'timeout'
-  | 'network_error'
-  | 'response_too_large'
-  | 'invalid_response';
+  'timeout' | 'network_error' | 'response_too_large' | 'invalid_response';
 
 export class S3CompatibleTransportError extends Error {
   constructor(readonly code: S3CompatibleTransportErrorCode) {

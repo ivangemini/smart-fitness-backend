@@ -110,16 +110,15 @@ const readRoot = (body: Buffer): string => {
   ) {
     return fail();
   }
-  const match = /^(?:<\?xml[^?]*\?>\s*)?<ListBucketResult(?:\s[^>]*)?>([\s\S]*)<\/ListBucketResult>$/u.exec(
-    xml,
-  );
+  const match =
+    /^(?:<\?xml[^?]*\?>\s*)?<ListBucketResult(?:\s[^>]*)?>([\s\S]*)<\/ListBucketResult>$/u.exec(
+      xml,
+    );
   return match?.[1] ?? fail();
 };
 
 const readContents = (root: string): string[] => {
-  const blocks = [
-    ...root.matchAll(/<Contents>([\s\S]*?)<\/Contents>/gu),
-  ];
+  const blocks = [...root.matchAll(/<Contents>([\s\S]*?)<\/Contents>/gu)];
   if (blocks.length > S3_LIST_OBJECTS_MAX_KEYS) return fail();
   return blocks.map((block) => {
     const key = readSingleTag(block[1] ?? '', 'Key');

@@ -7,8 +7,7 @@ import {
 } from './list-objects-v2.js';
 
 const bucket = 'public-media-test';
-const prefix =
-  'public/social-media/v1/11111111-1111-4111-8111-111111111111/';
+const prefix = 'public/social-media/v1/11111111-1111-4111-8111-111111111111/';
 const firstKey = `${prefix}avatar_64/${'a'.repeat(64)}.jpg`;
 const secondKey = `${prefix}avatar_128/${'b'.repeat(64)}.jpg`;
 

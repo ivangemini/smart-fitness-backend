@@ -30,7 +30,10 @@ type StoredObject = {
 };
 
 const xmlEscape = (value: string): string =>
-  value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
 
 class DeterministicDeliveryS3Transport implements S3CompatibleHttpTransport {
   private readonly objects = new Map<string, StoredObject>();
@@ -71,7 +74,10 @@ class DeterministicDeliveryS3Transport implements S3CompatibleHttpTransport {
     if (input.method === 'PUT') {
       const body = input.body;
       if (!body) return this.response(400);
-      if (input.headers['if-none-match'] === '*' && this.objects.has(objectKey)) {
+      if (
+        input.headers['if-none-match'] === '*' &&
+        this.objects.has(objectKey)
+      ) {
         return this.response(412);
       }
       const contentHash = input.headers['x-amz-meta-smart-fitness-sha256'];
@@ -242,9 +248,9 @@ const defineDeliveryConformance = (
       const replay = await harness.provider.putImmutableObject(input);
 
       expect(first).toEqual(replay);
-      expect(await harness.provider.headImmutableObject(input.objectKey)).toEqual(
-        first,
-      );
+      expect(
+        await harness.provider.headImmutableObject(input.objectKey),
+      ).toEqual(first);
       expect(harness.provider.buildPublicUrl(input.objectKey)).toBe(
         `https://media.example.test/${input.objectKey}`,
       );

@@ -76,9 +76,9 @@ describe('S3-compatible immutable delivery security boundary', () => {
 
   it('fails closed on mutable cache metadata or a mismatched content hash', async () => {
     await expect(
-      createProvider([validHead({ 'cache-control': 'no-cache' })]).headImmutableObject(
-        objectKey,
-      ),
+      createProvider([
+        validHead({ 'cache-control': 'no-cache' }),
+      ]).headImmutableObject(objectKey),
     ).rejects.toThrow('metadata');
     await expect(
       createProvider([
@@ -94,7 +94,9 @@ describe('S3-compatible immutable delivery security boundary', () => {
       {
         status: 200,
         headers: { 'content-type': 'application/xml' },
-        body: Buffer.from('<ListBucketResult><Key>foreign</Key></ListBucketResult>'),
+        body: Buffer.from(
+          '<ListBucketResult><Key>foreign</Key></ListBucketResult>',
+        ),
       },
     ]);
 

@@ -259,8 +259,8 @@ export const createProviderRuntime = (
   };
 
   const mediaDeliveryProvider =
-  overrides.mediaDeliveryProvider ??
-  createConfiguredMediaDeliveryProvider(config, nodeEnv);
+    overrides.mediaDeliveryProvider ??
+    createConfiguredMediaDeliveryProvider(config, nodeEnv);
   const mediaDeliveryState: ProviderState = {
     configured:
       overrides.mediaDeliveryProvider !== undefined ||

@@ -55,7 +55,8 @@ const parsePositiveIntegerHeader = (
 };
 
 const parseCreatedAt = (value: string | undefined): Date => {
-  if (!value) throw new Error('Immutable media last-modified metadata is missing');
+  if (!value)
+    throw new Error('Immutable media last-modified metadata is missing');
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) {
     throw new Error('Immutable media last-modified metadata is invalid');
@@ -292,7 +293,9 @@ export class S3CompatibleMediaDeliveryProvider implements ManagedMediaDeliveryPr
         }
         keys.push(objectKey);
         if (keys.length > MAX_PREFIX_OBJECTS) {
-          throw new Error('S3-compatible immutable media listing exceeded bounds');
+          throw new Error(
+            'S3-compatible immutable media listing exceeded bounds',
+          );
         }
       }
       if (!page.nextContinuationToken) return keys;

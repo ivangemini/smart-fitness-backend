@@ -40,7 +40,9 @@ describe('immutable media namespace contracts', () => {
       `public/social-media/v1/${assetId}/avatar_64/${contentHash}.png`,
       `public/social-media/v1/${assetId}/Avatar/${contentHash}.jpg`,
     ]) {
-      expect(() => assertManagedMediaObjectKey(objectKey)).toThrow('object key');
+      expect(() => assertManagedMediaObjectKey(objectKey)).toThrow(
+        'object key',
+      );
     }
   });
 });
