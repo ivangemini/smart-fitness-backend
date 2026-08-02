@@ -55,9 +55,7 @@ export type SocialMediaCleanupWorkerDependencies = {
   runtime?: WorkerRuntimeDependencies;
 };
 
-type SocialMediaCleanupWorkerErrorKind =
-  | 'invalid_arguments'
-  | 'not_ready';
+type SocialMediaCleanupWorkerErrorKind = 'invalid_arguments' | 'not_ready';
 
 export class SocialMediaCleanupWorkerError extends Error {
   constructor(readonly kind: SocialMediaCleanupWorkerErrorKind) {
@@ -210,10 +208,7 @@ export const runSocialMediaCleanupWorker = async (
   }
 };
 
-const writeJson = (
-  stream: NodeJS.WriteStream,
-  value: unknown,
-): void => {
+const writeJson = (stream: NodeJS.WriteStream, value: unknown): void => {
   stream.write(`${JSON.stringify(value)}\n`);
 };
 
@@ -232,9 +227,7 @@ const main = async (): Promise<void> => {
     process.exitCode = SOCIAL_MEDIA_CLEANUP_WORKER_EXIT_CODES.success;
   } catch (error) {
     const kind =
-      error instanceof SocialMediaCleanupWorkerError
-        ? error.kind
-        : 'failed';
+      error instanceof SocialMediaCleanupWorkerError ? error.kind : 'failed';
     writeJson(process.stderr, {
       workerSchemaVersion: SOCIAL_MEDIA_CLEANUP_WORKER_SCHEMA_VERSION,
       worker: 'social_media_cleanup',

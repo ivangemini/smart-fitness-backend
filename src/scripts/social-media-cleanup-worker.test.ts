@@ -125,23 +125,31 @@ describe('social media cleanup worker CLI', () => {
     const close = vi.fn(async () => undefined);
 
     await expect(
-      runSocialMediaCleanupWorker([], {}, {
-        createResources: async () =>
-          resources(async () => {
-            throw new Error('private object key must not be emitted');
-          }, close),
-      }),
+      runSocialMediaCleanupWorker(
+        [],
+        {},
+        {
+          createResources: async () =>
+            resources(async () => {
+              throw new Error('private object key must not be emitted');
+            }, close),
+        },
+      ),
     ).rejects.toThrow('private object key');
     expect(close).toHaveBeenCalledTimes(1);
   });
 
   it('preserves a privacy-safe not-ready failure kind', async () => {
     await expect(
-      runSocialMediaCleanupWorker([], {}, {
-        createResources: async () => {
-          throw new SocialMediaCleanupWorkerError('not_ready');
+      runSocialMediaCleanupWorker(
+        [],
+        {},
+        {
+          createResources: async () => {
+            throw new SocialMediaCleanupWorkerError('not_ready');
+          },
         },
-      }),
+      ),
     ).rejects.toMatchObject({ kind: 'not_ready' });
   });
 });

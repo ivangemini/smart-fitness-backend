@@ -8,9 +8,7 @@ export const WORKER_RUNTIME_MAX_POLL_INTERVAL_MS = 60_000 as const;
 
 export type WorkerRuntimeMode = 'once' | 'continuous';
 export type WorkerRuntimeStopReason =
-  | 'once_completed'
-  | 'signal'
-  | 'max_iterations';
+  'once_completed' | 'signal' | 'max_iterations';
 
 export type WorkerRuntimeOptions = {
   mode: WorkerRuntimeMode;
@@ -138,11 +136,7 @@ export const runWorkerLoop = async (
         limit: options.batchSize,
         signal: controller.signal,
       });
-      if (
-        !Number.isInteger(count) ||
-        count < 0 ||
-        count > options.batchSize
-      ) {
+      if (!Number.isInteger(count) || count < 0 || count > options.batchSize) {
         throw new Error('Worker task returned an invalid processed count');
       }
       iterations += 1;
