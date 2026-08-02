@@ -1,3 +1,4 @@
+-- Social S7.4 approved derivative delivery metadata and constraints.
 ALTER TABLE "social_media_assets"
   ADD COLUMN IF NOT EXISTS "delivery_version" integer,
   ADD COLUMN IF NOT EXISTS "delivery_started_at" timestamp with time zone,
