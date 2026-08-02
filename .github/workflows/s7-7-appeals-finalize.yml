@@ -140,7 +140,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git rm -- scripts/apply-social-media-appeals-s7-7.py .github/workflows/s7-7-appeals-finalize.yml
+          git rm -f -- scripts/apply-social-media-appeals-s7-7.py .github/workflows/s7-7-appeals-finalize.yml
           git add -- .github/workflows/ci.yml src tests
           git diff --cached --check
           git commit -m 'feat: complete managed media owner appeals'
