@@ -60,7 +60,7 @@ jobs:
       - name: Build source-only final commit locally
         shell: bash
         run: |
-          rm -f .github/s7-4-patch.part00
+          rm -f .github/s7-4-patch.part*
           test -z "$(git diff --name-only HEAD -- .github/workflows)"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
