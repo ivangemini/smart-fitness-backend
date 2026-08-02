@@ -48,11 +48,18 @@ npm run social:media-moderation-worker -- \
   --batch-size 25
 ```
 
+Stale private-upload expiry:
+
+```bash
+npm run social:media-upload-expiry-worker -- \
+  --mode once \
+  --batch-size 25
+```
+
 Continuous source mode is available but is not scheduled by the repository:
 
 ```bash
-npm run social:media-moderation-worker -- \
-  --operation process \
+npm run social:media-upload-expiry-worker -- \
   --mode continuous \
   --batch-size 25 \
   --poll-interval-ms 5000
@@ -75,7 +82,7 @@ The process runtime provides:
 - deterministic aggregate summaries;
 - no unbounded in-memory queue.
 
-A shared per-claim batch helper invokes existing service methods with a limit of exactly `1` and checks the abort signal before each next claim. The configured runtime batch size is therefore a maximum number of claimed operations in one runtime iteration, not permission for a service to continue through shutdown without observation.
+A shared per-claim batch helper invokes existing service methods with a limit of exactly `1` and checks the abort signal before each next operation. The configured runtime batch size is therefore a maximum number of operations in one runtime iteration, not permission for a service to continue through shutdown without observation.
 
 ## Cleanup invariants
 
@@ -142,6 +149,23 @@ The existing worker, repository, and policy remain authoritative for:
 
 The worker uses the stricter minimum of the configured classifier and OCR attempt and timeout budgets so neither provider exceeds its configured limit.
 
+## Upload-expiry invariants
+
+The upload-expiry entrypoint composes the existing `SocialMediaUploadService` with uploads explicitly disabled and invokes only `expireStaleUploads(1)`.
+
+The existing service and repository remain authoritative for:
+
+- selecting only `upload_pending` rows whose upload deadline has elapsed;
+- oldest-deadline ordering with stable asset-ID tie breaking;
+- exact expected state-version compare-and-set;
+- private quarantine-object deletion before terminal metadata transition;
+- leaving the row pending when private deletion fails so a later run can retry safely;
+- transitioning successful expiry to `failed` with reason `upload_expired`;
+- immediate retention eligibility after terminal expiry;
+- keeping every expired upload non-public.
+
+This operation does not create a second claim or lease contract. Duplicate processes rely on idempotent private deletion plus the existing exact state-version transition; at most one process can commit the terminal state.
+
 The processes do not accept user IDs, asset IDs, object keys, processing tokens, state versions, prefixes, public URLs, OCR text, or provider payloads as command-line input.
 
 ## Modes
@@ -161,21 +185,21 @@ The processes do not accept user IDs, asset IDs, object keys, processing tokens,
 
 - a non-empty iteration is followed immediately by the next iteration;
 - an empty iteration waits for the configured poll interval;
-- each claimed operation remains serial inside its existing service boundary;
-- duplicate processes continue to rely on existing claim tokens, leases, state versions, and stale-result handling.
+- each operation remains serial inside its existing service boundary;
+- duplicate processes continue to rely on existing claim tokens, leases, exact state versions, idempotent deletion, and stale-result handling as applicable.
 
 ## Shutdown
 
 The direct CLIs install `SIGINT` and `SIGTERM` handlers backed by an `AbortController`.
 
 - no new runtime iteration starts after abort is observed;
-- no new claim starts after abort is observed between individual claimed operations;
-- an in-flight claimed operation is allowed to settle so its existing completion, release, failure, or cleanup logic runs;
+- no new operation starts after abort is observed between individual operations;
+- an in-flight operation is allowed to settle so its existing completion, release, failure, or cleanup logic runs;
 - idle polling is abortable;
 - resources are closed in `finally`;
 - normal completion, bounded continuous completion, and graceful signal stop use deterministic aggregate summaries.
 
-Lease heartbeat is not added by this boundary. Existing cleanup, delivery, and moderation operations retain their current bounded leases. Heartbeat support must be justified separately when measured operation duration can exceed the existing lease budget.
+Lease heartbeat is not added by this boundary. Existing cleanup, delivery, and moderation operations retain their current bounded leases. Upload expiry uses no worker lease and performs one bounded deletion-plus-CAS operation at a time. Heartbeat support must be justified separately when measured operation duration can exceed an existing lease budget.
 
 ## Readiness
 
@@ -188,6 +212,8 @@ Moderation fails closed before processing when any required dependency is unavai
 - private object storage;
 - media classifier provider readiness;
 - OCR provider readiness.
+
+Upload expiry fails closed before processing when private object storage is unavailable. It does not require or enable the managed-media product flag, public uploads, classifier, OCR, or immutable delivery.
 
 The content-moderation orchestrator remains responsible for OCR text policy. If text enforcement is enabled, its existing configured provider and fail-closed behavior apply. The worker does not add provider-specific payload parsing or bypass deterministic text policy.
 
@@ -221,7 +247,7 @@ Failure output contains only the worker identifier, schema version, `failed` sta
 
 This boundary does not complete P2. Remaining work includes:
 
-- upload-expiry and retryable-failure entrypoints where supported by existing domain contracts;
+- inventorying other retryable failures and adding entrypoints only where an explicit existing claim or idempotent service contract supports safe execution;
 - explicit failure classification and bounded backoff where retry is safe;
 - heartbeat only where measured operation duration requires it;
 - process readiness and aggregate status across all worker types;
