@@ -49,12 +49,14 @@ export const PROVIDER_HTTP_ERROR_CODES = [
   'network_error',
   'response_too_large',
   'invalid_response',
+  'circuit_open',
 ] as const;
 export type ProviderHttpErrorCode = (typeof PROVIDER_HTTP_ERROR_CODES)[number];
 
 const retryableErrorCodes = new Set<ProviderHttpErrorCode>([
   'timeout',
   'network_error',
+  'circuit_open',
 ]);
 
 export class ProviderHttpTransportError extends Error {
