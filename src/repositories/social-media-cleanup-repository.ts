@@ -53,6 +53,56 @@ export class SocialMediaCleanupRepository extends BaseRepository {
     }, 'Failed to load media cleanup asset');
   }
 
+  async getById(assetId: string): Promise<SocialMediaAssetRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(socialMediaAssets)
+        .where(eq(socialMediaAssets.id, assetId))
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to load media cleanup asset');
+  }
+
+  async expireRetentionState(
+    assetId: string,
+    expectedStateVersion: number,
+    now: Date,
+  ): Promise<SocialMediaAssetRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .update(socialMediaAssets)
+        .set({
+          state: 'failed',
+          stateVersion: expectedStateVersion + 1,
+          stateReasonCode: sql`case
+            when ${socialMediaAssets.state} = 'upload_pending'
+              then 'upload_expired'
+            else 'retention_expired'
+          end`,
+          processingToken: null,
+          processingLeaseExpiresAt: null,
+          publicDescriptor: null,
+          retentionUntil: now,
+          updatedAt: now,
+          lastTransitionAt: now,
+          failedAt: now,
+        })
+        .where(
+          and(
+            eq(socialMediaAssets.id, assetId),
+            eq(socialMediaAssets.stateVersion, expectedStateVersion),
+            inArray(socialMediaAssets.state, [
+              'upload_pending',
+              'review_required',
+            ]),
+          ),
+        )
+        .returning();
+      return row ?? null;
+    }, 'Failed to expire retained media evidence');
+  }
+
   async markAllOwnedDeletedForAccount(
     userId: string,
     now: Date,
@@ -111,6 +161,31 @@ export class SocialMediaCleanupRepository extends BaseRepository {
     }, 'Failed to record private media origin cleanup');
   }
 
+  async markOriginCleanupIfCurrent(
+    assetId: string,
+    expectedStateVersion: number,
+    now: Date,
+  ): Promise<SocialMediaAssetRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .update(socialMediaAssets)
+        .set({
+          originCleanupAt: sql<Date>`greatest(${now}, ${socialMediaAssets.normalizedAt})`,
+          updatedAt: sql<Date>`greatest(${socialMediaAssets.updatedAt}, ${now}, ${socialMediaAssets.normalizedAt})`,
+        })
+        .where(
+          and(
+            eq(socialMediaAssets.id, assetId),
+            eq(socialMediaAssets.stateVersion, expectedStateVersion),
+            originCleanupEligibility(now),
+            isNotNull(socialMediaAssets.normalizedAt),
+          ),
+        )
+        .returning();
+      return row ?? null;
+    }, 'Failed to record claimed private media origin cleanup');
+  }
+
   async markDeliveryCleanup(
     userId: string,
     assetId: string,
@@ -134,6 +209,31 @@ export class SocialMediaCleanupRepository extends BaseRepository {
         .returning();
       return row ?? null;
     }, 'Failed to record public media delivery cleanup');
+  }
+
+  async markDeliveryCleanupIfCurrent(
+    assetId: string,
+    expectedStateVersion: number,
+    now: Date,
+  ): Promise<SocialMediaAssetRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .update(socialMediaAssets)
+        .set({
+          deliveryCleanupAt: sql<Date>`greatest(${now}, ${socialMediaAssets.deliveryStartedAt})`,
+          updatedAt: sql<Date>`greatest(${socialMediaAssets.updatedAt}, ${now}, ${socialMediaAssets.deliveryStartedAt})`,
+        })
+        .where(
+          and(
+            eq(socialMediaAssets.id, assetId),
+            eq(socialMediaAssets.stateVersion, expectedStateVersion),
+            eq(socialMediaAssets.state, 'deleted'),
+            isNotNull(socialMediaAssets.deliveryStartedAt),
+          ),
+        )
+        .returning();
+      return row ?? null;
+    }, 'Failed to record claimed public media delivery cleanup');
   }
 
   async listTerminalCleanupCandidates(
