@@ -17,6 +17,7 @@ export * from './social-content-moderation-runs.js';
 export * from './social-media-appeals.js';
 export * from './social-media-assets.js';
 export * from './social-media-review-actions.js';
+export * from './social-media-review-evidence-exports.js';
 export * from './fitness/index.js';
 export * from './catalog/index.js';
 export * from './sync/index.js';
@@ -51,6 +52,7 @@ import {
 import { socialMediaAppeals } from './social-media-appeals.js';
 import { socialMediaAssets } from './social-media-assets.js';
 import { socialMediaReviewActions } from './social-media-review-actions.js';
+import { socialMediaReviewEvidenceExports } from './social-media-review-evidence-exports.js';
 import { socialModerationActions } from './social-moderation-actions.js';
 import {
   socialModerationRestrictionActions,
@@ -92,6 +94,7 @@ export const schema = {
   socialMediaAppeals,
   socialMediaAssets,
   socialMediaReviewActions,
+  socialMediaReviewEvidenceExports,
   workoutTemplates,
   workoutSessions,
   workoutSessionExercises,
