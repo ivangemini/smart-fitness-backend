@@ -1,0 +1,58 @@
+name: Repair managed avatar graph projection
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/s7-5-graph-projection-fix.yml
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: github.head_ref == 'agent/social-managed-avatar-binding-s7-5'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/social-managed-avatar-binding-s7-5
+          fetch-depth: 0
+      - name: Patch exact projection fields
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('src/repositories/social-graph-repository.ts')
+          text = path.read_text()
+          replacements = [
+            (
+              '  avatarUrl: string | null;\n  visibility:',
+              '  avatarUrl: string | null;\n  avatarMediaAssetId: string | null;\n  visibility:',
+            ),
+            (
+              '  avatarUrl: socialProfiles.avatarUrl,\n  visibility:',
+              '  avatarUrl: socialProfiles.avatarUrl,\n  avatarMediaAssetId: socialProfiles.avatarMediaAssetId,\n  visibility:',
+            ),
+            (
+              '    avatarUrl: row.avatarUrl,\n    visibility:',
+              '    avatarUrl: row.avatarUrl,\n    avatarMediaAssetId: row.avatarMediaAssetId,\n    visibility:',
+            ),
+          ]
+          for old, new in replacements:
+            if text.count(old) != 1:
+              raise SystemExit(f'expected one target, found {text.count(old)}: {old!r}')
+            text = text.replace(old, new)
+          path.write_text(text)
+          PY
+      - name: Format, remove workflow, and commit
+        shell: bash
+        run: |
+          npx prettier --write src/repositories/social-graph-repository.ts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -- .github/workflows/s7-5-graph-projection-fix.yml
+          git add -- src/repositories/social-graph-repository.ts
+          git diff --cached --check
+          git commit -m "fix: include managed avatar in graph projections"
+          git push origin HEAD:agent/social-managed-avatar-binding-s7-5
