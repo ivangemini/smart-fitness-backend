@@ -8,9 +8,9 @@ import {
 } from './social-media-cleanup-worker.js';
 
 const resources = (
-  runBatch: SocialMediaCleanupWorkerResources['runBatch'],
+  runOne: SocialMediaCleanupWorkerResources['runOne'],
   close = vi.fn(async () => undefined),
-): SocialMediaCleanupWorkerResources => ({ runBatch, close });
+): SocialMediaCleanupWorkerResources => ({ runOne, close });
 
 describe('social media cleanup worker CLI', () => {
   it('parses safe one-shot defaults and bounded continuous options', () => {
@@ -54,23 +54,21 @@ describe('social media cleanup worker CLI', () => {
     }
   });
 
-  it('runs one bounded cleanup batch and closes resources', async () => {
-    const runBatch = vi.fn(async (limit: number) => {
-      expect(limit).toBe(12);
-      return 5;
-    });
+  it('runs one bounded cleanup batch claim by claim and closes resources', async () => {
+    const counts = [1, 1, 1, 1, 1, 0];
+    const runOne = vi.fn(async () => counts.shift() ?? 0);
     const close = vi.fn(async () => undefined);
 
     const summary = await runSocialMediaCleanupWorker(
       ['--batch-size', '12'],
       {},
       {
-        createResources: async () => resources(runBatch, close),
+        createResources: async () => resources(runOne, close),
         runtime: { now: () => 100 },
       },
     );
 
-    expect(runBatch).toHaveBeenCalledTimes(1);
+    expect(runOne).toHaveBeenCalledTimes(6);
     expect(close).toHaveBeenCalledTimes(1);
     expect(summary).toEqual({
       workerSchemaVersion: 1,
@@ -85,9 +83,34 @@ describe('social media cleanup worker CLI', () => {
     });
   });
 
+  it('observes graceful shutdown between individual cleanup claims', async () => {
+    const controller = new AbortController();
+    const runOne = vi.fn(async () => {
+      controller.abort();
+      return 1;
+    });
+
+    const summary = await runSocialMediaCleanupWorker(
+      ['--batch-size', '10'],
+      {},
+      {
+        signal: controller.signal,
+        createResources: async () => resources(runOne),
+        runtime: { now: () => 1 },
+      },
+    );
+
+    expect(runOne).toHaveBeenCalledTimes(1);
+    expect(summary).toMatchObject({
+      stopReason: 'signal',
+      iterations: 1,
+      processed: 1,
+    });
+  });
+
   it('supports bounded continuous execution without exposing work details', async () => {
-    const counts = [2, 0];
-    const runBatch = vi.fn(async () => counts.shift() ?? 0);
+    const counts = [1, 1, 0, 0];
+    const runOne = vi.fn(async () => counts.shift() ?? 0);
 
     const summary = await runSocialMediaCleanupWorker(
       [
@@ -102,7 +125,7 @@ describe('social media cleanup worker CLI', () => {
       ],
       {},
       {
-        createResources: async () => resources(runBatch),
+        createResources: async () => resources(runOne),
         runtime: {
           now: () => 1,
           wait: async () => undefined,
