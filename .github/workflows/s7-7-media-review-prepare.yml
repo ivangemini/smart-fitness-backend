@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/s7-7-media-review-prepare.yml
       - scripts/apply-social-media-review-s7-7.py
+      - scripts/apply-social-media-review-fixtures.py
 
 permissions:
   contents: write
@@ -40,7 +41,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Apply bounded integration patches
-        run: python scripts/apply-social-media-review-s7-7.py
+        run: |
+          python scripts/apply-social-media-review-s7-7.py
+          python scripts/apply-social-media-review-fixtures.py
       - name: Format changed source
         run: >-
           npx prettier --write
@@ -56,8 +59,11 @@ jobs:
           src/schema/social-media-assets.ts
           src/schema/social-media-review-actions.ts
           src/scripts/social-media-review.ts
+          src/services/social-media-moderation/social-media-moderation-worker.test-support.ts
           src/services/social-media-review/index.ts
           src/services/social-media-review/social-media-review-service.ts
+          src/services/social-media-upload/social-media-upload-service.test.ts
+          src/services/social-media/social-media-service.test.ts
           tests/social-media-review-cli.test.ts
           tests/social-media-review-migration.test.ts
           tests/social-media-review.test.ts
