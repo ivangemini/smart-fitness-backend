@@ -1,9 +1,8 @@
 import { createHash, createHmac } from 'node:crypto';
 
-import type { AmazonRekognitionClassifierRequest } from './classifier-contract.js';
 import {
-  buildAmazonRekognitionClassifierEndpoint,
-  type AmazonRekognitionClassifierRegion,
+  buildAmazonRekognitionEndpoint,
+  type AmazonRekognitionRegion,
 } from './endpoint.js';
 
 const SIGNING_ALGORITHM = 'AWS4-HMAC-SHA256';
@@ -13,6 +12,24 @@ const MAX_ACCESS_KEY_ID_LENGTH = 256;
 const MAX_SECRET_ACCESS_KEY_LENGTH = 256;
 const MAX_SESSION_TOKEN_LENGTH = 8_000;
 const ACCESS_KEY_ID_PATTERN = /^[A-Za-z0-9]+$/u;
+
+export const AMAZON_REKOGNITION_APPROVED_TARGETS = [
+  'RekognitionService.DetectModerationLabels',
+  'RekognitionService.DetectText',
+] as const;
+export type AmazonRekognitionApprovedTarget =
+  (typeof AMAZON_REKOGNITION_APPROVED_TARGETS)[number];
+
+export type AmazonRekognitionJsonRequest = {
+  service: 'rekognition';
+  method: 'POST';
+  path: '/';
+  headers: Readonly<{
+    'content-type': 'application/x-amz-json-1.1';
+    'x-amz-target': AmazonRekognitionApprovedTarget;
+  }>;
+  body: Buffer;
+};
 
 export type AmazonRekognitionCredentials = {
   accessKeyId: string;
@@ -40,6 +57,8 @@ export class AmazonRekognitionSigningError extends Error {
     this.name = 'AmazonRekognitionSigningError';
   }
 }
+
+const approvedTargets = new Set<string>(AMAZON_REKOGNITION_APPROVED_TARGETS);
 
 const hashHex = (value: string | Buffer): string =>
   createHash('sha256').update(value).digest('hex');
@@ -75,14 +94,13 @@ const validateCredentials = (
   }
 };
 
-const validateRequest = (request: AmazonRekognitionClassifierRequest): void => {
+const validateRequest = (request: AmazonRekognitionJsonRequest): void => {
   if (
     request.method !== 'POST' ||
     request.path !== '/' ||
     request.service !== 'rekognition' ||
     request.headers['content-type'] !== 'application/x-amz-json-1.1' ||
-    request.headers['x-amz-target'] !==
-      'RekognitionService.DetectModerationLabels' ||
+    !approvedTargets.has(request.headers['x-amz-target']) ||
     !Buffer.isBuffer(request.body) ||
     request.body.length === 0
   ) {
@@ -101,15 +119,15 @@ const createSigningKey = (
   );
 
 export const createAmazonRekognitionSignedRequest = (input: {
-  request: AmazonRekognitionClassifierRequest;
-  region: AmazonRekognitionClassifierRegion;
+  request: AmazonRekognitionJsonRequest;
+  region: AmazonRekognitionRegion;
   credentials: AmazonRekognitionCredentials;
   now: Date;
 }): AmazonRekognitionSignedRequest => {
   validateRequest(input.request);
   validateCredentials(input.credentials);
 
-  const endpoint = buildAmazonRekognitionClassifierEndpoint(input.region);
+  const endpoint = buildAmazonRekognitionEndpoint(input.region);
   const amzDate = formatAmzDate(input.now);
   const date = amzDate.slice(0, 8);
   const payloadHash = hashHex(input.request.body);

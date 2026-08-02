@@ -1,4 +1,4 @@
-export const AMAZON_REKOGNITION_CLASSIFIER_REGIONS = [
+export const AMAZON_REKOGNITION_REGIONS = [
   'us-east-1',
   'us-east-2',
   'us-west-1',
@@ -19,10 +19,13 @@ export const AMAZON_REKOGNITION_CLASSIFIER_REGIONS = [
   'us-gov-west-1',
 ] as const;
 
-export type AmazonRekognitionClassifierRegion =
-  (typeof AMAZON_REKOGNITION_CLASSIFIER_REGIONS)[number];
+export type AmazonRekognitionRegion =
+  (typeof AMAZON_REKOGNITION_REGIONS)[number];
 
-const supportedRegions = new Set<string>(AMAZON_REKOGNITION_CLASSIFIER_REGIONS);
+export const AMAZON_REKOGNITION_CLASSIFIER_REGIONS = AMAZON_REKOGNITION_REGIONS;
+export type AmazonRekognitionClassifierRegion = AmazonRekognitionRegion;
+
+const supportedRegions = new Set<string>(AMAZON_REKOGNITION_REGIONS);
 
 export const AMAZON_REKOGNITION_ENDPOINT_ERROR_CODES = [
   'unsupported_region',
@@ -37,15 +40,18 @@ export class AmazonRekognitionEndpointError extends Error {
   }
 }
 
-export const isAmazonRekognitionClassifierRegion = (
+export const isAmazonRekognitionRegion = (
   value: string,
-): value is AmazonRekognitionClassifierRegion => supportedRegions.has(value);
+): value is AmazonRekognitionRegion => supportedRegions.has(value);
 
-export const buildAmazonRekognitionClassifierEndpoint = (
-  region: string,
-): URL => {
-  if (!isAmazonRekognitionClassifierRegion(region)) {
+export const isAmazonRekognitionClassifierRegion = isAmazonRekognitionRegion;
+
+export const buildAmazonRekognitionEndpoint = (region: string): URL => {
+  if (!isAmazonRekognitionRegion(region)) {
     throw new AmazonRekognitionEndpointError('unsupported_region');
   }
   return new URL(`https://rekognition.${region}.amazonaws.com/`);
 };
+
+export const buildAmazonRekognitionClassifierEndpoint =
+  buildAmazonRekognitionEndpoint;
