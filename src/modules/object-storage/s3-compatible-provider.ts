@@ -7,7 +7,6 @@ import {
   createS3PresignedRequest,
   validateS3CompatibleClientConfig,
   type S3CompatibleClientConfig,
-  type S3CompatibleHttpResponse,
   type S3CompatibleHttpTransport,
 } from '../s3-compatible/index.js';
 import {
