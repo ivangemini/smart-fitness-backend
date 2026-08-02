@@ -48,7 +48,8 @@ runTests('Social media review operations', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
+    if (!rows[0]?.exists)
+      await adminPool.query(`create database ${databaseName};`);
     await pool.query(
       'drop schema if exists drizzle cascade; drop schema if exists public cascade; create schema public;',
     );
@@ -262,12 +263,12 @@ runTests('Social media review operations', () => {
       service!.decide(input),
       service!.decide(input),
     ]);
-    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(
-      1,
-    );
-    expect(results.filter((result) => result.status === 'rejected')).toHaveLength(
-      1,
-    );
+    expect(
+      results.filter((result) => result.status === 'fulfilled'),
+    ).toHaveLength(1);
+    expect(
+      results.filter((result) => result.status === 'rejected'),
+    ).toHaveLength(1);
     const count = await pool!.query<{ count: string }>(
       `select count(*)::text as count from social_media_review_actions
        where asset_id = $1;`,
@@ -311,9 +312,10 @@ runTests('Social media review operations', () => {
       ),
     ).rejects.toMatchObject({ code: '55000' });
     await expect(
-      pool!.query('delete from social_media_review_actions where asset_id = $1;', [
-        asset.assetId,
-      ]),
+      pool!.query(
+        'delete from social_media_review_actions where asset_id = $1;',
+        [asset.assetId],
+      ),
     ).rejects.toMatchObject({ code: '55000' });
 
     await pool!.query('delete from users where id = $1;', [asset.userId]);

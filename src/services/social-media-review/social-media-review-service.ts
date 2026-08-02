@@ -81,7 +81,9 @@ const toDto = (row: SocialMediaAssetRow): SocialMediaReviewQueueItemDto => {
     row.normalizedHeight === null ||
     row.reviewRequiredAt === null
   ) {
-    throw new SocialMediaReviewServiceError('SOCIAL_MEDIA_REVIEW_INVALID_INPUT');
+    throw new SocialMediaReviewServiceError(
+      'SOCIAL_MEDIA_REVIEW_INVALID_INPUT',
+    );
   }
   return {
     schemaVersion: 1,

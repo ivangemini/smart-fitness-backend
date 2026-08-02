@@ -44,7 +44,9 @@ export class SocialMediaReviewRepository extends BaseRepository {
     );
   }
 
-  async getReviewRequired(assetId: string): Promise<SocialMediaAssetRow | null> {
+  async getReviewRequired(
+    assetId: string,
+  ): Promise<SocialMediaAssetRow | null> {
     return this.execute(async () => {
       const [row] = await this.db
         .select()

@@ -12,9 +12,7 @@ import {
   SocialMediaReviewServiceError,
 } from '../services/social-media-review/index.js';
 
-const operatorIdSchema = z
-  .string()
-  .regex(/^[A-Za-z0-9][A-Za-z0-9._@-]{2,79}$/);
+const operatorIdSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._@-]{2,79}$/);
 
 const listCommandSchema = z
   .object({
@@ -35,8 +33,7 @@ const decideCommandSchema = z
   .strict();
 
 export type SocialMediaReviewCliCommand =
-  | z.infer<typeof listCommandSchema>
-  | z.infer<typeof decideCommandSchema>;
+  z.infer<typeof listCommandSchema> | z.infer<typeof decideCommandSchema>;
 
 const readFlags = (args: string[]): Map<string, string> => {
   const flags = new Map<string, string>();

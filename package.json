@@ -17,7 +17,8 @@
     "db:migrate": "drizzle-kit migrate",
     "coach:model:smoke": "node dist/scripts/coach-model-smoke.js",
     "social:moderation": "node dist/scripts/social-moderation.js",
-    "start:production": "node dist/scripts/start-production.js"
+    "start:production": "node dist/scripts/start-production.js",
+    "social:media-review": "node dist/scripts/social-media-review.js"
   },
   "engines": {
     "node": ">=22"

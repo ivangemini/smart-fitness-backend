@@ -15,6 +15,7 @@ import { SessionRepository } from './session-repository.js';
 import { SocialContentModerationRunRepository } from './social-content-moderation-run-repository.js';
 import { SocialGraphRepository } from './social-graph-repository.js';
 import { SocialMediaAssetRepository } from './social-media-asset-repository.js';
+import { SocialMediaReviewRepository } from './social-media-review-repository.js';
 import { SocialModerationRepository } from './social-moderation-repository.js';
 import { SocialModerationRestrictionRepository } from './social-moderation-restriction-repository.js';
 import { SocialNotificationRepository } from './social-notification-repository.js';
@@ -41,6 +42,7 @@ export class RepositoryLayer {
   readonly socialGraph: SocialGraphRepository;
   readonly socialContentModerationRuns: SocialContentModerationRunRepository;
   readonly socialMediaAssets: SocialMediaAssetRepository;
+  readonly socialMediaReviews: SocialMediaReviewRepository;
   readonly socialModeration: SocialModerationRepository;
   readonly socialModerationRestrictions: SocialModerationRestrictionRepository;
   readonly socialNotifications: SocialNotificationRepository;
@@ -77,6 +79,7 @@ export class RepositoryLayer {
       db,
     );
     this.socialMediaAssets = new SocialMediaAssetRepository(db);
+    this.socialMediaReviews = new SocialMediaReviewRepository(db);
     this.socialModeration = new SocialModerationRepository(db);
     this.socialModerationRestrictions =
       new SocialModerationRestrictionRepository(db);

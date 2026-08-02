@@ -16,7 +16,9 @@ runTests('Social media review migration', () => {
   const adminPool = adminUrl
     ? new Pool({ connectionString: adminUrl.toString() })
     : null;
-  const pool = testUrl ? new Pool({ connectionString: testUrl.toString() }) : null;
+  const pool = testUrl
+    ? new Pool({ connectionString: testUrl.toString() })
+    : null;
 
   beforeAll(async () => {
     if (!adminPool || !pool || !testUrl) return;
@@ -56,7 +58,9 @@ runTests('Social media review migration', () => {
        where table_schema = 'public'
        and table_name = 'social_media_review_actions';`,
     );
-    expect(tables.rows).toEqual([{ table_name: 'social_media_review_actions' }]);
+    expect(tables.rows).toEqual([
+      { table_name: 'social_media_review_actions' },
+    ]);
 
     const indexes = await pool!.query<{ indexname: string }>(
       `select indexname from pg_indexes
