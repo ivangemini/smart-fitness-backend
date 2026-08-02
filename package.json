@@ -20,6 +20,7 @@
     "social:media-cleanup-worker": "node dist/scripts/social-media-cleanup-worker.js",
     "social:media-delivery-worker": "node dist/scripts/social-media-delivery-worker.js",
     "social:media-moderation-worker": "node dist/scripts/social-media-moderation-worker.js",
+    "social:media-upload-expiry-worker": "node dist/scripts/social-media-upload-expiry-worker.js",
     "start:production": "node dist/scripts/start-production.js",
     "social:media-review": "node dist/scripts/social-media-review.js"
   },
