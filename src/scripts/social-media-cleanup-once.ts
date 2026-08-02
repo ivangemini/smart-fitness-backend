@@ -112,10 +112,8 @@ export const executeSocialMediaCleanupCli = async (
   dependencies: SocialMediaCleanupCliDependencies = {},
 ): Promise<SocialMediaCleanupCliExecution> => {
   let command: SocialMediaCleanupCliCommand;
-  let config: AppConfig;
   try {
     command = parseSocialMediaCleanupCliArgs(args);
-    config = loadEnv(env);
   } catch {
     return {
       exitCode: SOCIAL_MEDIA_CLEANUP_CLI_EXIT_CODES.invalidArguments,
@@ -125,6 +123,7 @@ export const executeSocialMediaCleanupCli = async (
 
   let runtime: SocialMediaCleanupCliRuntime | undefined;
   try {
+    const config = loadEnv(env);
     runtime = await (dependencies.createRuntime ?? createDefaultRuntime)(config);
     const result = await runSocialMediaCleanupOneShot(runtime.service, {
       limit: command.limit,
