@@ -16,6 +16,7 @@ import {
 import { createUuid } from './common.js';
 import { users } from './users.js';
 import { workoutSessions } from './fitness/workout-sessions.js';
+import { socialMediaAssets } from './social-media-assets.js';
 
 export type SocialWorkoutPostSetSnapshotV1 = {
   weight?: number;
@@ -53,6 +54,9 @@ export const socialWorkoutPosts = pgTable(
     snapshotVersion: integer('snapshot_version').notNull().default(1),
     snapshot: jsonb('snapshot').$type<SocialWorkoutPostSnapshotV1>().notNull(),
     caption: text('caption'),
+    mediaAssetId: uuid('media_asset_id').references(() => socialMediaAssets.id, {
+      onDelete: 'set null',
+    }),
     idempotencyKey: varchar('idempotency_key', { length: 128 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
@@ -64,6 +68,9 @@ export const socialWorkoutPosts = pgTable(
       table.userId,
       table.idempotencyKey,
     ),
+    uniqueIndex('social_workout_posts_media_asset_unique')
+      .on(table.mediaAssetId)
+      .where(sql`${table.mediaAssetId} is not null`),
     index('social_workout_posts_user_created_idx').on(
       table.userId,
       table.createdAt,
