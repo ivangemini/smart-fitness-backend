@@ -1,0 +1,38 @@
+name: Format managed avatar service
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - src/services/social-profile/social-profile-service.ts
+      - .github/workflows/s7-5-format.yml
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.head_ref == 'agent/social-managed-avatar-binding-s7-5'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/social-managed-avatar-binding-s7-5
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply canonical Prettier output
+        run: npx prettier --write src/services/social-profile/social-profile-service.ts
+      - name: Remove formatter and commit
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -- .github/workflows/s7-5-format.yml
+          git add -- src/services/social-profile/social-profile-service.ts
+          git diff --cached --check
+          git commit -m "style: format managed avatar profile service"
+          git push origin HEAD:agent/social-managed-avatar-binding-s7-5
