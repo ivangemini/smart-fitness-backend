@@ -1,5 +1,5 @@
-import { chmod, mkdir, open, realpath, unlink } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { chmod, open, realpath, unlink } from 'node:fs/promises';
+import { basename, dirname, join, resolve } from 'node:path';
 
 import type { MediaCalibrationReport } from './contracts.js';
 import {
@@ -34,18 +34,17 @@ const removeQuietly = async (path: string | undefined): Promise<void> => {
 const canonicalOutputPath = async (value: string): Promise<string> => {
   if (!value.trim()) throw new MediaCalibrationOutputError('invalid_output');
   const target = resolve(value);
-  try {
-    await mkdir(dirname(target), { recursive: false });
-  } catch {
-    // Existing parent is expected. Missing parents remain invalid below.
-  }
   let parent: string;
   try {
     parent = await realpath(dirname(target));
   } catch {
     throw new MediaCalibrationOutputError('invalid_output');
   }
-  return resolve(parent, target.slice(dirname(target).length + 1));
+  const name = basename(target);
+  if (!name || name === '.' || name === '..') {
+    throw new MediaCalibrationOutputError('invalid_output');
+  }
+  return join(parent, name);
 };
 
 const writePrivateExclusive = async (
