@@ -61,7 +61,9 @@ runTests('social report evidence', () => {
     if (!rows[0]?.exists) {
       await adminPool.query(`create database ${databaseName};`);
     }
-    await pool.query('drop schema if exists public cascade; create schema public;');
+    await pool.query(
+      'drop schema if exists public cascade; create schema public;',
+    );
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },
@@ -392,7 +394,9 @@ runTests('social report evidence', () => {
       'other',
     );
     expect(duplicate.statusCode).toBe(200);
-    await pool!.query('delete from social_workout_posts where id = $1;', [postId]);
+    await pool!.query('delete from social_workout_posts where id = $1;', [
+      postId,
+    ]);
 
     const after = await pool!.query<{ target_snapshot: unknown }>(
       `select target_snapshot from social_reports
@@ -426,11 +430,7 @@ runTests('social report evidence', () => {
   it('enforces evidence version, type, shape, and size constraints', async () => {
     const reporter = await createUser('constraint_evidence_reporter');
     const target = await createUser('constraint_evidence_target');
-    const insert = (
-      snapshotVersion: number,
-      snapshot: unknown,
-      key: string,
-    ) =>
+    const insert = (snapshotVersion: number, snapshot: unknown, key: string) =>
       pool!.query(
         `insert into social_reports
          (reporter_user_id, target_type, target_user_id, reason, dedupe_key,
@@ -449,7 +449,11 @@ runTests('social report evidence', () => {
       insert(2, { schemaVersion: 1, targetType: 'profile' }, 'bad-version'),
     ).rejects.toMatchObject({ code: '23514' });
     await expect(
-      insert(1, { schemaVersion: 2, targetType: 'profile' }, 'bad-json-version'),
+      insert(
+        1,
+        { schemaVersion: 2, targetType: 'profile' },
+        'bad-json-version',
+      ),
     ).rejects.toMatchObject({ code: '23514' });
     await expect(
       insert(1, { schemaVersion: 1, targetType: 'workout_post' }, 'bad-type'),
