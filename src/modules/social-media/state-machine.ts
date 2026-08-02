@@ -16,7 +16,7 @@ const TRANSITIONS: Readonly<
     'failed',
     'deleted',
   ],
-  review_required: ['quarantined', 'approved', 'rejected', 'deleted'],
+  review_required: ['approved', 'rejected', 'deleted'],
   approved: ['deleted'],
   rejected: ['deleted'],
   failed: ['upload_pending', 'deleted'],
