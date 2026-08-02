@@ -1,0 +1,25 @@
+[Unit]
+Description=Smart Fitness managed-media derivative delivery
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/smart-fitness/workers.enabled
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=smart-fitness
+Group=smart-fitness
+WorkingDirectory=/opt/smart-fitness/backend
+EnvironmentFile=/etc/smart-fitness/backend.env
+ExecStart=/usr/bin/npm run social:media-delivery-worker -- --operation process --mode continuous --batch-size 25 --poll-interval-ms 5000
+Restart=on-failure
+RestartSec=30s
+TimeoutStopSec=10min
+KillSignal=SIGTERM
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Smart Fitness stale private-upload expiry periodically
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+RandomizedDelaySec=30s
+Persistent=true
+Unit=smart-fitness-media-upload-expiry.service
+
+[Install]
+WantedBy=timers.target

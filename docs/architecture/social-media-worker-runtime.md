@@ -2,16 +2,24 @@
 
 ## Status
 
-This document defines the current Provider and Release Readiness P2 worker-process boundary.
+Provider and Release Readiness Phase P2 is source-complete.
 
-Source support does not start, schedule, deploy, or activate a worker. No systemd unit, timer, Docker Compose worker service, credential, provider account, bucket, CDN, DNS, migration execution, or production feature flag is changed by this boundary.
+The repository now contains bounded process entrypoints, privacy-safe worker readiness, explicit retry and lease ownership, disabled-by-default process templates, and an operational runbook. Source completion does not start, schedule, deploy, or activate a worker.
 
-## Supported source entrypoints
+No credential, provider account, bucket, CDN, DNS, migration execution outside CI, product flag, public media upload, or production environment was changed by P2.
 
-Build before invoking a worker:
+## Supported source commands
+
+Build before invoking any command:
 
 ```bash
 npm run build
+```
+
+Privacy-safe readiness:
+
+```bash
+npm run social:media-worker-readiness
 ```
 
 Managed-media cleanup:
@@ -20,7 +28,7 @@ Managed-media cleanup:
 npm run social:media-cleanup-worker -- --mode once --batch-size 25
 ```
 
-Derivative delivery processing or expired-claim recovery:
+Derivative delivery processing and expired-claim recovery:
 
 ```bash
 npm run social:media-delivery-worker -- \
@@ -34,7 +42,7 @@ npm run social:media-delivery-worker -- \
   --batch-size 25
 ```
 
-Media moderation processing or expired-claim recovery:
+Media moderation processing and expired-claim recovery:
 
 ```bash
 npm run social:media-moderation-worker -- \
@@ -56,16 +64,7 @@ npm run social:media-upload-expiry-worker -- \
   --batch-size 25
 ```
 
-Continuous source mode is available but is not scheduled by the repository:
-
-```bash
-npm run social:media-upload-expiry-worker -- \
-  --mode continuous \
-  --batch-size 25 \
-  --poll-interval-ms 5000
-```
-
-A bounded `--max-iterations` option is available only in continuous mode for controlled smoke and process-manager validation.
+Continuous source mode is available for processing entrypoints but is not scheduled by the repository. A bounded `--max-iterations` option is available only in continuous mode for controlled validation.
 
 ## Shared runtime contract
 
@@ -82,15 +81,15 @@ The process runtime provides:
 - deterministic aggregate summaries;
 - no unbounded in-memory queue.
 
-A shared per-claim batch helper invokes existing service methods with a limit of exactly `1` and checks the abort signal before each next operation. The configured runtime batch size is therefore a maximum number of operations in one runtime iteration, not permission for a service to continue through shutdown without observation.
+A shared per-operation helper invokes existing domain methods with a limit of exactly `1` and checks the abort signal before each next operation. The runtime batch size is therefore a maximum number of operations per iteration, not permission to continue through shutdown without observation.
 
 ## Cleanup invariants
 
-The cleanup entrypoint invokes `SocialMediaCleanupService.cleanupTerminalBatch(1)` through the per-claim helper rather than reimplementing cleanup decisions.
+The cleanup entrypoint invokes `SocialMediaCleanupService.cleanupTerminalBatch(1)` rather than reimplementing cleanup decisions.
 
 The existing service and repositories remain authoritative for:
 
-- oldest-due operation claims;
+- oldest-due claims;
 - unique claim tokens and lease expiry;
 - exact expected media state versions;
 - legal-hold blocking;
@@ -104,7 +103,7 @@ The existing service and repositories remain authoritative for:
 
 ## Delivery invariants
 
-The delivery entrypoint composes the existing `SocialMediaDeliveryWorker` and invokes only:
+The delivery entrypoint invokes only:
 
 - `processReadyBatch(1)` for approved moderation-master derivative processing;
 - `recoverExpiredProcessing(1)` for expired delivery claims.
@@ -114,23 +113,23 @@ The existing worker and repository remain authoritative for:
 - oldest-ready selection;
 - ownership and exact state versions;
 - unique processing tokens and lease expiry;
-- private moderation-master integrity checks;
+- private moderation-master integrity;
 - strict named derivative generation;
 - immutable content-hashed publication;
 - stale-worker rejection;
-- partial-publication prefix cleanup;
-- claim release after retryable failure;
+- partial-publication cleanup;
+- claim release after failure;
 - expired-claim recovery;
 - approval completion before private-origin cleanup.
 
 ## Moderation invariants
 
-The moderation entrypoint composes the existing `SocialMediaModerationWorker` and invokes only:
+The moderation entrypoint invokes only:
 
 - `processReadyBatch(1)` for validated quarantined media;
 - `recoverExpiredProcessing(1)` for expired moderation claims.
 
-The existing worker, repository, and policy remain authoritative for:
+The existing worker, repository, providers, and policy remain authoritative for:
 
 - oldest-ready selection;
 - ownership and exact state versions;
@@ -142,115 +141,174 @@ The existing worker, repository, and policy remain authoritative for:
 - OCR text moderation through the existing content-moderation orchestrator;
 - deterministic fitness-aware allow, review, and reject policy;
 - fail-closed provider failure mapping to review;
-- stale-worker rejection;
-- failed-state recording;
+- stale-worker rejection and failed-state recording;
 - expired-claim recovery;
-- manual-review routing and non-public pending/rejected states.
+- manual-review routing and non-public pending or rejected states.
 
-The worker uses the stricter minimum of the configured classifier and OCR attempt and timeout budgets so neither provider exceeds its configured limit.
+The worker uses the stricter minimum of configured classifier and OCR attempt and timeout budgets so neither provider exceeds its configured limit.
 
 ## Upload-expiry invariants
 
-The upload-expiry entrypoint composes the existing `SocialMediaUploadService` with uploads explicitly disabled and invokes only `expireStaleUploads(1)`.
+The upload-expiry entrypoint composes `SocialMediaUploadService` with uploads explicitly disabled and invokes only `expireStaleUploads(1)`.
 
 The existing service and repository remain authoritative for:
 
-- selecting only `upload_pending` rows whose upload deadline has elapsed;
+- selecting only expired `upload_pending` rows;
 - oldest-deadline ordering with stable asset-ID tie breaking;
 - exact expected state-version compare-and-set;
-- private quarantine-object deletion before terminal metadata transition;
-- leaving the row pending when private deletion fails so a later run can retry safely;
+- private quarantine-object deletion before terminal transition;
+- leaving the row pending when deletion fails so a later run can retry safely;
 - transitioning successful expiry to `failed` with reason `upload_expired`;
 - immediate retention eligibility after terminal expiry;
 - keeping every expired upload non-public.
 
-This operation does not create a second claim or lease contract. Duplicate processes rely on idempotent private deletion plus the existing exact state-version transition; at most one process can commit the terminal state.
-
-The processes do not accept user IDs, asset IDs, object keys, processing tokens, state versions, prefixes, public URLs, OCR text, or provider payloads as command-line input.
-
-## Modes
-
-### One-shot
-
-`--mode once` performs one bounded runtime iteration and exits.
-
-- default batch size: `25`;
-- minimum batch size: `1`;
-- maximum batch size: `100`;
-- polling and maximum-iteration flags are rejected because they have no one-shot meaning.
-
-### Continuous
-
-`--mode continuous` repeats bounded iterations.
-
-- a non-empty iteration is followed immediately by the next iteration;
-- an empty iteration waits for the configured poll interval;
-- each operation remains serial inside its existing service boundary;
-- duplicate processes continue to rely on existing claim tokens, leases, exact state versions, idempotent deletion, and stale-result handling as applicable.
+This operation adds no second claim or lease. Duplicate processes rely on idempotent private deletion and the existing exact state-version transition; at most one process can commit the terminal state.
 
 ## Shutdown
 
-The direct CLIs install `SIGINT` and `SIGTERM` handlers backed by an `AbortController`.
+Direct worker CLIs install `SIGINT` and `SIGTERM` handlers backed by an `AbortController`.
 
-- no new runtime iteration starts after abort is observed;
-- no new operation starts after abort is observed between individual operations;
-- an in-flight operation is allowed to settle so its existing completion, release, failure, or cleanup logic runs;
+- no new iteration starts after abort is observed;
+- no new operation starts after abort is observed between operations;
+- an in-flight operation settles through its existing completion, release, failure, or cleanup path;
 - idle polling is abortable;
-- resources are closed in `finally`;
-- normal completion, bounded continuous completion, and graceful signal stop use deterministic aggregate summaries.
+- resources close in `finally`;
+- graceful signal stop uses the same bounded aggregate summary contract.
 
-Lease heartbeat is not added by this boundary. Existing cleanup, delivery, and moderation operations retain their current bounded leases. Upload expiry uses no worker lease and performs one bounded deletion-plus-CAS operation at a time. Heartbeat support must be justified separately when measured operation duration can exceed an existing lease budget.
+## Readiness manifest
 
-## Readiness
+`social:media-worker-readiness` loads strict configuration and builds provider readiness through the composition root. It does not open the database or call a provider.
 
-Every entrypoint loads the normal strict backend configuration and composition root.
+The strict versioned manifest contains one entry for:
 
-Cleanup and delivery fail closed before processing when private object storage or immutable media delivery is unavailable.
+- cleanup;
+- delivery processing;
+- delivery recovery;
+- moderation processing;
+- moderation recovery;
+- upload expiry.
 
-Moderation fails closed before processing when any required dependency is unavailable:
+Each entry contains only:
 
-- private object storage;
-- media classifier provider readiness;
-- OCR provider readiness.
+- `configured` and `ready` booleans;
+- bounded readiness state;
+- activation-required marker;
+- retry owner;
+- process failure action;
+- minimum external restart backoff;
+- lease mode;
+- heartbeat decision.
 
-Upload expiry fails closed before processing when private object storage is unavailable. It does not require or enable the managed-media product flag, public uploads, classifier, OCR, or immutable delivery.
+It does not contain provider names, endpoints, buckets, regions, credentials, user IDs, asset IDs, object keys, signed URLs, OCR text, media bytes, or raw errors.
 
-The content-moderation orchestrator remains responsible for OCR text policy. If text enforcement is enabled, its existing configured provider and fail-closed behavior apply. The worker does not add provider-specific payload parsing or bypass deterministic text policy.
+Readiness does not mean the process is running and does not enable the product capability. Worker activation and product enablement remain separate explicit operational actions.
 
-Credentials alone still do not enable managed-media product capabilities. Running or scheduling a worker in an environment remains an explicit operational activation step outside autonomous source work.
+Dependency mapping:
+
+- cleanup: private object storage and immutable delivery;
+- delivery processing and recovery: private object storage and immutable delivery;
+- moderation processing and recovery: private object storage, classifier, and OCR;
+- upload expiry: private object storage only.
+
+## Retry ownership and backoff
+
+The process runtime does not retry a thrown task inside the same iteration.
+
+- moderation provider attempts remain owned by the existing provider runner;
+- cleanup replay remains owned by persisted cleanup claims;
+- delivery replay remains owned by claim release, recovery, and stale-result handling;
+- expired processing recovery remains owned by exact recovery CAS;
+- upload expiry replay remains owned by idempotent deletion and exact state-version CAS;
+- unexpected process, database, repository, or provider failure exits with a bounded code.
+
+Continuous systemd examples use `Restart=on-failure`, a minimum 30-second restart delay, and a bounded start limit. One-shot timers wait for their next scheduled run and include jitter. Docker Compose examples use `restart: "no"` and are manual validation templates only.
+
+No in-process retry loop surrounds provider calls or domain services. This avoids multiplying provider attempts and extending leases unpredictably.
+
+## Lease and heartbeat decision
+
+Cleanup, delivery processing, and moderation processing retain their existing bounded leases. Delivery and moderation recovery use exact expired-state transitions without a new process lease. Upload expiry uses no process lease.
+
+P2 adds no heartbeat because:
+
+- provider attempts and timeouts are bounded;
+- normalization and media sizes are bounded;
+- one operation is processed at a time;
+- current leases are bounded from 30 seconds to 15 minutes and default to 5 minutes;
+- stale results cannot commit after state-version or token changes.
+
+Reopen this decision only with measured authorized staging evidence that a valid operation can exceed its existing lease budget. A future heartbeat must remain token-bound, state-version-bound, bounded, and unable to extend stale work indefinitely.
+
+## Process templates
+
+Source-only templates are stored under:
+
+- `deploy/systemd/*.example`;
+- `deploy/docker-compose.workers.yml.example`.
+
+Systemd service examples require `/etc/smart-fitness/workers.enabled`. Timer and service installation plus enablement remain explicit operator actions. No secret value is embedded in the repository.
+
+The Compose example uses:
+
+- a placeholder image;
+- the profile `workers-manual`;
+- `restart: "no"`;
+- read-only containers;
+- no published ports;
+- no-new-privileges;
+- an external environment file.
+
+The templates are covered by deterministic source tests. Tests verify gating, bounded restart policy, timer persistence and jitter, manual Compose activation, command coverage, and absence of inline credentials or identifier-bearing CLI flags.
+
+## Operational runbook
+
+`docs/operations/social-media-workers.md` documents:
+
+- activation prerequisites;
+- process dependency and retry ownership;
+- readiness evaluation;
+- startup order;
+- duplicate-process behavior;
+- crash recovery;
+- systemd and Compose use;
+- emergency disable;
+- rollback;
+- privacy-safe logging and evidence.
+
+The runbook forbids manual state-version, token, claim, legal-hold, audit, or media-object repair.
 
 ## Output and exit codes
 
-Successful output is one compact JSON object containing only:
+Successful worker output is one compact JSON object containing only worker and schema identifiers, operation where applicable, mode, stop reason, aggregate counts, and duration.
 
-- worker and schema identifiers;
-- process operation where applicable;
-- mode;
-- stop reason;
-- aggregate iteration count;
-- aggregate processed-operation count;
-- aggregate idle-iteration count;
-- total duration.
-
-It never includes user IDs, asset IDs, object keys, signed URLs, media bytes, OCR text, provider payloads, credentials, processing or claim tokens, legal-hold details, or raw errors.
-
-Deterministic exit codes:
+Worker exit codes:
 
 - `0`: completed or gracefully stopped;
 - `64`: invalid or ambiguous CLI arguments;
 - `69`: required configuration or provider readiness is unavailable;
 - `70`: runtime, database, repository, service, or unexpected failure.
 
-Failure output contains only the worker identifier, schema version, `failed` status, and bounded failure code.
+Readiness exit codes:
 
-## Remaining P2 work
+- `0`: manifest generated;
+- `64`: arguments were supplied;
+- `69`: strict configuration is invalid.
 
-This boundary does not complete P2. Remaining work includes:
+Failure output contains only schema or worker identifiers, failed status where applicable, and a bounded failure code.
 
-- inventorying other retryable failures and adding entrypoints only where an explicit existing claim or idempotent service contract supports safe execution;
-- explicit failure classification and bounded backoff where retry is safe;
-- heartbeat only where measured operation duration requires it;
-- process readiness and aggregate status across all worker types;
-- systemd unit/timer and Docker Compose templates;
-- documented duplicate-process, crash-recovery, emergency-disable, rollout, and rollback procedures;
-- environment activation only after explicit authorization.
+## P2 source completion and external work
+
+P2 is source-complete when this boundary passes full Backend CI and is merged at an exact green SHA.
+
+Still outside source completion and prohibited without explicit authorization:
+
+- provider credentials or accounts;
+- storage, CDN, DNS, or sender-domain configuration;
+- real provider calls;
+- backend deployment or migration execution outside CI;
+- installation or enablement of systemd units or timers;
+- Docker worker startup;
+- staging or production worker activation;
+- public media upload enablement;
+- production capability enablement;
+- OTA, EAS, native build, or device installation.
