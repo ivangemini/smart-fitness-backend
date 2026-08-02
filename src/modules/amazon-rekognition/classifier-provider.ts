@@ -1,6 +1,5 @@
 import {
   type MediaClassifierInput,
-  type MediaClassifierOutput,
   type MediaClassifierProviderResult,
   type MediaModerationFailureCode,
   type MediaProviderFailureStatus,
@@ -137,12 +136,7 @@ const mapTransportError = (
   latencyMs: number,
 ): MediaClassifierProviderResult => {
   if (error.code === 'timeout') {
-    return providerFailure(
-      'timeout',
-      'classifier_timeout',
-      true,
-      latencyMs,
-    );
+    return providerFailure('timeout', 'classifier_timeout', true, latencyMs);
   }
   if (
     error.code === 'network_error' ||
@@ -295,10 +289,7 @@ export const createAmazonRekognitionClassifierProvider = (
         const response = options.circuitBreaker
           ? await options.circuitBreaker.execute(operation)
           : await operation();
-        return mapResponse(
-          response,
-          boundedLatency(startedAt, nowMs()),
-        );
+        return mapResponse(response, boundedLatency(startedAt, nowMs()));
       } catch (error) {
         const latencyMs = boundedLatency(startedAt, nowMs());
         if (error instanceof ProviderHttpTransportError) {
