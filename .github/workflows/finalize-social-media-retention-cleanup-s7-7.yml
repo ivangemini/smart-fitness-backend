@@ -32,7 +32,6 @@ jobs:
         run: >-
           npx prettier --write
           .github/workflows/ci.yml
-          src/db/migrations/0033_social_media_retention_cleanup.sql
           src/db/migrations/meta/_journal.json
           src/repositories/social-media-cleanup-operation-repository.ts
           src/repositories/social-media-cleanup-repository.ts
