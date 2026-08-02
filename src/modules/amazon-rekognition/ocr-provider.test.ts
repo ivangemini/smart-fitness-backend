@@ -196,7 +196,9 @@ describe('Amazon Rekognition OCR provider', () => {
         body: Buffer.from('{"Message":"denied"}'),
       }),
     ];
-    const fake = createTransport(async () => responses.shift() ?? httpResponse());
+    const fake = createTransport(
+      async () => responses.shift() ?? httpResponse(),
+    );
     const provider = createAmazonRekognitionOcrProvider({
       region: 'eu-west-2',
       credentials,
@@ -256,7 +258,9 @@ describe('Amazon Rekognition OCR provider', () => {
         ),
       }),
     ];
-    const fake = createTransport(async () => responses.shift() ?? httpResponse());
+    const fake = createTransport(
+      async () => responses.shift() ?? httpResponse(),
+    );
     const provider = createAmazonRekognitionOcrProvider({
       region: 'ap-southeast-1',
       credentials,
@@ -282,14 +286,24 @@ describe('Amazon Rekognition OCR provider', () => {
       }),
       httpResponse({ body: successBody('SAFE TEXT') }),
     ];
-    const fake = createTransport(async () => responses.shift() ?? httpResponse());
+    const fake = createTransport(
+      async () => responses.shift() ?? httpResponse(),
+    );
     const provider = createAmazonRekognitionOcrProvider({
       region: 'us-east-1',
       credentials,
       timeoutMs: 1_000,
       transport: fake.transport,
     });
-    const { attempt: _attempt, ...runnerInput } = ocrInput();
+    const sourceInput = ocrInput();
+    const runnerInput = {
+      schemaVersion: sourceInput.schemaVersion,
+      parserVersion: sourceInput.parserVersion,
+      image: sourceInput.image,
+      mimeType: sourceInput.mimeType,
+      width: sourceInput.width,
+      height: sourceInput.height,
+    };
 
     await expect(
       runMediaOcr(provider, runnerInput, { maxAttempts: 2, timeoutMs: 2_000 }),
@@ -312,7 +326,9 @@ describe('Amazon Rekognition OCR provider', () => {
       transport: fake.transport,
     });
 
-    await expect(provider.extractText(ocrInput({ attempt: 4 }))).resolves.toMatchObject({
+    await expect(
+      provider.extractText(ocrInput({ attempt: 4 })),
+    ).resolves.toMatchObject({
       status: 'failed',
       failureCode: 'ocr_non_retryable_failure',
       retryable: false,
@@ -345,7 +361,9 @@ describe('Amazon Rekognition OCR provider', () => {
       retryable: true,
     });
     expect(JSON.stringify(result)).not.toContain(secret);
-    expect(JSON.stringify(result)).not.toContain('raw-provider-sensitive-detail');
+    expect(JSON.stringify(result)).not.toContain(
+      'raw-provider-sensitive-detail',
+    );
     expect(fake.requests).toHaveLength(0);
   });
 });

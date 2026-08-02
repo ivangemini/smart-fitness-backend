@@ -22,8 +22,7 @@ export const AMAZON_REKOGNITION_REGIONS = [
 export type AmazonRekognitionRegion =
   (typeof AMAZON_REKOGNITION_REGIONS)[number];
 
-export const AMAZON_REKOGNITION_CLASSIFIER_REGIONS =
-  AMAZON_REKOGNITION_REGIONS;
+export const AMAZON_REKOGNITION_CLASSIFIER_REGIONS = AMAZON_REKOGNITION_REGIONS;
 export type AmazonRekognitionClassifierRegion = AmazonRekognitionRegion;
 
 const supportedRegions = new Set<string>(AMAZON_REKOGNITION_REGIONS);
@@ -45,8 +44,7 @@ export const isAmazonRekognitionRegion = (
   value: string,
 ): value is AmazonRekognitionRegion => supportedRegions.has(value);
 
-export const isAmazonRekognitionClassifierRegion =
-  isAmazonRekognitionRegion;
+export const isAmazonRekognitionClassifierRegion = isAmazonRekognitionRegion;
 
 export const buildAmazonRekognitionEndpoint = (region: string): URL => {
   if (!isAmazonRekognitionRegion(region)) {

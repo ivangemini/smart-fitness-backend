@@ -97,7 +97,9 @@ describe('Amazon Rekognition OCR contract', () => {
       input({ parserVersion: 2 as 1 }),
       input({ mimeType: 'image/png' as 'image/jpeg' }),
       input({ image: Buffer.alloc(0) }),
-      input({ image: Buffer.alloc(AMAZON_REKOGNITION_OCR_MAX_IMAGE_BYTES + 1) }),
+      input({
+        image: Buffer.alloc(AMAZON_REKOGNITION_OCR_MAX_IMAGE_BYTES + 1),
+      }),
       input({ width: 0 }),
       input({ height: Number.NaN }),
       input({ attempt: 0 }),
@@ -147,9 +149,7 @@ describe('Amazon Rekognition OCR contract', () => {
     for (const TextDetections of invalidDetections) {
       expect(() =>
         parseAmazonRekognitionOcrResponse(response({ TextDetections })),
-      ).toThrowError(
-        new AmazonRekognitionOcrContractError('invalid_response'),
-      );
+      ).toThrowError(new AmazonRekognitionOcrContractError('invalid_response'));
     }
   });
 
@@ -192,17 +192,13 @@ describe('Amazon Rekognition OCR contract', () => {
     const invalidDetections = [
       [{ ...line(1, 'line'), Geometry: { ...geometry, Polygon: [] } }],
       [line(1, 'unsafe\u0000text')],
-      Array.from({ length: 6 }, (_, index) =>
-        line(index, 'x'.repeat(1_000)),
-      ),
+      Array.from({ length: 6 }, (_, index) => line(index, 'x'.repeat(1_000))),
     ];
 
     for (const TextDetections of invalidDetections) {
       expect(() =>
         parseAmazonRekognitionOcrResponse(response({ TextDetections })),
-      ).toThrowError(
-        new AmazonRekognitionOcrContractError('invalid_response'),
-      );
+      ).toThrowError(new AmazonRekognitionOcrContractError('invalid_response'));
     }
   });
 

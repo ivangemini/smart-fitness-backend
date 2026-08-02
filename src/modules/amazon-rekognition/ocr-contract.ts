@@ -165,7 +165,11 @@ const validateModel = (model: string): void => {
 
 const normalizeDetectedLine = (value: string): string => {
   const normalized = value.trim().replace(/\s+/gu, ' ');
-  if (!normalized || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(normalized)) {
+  const hasControlCharacter = Array.from(normalized).some((character) => {
+    const codePoint = character.codePointAt(0);
+    return codePoint !== undefined && (codePoint < 32 || codePoint === 127);
+  });
+  if (!normalized || hasControlCharacter) {
     throw new AmazonRekognitionOcrContractError('invalid_response');
   }
   return normalized;
