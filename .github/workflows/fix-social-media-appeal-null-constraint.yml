@@ -1,0 +1,69 @@
+name: Fix Social media appeal constraint
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/fix-social-media-appeal-null-constraint.yml
+      - scripts/fix-social-media-appeal-null-constraint.py
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    if: github.head_ref == 'agent/social-media-appeals-s7-7'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: smart_fitness_ci
+          POSTGRES_USER: smart_fitness
+          POSTGRES_PASSWORD: smart_fitness_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U smart_fitness -d smart_fitness_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/social-media-appeals-s7-7
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply fail-closed constraint fix
+        run: python scripts/fix-social-media-appeal-null-constraint.py
+      - name: Format TypeScript
+        run: npx prettier --write src/schema/social-media-assets.ts
+      - name: Validate source
+        run: |
+          npm run lint
+          npm run format:check
+          npm run build
+      - name: Validate migrations and regression
+        env:
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+        run: |
+          npm run db:migrate
+          npm run db:migrate
+          npx vitest run \
+            tests/social-media-normalization-moderation-migration.test.ts \
+            tests/social-media-appeals-migration.test.ts \
+            tests/social-media-appeals.test.ts \
+            --maxWorkers=1 --no-file-parallelism
+      - name: Publish validated fix
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/schema/social-media-assets.ts src/db/migrations/0031_social_media_owner_appeals.sql
+          git diff --cached --check
+          git commit -m 'fix: make Social media appeal state constraint fail closed'
+          git push origin HEAD:agent/social-media-appeals-s7-7
