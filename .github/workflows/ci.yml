@@ -9,7 +9,7 @@ permissions:
 jobs:
   prepare-media-moderation:
     if: github.actor != 'github-actions[bot]'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - name: Checkout exact branch
@@ -28,25 +28,34 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Reconstruct and apply S7.3 patch
+      - name: Reconstruct and apply source patch
         shell: bash
         run: |
-          cat .github/s7-3-patch.part* | base64 --decode | gzip --decompress > /tmp/s7-3.patch
-          git apply --check /tmp/s7-3.patch
-          git apply /tmp/s7-3.patch
+          cat .github/s7-3-patch.part* | tr -d '\n' | base64 --decode | gzip --decompress > /tmp/s7-3.patch
+          echo '33e04923127b28894d56a405ab6cecd16557dfebd886828a1f025926e18ec145  /tmp/s7-3.patch' | sha256sum --check
+          git apply \
+            --exclude=.github/workflows/ci.yml \
+            --exclude=.github/workflows/export-s7-3-snapshot.yml \
+            --check /tmp/s7-3.patch
+          git apply \
+            --exclude=.github/workflows/ci.yml \
+            --exclude=.github/workflows/export-s7-3-snapshot.yml \
+            /tmp/s7-3.patch
+          git diff --check
 
       - name: Format changed source
         shell: bash
         run: |
-          mapfile -t files < <(git diff --name-only --diff-filter=ACM | grep -E '\.(ts|json|yml|yaml|md)$' || true)
-          if [ "${#files[@]}" -gt 0 ]; then
+          mapfile -t files < <(git diff --name-only --diff-filter=ACMR | grep -E '\.(ts|tsx|js|mjs|json|md|yml|yaml)$' || true)
+          if ((${#files[@]})); then
             npx prettier --write "${files[@]}"
           fi
+          git diff --check
 
       - name: Build source-only final commit locally
         shell: bash
         run: |
-          rm -f .github/s7-3-patch.part00 .github/s7-3-patch.part01
+          rm -f .github/s7-3-patch.part00 .github/s7-3-patch.part01 .github/s7-3-patch.part02 .github/s7-3-patch.part03
           test -z "$(git diff --name-only HEAD -- .github/workflows)"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -54,6 +63,7 @@ jobs:
           git commit -m 'feat: add media normalization and moderation lifecycle'
 
       - name: Validate exact source-only final tree
+        shell: bash
         run: |
           npm run lint
           npm run format:check
