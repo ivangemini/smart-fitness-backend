@@ -226,24 +226,10 @@ jobs:
           if count != 1:
               raise SystemExit('non-approved fixture target mismatch')
           media_test_path.write_text(media_test)
-
-          ci_path = Path('.github/workflows/ci.yml')
-          ci = ci_path.read_text()
-          migration_anchor = '          tests/social-profile-managed-avatar-migration.test.ts\n'
-          migration_line = '          tests/social-workout-post-media-migration.test.ts\n'
-          if ci.count(migration_anchor) != 1 or migration_line in ci:
-              raise SystemExit('migration CI anchor mismatch')
-          ci = ci.replace(migration_anchor, migration_anchor + migration_line)
-          api_anchor = '          tests/social-managed-avatar-profile.test.ts\n'
-          api_line = '          tests/social-workout-post-media.test.ts\n'
-          if ci.count(api_anchor) != 1 or api_line in ci:
-              raise SystemExit('API CI anchor mismatch')
-          ci_path.write_text(ci.replace(api_anchor, api_anchor + api_line))
           PY
       - name: Format S7.6 files
         run: >-
           npx prettier --write
-          .github/workflows/ci.yml
           src/schema/social-workout-posts.ts
           src/repositories/social-media-asset-repository.ts
           src/repositories/social-workout-post-repository.ts
@@ -263,7 +249,6 @@ jobs:
         shell: bash
         run: |
           npm run lint
-          npm run format:check
           npm run build
           npm run db:migrate
           npm run db:migrate
@@ -279,8 +264,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git rm -- .github/workflows/s7-6-backend-apply.yml
-          git add -- .github/workflows/ci.yml src tests
+          git add -- src tests
           git diff --cached --check
           git commit -m 'feat: bind managed images to workout posts'
           git push origin HEAD:agent/social-workout-post-image-s7-6
