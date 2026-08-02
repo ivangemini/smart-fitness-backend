@@ -1,3 +1,4 @@
+import type { ContentModerationOutcome } from '../content-moderation/contracts.js';
 import type {
   MediaClassifierProvider,
   MediaOcrProvider,
@@ -50,11 +51,7 @@ export type MediaCalibrationCliDependencies = {
     corpusRoot: string;
     manifestPath: string;
   }): Promise<MediaCalibrationCorpus>;
-  moderateOcrText(text: string): ReturnType<
-    MediaCalibrationCorpus['readImage']
-  > extends never
-    ? never
-    : Promise<import('../content-moderation/contracts.js').ContentModerationOutcome>;
+  moderateOcrText(text: string): Promise<ContentModerationOutcome>;
   writeReports(
     report: Awaited<ReturnType<typeof runMediaCalibration>>,
     paths: MediaCalibrationOutputPaths,
