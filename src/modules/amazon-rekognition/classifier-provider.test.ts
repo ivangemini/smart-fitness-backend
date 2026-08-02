@@ -5,7 +5,6 @@ import {
   MEDIA_MODERATION_POLICY_VERSION,
   MEDIA_MODERATION_SCHEMA_VERSION,
   type MediaClassifierInput,
-  type MediaProviderCallContext,
 } from '../media-moderation/contracts.js';
 import {
   ProviderHttpCircuitBreaker,
@@ -14,7 +13,12 @@ import {
   type ProviderHttpResponse,
   type ProviderHttpTransport,
 } from '../provider-http/index.js';
-import { createAmazonRekognitionClassifierProvider } from './classifier-provider.js';
+import { runMediaClassifier } from '../../services/social-media-moderation/provider-runner.js';
+import {
+  AmazonRekognitionRuntimeError,
+  createAmazonRekognitionClassifierProvider,
+} from './classifier-provider.js';
+import { AmazonRekognitionEndpointError } from './endpoint.js';
 
 const classifierInput = (
   overrides: Partial<MediaClassifierInput> = {},
@@ -31,13 +35,15 @@ const classifierInput = (
   ...overrides,
 });
 
-const callContext = (
-  overrides: Partial<MediaProviderCallContext> = {},
-): MediaProviderCallContext => ({
-  signal: new AbortController().signal,
-  attempt: 1,
-  timeoutMs: 2_000,
-  ...overrides,
+const classifierRunInput = (): Omit<MediaClassifierInput, 'attempt'> => ({
+  schemaVersion: MEDIA_MODERATION_SCHEMA_VERSION,
+  parserVersion: MEDIA_CLASSIFIER_PARSER_VERSION,
+  policyVersion: MEDIA_MODERATION_POLICY_VERSION,
+  assetType: 'avatar',
+  image: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
+  mimeType: 'image/jpeg',
+  width: 1,
+  height: 1,
 });
 
 const httpResponse = (
@@ -77,8 +83,47 @@ const createTransport = (
   };
 };
 
+const sequenceClock = (...values: number[]): (() => number) => {
+  let index = 0;
+  return () => values[Math.min(index++, values.length - 1)] ?? 0;
+};
+
+const createProvider = (
+  transport: ProviderHttpTransport,
+  overrides: Partial<
+    Parameters<typeof createAmazonRekognitionClassifierProvider>[0]
+  > = {},
+) =>
+  createAmazonRekognitionClassifierProvider({
+    region: 'eu-central-1',
+    credentials,
+    timeoutMs: 2_000,
+    transport,
+    now: () => new Date('2026-08-02T12:34:56.000Z'),
+    nowMs: sequenceClock(1_000, 1_010),
+    ...overrides,
+  });
+
+const failure = (
+  status: 'unavailable' | 'timeout' | 'retryable_failure' | 'failed',
+  failureCode:
+    | 'classifier_unavailable'
+    | 'classifier_timeout'
+    | 'classifier_retry_exhausted'
+    | 'classifier_invalid_result'
+    | 'classifier_non_retryable_failure',
+  retryable: boolean,
+  latencyMs = 10,
+) => ({
+  status,
+  failureCode,
+  retryable,
+  latencyMs,
+  provider: 'amazon_rekognition',
+});
+
 describe('Amazon Rekognition classifier provider', () => {
-  it('performs one signed bounded request and returns bounded metadata', async () => {
+  it('performs one signed bounded request and returns provider output', async () => {
     const fake = createTransport(async () =>
       httpResponse({
         body: Buffer.from(
@@ -96,23 +141,16 @@ describe('Amazon Rekognition classifier provider', () => {
         ),
       }),
     );
-    const ticks = [1_000, 1_123];
-    const provider = createAmazonRekognitionClassifierProvider({
-      region: 'eu-central-1',
-      credentials,
-      transport: fake.transport,
-      now: () => new Date('2026-08-02T12:34:56.000Z'),
-      nowMs: () => ticks.shift() ?? 1_123,
+    const provider = createProvider(fake.transport, {
+      nowMs: sequenceClock(1_000, 1_123),
     });
 
-    const result = await provider.classifyImage(
-      classifierInput(),
-      callContext(),
-    );
-
-    expect(result).toEqual({
-      ok: true,
-      value: {
+    await expect(provider.classifyImage(classifierInput())).resolves.toEqual({
+      status: 'completed',
+      provider: 'amazon_rekognition',
+      model: '7.0',
+      latencyMs: 123,
+      output: {
         schemaVersion: MEDIA_MODERATION_SCHEMA_VERSION,
         parserVersion: MEDIA_CLASSIFIER_PARSER_VERSION,
         policyVersion: MEDIA_MODERATION_POLICY_VERSION,
@@ -125,14 +163,6 @@ describe('Amazon Rekognition classifier provider', () => {
         ],
         fitnessContexts: [],
         riskContexts: ['erotic_context'],
-      },
-      metadata: {
-        provider: 'amazon_rekognition',
-        model: '7.0',
-        parserVersion: MEDIA_CLASSIFIER_PARSER_VERSION,
-        policyVersion: MEDIA_MODERATION_POLICY_VERSION,
-        latencyMs: 123,
-        attempt: 1,
       },
     });
     expect(fake.requests).toHaveLength(1);
@@ -152,7 +182,7 @@ describe('Amazon Rekognition classifier provider', () => {
     );
   });
 
-  it('promotes Rekognition throughput errors for circuit accounting', async () => {
+  it('promotes Rekognition throughput errors before circuit accounting', async () => {
     const fake = createTransport(async () =>
       httpResponse({
         status: 400,
@@ -163,11 +193,6 @@ describe('Amazon Rekognition classifier provider', () => {
             Message: 'provider detail that must not escape',
           }),
         ),
-        rateLimit: {
-          retryAfterMs: 600_000,
-          remaining: 0,
-          resetAt: null,
-        },
       }),
     );
     const circuitBreaker = new ProviderHttpCircuitBreaker({
@@ -175,39 +200,31 @@ describe('Amazon Rekognition classifier provider', () => {
       openMs: 1_000,
       now: () => 10_000,
     });
-    const provider = createAmazonRekognitionClassifierProvider({
-      region: 'eu-west-1',
-      credentials,
-      transport: fake.transport,
+    const provider = createProvider(fake.transport, {
       circuitBreaker,
+      nowMs: sequenceClock(100, 110, 120, 130),
     });
 
-    await expect(
-      provider.classifyImage(classifierInput(), callContext()),
-    ).resolves.toEqual({
-      ok: false,
-      reason: 'rate_limited',
-      retryable: true,
-      retryAfterMs: 300_000,
-    });
-    await expect(
-      provider.classifyImage(classifierInput(), callContext()),
-    ).resolves.toEqual({
-      ok: false,
-      reason: 'circuit_open',
-      retryable: true,
-      retryAfterMs: 1_000,
-    });
+    await expect(provider.classifyImage(classifierInput())).resolves.toEqual(
+      failure('retryable_failure', 'classifier_retry_exhausted', true),
+    );
+    await expect(provider.classifyImage(classifierInput())).resolves.toEqual(
+      failure('retryable_failure', 'classifier_retry_exhausted', true),
+    );
     expect(fake.requests).toHaveLength(1);
   });
 
-  it('maps standard retryable and terminal HTTP outcomes without retrying', async () => {
+  it('maps retryable, rate-limited, and terminal HTTP outcomes once', async () => {
     const responses = [
       httpResponse({
         status: 503,
         classification: 'retryable_failure',
         body: Buffer.alloc(0),
-        rateLimit: { retryAfterMs: 2_500, remaining: null, resetAt: null },
+      }),
+      httpResponse({
+        status: 429,
+        classification: 'retryable_failure',
+        body: Buffer.alloc(0),
       }),
       httpResponse({
         status: 403,
@@ -218,77 +235,56 @@ describe('Amazon Rekognition classifier provider', () => {
     const fake = createTransport(
       async () => responses.shift() ?? httpResponse(),
     );
-    const provider = createAmazonRekognitionClassifierProvider({
-      region: 'eu-west-2',
-      credentials,
-      transport: fake.transport,
+    const provider = createProvider(fake.transport, {
+      nowMs: sequenceClock(0, 10, 20, 30, 40, 50),
     });
 
-    await expect(
-      provider.classifyImage(classifierInput(), callContext()),
-    ).resolves.toEqual({
-      ok: false,
-      reason: 'network_error',
-      retryable: true,
-      retryAfterMs: 2_500,
-    });
-    await expect(
-      provider.classifyImage(classifierInput(), callContext()),
-    ).resolves.toEqual({
-      ok: false,
-      reason: 'provider_rejected',
-      retryable: false,
-    });
-    expect(fake.requests).toHaveLength(2);
-  });
-
-  it('maps HTTP 429 to a bounded rate-limit failure', async () => {
-    const fake = createTransport(async () =>
-      httpResponse({
-        status: 429,
-        classification: 'retryable_failure',
-        body: Buffer.alloc(0),
-        rateLimit: { retryAfterMs: 45_000, remaining: 0, resetAt: null },
-      }),
+    await expect(provider.classifyImage(classifierInput())).resolves.toEqual(
+      failure('retryable_failure', 'classifier_retry_exhausted', true),
     );
-    const provider = createAmazonRekognitionClassifierProvider({
-      region: 'us-east-1',
-      credentials,
-      transport: fake.transport,
-    });
-
-    await expect(
-      provider.classifyImage(classifierInput(), callContext()),
-    ).resolves.toEqual({
-      ok: false,
-      reason: 'rate_limited',
-      retryable: true,
-      retryAfterMs: 45_000,
-    });
+    await expect(provider.classifyImage(classifierInput())).resolves.toEqual(
+      failure('retryable_failure', 'classifier_retry_exhausted', true),
+    );
+    await expect(provider.classifyImage(classifierInput())).resolves.toEqual(
+      failure('failed', 'classifier_non_retryable_failure', false),
+    );
+    expect(fake.requests).toHaveLength(3);
   });
 
-  it('maps transport errors into the existing provider failure contract', async () => {
+  it('maps transport errors into the existing provider result contract', async () => {
     const cases = [
-      ['cancelled', 'cancelled', false],
-      ['timeout', 'timeout', true],
-      ['network_error', 'network_error', true],
-      ['response_too_large', 'invalid_response', false],
-      ['invalid_response', 'invalid_response', false],
-      ['invalid_request', 'classifier_unavailable', false],
+      ['timeout', 'timeout', 'classifier_timeout', true],
+      [
+        'network_error',
+        'retryable_failure',
+        'classifier_retry_exhausted',
+        true,
+      ],
+      [
+        'circuit_open',
+        'retryable_failure',
+        'classifier_retry_exhausted',
+        true,
+      ],
+      [
+        'cancelled',
+        'retryable_failure',
+        'classifier_retry_exhausted',
+        true,
+      ],
+      ['response_too_large', 'failed', 'classifier_invalid_result', false],
+      ['invalid_response', 'failed', 'classifier_invalid_result', false],
+      ['invalid_request', 'unavailable', 'classifier_unavailable', true],
     ] as const;
 
-    for (const [code, reason, retryable] of cases) {
+    for (const [code, status, failureCode, retryable] of cases) {
       const fake = createTransport(async () => {
         throw new ProviderHttpTransportError(code);
       });
-      const provider = createAmazonRekognitionClassifierProvider({
-        region: 'us-west-2',
-        credentials,
-        transport: fake.transport,
-      });
-      await expect(
-        provider.classifyImage(classifierInput(), callContext()),
-      ).resolves.toEqual({ ok: false, reason, retryable });
+      const provider = createProvider(fake.transport);
+      await expect(provider.classifyImage(classifierInput())).resolves.toEqual(
+        failure(status, failureCode, retryable),
+      );
       expect(fake.requests).toHaveLength(1);
     }
   });
@@ -309,57 +305,51 @@ describe('Amazon Rekognition classifier provider', () => {
     const fake = createTransport(
       async () => responses.shift() ?? httpResponse(),
     );
-    const provider = createAmazonRekognitionClassifierProvider({
-      region: 'ap-southeast-1',
-      credentials,
-      transport: fake.transport,
+    const provider = createProvider(fake.transport, {
+      nowMs: sequenceClock(0, 10, 20, 30, 40, 50),
     });
 
     for (let index = 0; index < 3; index += 1) {
-      await expect(
-        provider.classifyImage(classifierInput(), callContext()),
-      ).resolves.toEqual({
-        ok: false,
-        reason: 'invalid_response',
-        retryable: false,
-      });
+      await expect(provider.classifyImage(classifierInput())).resolves.toEqual(
+        failure('failed', 'classifier_invalid_result', false),
+      );
     }
   });
 
-  it('short-circuits cancelled and inconsistent call contexts', async () => {
+  it('rejects invalid attempts without calling the provider', async () => {
     const fake = createTransport(async () => httpResponse());
-    const provider = createAmazonRekognitionClassifierProvider({
-      region: 'ap-northeast-1',
-      credentials,
-      transport: fake.transport,
+    const provider = createProvider(fake.transport, {
+      nowMs: sequenceClock(0, 10, 20, 30),
     });
-    const controller = new AbortController();
-    controller.abort();
 
     await expect(
-      provider.classifyImage(
-        classifierInput(),
-        callContext({ signal: controller.signal }),
-      ),
-    ).resolves.toEqual({
-      ok: false,
-      reason: 'cancelled',
-      retryable: false,
-    });
+      provider.classifyImage(classifierInput({ attempt: 0 })),
+    ).resolves.toEqual(
+      failure('failed', 'classifier_non_retryable_failure', false),
+    );
     await expect(
-      provider.classifyImage(
-        classifierInput({ attempt: 2 }),
-        callContext({ attempt: 1 }),
-      ),
-    ).resolves.toEqual({
-      ok: false,
-      reason: 'provider_rejected',
-      retryable: false,
-    });
+      provider.classifyImage(classifierInput({ attempt: 4 })),
+    ).resolves.toEqual(
+      failure('failed', 'classifier_non_retryable_failure', false),
+    );
     expect(fake.requests).toHaveLength(0);
   });
 
-  it('keeps credential and provider payload details out of failures', async () => {
+  it('validates endpoint and timeout before creating a provider', () => {
+    const fake = createTransport(async () => httpResponse());
+    expect(() =>
+      createProvider(fake.transport, { region: 'ca-central-1' }),
+    ).toThrow(AmazonRekognitionEndpointError);
+    expect(() => createProvider(fake.transport, { timeoutMs: 99 })).toThrow(
+      AmazonRekognitionRuntimeError,
+    );
+    expect(() => createProvider(fake.transport, { timeoutMs: 30_001 })).toThrow(
+      AmazonRekognitionRuntimeError,
+    );
+    expect(fake.requests).toHaveLength(0);
+  });
+
+  it('keeps credentials and provider details out of failures', async () => {
     const secret = 'secret\ncredential-value';
     const fake = createTransport(async () =>
       httpResponse({
@@ -370,25 +360,58 @@ describe('Amazon Rekognition classifier provider', () => {
         ),
       }),
     );
-    const provider = createAmazonRekognitionClassifierProvider({
-      region: 'eu-central-1',
+    const provider = createProvider(fake.transport, {
       credentials: { ...credentials, secretAccessKey: secret },
-      transport: fake.transport,
     });
 
-    const result = await provider.classifyImage(
-      classifierInput(),
-      callContext(),
+    const result = await provider.classifyImage(classifierInput());
+    expect(result).toEqual(
+      failure('unavailable', 'classifier_unavailable', true),
     );
-    expect(result).toEqual({
-      ok: false,
-      reason: 'classifier_unavailable',
-      retryable: false,
-    });
     expect(JSON.stringify(result)).not.toContain(secret);
     expect(JSON.stringify(result)).not.toContain(
       'raw-provider-sensitive-detail',
     );
     expect(fake.requests).toHaveLength(0);
+  });
+
+  it('leaves retry ownership with runMediaClassifier', async () => {
+    const responses = [
+      httpResponse({
+        status: 503,
+        classification: 'retryable_failure',
+        body: Buffer.alloc(0),
+      }),
+      httpResponse(),
+    ];
+    const fake = createTransport(
+      async () => responses.shift() ?? httpResponse(),
+    );
+    const provider = createProvider(fake.transport, {
+      timeoutMs: 1_000,
+      nowMs: sequenceClock(0, 10, 20, 30),
+    });
+
+    await expect(
+      runMediaClassifier(provider, classifierRunInput(), {
+        maxAttempts: 2,
+        timeoutMs: 2_000,
+      }),
+    ).resolves.toEqual({
+      status: 'completed',
+      output: {
+        schemaVersion: MEDIA_MODERATION_SCHEMA_VERSION,
+        parserVersion: MEDIA_CLASSIFIER_PARSER_VERSION,
+        policyVersion: MEDIA_MODERATION_POLICY_VERSION,
+        categories: [],
+        fitnessContexts: [],
+        riskContexts: [],
+      },
+      providerIdentifier: 'amazon_rekognition',
+      modelIdentifier: '7.0',
+      attempts: 2,
+      latencyMs: 20,
+    });
+    expect(fake.requests).toHaveLength(2);
   });
 });
