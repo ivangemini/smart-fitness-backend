@@ -77,7 +77,9 @@ export const parseSocialMediaCleanupCliArgs = (
   return commandSchema.parse({ limit: flags.get('limit') });
 };
 
-const createDefaultRuntime = (config: AppConfig): SocialMediaCleanupCliRuntime => {
+const createDefaultRuntime = (
+  config: AppConfig,
+): SocialMediaCleanupCliRuntime => {
   const { db, pool } = createDatabase(config.DATABASE_URL);
   const providers = createProviderRuntime(config);
   return {
@@ -124,7 +126,9 @@ export const executeSocialMediaCleanupCli = async (
   let runtime: SocialMediaCleanupCliRuntime | undefined;
   try {
     const config = loadEnv(env);
-    runtime = await (dependencies.createRuntime ?? createDefaultRuntime)(config);
+    runtime = await (dependencies.createRuntime ?? createDefaultRuntime)(
+      config,
+    );
     const result = await runSocialMediaCleanupOneShot(runtime.service, {
       limit: command.limit,
       ...(signal ? { signal } : {}),

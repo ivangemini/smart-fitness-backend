@@ -80,7 +80,11 @@ describe('social media cleanup one-shot CLI', () => {
         createRuntime: () => {
           runtimeCreated = true;
           return {
-            service: { async cleanupTerminalBatch() { return 0; } },
+            service: {
+              async cleanupTerminalBatch() {
+                return 0;
+              },
+            },
             async close() {},
           };
         },

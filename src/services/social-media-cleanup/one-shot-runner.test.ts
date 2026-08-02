@@ -72,13 +72,21 @@ describe('social media cleanup one-shot runner', () => {
   it('rejects invalid limits and invalid service counts', async () => {
     await expect(
       runSocialMediaCleanupOneShot(
-        { async cleanupTerminalBatch() { return 0; } },
+        {
+          async cleanupTerminalBatch() {
+            return 0;
+          },
+        },
         { limit: 0 },
       ),
     ).rejects.toThrow('limit');
     await expect(
       runSocialMediaCleanupOneShot(
-        { async cleanupTerminalBatch() { return 2; } },
+        {
+          async cleanupTerminalBatch() {
+            return 2;
+          },
+        },
         { limit: 1 },
       ),
     ).rejects.toThrow('batch count');
