@@ -55,3 +55,30 @@ for name in fixture_files:
 if source.count(old) != 1:
     raise SystemExit("fixture integration block mismatch")
 path.write_text(source.replace(old, new))
+
+appeal_test_path = Path("tests/social-media-appeals.test.ts")
+appeal_test = appeal_test_path.read_text()
+old_setup = """    const manual = options?.manual ?? false;
+    await fixture.pool.query(
+"""
+new_setup = """    const manual = options?.manual ?? false;
+    const assetTimestamp =
+      retainedUntil.getTime() < now.getTime()
+        ? new Date(retainedUntil.getTime() - DAY_MS)
+        : now;
+    await fixture.pool.query(
+"""
+if appeal_test.count(old_setup) != 1:
+    raise SystemExit("appeal fixture timestamp setup mismatch")
+appeal_test = appeal_test.replace(old_setup, new_setup)
+old_values = """        retainedUntil,
+        now,
+        manual ? now : null,
+"""
+new_values = """        retainedUntil,
+        assetTimestamp,
+        manual ? now : null,
+"""
+if appeal_test.count(old_values) != 1:
+    raise SystemExit("appeal fixture timestamp values mismatch")
+appeal_test_path.write_text(appeal_test.replace(old_values, new_values))
