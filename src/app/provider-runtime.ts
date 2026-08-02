@@ -18,6 +18,7 @@ import {
 } from '../modules/media-moderation/index.js';
 import {
   DeterministicMemoryObjectStorageProvider,
+  S3CompatiblePrivateObjectStorageProvider,
   type PrivateObjectStorageProvider,
 } from '../modules/object-storage/index.js';
 import {
@@ -148,6 +149,42 @@ const passwordResetDeliveryConfigured = (
   }
 };
 
+const createConfiguredObjectStorageProvider = (
+  config: Partial<AppConfig>,
+  nodeEnv: string,
+): PrivateObjectStorageProvider | undefined => {
+  if (
+    config.PRIVATE_OBJECT_STORAGE_PROVIDER === 'memory' &&
+    nodeEnv !== 'production'
+  ) {
+    return new DeterministicMemoryObjectStorageProvider();
+  }
+  if (config.PRIVATE_OBJECT_STORAGE_PROVIDER !== 's3_compatible') {
+    return undefined;
+  }
+  const endpointUrl = config.PRIVATE_OBJECT_STORAGE_ENDPOINT_URL;
+  const region = config.PRIVATE_OBJECT_STORAGE_REGION;
+  const bucket = config.PRIVATE_OBJECT_STORAGE_BUCKET;
+  const accessKeyId = config.PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID;
+  const secretAccessKey = config.PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY;
+  if (
+    !endpointUrl ||
+    !region ||
+    !bucket ||
+    !accessKeyId ||
+    !secretAccessKey
+  ) {
+    return undefined;
+  }
+  return new S3CompatiblePrivateObjectStorageProvider({
+    endpointUrl,
+    region,
+    bucket,
+    credentials: { accessKeyId, secretAccessKey },
+    timeoutMs: config.PRIVATE_OBJECT_STORAGE_TIMEOUT_MS ?? 10_000,
+  });
+};
+
 const createMemoryPasswordResetDelivery = (): PasswordResetDelivery => ({
   enabled: true,
   async send() {
@@ -176,10 +213,7 @@ export const createProviderRuntime = (
 
   const objectStorageProvider =
     overrides.objectStorageProvider ??
-    (nodeEnv !== 'production' &&
-    config.PRIVATE_OBJECT_STORAGE_PROVIDER === 'memory'
-      ? new DeterministicMemoryObjectStorageProvider()
-      : undefined);
+    createConfiguredObjectStorageProvider(config, nodeEnv);
   const objectStorageState: ProviderState = {
     configured:
       overrides.objectStorageProvider !== undefined ||
