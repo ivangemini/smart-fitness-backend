@@ -1,0 +1,108 @@
+name: Fix S7.4 JSONB check
+
+on:
+  push:
+    branches:
+      - agent/social-media-derivatives-s7-4
+
+permissions:
+  contents: write
+
+jobs:
+  fix-jsonb-check:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact branch
+        uses: actions/checkout@v4
+        with:
+          ref: agent/social-media-derivatives-s7-4
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Replace unsupported JSONB object count
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          replacements = {
+              Path('src/db/migrations/0027_social_media_approved_delivery.sql'): (
+                  """    and jsonb_object_length(\"public_descriptor\"->'variants') = 4
+    and (
+      (\"asset_type\" = 'avatar' and (\"public_descriptor\"->'variants') ?& array['avatar_64', 'avatar_128', 'avatar_256', 'avatar_512'])
+      or (\"asset_type\" = 'workout_post_image' and (\"public_descriptor\"->'variants') ?& array['post_320', 'post_640', 'post_1080', 'post_1440'])
+    )
+""",
+                  """    and (
+      (
+        \"asset_type\" = 'avatar'
+        and (\"public_descriptor\"->'variants') ?& array['avatar_64', 'avatar_128', 'avatar_256', 'avatar_512']
+        and (\"public_descriptor\"->'variants') - array['avatar_64', 'avatar_128', 'avatar_256', 'avatar_512'] = '{}'::jsonb
+      )
+      or (
+        \"asset_type\" = 'workout_post_image'
+        and (\"public_descriptor\"->'variants') ?& array['post_320', 'post_640', 'post_1080', 'post_1440']
+        and (\"public_descriptor\"->'variants') - array['post_320', 'post_640', 'post_1080', 'post_1440'] = '{}'::jsonb
+      )
+    )
+""",
+              ),
+              Path('src/schema/social-media-assets.ts'): (
+                  """        and jsonb_object_length(${table.publicDescriptor}->'variants') = 4
+        and (
+          (${table.assetType} = 'avatar' and (${table.publicDescriptor}->'variants') ?& array['avatar_64', 'avatar_128', 'avatar_256', 'avatar_512'])
+          or (${table.assetType} = 'workout_post_image' and (${table.publicDescriptor}->'variants') ?& array['post_320', 'post_640', 'post_1080', 'post_1440'])
+        )
+""",
+                  """        and (
+          (
+            ${table.assetType} = 'avatar'
+            and (${table.publicDescriptor}->'variants') ?& array['avatar_64', 'avatar_128', 'avatar_256', 'avatar_512']
+            and (${table.publicDescriptor}->'variants') - array['avatar_64', 'avatar_128', 'avatar_256', 'avatar_512'] = '{}'::jsonb
+          )
+          or (
+            ${table.assetType} = 'workout_post_image'
+            and (${table.publicDescriptor}->'variants') ?& array['post_320', 'post_640', 'post_1080', 'post_1440']
+            and (${table.publicDescriptor}->'variants') - array['post_320', 'post_640', 'post_1080', 'post_1440'] = '{}'::jsonb
+          )
+        )
+""",
+              ),
+          }
+          for path, (old, new) in replacements.items():
+              content = path.read_text()
+              if content.count(old) != 1:
+                  raise SystemExit(f'Expected one JSONB check in {path}')
+              path.write_text(content.replace(old, new, 1))
+          PY
+          npx prettier --write src/schema/social-media-assets.ts
+          git diff --check
+
+      - name: Build source-only commit
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/db/migrations/0027_social_media_approved_delivery.sql src/schema/social-media-assets.ts
+          git commit -m 'fix: enforce exact media variant keys on PostgreSQL 16'
+
+      - name: Validate exact source commit
+        run: |
+          npm run lint
+          npm run format:check
+          npm run build
+          npm test
+
+      - name: Push exact validated commit
+        run: git push origin HEAD:agent/social-media-derivatives-s7-4
