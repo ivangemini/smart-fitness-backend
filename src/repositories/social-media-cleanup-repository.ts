@@ -1,0 +1,149 @@
+import {
+  and,
+  asc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
+
+import {
+  socialMediaAssets,
+  type SocialMediaAssetRow,
+} from '../schema/social-media-assets.js';
+import { BaseRepository } from './base.js';
+
+const ORIGIN_CLEANUP_STATES = [
+  'approved',
+  'rejected',
+  'failed',
+  'deleted',
+] as const;
+
+export class SocialMediaCleanupRepository extends BaseRepository {
+  async getOwnedById(
+    userId: string,
+    assetId: string,
+  ): Promise<SocialMediaAssetRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(socialMediaAssets)
+        .where(
+          and(
+            eq(socialMediaAssets.id, assetId),
+            eq(socialMediaAssets.userId, userId),
+          ),
+        )
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to load media cleanup asset');
+  }
+
+  async markAllOwnedDeletedForAccount(
+    userId: string,
+    now: Date,
+  ): Promise<SocialMediaAssetRow[]> {
+    return this.execute(async () => {
+      await this.db
+        .update(socialMediaAssets)
+        .set({
+          state: 'deleted',
+          stateVersion: sql`${socialMediaAssets.stateVersion} + 1`,
+          stateReasonCode: 'account_deleted',
+          processingToken: null,
+          processingLeaseExpiresAt: null,
+          publicDescriptor: null,
+          retentionUntil: now,
+          updatedAt: now,
+          lastTransitionAt: now,
+          deletedAt: now,
+        })
+        .where(
+          and(
+            eq(socialMediaAssets.userId, userId),
+            ne(socialMediaAssets.state, 'deleted'),
+          ),
+        );
+      return this.db
+        .select()
+        .from(socialMediaAssets)
+        .where(eq(socialMediaAssets.userId, userId))
+        .orderBy(asc(socialMediaAssets.id));
+    }, 'Failed to mark account media assets deleted');
+  }
+
+  async markOriginCleanup(
+    userId: string,
+    assetId: string,
+    now: Date,
+  ): Promise<SocialMediaAssetRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .update(socialMediaAssets)
+        .set({ originCleanupAt: now, updatedAt: now })
+        .where(
+          and(
+            eq(socialMediaAssets.id, assetId),
+            eq(socialMediaAssets.userId, userId),
+            inArray(socialMediaAssets.state, [...ORIGIN_CLEANUP_STATES]),
+          ),
+        )
+        .returning();
+      return row ?? null;
+    }, 'Failed to record private media origin cleanup');
+  }
+
+  async markDeliveryCleanup(
+    userId: string,
+    assetId: string,
+    now: Date,
+  ): Promise<SocialMediaAssetRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .update(socialMediaAssets)
+        .set({ deliveryCleanupAt: now, updatedAt: now })
+        .where(
+          and(
+            eq(socialMediaAssets.id, assetId),
+            eq(socialMediaAssets.userId, userId),
+            eq(socialMediaAssets.state, 'deleted'),
+            isNotNull(socialMediaAssets.deliveryStartedAt),
+          ),
+        )
+        .returning();
+      return row ?? null;
+    }, 'Failed to record public media delivery cleanup');
+  }
+
+  async listTerminalCleanupCandidates(
+    limit: number,
+  ): Promise<SocialMediaAssetRow[]> {
+    return this.execute(
+      () =>
+        this.db
+          .select()
+          .from(socialMediaAssets)
+          .where(
+            or(
+              and(
+                inArray(socialMediaAssets.state, [...ORIGIN_CLEANUP_STATES]),
+                isNull(socialMediaAssets.originCleanupAt),
+                isNotNull(socialMediaAssets.normalizedAt),
+              ),
+              and(
+                eq(socialMediaAssets.state, 'deleted'),
+                isNotNull(socialMediaAssets.deliveryStartedAt),
+                isNull(socialMediaAssets.deliveryCleanupAt),
+              ),
+            ),
+          )
+          .orderBy(asc(socialMediaAssets.updatedAt), asc(socialMediaAssets.id))
+          .limit(limit),
+      'Failed to list terminal media cleanup candidates',
+    );
+  }
+}

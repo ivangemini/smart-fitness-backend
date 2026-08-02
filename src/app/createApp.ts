@@ -2,6 +2,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 
 import { loadEnv, type AppConfig } from '../config/env.js';
 import type { Database } from '../db/client.js';
+import type { ManagedMediaDeliveryProvider } from '../modules/media-delivery/index.js';
 import {
   createConfiguredStructuredModelClient,
   type StructuredModelClient,
@@ -35,6 +36,7 @@ export type CreateAppOptions = {
   modelClient?: StructuredModelClient;
   contentModerationProvider?: ContentModerationProvider;
   objectStorageProvider?: PrivateObjectStorageProvider;
+  mediaDeliveryProvider?: ManagedMediaDeliveryProvider;
   socialMediaImageValidator?: SocialMediaImageValidator;
   passwordResetDelivery?: PasswordResetDelivery;
 };
@@ -64,18 +66,26 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   registerErrorHandling(app);
   registerAuthDecorators();
   registerHealthRoutes(app, config.APP_VERSION ?? 'unknown');
-  registerAuthRoutes(
-    app,
-    options.passwordResetDelivery
+  registerAuthRoutes(app, {
+    ...(options.passwordResetDelivery
       ? { passwordResetDelivery: options.passwordResetDelivery }
-      : {},
-  );
+      : {}),
+    ...(options.objectStorageProvider
+      ? { objectStorageProvider: options.objectStorageProvider }
+      : {}),
+    ...(options.mediaDeliveryProvider
+      ? { mediaDeliveryProvider: options.mediaDeliveryProvider }
+      : {}),
+  });
   registerCoachRoutes(app, modelClient ? { modelClient } : {});
   registerFoodRoutes(app);
   registerSocialRoutes(app, {
     ...(contentModerationProvider ? { contentModerationProvider } : {}),
     ...(options.objectStorageProvider
       ? { objectStorageProvider: options.objectStorageProvider }
+      : {}),
+    ...(options.mediaDeliveryProvider
+      ? { mediaDeliveryProvider: options.mediaDeliveryProvider }
       : {}),
     socialMediaImageValidator,
   });

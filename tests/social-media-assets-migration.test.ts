@@ -122,6 +122,11 @@ runTests('social media assets migration', () => {
       'media_moderation_latency_ms',
       'normalized_at',
       'moderated_at',
+      'delivery_version',
+      'delivery_started_at',
+      'delivery_generated_at',
+      'origin_cleanup_at',
+      'delivery_cleanup_at',
     ]);
     expect(columns.rows.map((row) => row.column_name)).not.toEqual(
       expect.arrayContaining(['bytes', 'image_bytes', 'binary_data']),
@@ -139,6 +144,8 @@ runTests('social media assets migration', () => {
         'social_media_assets_processing_lease_idx',
         'social_media_assets_retention_idx',
         'social_media_assets_moderation_candidate_idx',
+        'social_media_assets_delivery_candidate_idx',
+        'social_media_assets_cleanup_candidate_idx',
       ]),
     );
 
@@ -231,22 +238,6 @@ runTests('social media assets migration', () => {
         'valid-worker-0000001', $2, null, $3, now() + interval '5 minutes',
         null, null, now());`,
       [userId, 'f'.repeat(64), processingToken],
-    );
-    const descriptor = {
-      schemaVersion: 1,
-      assetId: randomUUID(),
-      assetType: 'avatar',
-      width: 64,
-      height: 64,
-      aspectRatio: 1,
-      placeholder: { type: 'blurhash', value: 'LEHV6nWB2yk8pyo0adR*' },
-      variants: {},
-    };
-    await pool.query(
-      `${baseInsert}
-       values ($1, 'avatar', 'approved', 1, 4, 'valid-approved-00001', $2,
-        null, null, null, $3::jsonb, null, now());`,
-      [userId, '0'.repeat(64), JSON.stringify(descriptor)],
     );
   });
 });

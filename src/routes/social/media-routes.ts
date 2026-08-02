@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 import type { Database } from '../../db/client.js';
+import type { ManagedMediaDeliveryProvider } from '../../modules/media-delivery/index.js';
 import { AppError } from '../../lib/errors.js';
 import { repositoryErrorToAppError } from '../../lib/repository-errors.js';
 import type { PrivateObjectStorageProvider } from '../../modules/object-storage/index.js';
@@ -25,6 +26,7 @@ type RequestWithDb = { db: Database };
 export type SocialMediaRouteOptions = {
   uploadsEnabled: boolean;
   objectStorageProvider?: PrivateObjectStorageProvider;
+  mediaDeliveryProvider?: ManagedMediaDeliveryProvider;
   imageValidator?: SocialMediaImageValidator;
 };
 
@@ -90,6 +92,7 @@ export const registerSocialMediaRoutes = (
       options.objectStorageProvider,
       options.imageValidator,
       options.uploadsEnabled,
+      options.mediaDeliveryProvider,
     );
   };
 

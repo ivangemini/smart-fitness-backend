@@ -88,7 +88,8 @@ export const assertSocialMediaStateTransition = (
   const recoveryReasonAllowed =
     input.to === 'quarantined' &&
     input.from === 'processing' &&
-    input.reasonCode === 'worker_lease_expired';
+    (input.reasonCode === 'worker_lease_expired' ||
+      input.reasonCode === 'delivery_generation_failed');
   if (
     !REASON_REQUIRED_STATES.has(input.to) &&
     input.reasonCode !== null &&

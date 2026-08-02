@@ -15,6 +15,7 @@ import type {
   MarkValidatedQuarantineRowInput,
 } from '../../repositories/social-media-upload-repository.js';
 import type { SocialMediaAssetRow } from '../../schema/social-media-assets.js';
+import type { SocialMediaCleanupService } from '../social-media-cleanup/index.js';
 import {
   SocialMediaUploadService,
   type SocialMediaUploadStore,
@@ -93,6 +94,11 @@ class InMemoryUploadStore implements SocialMediaUploadStore {
       processingToken: null,
       processingLeaseExpiresAt: null,
       publicDescriptor: null,
+      deliveryVersion: null,
+      deliveryStartedAt: null,
+      deliveryGeneratedAt: null,
+      originCleanupAt: null,
+      deliveryCleanupAt: null,
       retentionUntil: null,
       createdAt: input.now,
       updatedAt: input.now,
@@ -236,14 +242,24 @@ const createService = (
 ) => {
   const store = new InMemoryUploadStore();
   const clock = { value: now };
+  const cleanupState = { fail: false };
+  const cleanup = {
+    cleanupDeletedAsset: async (userId: string, assetId: string) => {
+      if (cleanupState.fail) throw new Error('cleanup unavailable');
+      const row = await store.getOwnedById(userId, assetId);
+      if (!row) throw new Error('missing cleanup row');
+      return row;
+    },
+  } as unknown as SocialMediaCleanupService;
   const service = new SocialMediaUploadService(
     store,
     storage,
     validator,
     true,
+    cleanup,
     () => clock.value,
   );
-  return { service, store, storage, clock };
+  return { service, store, storage, clock, cleanupState };
 };
 
 const createUpload = async (
@@ -345,6 +361,11 @@ describe('SocialMediaUploadService', () => {
       storage,
       failingValidator,
       true,
+      {
+        cleanupDeletedAsset: async () => {
+          throw new Error('not used');
+        },
+      } as unknown as SocialMediaCleanupService,
       () => new Date('2026-08-02T00:00:00.000Z'),
     );
     const userId = randomUUID();
@@ -400,41 +421,31 @@ describe('SocialMediaUploadService', () => {
     expect(second.store.rows.get(pending.asset.assetId)?.state).toBe('failed');
   });
 
-  it('requires storage deletion before terminal user deletion', async () => {
-    class FailingDeleteStorage extends DeterministicMemoryObjectStorageProvider {
-      override async deletePrivateObject(): Promise<void> {
-        throw new Error('storage unavailable');
-      }
-    }
-    const failing = createService(
-      new Date('2026-08-02T00:00:00.000Z'),
-      new FailingDeleteStorage(),
-    );
+  it('persists terminal deletion before cleanup and resumes cleanup idempotently', async () => {
+    const test = createService(new Date('2026-08-02T00:00:00.000Z'));
     const userId = randomUUID();
-    const upload = await createUpload(failing.service, userId);
+    const upload = await createUpload(test.service, userId);
+    test.cleanupState.fail = true;
+
     await expect(
-      failing.service.deleteOwnedAsset(userId, upload.asset.assetId, {
+      test.service.deleteOwnedAsset(userId, upload.asset.assetId, {
         schemaVersion: 1,
         expectedStateVersion: 1,
       }),
-    ).rejects.toMatchObject({
-      code: 'SOCIAL_MEDIA_UPLOAD_STORAGE_UNAVAILABLE',
-    });
-    expect(failing.store.rows.get(upload.asset.assetId)?.state).toBe(
-      'upload_pending',
-    );
-
-    const healthy = createService(new Date('2026-08-02T00:00:00.000Z'));
-    const deletable = await createUpload(healthy.service, userId);
-    const deleted = await healthy.service.deleteOwnedAsset(
-      userId,
-      deletable.asset.assetId,
-      { schemaVersion: 1, expectedStateVersion: 1 },
-    );
-    expect(deleted).toMatchObject({
+    ).rejects.toThrow('cleanup unavailable');
+    expect(test.store.rows.get(upload.asset.assetId)).toMatchObject({
       state: 'deleted',
+      stateVersion: 2,
       stateReasonCode: 'user_deleted',
       publicDescriptor: null,
     });
+
+    test.cleanupState.fail = false;
+    const replay = await test.service.deleteOwnedAsset(
+      userId,
+      upload.asset.assetId,
+      { schemaVersion: 1, expectedStateVersion: 2 },
+    );
+    expect(replay).toMatchObject({ state: 'deleted', stateVersion: 2 });
   });
 });

@@ -19,6 +19,10 @@ import {
 import type { SocialMediaUploadRepository } from '../../repositories/social-media-upload-repository.js';
 import type { SocialMediaAssetRow } from '../../schema/social-media-assets.js';
 import {
+  SocialMediaCleanupError,
+  type SocialMediaCleanupService,
+} from '../social-media-cleanup/index.js';
+import {
   getValidatedSocialMediaSource,
   toSocialMediaOwnerAssetDto,
 } from './owner-dto.js';
@@ -128,6 +132,7 @@ export class SocialMediaUploadService {
     private readonly storage: PrivateObjectStorageProvider,
     private readonly imageValidator: SocialMediaImageValidator,
     private readonly enabled: boolean,
+    private readonly cleanup: SocialMediaCleanupService,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -299,25 +304,19 @@ export class SocialMediaUploadService {
     const input = deleteSocialMediaAssetSchema.parse(rawInput);
     const now = this.now();
     const row = requireOwnedRow(await this.store.getOwnedById(userId, assetId));
-    if (row.state === 'deleted') return toSocialMediaOwnerAssetDto(row);
+    if (row.state === 'deleted') {
+      try {
+        return toSocialMediaOwnerAssetDto(
+          await this.cleanup.cleanupDeletedAsset(userId, assetId),
+        );
+      } catch (error) {
+        return this.rethrowCleanupError(error);
+      }
+    }
     if (row.stateVersion !== input.expectedStateVersion) {
       throw new SocialMediaUploadServiceError(
         'SOCIAL_MEDIA_UPLOAD_STALE_STATE',
         'The media asset changed before deletion',
-      );
-    }
-    const privateObjectKeys = [
-      row.quarantineObjectKey,
-      row.normalizedMasterObjectKey,
-    ].filter((value): value is string => value !== null);
-    try {
-      for (const objectKey of new Set(privateObjectKeys)) {
-        await this.storage.deletePrivateObject(objectKey);
-      }
-    } catch {
-      throw new SocialMediaUploadServiceError(
-        'SOCIAL_MEDIA_UPLOAD_STORAGE_UNAVAILABLE',
-        'Private object storage could not delete the media asset',
       );
     }
     const deleted = await this.store.deleteOwned({
@@ -335,7 +334,13 @@ export class SocialMediaUploadService {
         'The media asset changed before deletion completed',
       );
     }
-    return toSocialMediaOwnerAssetDto(deleted);
+    try {
+      return toSocialMediaOwnerAssetDto(
+        await this.cleanup.cleanupDeletedAsset(userId, assetId),
+      );
+    } catch (error) {
+      return this.rethrowCleanupError(error);
+    }
   }
 
   async expireStaleUploads(limit = 25): Promise<number> {
@@ -445,5 +450,20 @@ export class SocialMediaUploadService {
       reasonCode: 'upload_expired',
       now,
     });
+  }
+  private rethrowCleanupError(error: unknown): never {
+    if (error instanceof SocialMediaCleanupError) {
+      if (error.code === 'SOCIAL_MEDIA_CLEANUP_STALE_STATE') {
+        throw new SocialMediaUploadServiceError(
+          'SOCIAL_MEDIA_UPLOAD_STALE_STATE',
+          'The media asset changed during cleanup',
+        );
+      }
+      throw new SocialMediaUploadServiceError(
+        'SOCIAL_MEDIA_UPLOAD_STORAGE_UNAVAILABLE',
+        'Managed media storage cleanup is unavailable',
+      );
+    }
+    throw error;
   }
 }

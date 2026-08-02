@@ -81,6 +81,10 @@ export type AuthContext = {
   accessToken: string;
 };
 
+export type AuthServiceOptions = {
+  beforeDeleteAccount?: (userId: string) => Promise<void>;
+};
+
 export type AuthService = {
   register: (input: RegisterInput) => Promise<AuthResult>;
   login: (input: LoginInput) => Promise<AuthResult>;
@@ -165,6 +169,7 @@ const requireSession = async (
 export const createAuthService = (
   db: Database,
   settings: AuthSettings = loadAuthSettings(),
+  options: AuthServiceOptions = {},
 ): AuthService => ({
   register: async (input: RegisterInput): Promise<AuthResult> => {
     const user = await createUser(db, {
@@ -379,6 +384,7 @@ export const createAuthService = (
         'Invalid email or password',
       );
     }
+    await options.beforeDeleteAccount?.(userId);
     await deleteUserPermanently(db, userId);
   },
 });

@@ -88,6 +88,11 @@ class InMemoryMediaAssetStore implements SocialMediaAssetStore {
       processingToken: null,
       processingLeaseExpiresAt: null,
       publicDescriptor: null,
+      deliveryVersion: null,
+      deliveryStartedAt: null,
+      deliveryGeneratedAt: null,
+      originCleanupAt: null,
+      deliveryCleanupAt: null,
       retentionUntil: null,
       createdAt: now,
       updatedAt: now,
@@ -164,35 +169,47 @@ class InMemoryMediaAssetStore implements SocialMediaAssetStore {
 const createDescriptor = (
   assetId: string,
   assetType: 'avatar' | 'workout_post_image' = 'avatar',
-): SocialMediaPublicDescriptor => ({
-  schemaVersion: 1,
-  assetId,
-  assetType,
-  width: 512,
-  height: 512,
-  aspectRatio: 1,
-  placeholder: { type: 'thumbhash', value: 'AAECAwQFBgcICQoL' },
-  variants:
+): SocialMediaPublicDescriptor => {
+  const ownerId = randomUUID();
+  const specs =
     assetType === 'avatar'
-      ? {
-          avatar_512: {
-            width: 512,
-            height: 512,
-            mimeType: 'image/jpeg',
-            contentHash: 'a'.repeat(64),
-            url: 'https://media.example.test/sha/avatar_512.jpg',
+      ? ([
+          ['avatar_64', 64, 64],
+          ['avatar_128', 128, 128],
+          ['avatar_256', 256, 256],
+          ['avatar_512', 512, 512],
+        ] as const)
+      : ([
+          ['post_320', 320, 160],
+          ['post_640', 640, 320],
+          ['post_1080', 1080, 540],
+          ['post_1440', 1440, 720],
+        ] as const);
+  return {
+    schemaVersion: 1,
+    assetId,
+    assetType,
+    width: assetType === 'avatar' ? 512 : 1440,
+    height: assetType === 'avatar' ? 512 : 720,
+    aspectRatio: assetType === 'avatar' ? 1 : 2,
+    placeholder: { type: 'thumbhash', value: 'AAECAwQFBgcICQoL' },
+    variants: Object.fromEntries(
+      specs.map(([name, width, height]) => {
+        const contentHash = 'a'.repeat(64);
+        return [
+          name,
+          {
+            width,
+            height,
+            mimeType: 'image/jpeg' as const,
+            contentHash,
+            url: `https://media.example.test/public/social-media/v1/${ownerId}/${assetId}/${name}/${contentHash}.jpg`,
           },
-        }
-      : {
-          post_640: {
-            width: 640,
-            height: 640,
-            mimeType: 'image/jpeg',
-            contentHash: 'b'.repeat(64),
-            url: 'https://media.example.test/sha/post_640.jpg',
-          },
-        },
-});
+        ];
+      }),
+    ) as SocialMediaPublicDescriptor['variants'],
+  };
+};
 
 const createAsset = async (
   service: SocialMediaService,
