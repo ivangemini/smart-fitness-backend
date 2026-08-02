@@ -45,7 +45,6 @@ jobs:
         run: >-
           npx prettier --write
           package.json
-          src/db/migrations/0030_social_media_review_operations.sql
           src/db/migrations/meta/_journal.json
           src/modules/social-media/state-machine.ts
           src/modules/social-media/state-machine.test.ts
