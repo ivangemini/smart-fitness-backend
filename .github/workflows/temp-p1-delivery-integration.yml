@@ -1,0 +1,113 @@
+name: Temporary P1 Delivery Integration
+
+on:
+  push:
+    branches:
+      - agent/p1-s3-immutable-delivery
+
+permissions:
+  contents: write
+
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/p1-s3-immutable-delivery
+      - name: Integrate composition root and production validation
+        shell: python
+        run: |
+          from pathlib import Path
+
+          runtime_path = Path('src/app/provider-runtime.ts')
+          runtime = runtime_path.read_text()
+          runtime = runtime.replace(
+              "  DeterministicMemoryMediaDeliveryProvider,\n  type ManagedMediaDeliveryProvider,",
+              "  DeterministicMemoryMediaDeliveryProvider,\n  S3CompatibleMediaDeliveryProvider,\n  type ManagedMediaDeliveryProvider,",
+              1,
+          )
+          marker = "const createMemoryPasswordResetDelivery = (): PasswordResetDelivery => ({"
+          factory = """const createConfiguredMediaDeliveryProvider = (
+            config: Partial<AppConfig>,
+            nodeEnv: string,
+          ): ManagedMediaDeliveryProvider | undefined => {
+            if (
+              config.IMMUTABLE_MEDIA_DELIVERY_PROVIDER === 'memory' &&
+              nodeEnv !== 'production'
+            ) {
+              return new DeterministicMemoryMediaDeliveryProvider(
+                config.IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL ??
+                  'https://media.test.invalid/',
+              );
+            }
+            if (config.IMMUTABLE_MEDIA_DELIVERY_PROVIDER !== 's3_compatible') {
+              return undefined;
+            }
+            const endpointUrl = config.IMMUTABLE_MEDIA_DELIVERY_ENDPOINT_URL;
+            const region = config.IMMUTABLE_MEDIA_DELIVERY_REGION;
+            const bucket = config.IMMUTABLE_MEDIA_DELIVERY_BUCKET;
+            const publicBaseUrl = config.IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL;
+            const accessKeyId = config.IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID;
+            const secretAccessKey = config.IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY;
+            if (
+              !endpointUrl ||
+              !region ||
+              !bucket ||
+              !publicBaseUrl ||
+              !accessKeyId ||
+              !secretAccessKey
+            ) {
+              return undefined;
+            }
+            return new S3CompatibleMediaDeliveryProvider({
+              endpointUrl,
+              region,
+              bucket,
+              publicBaseUrl,
+              credentials: { accessKeyId, secretAccessKey },
+              timeoutMs: config.IMMUTABLE_MEDIA_DELIVERY_TIMEOUT_MS ?? 10_000,
+            });
+          };
+
+          """
+          if marker not in runtime:
+              raise SystemExit('Provider runtime insertion marker not found')
+          runtime = runtime.replace(marker, factory + marker, 1)
+          old_block = """  const mediaDeliveryProvider =
+            overrides.mediaDeliveryProvider ??
+            (nodeEnv !== 'production' &&
+            config.IMMUTABLE_MEDIA_DELIVERY_PROVIDER === 'memory'
+              ? new DeterministicMemoryMediaDeliveryProvider(
+                  config.IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL ??
+                    'https://media.test.invalid/',
+                )
+              : undefined);
+          """
+          new_block = """  const mediaDeliveryProvider =
+            overrides.mediaDeliveryProvider ??
+            createConfiguredMediaDeliveryProvider(config, nodeEnv);
+          """
+          if old_block not in runtime:
+              raise SystemExit('Provider runtime delivery block not found')
+          runtime_path.write_text(runtime.replace(old_block, new_block, 1))
+
+          env_path = Path('src/config/provider-env.ts')
+          env = env_path.read_text()
+          blocker = """  rejectUnavailableSourceAdapter(
+            context,
+            'IMMUTABLE_MEDIA_DELIVERY_PROVIDER',
+            value.IMMUTABLE_MEDIA_DELIVERY_PROVIDER === 's3_compatible',
+          );
+          """
+          if blocker not in env:
+              raise SystemExit('Immutable delivery source blocker not found')
+          env_path.write_text(env.replace(blocker, '', 1))
+      - name: Commit exact integration
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/app/provider-runtime.ts src/config/provider-env.ts
+          git commit -m "feat: compose S3 immutable delivery provider"
+          git push origin HEAD:agent/p1-s3-immutable-delivery
