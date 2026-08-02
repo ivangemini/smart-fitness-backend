@@ -1,0 +1,45 @@
+name: Temporary P1 Delivery Runner
+
+on:
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - name: Detect pending integration
+        id: detect
+        run: |
+          if grep -q 'S3CompatibleMediaDeliveryProvider' src/app/provider-runtime.ts; then
+            echo 'needed=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'needed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Execute exact integration block
+        if: steps.detect.outputs.needed == 'true'
+        shell: python
+        run: |
+          from pathlib import Path
+
+          source = Path('.github/workflows/temp-p1-delivery-integration.yml').read_text().splitlines()
+          marker = '      - name: Integrate composition root and production validation'
+          start = source.index(marker)
+          run_line = source.index('        run: |', start)
+          end = source.index('      - name: Commit exact integration', run_line)
+          code = '\n'.join(line[10:] for line in source[run_line + 1:end])
+          exec(compile(code, 'temp-p1-delivery-integration', 'exec'))
+      - name: Commit exact integration
+        if: steps.detect.outputs.needed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/app/provider-runtime.ts src/config/provider-env.ts
+          git commit -m "feat: compose S3 immutable delivery provider"
+          git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
