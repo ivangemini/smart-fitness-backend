@@ -5,6 +5,7 @@ import type { ManagedMediaDeliveryProvider } from '../../modules/media-delivery/
 import { AppError } from '../../lib/errors.js';
 import { repositoryErrorToAppError } from '../../lib/repository-errors.js';
 import type { PrivateObjectStorageProvider } from '../../modules/object-storage/index.js';
+import { createSocialMediaAppealSchema } from '../../modules/social-media/appeal-contracts.js';
 import type { SocialMediaImageValidator } from '../../modules/social-media/image-validator.js';
 import {
   completeSocialMediaUploadSchema,
@@ -14,6 +15,10 @@ import {
 } from '../../modules/social-media/upload-contracts.js';
 import { requireAuth } from '../../plugins/auth.js';
 import { SocialMediaUploadRepository } from '../../repositories/social-media-upload-repository.js';
+import {
+  createSocialMediaAppealService,
+  SocialMediaAppealServiceError,
+} from '../../services/social-media-appeal/index.js';
 import {
   createSocialMediaUploadService,
   SocialMediaUploadServiceError,
@@ -75,11 +80,30 @@ const rethrowMediaUploadError = (error: unknown): never => {
   throw error;
 };
 
+const rethrowMediaAppealError = (error: unknown): never => {
+  if (error instanceof SocialMediaAppealServiceError) {
+    switch (error.code) {
+      case 'SOCIAL_MEDIA_ASSET_NOT_FOUND':
+        throw new AppError(404, error.code, 'Managed media asset was not found');
+      case 'SOCIAL_MEDIA_APPEAL_EXPIRED':
+        throw new AppError(410, error.code, 'Managed media appeal window expired');
+      case 'SOCIAL_MEDIA_APPEAL_ALREADY_EXISTS':
+      case 'SOCIAL_MEDIA_APPEAL_CONFLICT':
+      case 'SOCIAL_MEDIA_APPEAL_IDEMPOTENCY_KEY_REUSE':
+      case 'SOCIAL_MEDIA_APPEAL_NOT_ELIGIBLE':
+        throw new AppError(409, error.code, 'Managed media appeal conflict');
+    }
+  }
+  const repositoryError = repositoryErrorToAppError(error);
+  if (repositoryError) throw repositoryError;
+  throw error;
+};
+
 export const registerSocialMediaRoutes = (
   app: FastifyInstance,
   options: SocialMediaRouteOptions,
 ): void => {
-  const getService = (request: FastifyRequest) => {
+  const getUploadService = (request: FastifyRequest) => {
     if (!options.objectStorageProvider || !options.imageValidator) {
       throw new AppError(
         503,
@@ -95,6 +119,8 @@ export const registerSocialMediaRoutes = (
       options.mediaDeliveryProvider,
     );
   };
+  const getAppealService = (request: FastifyRequest) =>
+    createSocialMediaAppealService(getDb(request.server));
 
   app.post(
     '/v1/social/media/uploads',
@@ -108,7 +134,7 @@ export const registerSocialMediaRoutes = (
       const userId = requireUserId(request);
       const body = createSocialMediaUploadSchema.parse(request.body);
       try {
-        return await getService(request).createPrivateUpload(userId, body);
+        return await getUploadService(request).createPrivateUpload(userId, body);
       } catch (error) {
         return rethrowMediaUploadError(error);
       }
@@ -128,7 +154,7 @@ export const registerSocialMediaRoutes = (
       const params = socialMediaAssetParamsSchema.parse(request.params);
       const body = completeSocialMediaUploadSchema.parse(request.body);
       try {
-        const asset = await getService(request).completePrivateUpload(
+        const asset = await getUploadService(request).completePrivateUpload(
           userId,
           params.assetId,
           body,
@@ -163,6 +189,49 @@ export const registerSocialMediaRoutes = (
     },
   );
 
+  app.get(
+    '/v1/social/media/assets/:assetId/appeal',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      const params = socialMediaAssetParamsSchema.parse(request.params);
+      try {
+        const appeal = await getAppealService(request).getOwned(
+          userId,
+          params.assetId,
+        );
+        return { appeal };
+      } catch (error) {
+        return rethrowMediaAppealError(error);
+      }
+    },
+  );
+
+  app.post(
+    '/v1/social/media/assets/:assetId/appeal',
+    {
+      preHandler: [
+        requireAuth,
+        createSocialWriteRateLimitPreHandler('media_appeal_create'),
+      ],
+    },
+    async (request) => {
+      const userId = requireUserId(request);
+      const params = socialMediaAssetParamsSchema.parse(request.params);
+      const body = createSocialMediaAppealSchema.parse(request.body);
+      try {
+        const appeal = await getAppealService(request).createOwned(
+          userId,
+          params.assetId,
+          body,
+        );
+        return { appeal };
+      } catch (error) {
+        return rethrowMediaAppealError(error);
+      }
+    },
+  );
+
   app.delete(
     '/v1/social/media/assets/:assetId',
     { preHandler: requireAuth },
@@ -171,7 +240,7 @@ export const registerSocialMediaRoutes = (
       const params = socialMediaAssetParamsSchema.parse(request.params);
       const body = deleteSocialMediaAssetSchema.parse(request.body);
       try {
-        const asset = await getService(request).deleteOwnedAsset(
+        const asset = await getUploadService(request).deleteOwnedAsset(
           userId,
           params.assetId,
           body,
