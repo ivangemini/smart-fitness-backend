@@ -2,7 +2,6 @@ import Fastify, { type FastifyInstance } from 'fastify';
 
 import { loadEnv, type AppConfig } from '../config/env.js';
 import type { Database } from '../db/client.js';
-import type { ManagedMediaDeliveryProvider } from '../modules/media-delivery/index.js';
 import {
   createConfiguredStructuredModelClient,
   type StructuredModelClient,
@@ -11,6 +10,11 @@ import {
   createConfiguredContentModerationProvider,
   type ContentModerationProvider,
 } from '../modules/content-moderation/index.js';
+import type { ManagedMediaDeliveryProvider } from '../modules/media-delivery/index.js';
+import type {
+  MediaClassifierProvider,
+  MediaOcrProvider,
+} from '../modules/media-moderation/index.js';
 import type { PrivateObjectStorageProvider } from '../modules/object-storage/index.js';
 import {
   decodeHeicImage,
@@ -22,6 +26,7 @@ import { registerDatabase } from '../plugins/database.js';
 import { registerErrorHandling } from '../plugins/errors.js';
 import { createFastifyLoggerOptions } from '../plugins/logger.js';
 import { registerAuthRoutes } from '../routes/auth/index.js';
+import { registerCapabilityRoutes } from '../routes/capabilities.js';
 import { registerCoachRoutes } from '../routes/coach/index.js';
 import { registerFoodRoutes } from '../routes/foods/index.js';
 import { registerHealthRoutes } from '../routes/health.js';
@@ -29,6 +34,7 @@ import { registerSocialRoutes } from '../routes/social/index.js';
 import { registerSocialReportRoutes } from '../routes/social/report-routes.js';
 import { registerSyncRoutes } from '../routes/sync/index.js';
 import type { PasswordResetDelivery } from '../services/auth/index.js';
+import { createProviderRuntime } from './provider-runtime.js';
 
 export type CreateAppOptions = {
   config?: Partial<AppConfig>;
@@ -37,6 +43,8 @@ export type CreateAppOptions = {
   contentModerationProvider?: ContentModerationProvider;
   objectStorageProvider?: PrivateObjectStorageProvider;
   mediaDeliveryProvider?: ManagedMediaDeliveryProvider;
+  mediaClassifierProvider?: MediaClassifierProvider;
+  mediaOcrProvider?: MediaOcrProvider;
   socialMediaImageValidator?: SocialMediaImageValidator;
   passwordResetDelivery?: PasswordResetDelivery;
 };
@@ -48,6 +56,23 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   const contentModerationProvider =
     options.contentModerationProvider ??
     createConfiguredContentModerationProvider(config);
+  const providerRuntime = createProviderRuntime(config, {
+    ...(options.objectStorageProvider
+      ? { objectStorageProvider: options.objectStorageProvider }
+      : {}),
+    ...(options.mediaDeliveryProvider
+      ? { mediaDeliveryProvider: options.mediaDeliveryProvider }
+      : {}),
+    ...(options.mediaClassifierProvider
+      ? { mediaClassifierProvider: options.mediaClassifierProvider }
+      : {}),
+    ...(options.mediaOcrProvider
+      ? { mediaOcrProvider: options.mediaOcrProvider }
+      : {}),
+    ...(options.passwordResetDelivery
+      ? { passwordResetDelivery: options.passwordResetDelivery }
+      : {}),
+  });
   const socialMediaImageValidator =
     options.socialMediaImageValidator ??
     new SocialMediaImageValidator(decodeHeicImage);
@@ -66,26 +91,25 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   registerErrorHandling(app);
   registerAuthDecorators();
   registerHealthRoutes(app, config.APP_VERSION ?? 'unknown');
+  registerCapabilityRoutes(app, providerRuntime.capabilities);
   registerAuthRoutes(app, {
-    ...(options.passwordResetDelivery
-      ? { passwordResetDelivery: options.passwordResetDelivery }
+    passwordResetDelivery: providerRuntime.passwordResetDelivery,
+    ...(providerRuntime.objectStorageProvider
+      ? { objectStorageProvider: providerRuntime.objectStorageProvider }
       : {}),
-    ...(options.objectStorageProvider
-      ? { objectStorageProvider: options.objectStorageProvider }
-      : {}),
-    ...(options.mediaDeliveryProvider
-      ? { mediaDeliveryProvider: options.mediaDeliveryProvider }
+    ...(providerRuntime.mediaDeliveryProvider
+      ? { mediaDeliveryProvider: providerRuntime.mediaDeliveryProvider }
       : {}),
   });
   registerCoachRoutes(app, modelClient ? { modelClient } : {});
   registerFoodRoutes(app);
   registerSocialRoutes(app, {
     ...(contentModerationProvider ? { contentModerationProvider } : {}),
-    ...(options.objectStorageProvider
-      ? { objectStorageProvider: options.objectStorageProvider }
+    ...(providerRuntime.objectStorageProvider
+      ? { objectStorageProvider: providerRuntime.objectStorageProvider }
       : {}),
-    ...(options.mediaDeliveryProvider
-      ? { mediaDeliveryProvider: options.mediaDeliveryProvider }
+    ...(providerRuntime.mediaDeliveryProvider
+      ? { mediaDeliveryProvider: providerRuntime.mediaDeliveryProvider }
       : {}),
     socialMediaImageValidator,
   });

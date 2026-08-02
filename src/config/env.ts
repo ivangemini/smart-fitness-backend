@@ -3,6 +3,10 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { APP_VERSION } from '../lib/version.js';
+import {
+  providerEnvSchema,
+  validateProductionProviderEnv,
+} from './provider-env.js';
 
 const parseCsv = (value: unknown): string[] => {
   if (typeof value !== 'string') return [];
@@ -79,132 +83,132 @@ const optionalUrl = z.preprocess(
   z.string().url().optional(),
 );
 
-const envSchema = z
-  .object({
-    NODE_ENV: z
-      .enum(['development', 'test', 'production'])
-      .default('development'),
-    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-    HOST: z.string().min(1).default('0.0.0.0'),
-    DATABASE_URL: z.string().min(1),
-    LOG_LEVEL: z
-      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
-      .default('info'),
-    AUTH_ACCESS_TOKEN_SECRET: z.string().min(32),
-    AUTH_REFRESH_TOKEN_SECRET: z.string().min(32),
-    AUTH_ACCESS_TOKEN_TTL_SECONDS: z.coerce
-      .number()
-      .int()
-      .positive()
-      .default(15 * 60),
-    AUTH_REFRESH_TOKEN_TTL_SECONDS: z.coerce
-      .number()
-      .int()
-      .positive()
-      .default(60 * 60 * 24 * 30),
-    AUTH_ISSUER: z.string().min(1).default('smart-fitness-backend'),
-    AUTH_AUDIENCE: z.string().min(1).default('smart-fitness-backend'),
-    CORS_ALLOWLIST: z.preprocess(
-      (value: unknown) => parseCsv(value),
-      z.array(z.string().min(1)).default([]),
-    ),
-    FATSECRET_CLIENT_ID: z.string().optional(),
-    FATSECRET_CLIENT_SECRET: z.string().optional(),
-    FATSECRET_SCOPE: z.string().default('basic'),
-    FATSECRET_TOKEN_URL: z
-      .string()
-      .url()
-      .default('https://oauth.fatsecret.com/connect/token'),
-    FATSECRET_API_BASE_URL: z.string().optional(),
-    OPEN_FOOD_FACTS_BASE_URL: z.string().url().optional(),
-    OPEN_FOOD_FACTS_USER_AGENT: z.string().optional(),
-    FOOD_PROVIDER_PRIMARY_TIMEOUT_MS: z.coerce
-      .number()
-      .int()
-      .positive()
-      .default(1500),
-    FOOD_CACHE_ENABLED: z.preprocess(
-      (value: unknown) => parseBoolean(value),
-      z.boolean().default(true),
-    ),
-    COACH_MODEL_ENABLED: z.preprocess(
-      (value: unknown) => parseBoolean(value),
-      z.boolean().default(false),
-    ),
-    COACH_MODEL_PROVIDER: z
-      .enum(['openai_compatible'])
-      .default('openai_compatible'),
-    COACH_MODEL_BASE_URL: optionalUrl,
-    COACH_MODEL_API_KEY: optionalTrimmedString,
-    COACH_MODEL_DEFAULT_MODEL: optionalTrimmedString,
-    COACH_NUTRITION_MODEL: optionalTrimmedString,
-    COACH_STRENGTH_MODEL: optionalTrimmedString,
-    COACH_COMBINED_MODEL: optionalTrimmedString,
-    COACH_MODEL_TIMEOUT_MS: z.coerce
-      .number()
-      .int()
-      .positive()
-      .max(120_000)
-      .default(20_000),
-    COACH_MODEL_MAX_OUTPUT_TOKENS: z.coerce
-      .number()
-      .int()
-      .min(256)
-      .max(8_192)
-      .default(1_200),
-    SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED: z.preprocess(
-      (value: unknown) => parseBoolean(value),
-      z.boolean().default(false),
-    ),
-    SOCIAL_CONTENT_MODERATION_PROVIDER: z
-      .enum(['openai_compatible'])
-      .default('openai_compatible'),
-    SOCIAL_CONTENT_MODERATION_BASE_URL: optionalUrl,
-    SOCIAL_CONTENT_MODERATION_API_KEY: optionalTrimmedString,
-    SOCIAL_CONTENT_MODERATION_MODEL: optionalTrimmedString,
-    SOCIAL_CONTENT_MODERATION_TIMEOUT_MS: z.coerce
-      .number()
-      .int()
-      .positive()
-      .max(30_000)
-      .default(8_000),
-    SOCIAL_CONTENT_MODERATION_MAX_ATTEMPTS: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(3)
-      .default(2),
-    SOCIAL_MEDIA_UPLOADS_ENABLED: z.preprocess(
-      (value: unknown) => parseBoolean(value),
-      z.boolean().default(false),
-    ),
-    TRUST_PROXY: z.preprocess(
-      (value: unknown) => parseTrustProxy(value),
-      z
-        .union([
-          z.boolean(),
-          z.number().int().nonnegative(),
-          z.array(z.string().min(1)),
-        ])
-        .default(false),
-    ),
-  })
+const baseEnvSchema = z.object({
+  NODE_ENV: z
+    .enum(['development', 'test', 'production'])
+    .default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  HOST: z.string().min(1).default('0.0.0.0'),
+  DATABASE_URL: z.string().min(1),
+  LOG_LEVEL: z
+    .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+    .default('info'),
+  AUTH_ACCESS_TOKEN_SECRET: z.string().min(32),
+  AUTH_REFRESH_TOKEN_SECRET: z.string().min(32),
+  AUTH_ACCESS_TOKEN_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(15 * 60),
+  AUTH_REFRESH_TOKEN_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(60 * 60 * 24 * 30),
+  AUTH_ISSUER: z.string().min(1).default('smart-fitness-backend'),
+  AUTH_AUDIENCE: z.string().min(1).default('smart-fitness-backend'),
+  CORS_ALLOWLIST: z.preprocess(
+    (value: unknown) => parseCsv(value),
+    z.array(z.string().min(1)).default([]),
+  ),
+  FATSECRET_CLIENT_ID: z.string().optional(),
+  FATSECRET_CLIENT_SECRET: z.string().optional(),
+  FATSECRET_SCOPE: z.string().default('basic'),
+  FATSECRET_TOKEN_URL: z
+    .string()
+    .url()
+    .default('https://oauth.fatsecret.com/connect/token'),
+  FATSECRET_API_BASE_URL: z.string().optional(),
+  OPEN_FOOD_FACTS_BASE_URL: z.string().url().optional(),
+  OPEN_FOOD_FACTS_USER_AGENT: z.string().optional(),
+  FOOD_PROVIDER_PRIMARY_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(1500),
+  FOOD_CACHE_ENABLED: z.preprocess(
+    (value: unknown) => parseBoolean(value),
+    z.boolean().default(true),
+  ),
+  COACH_MODEL_ENABLED: z.preprocess(
+    (value: unknown) => parseBoolean(value),
+    z.boolean().default(false),
+  ),
+  COACH_MODEL_PROVIDER: z
+    .enum(['openai_compatible'])
+    .default('openai_compatible'),
+  COACH_MODEL_BASE_URL: optionalUrl,
+  COACH_MODEL_API_KEY: optionalTrimmedString,
+  COACH_MODEL_DEFAULT_MODEL: optionalTrimmedString,
+  COACH_NUTRITION_MODEL: optionalTrimmedString,
+  COACH_STRENGTH_MODEL: optionalTrimmedString,
+  COACH_COMBINED_MODEL: optionalTrimmedString,
+  COACH_MODEL_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(120_000)
+    .default(20_000),
+  COACH_MODEL_MAX_OUTPUT_TOKENS: z.coerce
+    .number()
+    .int()
+    .min(256)
+    .max(8_192)
+    .default(1_200),
+  SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED: z.preprocess(
+    (value: unknown) => parseBoolean(value),
+    z.boolean().default(false),
+  ),
+  SOCIAL_CONTENT_MODERATION_PROVIDER: z
+    .enum(['openai_compatible'])
+    .default('openai_compatible'),
+  SOCIAL_CONTENT_MODERATION_BASE_URL: optionalUrl,
+  SOCIAL_CONTENT_MODERATION_API_KEY: optionalTrimmedString,
+  SOCIAL_CONTENT_MODERATION_MODEL: optionalTrimmedString,
+  SOCIAL_CONTENT_MODERATION_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(30_000)
+    .default(8_000),
+  SOCIAL_CONTENT_MODERATION_MAX_ATTEMPTS: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(3)
+    .default(2),
+  TRUST_PROXY: z.preprocess(
+    (value: unknown) => parseTrustProxy(value),
+    z
+      .union([
+        z.boolean(),
+        z.number().int().nonnegative(),
+        z.array(z.string().min(1)),
+      ])
+      .default(false),
+  ),
+});
+
+const envSchema = baseEnvSchema
+  .merge(providerEnvSchema)
   .superRefine((value, context) => {
-    if (!value.COACH_MODEL_ENABLED) return;
-    const requiredFields = [
-      ['COACH_MODEL_BASE_URL', value.COACH_MODEL_BASE_URL],
-      ['COACH_MODEL_API_KEY', value.COACH_MODEL_API_KEY],
-      ['COACH_MODEL_DEFAULT_MODEL', value.COACH_MODEL_DEFAULT_MODEL],
-    ] as const;
-    for (const [field, fieldValue] of requiredFields) {
-      if (!fieldValue?.trim()) {
-        context.addIssue({
-          code: 'custom',
-          path: [field],
-          message: `${field} is required when COACH_MODEL_ENABLED=true`,
-        });
+    if (value.COACH_MODEL_ENABLED) {
+      const requiredFields = [
+        ['COACH_MODEL_BASE_URL', value.COACH_MODEL_BASE_URL],
+        ['COACH_MODEL_API_KEY', value.COACH_MODEL_API_KEY],
+        ['COACH_MODEL_DEFAULT_MODEL', value.COACH_MODEL_DEFAULT_MODEL],
+      ] as const;
+      for (const [field, fieldValue] of requiredFields) {
+        if (!fieldValue?.trim()) {
+          context.addIssue({
+            code: 'custom',
+            path: [field],
+            message: `${field} is required when COACH_MODEL_ENABLED=true`,
+          });
+        }
       }
     }
+    validateProductionProviderEnv(value, context);
   });
 
 export type LogLevel = z.infer<typeof envSchema>['LOG_LEVEL'];
