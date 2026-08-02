@@ -9,6 +9,7 @@ import { requireAuth } from '../../plugins/auth.js';
 import { SocialGraphServiceError } from '../../services/social-graph/index.js';
 import {
   createSocialWorkoutPostService,
+  SocialWorkoutPostMediaError,
   SocialWorkoutPostServiceError,
 } from '../../services/social-workout-post/index.js';
 import {
@@ -45,6 +46,12 @@ const requireUserId = (request: FastifyRequest): string => {
 const rethrowWorkoutPostError = (error: unknown): never => {
   const moderationError = mapContentModerationError(error);
   if (moderationError) throw moderationError;
+  if (error instanceof SocialWorkoutPostMediaError) {
+    if (error.code === 'SOCIAL_WORKOUT_POST_MEDIA_NOT_FOUND') {
+      throw new AppError(404, error.code, 'Managed workout post image was not found');
+    }
+    throw new AppError(409, error.code, 'Managed workout post image is not attachable');
+  }
   if (error instanceof SocialWorkoutPostServiceError) {
     if (error.code === 'SOCIAL_PROFILE_REQUIRED') {
       throw new AppError(409, error.code, 'Social profile is required');
@@ -108,6 +115,7 @@ export const registerSocialWorkoutPostRoutes = (
           idempotencyKey: body.idempotencyKey,
           share: body.share,
           ...(body.caption !== undefined ? { caption: body.caption } : {}),
+          ...(body.image !== undefined ? { image: body.image } : {}),
         });
         return { post };
       } catch (error) {
