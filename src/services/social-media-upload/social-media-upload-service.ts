@@ -306,15 +306,19 @@ export class SocialMediaUploadService {
         'The media asset changed before deletion',
       );
     }
-    if (row.quarantineObjectKey) {
-      try {
-        await this.storage.deletePrivateObject(row.quarantineObjectKey);
-      } catch {
-        throw new SocialMediaUploadServiceError(
-          'SOCIAL_MEDIA_UPLOAD_STORAGE_UNAVAILABLE',
-          'Private object storage could not delete the media asset',
-        );
+    const privateObjectKeys = [
+      row.quarantineObjectKey,
+      row.normalizedMasterObjectKey,
+    ].filter((value): value is string => value !== null);
+    try {
+      for (const objectKey of new Set(privateObjectKeys)) {
+        await this.storage.deletePrivateObject(objectKey);
       }
+    } catch {
+      throw new SocialMediaUploadServiceError(
+        'SOCIAL_MEDIA_UPLOAD_STORAGE_UNAVAILABLE',
+        'Private object storage could not delete the media asset',
+      );
     }
     const deleted = await this.store.deleteOwned({
       assetId,

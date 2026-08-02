@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto';
 
 import {
+  assertPrivateObjectKey,
   assertPrivateQuarantineObjectKey,
   type CreateSignedPrivateUploadInput,
   type PrivateObjectMetadata,
   type PrivateObjectStorageProvider,
   type PrivateStoredObject,
+  type PutPrivateObjectInput,
   type SignedPrivateUpload,
 } from './contracts.js';
 
@@ -31,6 +33,19 @@ const buildToken = (input: CreateSignedPrivateUploadInput): string =>
       `${input.objectKey}\n${input.contentType}\n${input.contentLength}\n${input.expiresAt.toISOString()}`,
     )
     .digest('hex');
+
+const buildMetadata = (
+  objectKey: string,
+  contentType: string,
+  body: Buffer,
+  createdAt: Date,
+): PrivateObjectMetadata => ({
+  objectKey,
+  contentType,
+  contentLength: body.length,
+  etag: createHash('sha256').update(body).digest('hex'),
+  createdAt,
+});
 
 export class DeterministicMemoryObjectStorageProvider implements PrivateObjectStorageProvider {
   private readonly grants = new Map<string, UploadGrant>();
@@ -90,21 +105,44 @@ export class DeterministicMemoryObjectStorageProvider implements PrivateObjectSt
     }
     const storedBody = Buffer.from(body);
     this.objects.set(grant.objectKey, {
-      metadata: {
-        objectKey: grant.objectKey,
-        contentType: grant.contentType,
-        contentLength: storedBody.length,
-        etag: createHash('sha256').update(storedBody).digest('hex'),
-        createdAt: now,
-      },
+      metadata: buildMetadata(
+        grant.objectKey,
+        grant.contentType,
+        storedBody,
+        now,
+      ),
       body: storedBody,
     });
+  }
+
+  async putPrivateObject(
+    input: PutPrivateObjectInput,
+  ): Promise<PrivateObjectMetadata> {
+    assertPrivateObjectKey(input.objectKey);
+    if (!input.contentType.trim() || input.body.length < 1) {
+      throw new Error('Private object content is invalid');
+    }
+    const body = Buffer.from(input.body);
+    const metadata = buildMetadata(
+      input.objectKey,
+      input.contentType,
+      body,
+      input.createdAt ?? new Date(),
+    );
+    const existing = this.objects.get(input.objectKey);
+    if (existing && existing.metadata.etag !== metadata.etag) {
+      throw new Error(
+        'Immutable private object key already contains other data',
+      );
+    }
+    if (!existing) this.objects.set(input.objectKey, { metadata, body });
+    return { ...(existing?.metadata ?? metadata) };
   }
 
   async headPrivateObject(
     objectKey: string,
   ): Promise<PrivateObjectMetadata | null> {
-    assertPrivateQuarantineObjectKey(objectKey);
+    assertPrivateObjectKey(objectKey);
     const entry = this.objects.get(objectKey);
     return entry ? { ...entry.metadata } : null;
   }
@@ -113,7 +151,7 @@ export class DeterministicMemoryObjectStorageProvider implements PrivateObjectSt
     objectKey: string,
     maxBytes: number,
   ): Promise<PrivateStoredObject | null> {
-    assertPrivateQuarantineObjectKey(objectKey);
+    assertPrivateObjectKey(objectKey);
     const entry = this.objects.get(objectKey);
     if (!entry) return null;
     if (entry.body.length > maxBytes) {
@@ -126,7 +164,7 @@ export class DeterministicMemoryObjectStorageProvider implements PrivateObjectSt
   }
 
   async deletePrivateObject(objectKey: string): Promise<void> {
-    assertPrivateQuarantineObjectKey(objectKey);
+    assertPrivateObjectKey(objectKey);
     this.objects.delete(objectKey);
     this.deletedObjectKeys.push(objectKey);
   }

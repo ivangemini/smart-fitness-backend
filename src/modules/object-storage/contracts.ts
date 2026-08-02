@@ -1,4 +1,6 @@
 export const PRIVATE_QUARANTINE_KEY_PREFIX = 'private/quarantine/v1/' as const;
+export const PRIVATE_MODERATION_MASTER_KEY_PREFIX =
+  'private/moderation/v1/' as const;
 
 export type PrivateObjectMetadata = {
   objectKey: string;
@@ -20,6 +22,13 @@ export type CreateSignedPrivateUploadInput = {
   expiresAt: Date;
 };
 
+export type PutPrivateObjectInput = {
+  objectKey: string;
+  contentType: string;
+  body: Buffer;
+  createdAt?: Date;
+};
+
 export type SignedPrivateUpload = {
   method: 'PUT';
   url: string;
@@ -31,6 +40,9 @@ export interface PrivateObjectStorageProvider {
   createSignedPrivateUpload(
     input: CreateSignedPrivateUploadInput,
   ): Promise<SignedPrivateUpload>;
+  putPrivateObject(
+    input: PutPrivateObjectInput,
+  ): Promise<PrivateObjectMetadata>;
   headPrivateObject(objectKey: string): Promise<PrivateObjectMetadata | null>;
   getPrivateObject(
     objectKey: string,
@@ -39,13 +51,40 @@ export interface PrivateObjectStorageProvider {
   deletePrivateObject(objectKey: string): Promise<void>;
 }
 
-export const assertPrivateQuarantineObjectKey = (objectKey: string): void => {
+const assertSafePrivateObjectKey = (objectKey: string): void => {
   if (
-    !objectKey.startsWith(PRIVATE_QUARANTINE_KEY_PREFIX) ||
     objectKey.includes('..') ||
     objectKey.includes('\\') ||
     objectKey.length > 512
   ) {
+    throw new Error('Private object key is invalid');
+  }
+};
+
+export const assertPrivateQuarantineObjectKey = (objectKey: string): void => {
+  assertSafePrivateObjectKey(objectKey);
+  if (!objectKey.startsWith(PRIVATE_QUARANTINE_KEY_PREFIX)) {
     throw new Error('Object key is outside the private quarantine namespace');
+  }
+};
+
+export const assertPrivateModerationMasterObjectKey = (
+  objectKey: string,
+): void => {
+  assertSafePrivateObjectKey(objectKey);
+  if (!objectKey.startsWith(PRIVATE_MODERATION_MASTER_KEY_PREFIX)) {
+    throw new Error(
+      'Object key is outside the private moderation master namespace',
+    );
+  }
+};
+
+export const assertPrivateObjectKey = (objectKey: string): void => {
+  assertSafePrivateObjectKey(objectKey);
+  if (
+    !objectKey.startsWith(PRIVATE_QUARANTINE_KEY_PREFIX) &&
+    !objectKey.startsWith(PRIVATE_MODERATION_MASTER_KEY_PREFIX)
+  ) {
+    throw new Error('Object key is outside managed private namespaces');
   }
 };

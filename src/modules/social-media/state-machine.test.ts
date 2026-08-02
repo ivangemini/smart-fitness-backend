@@ -43,6 +43,7 @@ describe('Social media lifecycle state machine', () => {
     ['upload_pending', 'quarantined', null, false, false],
     ['quarantined', 'processing', null, false, false],
     ['processing', 'quarantined', null, true, false],
+    ['processing', 'quarantined', 'worker_lease_expired', true, false],
     [
       'processing',
       'review_required',

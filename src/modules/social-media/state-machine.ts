@@ -85,11 +85,19 @@ export const assertSocialMediaStateTransition = (
       `A bounded reason code is required for state ${input.to}`,
     );
   }
-  if (!REASON_REQUIRED_STATES.has(input.to) && input.reasonCode !== null) {
+  const recoveryReasonAllowed =
+    input.to === 'quarantined' &&
+    input.from === 'processing' &&
+    input.reasonCode === 'worker_lease_expired';
+  if (
+    !REASON_REQUIRED_STATES.has(input.to) &&
+    input.reasonCode !== null &&
+    !recoveryReasonAllowed
+  ) {
     throw new SocialMediaStateTransitionError(
       input.from,
       input.to,
-      `State ${input.to} does not accept a reason code`,
+      `State ${input.to} does not accept this reason code`,
     );
   }
   if (input.to === 'approved' && !input.hasPublicDescriptor) {
