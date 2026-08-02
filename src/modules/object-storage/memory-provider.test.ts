@@ -72,6 +72,37 @@ describe('DeterministicMemoryObjectStorageProvider', () => {
     ).rejects.toThrow('private quarantine');
   });
 
+  it('stores immutable private moderation masters without exposing a signed grant', async () => {
+    const provider = new DeterministicMemoryObjectStorageProvider();
+    const objectKey =
+      'private/moderation/v1/user/asset/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg';
+    const body = Buffer.from('normalized-private-master');
+    const first = await provider.putPrivateObject({
+      objectKey,
+      contentType: 'image/jpeg',
+      body,
+      createdAt: new Date('2026-08-02T00:09:00.000Z'),
+    });
+    const replay = await provider.putPrivateObject({
+      objectKey,
+      contentType: 'image/jpeg',
+      body,
+      createdAt: new Date('2026-08-02T00:09:30.000Z'),
+    });
+
+    expect(replay).toEqual(first);
+    await expect(
+      provider.putPrivateObject({
+        objectKey,
+        contentType: 'image/jpeg',
+        body: Buffer.from('different-master'),
+      }),
+    ).rejects.toThrow('Immutable private object key');
+    expect(
+      (await provider.getPrivateObject(objectKey, body.length))?.body,
+    ).toEqual(body);
+  });
+
   it('enforces bounded reads and idempotent private deletion', async () => {
     const provider = new DeterministicMemoryObjectStorageProvider();
     const objectKey = 'private/quarantine/v1/user/asset/source';

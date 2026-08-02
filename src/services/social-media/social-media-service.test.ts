@@ -57,6 +57,34 @@ class InMemoryMediaAssetStore implements SocialMediaAssetStore {
       sourceHeight: null,
       sourcePixelCount: null,
       sourceSha256: null,
+      normalizationVersion: null,
+      normalizedMasterObjectKey: null,
+      normalizedMediaType: null,
+      normalizedByteSize: null,
+      normalizedWidth: null,
+      normalizedHeight: null,
+      normalizedPixelCount: null,
+      normalizedSha256: null,
+      mediaModerationSchemaVersion: null,
+      mediaModerationPolicyVersion: null,
+      mediaClassifierParserVersion: null,
+      mediaOcrParserVersion: null,
+      mediaClassifierProviderIdentifier: null,
+      mediaClassifierModelIdentifier: null,
+      mediaOcrProviderIdentifier: null,
+      mediaOcrModelIdentifier: null,
+      mediaClassifierSignals: [],
+      mediaFitnessContexts: [],
+      mediaRiskContexts: [],
+      ocrTextHash: null,
+      ocrTextLength: null,
+      ocrModerationDecision: null,
+      ocrModerationReasonCodes: [],
+      mediaModerationDecision: null,
+      mediaModerationReasonCodes: [],
+      mediaModerationFailureCode: null,
+      mediaModerationAttempts: null,
+      mediaModerationLatencyMs: null,
       processingToken: null,
       processingLeaseExpiresAt: null,
       publicDescriptor: null,
@@ -65,6 +93,8 @@ class InMemoryMediaAssetStore implements SocialMediaAssetStore {
       updatedAt: now,
       lastTransitionAt: now,
       quarantinedAt: null,
+      normalizedAt: null,
+      moderatedAt: null,
       processingStartedAt: null,
       reviewRequiredAt: null,
       approvedAt: null,
@@ -317,6 +347,7 @@ describe('SocialMediaService', () => {
     ).resolves.toBe(1);
     const recovered = await service.getOwnedAsset(userId, created.assetId);
     expect(recovered.state).toBe('quarantined');
+    expect(recovered.stateReasonCode).toBe('worker_lease_expired');
     expect(recovered.stateVersion).toBe(started.asset.stateVersion + 1);
 
     await expect(

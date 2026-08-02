@@ -1,6 +1,13 @@
 import { z } from 'zod';
 
 import {
+  MEDIA_MODERATION_DECISIONS,
+  MEDIA_MODERATION_FAILURE_CODES,
+  MEDIA_MODERATION_POLICY_VERSION,
+  MEDIA_MODERATION_REASON_CODES,
+  MEDIA_MODERATION_SCHEMA_VERSION,
+} from '../media-moderation/contracts.js';
+import {
   SOCIAL_MEDIA_ASSET_TYPES,
   SOCIAL_MEDIA_LIFECYCLE_VERSION,
   SOCIAL_MEDIA_STATES,
@@ -119,6 +126,21 @@ export type ValidatedSocialMediaSource = z.infer<
   typeof validatedSocialMediaSourceSchema
 >;
 
+export const socialMediaOwnerModerationDtoSchema = z
+  .object({
+    schemaVersion: z.literal(MEDIA_MODERATION_SCHEMA_VERSION),
+    policyVersion: z.literal(MEDIA_MODERATION_POLICY_VERSION),
+    decision: z.enum(MEDIA_MODERATION_DECISIONS),
+    reasonCodes: z.array(z.enum(MEDIA_MODERATION_REASON_CODES)).max(16),
+    failureCode: z.enum(MEDIA_MODERATION_FAILURE_CODES).nullable(),
+    normalizedAt: isoTimestampSchema,
+    moderatedAt: isoTimestampSchema,
+  })
+  .strict();
+export type SocialMediaOwnerModerationDto = z.infer<
+  typeof socialMediaOwnerModerationDtoSchema
+>;
+
 export const socialMediaOwnerAssetDtoSchema = z
   .object({
     schemaVersion: z.literal(SOCIAL_MEDIA_LIFECYCLE_VERSION),
@@ -131,6 +153,7 @@ export const socialMediaOwnerAssetDtoSchema = z
     declaredMediaType: z.enum(SOCIAL_MEDIA_UPLOAD_TYPES).nullable(),
     declaredByteSize: z.number().int().positive().nullable(),
     source: validatedSocialMediaSourceSchema.nullable(),
+    moderation: socialMediaOwnerModerationDtoSchema.nullable(),
     publicDescriptor: socialMediaPublicDescriptorSchema.nullable(),
     createdAt: isoTimestampSchema,
     updatedAt: isoTimestampSchema,

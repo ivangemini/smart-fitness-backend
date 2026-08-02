@@ -40,8 +40,7 @@ export const MODERATION_SEVERITY_BANDS = [
   'high',
   'critical',
 ] as const;
-export type ModerationSeverityBand =
-  (typeof MODERATION_SEVERITY_BANDS)[number];
+export type ModerationSeverityBand = (typeof MODERATION_SEVERITY_BANDS)[number];
 
 export const MODERATION_REASON_CODES = [
   'prohibited_username',
@@ -61,8 +60,7 @@ export const MODERATION_REASON_CODES = [
   'dangerous_fitness_instruction',
   'ambiguous_sensitive_context',
 ] as const;
-export type ModerationReasonCode =
-  (typeof MODERATION_REASON_CODES)[number];
+export type ModerationReasonCode = (typeof MODERATION_REASON_CODES)[number];
 
 export const MODERATION_FAILURE_CODES = [
   'provider_unavailable',
@@ -71,8 +69,7 @@ export const MODERATION_FAILURE_CODES = [
   'provider_invalid_result',
   'provider_non_retryable_failure',
 ] as const;
-export type ModerationFailureCode =
-  (typeof MODERATION_FAILURE_CODES)[number];
+export type ModerationFailureCode = (typeof MODERATION_FAILURE_CODES)[number];
 
 export const MODERATION_TERMINAL_STATES = [
   'completed',
@@ -91,9 +88,9 @@ export const TEXT_MODERATION_SURFACES = [
   'profile_username',
   'profile_display_name',
   'profile_bio',
+  'media_ocr',
 ] as const;
-export type TextModerationSurface =
-  (typeof TEXT_MODERATION_SURFACES)[number];
+export type TextModerationSurface = (typeof TEXT_MODERATION_SURFACES)[number];
 
 export const moderationCategorySignalSchema = z
   .object({

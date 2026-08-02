@@ -11,6 +11,7 @@ const SURFACE_LIMITS: Record<TextModerationSurface, number> = {
   profile_username: 30,
   profile_display_name: 80,
   profile_bio: 280,
+  media_ocr: 5000,
 };
 
 const RESERVED_USERNAME_TERMS = new Set([
@@ -47,7 +48,8 @@ const SAFE_CONFUSABLES: Record<string, string> = {
 
 const LINK_PATTERN = /(?:https?:\/\/|www\.)[^\s]+/giu;
 const REPEATED_TOKEN_PATTERN = /\b([\p{L}\p{N}_]{2,})\b(?:\s+\1\b){4,}/iu;
-const SPAM_PHRASE_PATTERN = /\b(?:guaranteed profit|double your money|send crypto|free followers|click every link|заработок без риска|удвой деньги|пришли крипт|бесплатные подписчики)\b/iu;
+const SPAM_PHRASE_PATTERN =
+  /\b(?:guaranteed profit|double your money|send crypto|free followers|click every link|заработок без риска|удвой деньги|пришли крипт|бесплатные подписчики)\b/iu;
 
 export type PreprocessingSignal = {
   reasonCode: ModerationReasonCode;
@@ -97,7 +99,9 @@ const collapseStretchedCharacters = (value: string): string =>
 const hashText = (surface: TextModerationSurface, value: string): string =>
   createHash('sha256').update(`${surface}\u0000${value}`, 'utf8').digest('hex');
 
-const dedupeSignals = (signals: PreprocessingSignal[]): PreprocessingSignal[] => {
+const dedupeSignals = (
+  signals: PreprocessingSignal[],
+): PreprocessingSignal[] => {
   const byReason = new Map<ModerationReasonCode, PreprocessingSignal>();
   for (const signal of signals) {
     const existing = byReason.get(signal.reasonCode);

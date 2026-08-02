@@ -54,8 +54,9 @@ export const socialContentModerationRuns = pgTable(
     terminalState: varchar('terminal_state', { length: 32 })
       .$type<ModerationTerminalState>()
       .notNull(),
-    failureCode: varchar('failure_code', { length: 64 })
-      .$type<ModerationFailureCode | null>(),
+    failureCode: varchar('failure_code', {
+      length: 64,
+    }).$type<ModerationFailureCode | null>(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),
@@ -80,7 +81,7 @@ export const socialContentModerationRuns = pgTable(
     ),
     check(
       'social_content_moderation_runs_surface_check',
-      sql`${table.surface} in ('workout_caption', 'workout_comment', 'profile_username', 'profile_display_name', 'profile_bio')`,
+      sql`${table.surface} in ('workout_caption', 'workout_comment', 'profile_username', 'profile_display_name', 'profile_bio', 'media_ocr')`,
     ),
     check(
       'social_content_moderation_runs_hash_check',

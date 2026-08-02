@@ -327,7 +327,7 @@ export class SocialMediaService {
           expectedState: 'processing',
           expectedProcessingToken: row.processingToken,
           nextState: 'quarantined',
-          reasonCode: null,
+          reasonCode: 'worker_lease_expired',
           nextProcessingToken: null,
           nextProcessingLeaseExpiresAt: null,
           publicDescriptor: null,

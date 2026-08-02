@@ -33,6 +33,27 @@ export const getValidatedSocialMediaSource = (
   };
 };
 
+const getOwnerModeration = (row: SocialMediaAssetRow) => {
+  if (
+    row.mediaModerationSchemaVersion !== 1 ||
+    row.mediaModerationPolicyVersion !== 'social-image-v1' ||
+    row.mediaModerationDecision === null ||
+    row.normalizedAt === null ||
+    row.moderatedAt === null
+  ) {
+    return null;
+  }
+  return {
+    schemaVersion: 1 as const,
+    policyVersion: 'social-image-v1' as const,
+    decision: row.mediaModerationDecision,
+    reasonCodes: row.mediaModerationReasonCodes,
+    failureCode: row.mediaModerationFailureCode,
+    normalizedAt: row.normalizedAt.toISOString(),
+    moderatedAt: row.moderatedAt.toISOString(),
+  };
+};
+
 export const toSocialMediaOwnerAssetDto = (
   row: SocialMediaAssetRow,
 ): SocialMediaOwnerAssetDto =>
@@ -47,6 +68,7 @@ export const toSocialMediaOwnerAssetDto = (
     declaredMediaType: row.declaredMediaType,
     declaredByteSize: row.declaredByteSize,
     source: getValidatedSocialMediaSource(row),
+    moderation: getOwnerModeration(row),
     publicDescriptor: row.publicDescriptor,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

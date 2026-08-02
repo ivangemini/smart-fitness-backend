@@ -13,6 +13,18 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import type {
+  ModerationDecision,
+  ModerationReasonCode,
+} from '../modules/content-moderation/contracts.js';
+import type {
+  MediaFitnessContext,
+  MediaModerationCategorySignal,
+  MediaModerationDecision,
+  MediaModerationFailureCode,
+  MediaModerationReasonCode,
+  MediaRiskContext,
+} from '../modules/media-moderation/contracts.js';
+import type {
   SocialMediaAssetType,
   SocialMediaPublicDescriptor,
   SocialMediaState,
@@ -62,6 +74,69 @@ export const socialMediaAssets = pgTable(
     sourceHeight: integer('source_height'),
     sourcePixelCount: bigint('source_pixel_count', { mode: 'number' }),
     sourceSha256: varchar('source_sha256', { length: 64 }),
+    normalizationVersion: integer('normalization_version'),
+    normalizedMasterObjectKey: varchar('normalized_master_object_key', {
+      length: 512,
+    }),
+    normalizedMediaType: varchar('normalized_media_type', { length: 32 }),
+    normalizedByteSize: integer('normalized_byte_size'),
+    normalizedWidth: integer('normalized_width'),
+    normalizedHeight: integer('normalized_height'),
+    normalizedPixelCount: bigint('normalized_pixel_count', { mode: 'number' }),
+    normalizedSha256: varchar('normalized_sha256', { length: 64 }),
+    mediaModerationSchemaVersion: integer('media_moderation_schema_version'),
+    mediaModerationPolicyVersion: varchar('media_moderation_policy_version', {
+      length: 64,
+    }),
+    mediaClassifierParserVersion: integer('media_classifier_parser_version'),
+    mediaOcrParserVersion: integer('media_ocr_parser_version'),
+    mediaClassifierProviderIdentifier: varchar(
+      'media_classifier_provider_identifier',
+      { length: 80 },
+    ),
+    mediaClassifierModelIdentifier: varchar(
+      'media_classifier_model_identifier',
+      { length: 160 },
+    ),
+    mediaOcrProviderIdentifier: varchar('media_ocr_provider_identifier', {
+      length: 80,
+    }),
+    mediaOcrModelIdentifier: varchar('media_ocr_model_identifier', {
+      length: 160,
+    }),
+    mediaClassifierSignals: jsonb('media_classifier_signals')
+      .$type<MediaModerationCategorySignal[]>()
+      .notNull()
+      .default([]),
+    mediaFitnessContexts: jsonb('media_fitness_contexts')
+      .$type<MediaFitnessContext[]>()
+      .notNull()
+      .default([]),
+    mediaRiskContexts: jsonb('media_risk_contexts')
+      .$type<MediaRiskContext[]>()
+      .notNull()
+      .default([]),
+    ocrTextHash: varchar('ocr_text_hash', { length: 64 }),
+    ocrTextLength: integer('ocr_text_length'),
+    ocrModerationDecision: varchar('ocr_moderation_decision', {
+      length: 32,
+    }).$type<ModerationDecision | null>(),
+    ocrModerationReasonCodes: jsonb('ocr_moderation_reason_codes')
+      .$type<ModerationReasonCode[]>()
+      .notNull()
+      .default([]),
+    mediaModerationDecision: varchar('media_moderation_decision', {
+      length: 32,
+    }).$type<MediaModerationDecision | null>(),
+    mediaModerationReasonCodes: jsonb('media_moderation_reason_codes')
+      .$type<MediaModerationReasonCode[]>()
+      .notNull()
+      .default([]),
+    mediaModerationFailureCode: varchar('media_moderation_failure_code', {
+      length: 64,
+    }).$type<MediaModerationFailureCode | null>(),
+    mediaModerationAttempts: integer('media_moderation_attempts'),
+    mediaModerationLatencyMs: integer('media_moderation_latency_ms'),
     processingToken: uuid('processing_token'),
     processingLeaseExpiresAt: timestamp('processing_lease_expires_at', {
       withTimezone: true,
@@ -87,6 +162,14 @@ export const socialMediaAssets = pgTable(
       .notNull()
       .defaultNow(),
     quarantinedAt: timestamp('quarantined_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
+    normalizedAt: timestamp('normalized_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
+    moderatedAt: timestamp('moderated_at', {
       withTimezone: true,
       mode: 'date',
     }),
@@ -129,6 +212,12 @@ export const socialMediaAssets = pgTable(
     index('social_media_assets_upload_expiry_idx').on(
       table.state,
       table.uploadExpiresAt,
+      table.id,
+    ),
+    index('social_media_assets_moderation_candidate_idx').on(
+      table.state,
+      table.mediaModerationDecision,
+      table.quarantinedAt,
       table.id,
     ),
     index('social_media_assets_processing_lease_idx').on(
@@ -202,12 +291,89 @@ export const socialMediaAssets = pgTable(
       )`,
     ),
     check(
+      'social_media_assets_normalization_metadata_check',
+      sql`(
+        ${table.normalizationVersion} is null
+        and ${table.normalizedMasterObjectKey} is null
+        and ${table.normalizedMediaType} is null
+        and ${table.normalizedByteSize} is null
+        and ${table.normalizedWidth} is null
+        and ${table.normalizedHeight} is null
+        and ${table.normalizedPixelCount} is null
+        and ${table.normalizedSha256} is null
+        and ${table.normalizedAt} is null
+      ) or (
+        ${table.normalizationVersion} = 1
+        and ${table.normalizedMasterObjectKey} like 'private/moderation/v1/%'
+        and ${table.normalizedMediaType} = 'image/jpeg'
+        and ${table.normalizedByteSize} between 1 and 8388608
+        and ${table.normalizedWidth} between 1 and 2048
+        and ${table.normalizedHeight} between 1 and 2048
+        and ${table.normalizedPixelCount} = ${table.normalizedWidth}::bigint * ${table.normalizedHeight}::bigint
+        and ${table.normalizedPixelCount} between 1 and 4194304
+        and ${table.normalizedSha256} ~ '^[0-9a-f]{64}$'
+        and ${table.normalizedAt} is not null
+      )`,
+    ),
+    check(
+      'social_media_assets_media_moderation_check',
+      sql`(
+        ${table.mediaModerationDecision} is null
+        and ${table.mediaModerationSchemaVersion} is null
+        and ${table.mediaModerationPolicyVersion} is null
+        and ${table.mediaClassifierParserVersion} is null
+        and ${table.mediaOcrParserVersion} is null
+        and ${table.mediaModerationFailureCode} is null
+        and ${table.mediaModerationAttempts} is null
+        and ${table.mediaModerationLatencyMs} is null
+        and ${table.moderatedAt} is null
+      ) or (
+        ${table.mediaModerationDecision} in ('allow', 'review_required', 'reject')
+        and ${table.normalizationVersion} = 1
+        and ${table.mediaModerationSchemaVersion} = 1
+        and ${table.mediaModerationPolicyVersion} = 'social-image-v1'
+        and ${table.mediaClassifierParserVersion} = 1
+        and ${table.mediaOcrParserVersion} = 1
+        and ${table.mediaModerationAttempts} between 0 and 6
+        and ${table.mediaModerationLatencyMs} between 0 and 240000
+        and ${table.moderatedAt} is not null
+      )`,
+    ),
+    check(
+      'social_media_assets_media_moderation_state_check',
+      sql`${table.mediaModerationDecision} is null or ${table.state} = 'deleted' or (${table.mediaModerationDecision} = 'allow' and ${table.state} in ('quarantined', 'approved')) or (${table.mediaModerationDecision} = 'review_required' and ${table.state} = 'review_required') or (${table.mediaModerationDecision} = 'reject' and ${table.state} = 'rejected')`,
+    ),
+    check(
+      'social_media_assets_media_moderation_failure_check',
+      sql`${table.mediaModerationFailureCode} is null or ${table.mediaModerationFailureCode} in ('classifier_unavailable', 'classifier_timeout', 'classifier_retry_exhausted', 'classifier_invalid_result', 'classifier_non_retryable_failure', 'ocr_unavailable', 'ocr_timeout', 'ocr_retry_exhausted', 'ocr_invalid_result', 'ocr_non_retryable_failure')`,
+    ),
+    check(
+      'social_media_assets_ocr_decision_check',
+      sql`${table.ocrModerationDecision} is null or ${table.ocrModerationDecision} in ('allow', 'review_required', 'reject')`,
+    ),
+    check(
+      'social_media_assets_moderation_json_check',
+      sql`jsonb_typeof(${table.mediaClassifierSignals}) = 'array' and jsonb_typeof(${table.mediaFitnessContexts}) = 'array' and jsonb_typeof(${table.mediaRiskContexts}) = 'array' and jsonb_typeof(${table.ocrModerationReasonCodes}) = 'array' and jsonb_typeof(${table.mediaModerationReasonCodes}) = 'array'`,
+    ),
+    check(
+      'social_media_assets_ocr_metadata_check',
+      sql`(
+        ${table.ocrTextHash} is null and ${table.ocrTextLength} is null
+      ) or (
+        ${table.ocrTextHash} ~ '^[0-9a-f]{64}$'
+        and ${table.ocrTextLength} between 0 and 5000
+      )`,
+    ),
+    check(
       'social_media_assets_reason_check',
       sql`(
         ${table.state} in ('review_required', 'rejected', 'failed', 'deleted')
         and ${table.stateReasonCode} is not null
       ) or (
-        ${table.state} not in ('review_required', 'rejected', 'failed', 'deleted')
+        ${table.state} = 'quarantined'
+        and (${table.stateReasonCode} is null or ${table.stateReasonCode} = 'worker_lease_expired')
+      ) or (
+        ${table.state} not in ('quarantined', 'review_required', 'rejected', 'failed', 'deleted')
         and ${table.stateReasonCode} is null
       )`,
     ),
