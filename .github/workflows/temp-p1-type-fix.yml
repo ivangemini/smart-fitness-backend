@@ -21,20 +21,10 @@ jobs:
 
           path = Path('src/modules/object-storage/provider-conformance.test.ts')
           content = path.read_text()
-          before = """  private response(
-            status: number,
-            headers: Readonly<Record<string, string>> = {},
-            body = Buffer.alloc(0),
-          ): S3CompatibleHttpResponse {
-          """
-          after = """  private response(
-            status: number,
-            headers: Readonly<Record<string, string>> = {},
-            body: Uint8Array = new Uint8Array(),
-          ): S3CompatibleHttpResponse {
-          """
+          before = '    body = Buffer.alloc(0),'
+          after = '    body: Uint8Array = new Uint8Array(),'
           if before not in content:
-              raise SystemExit('Expected response helper not found')
+              raise SystemExit('Expected response body declaration not found')
           path.write_text(content.replace(before, after, 1))
       - name: Commit exact fix
         run: |
