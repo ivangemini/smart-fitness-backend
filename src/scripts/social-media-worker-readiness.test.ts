@@ -33,9 +33,14 @@ describe('social media worker readiness CLI', () => {
   });
 
   it('maps invalid environment configuration to one bounded error kind', () => {
-    expect(() => runSocialMediaWorkerReadiness([], { NODE_ENV: 'production' }))
-      .toThrowError(
-        expect.objectContaining({ kind: 'configuration_invalid' }),
-      );
+    let caught: unknown;
+    try {
+      runSocialMediaWorkerReadiness([], { NODE_ENV: 'production' });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(SocialMediaWorkerReadinessError);
+    expect(caught).toMatchObject({ kind: 'configuration_invalid' });
   });
 });
