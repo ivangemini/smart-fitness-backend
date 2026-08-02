@@ -16,12 +16,22 @@ import {
 } from '../schema/social-media-assets.js';
 import { BaseRepository } from './base.js';
 
-const ORIGIN_CLEANUP_STATES = [
+const UNCONDITIONAL_ORIGIN_CLEANUP_STATES = [
   'approved',
-  'rejected',
   'failed',
   'deleted',
 ] as const;
+
+const originCleanupEligibility = () =>
+  or(
+    inArray(socialMediaAssets.state, [
+      ...UNCONDITIONAL_ORIGIN_CLEANUP_STATES,
+    ]),
+    and(
+      eq(socialMediaAssets.state, 'rejected'),
+      isNull(socialMediaAssets.manualReviewDecision),
+    ),
+  );
 
 export class SocialMediaCleanupRepository extends BaseRepository {
   async getOwnedById(
@@ -92,7 +102,7 @@ export class SocialMediaCleanupRepository extends BaseRepository {
           and(
             eq(socialMediaAssets.id, assetId),
             eq(socialMediaAssets.userId, userId),
-            inArray(socialMediaAssets.state, [...ORIGIN_CLEANUP_STATES]),
+            originCleanupEligibility(),
             isNotNull(socialMediaAssets.normalizedAt),
           ),
         )
@@ -137,7 +147,7 @@ export class SocialMediaCleanupRepository extends BaseRepository {
           .where(
             or(
               and(
-                inArray(socialMediaAssets.state, [...ORIGIN_CLEANUP_STATES]),
+                originCleanupEligibility(),
                 isNull(socialMediaAssets.originCleanupAt),
                 isNotNull(socialMediaAssets.normalizedAt),
               ),
