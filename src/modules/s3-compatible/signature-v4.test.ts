@@ -42,9 +42,7 @@ describe('S3-compatible Signature Version 4', () => {
     expect(signed.url).toBe(
       'https://storage.example.test/private-media-test/private/quarantine/v1/user/asset/source?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=configured-access-key%2F20260802%2Ftest-region-1%2Fs3%2Faws4_request&X-Amz-Date=20260802T123456Z&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost%3Bx-amz-meta-smart-fitness-upload-scope&X-Amz-Signature=705d7f3d64a79343bcb9d8d7afeecebc791b336096b95f88655b147df76258c4',
     );
-    expect(signed.expiresAt).toEqual(
-      new Date('2026-08-02T12:44:56.000Z'),
-    );
+    expect(signed.expiresAt).toEqual(new Date('2026-08-02T12:44:56.000Z'));
     expect(signed.headers).toEqual({
       'content-length': '13',
       'content-type': 'image/jpeg',

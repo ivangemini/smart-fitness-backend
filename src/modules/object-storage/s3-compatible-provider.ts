@@ -61,7 +61,8 @@ const parsePositiveIntegerHeader = (
 };
 
 const parseCreatedAt = (value: string | undefined): Date => {
-  if (!value) throw new Error('Private object last-modified metadata is missing');
+  if (!value)
+    throw new Error('Private object last-modified metadata is missing');
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) {
     throw new Error('Private object last-modified metadata is invalid');
@@ -121,7 +122,9 @@ export class S3CompatiblePrivateObjectStorageProvider implements PrivateObjectSt
     assertPrivateQuarantineObjectKey(input.objectKey);
     assertHeaderValue(input.contentType, 'Signed upload content type');
     if (!Number.isSafeInteger(input.contentLength) || input.contentLength < 1) {
-      throw new Error('Signed upload content length must be a positive integer');
+      throw new Error(
+        'Signed upload content length must be a positive integer',
+      );
     }
     const signed = createS3PresignedRequest({
       config: this.config,
@@ -157,7 +160,9 @@ export class S3CompatiblePrivateObjectStorageProvider implements PrivateObjectSt
       if (await this.matchesExisting(existing, input.body, input.contentType)) {
         return toPublicMetadata(existing);
       }
-      throw new Error('Immutable private object key already contains other data');
+      throw new Error(
+        'Immutable private object key already contains other data',
+      );
     }
 
     const request = createS3AuthorizedRequest({
@@ -189,7 +194,9 @@ export class S3CompatiblePrivateObjectStorageProvider implements PrivateObjectSt
       ) {
         return toPublicMetadata(raced);
       }
-      throw new Error('Immutable private object key already contains other data');
+      throw new Error(
+        'Immutable private object key already contains other data',
+      );
     }
     if (!isSuccess(response.status)) {
       throw new Error('S3-compatible private object write failed');

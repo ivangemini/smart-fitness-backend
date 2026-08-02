@@ -70,8 +70,7 @@ class DeterministicS3Transport implements S3CompatibleHttpTransport {
         contentType,
         etag,
         lastModified: this.now(),
-        sha256:
-          input.headers['x-amz-meta-smart-fitness-sha256'] ?? null,
+        sha256: input.headers['x-amz-meta-smart-fitness-sha256'] ?? null,
       });
       return this.response(200, { etag: `"${etag}"` });
     }
@@ -240,11 +239,13 @@ const defineProviderConformance = (
       expect(upload.headers['content-type']).toBe('image/jpeg');
       await harness.completeUpload(upload, body);
 
-      expect(await harness.provider.headPrivateObject(objectKey)).toMatchObject({
-        objectKey,
-        contentType: 'image/jpeg',
-        contentLength: body.length,
-      });
+      expect(await harness.provider.headPrivateObject(objectKey)).toMatchObject(
+        {
+          objectKey,
+          contentType: 'image/jpeg',
+          contentLength: body.length,
+        },
+      );
       expect(
         (await harness.provider.getPrivateObject(objectKey, body.length))?.body,
       ).toEqual(body);

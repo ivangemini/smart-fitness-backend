@@ -63,10 +63,7 @@ const compareCodeUnits = (left: string, right: string): number => {
 const encodeByte = (value: number): string =>
   `%${value.toString(16).toUpperCase().padStart(2, '0')}`;
 
-export const encodeAwsUri = (
-  value: string,
-  preserveSlash = false,
-): string => {
+export const encodeAwsUri = (value: string, preserveSlash = false): string => {
   let encoded = '';
   for (const byte of Buffer.from(value, 'utf8')) {
     const unreserved =
@@ -152,7 +149,10 @@ const createSignature = (input: {
   region: string;
   stringToSign: string;
 }): string =>
-  createHmac('sha256', signingKey(input.secretAccessKey, input.date, input.region))
+  createHmac(
+    'sha256',
+    signingKey(input.secretAccessKey, input.date, input.region),
+  )
     .update(input.stringToSign)
     .digest('hex');
 
@@ -260,10 +260,7 @@ export const createS3PresignedRequest = (
   const canonicalHeaders = canonicalizeHeaders(target.host, input.headers);
   const queryEntries: Array<readonly [string, string]> = [
     ['X-Amz-Algorithm', SIGNING_ALGORITHM],
-    [
-      'X-Amz-Credential',
-      `${input.config.credentials.accessKeyId}/${scope}`,
-    ],
+    ['X-Amz-Credential', `${input.config.credentials.accessKeyId}/${scope}`],
     ['X-Amz-Date', amzDate],
     ['X-Amz-Expires', String(expiresSeconds)],
     ['X-Amz-SignedHeaders', canonicalHeaders.signedNames],

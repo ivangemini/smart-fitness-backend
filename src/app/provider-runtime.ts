@@ -167,13 +167,7 @@ const createConfiguredObjectStorageProvider = (
   const bucket = config.PRIVATE_OBJECT_STORAGE_BUCKET;
   const accessKeyId = config.PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID;
   const secretAccessKey = config.PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY;
-  if (
-    !endpointUrl ||
-    !region ||
-    !bucket ||
-    !accessKeyId ||
-    !secretAccessKey
-  ) {
+  if (!endpointUrl || !region || !bucket || !accessKeyId || !secretAccessKey) {
     return undefined;
   }
   return new S3CompatiblePrivateObjectStorageProvider({
