@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import type {
-  S3CompatibleHttpRequest,
   S3CompatibleHttpResponse,
   S3CompatibleHttpTransport,
 } from '../s3-compatible/index.js';
@@ -12,9 +11,7 @@ const objectKey = 'private/quarantine/v1/user/asset/source';
 class SequenceTransport implements S3CompatibleHttpTransport {
   constructor(private readonly responses: S3CompatibleHttpResponse[]) {}
 
-  async request(
-    _input: S3CompatibleHttpRequest,
-  ): Promise<S3CompatibleHttpResponse> {
+  async request(): Promise<S3CompatibleHttpResponse> {
     const response = this.responses.shift();
     if (!response) throw new Error('Unexpected S3 transport call');
     return response;
