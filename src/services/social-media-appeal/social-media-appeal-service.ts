@@ -141,7 +141,7 @@ export class SocialMediaAppealService {
       }
       if (
         !asset.retentionUntil ||
-        asset.retentionUntil.getTime() < now.getTime()
+        asset.retentionUntil.getTime() <= now.getTime()
       ) {
         throw new SocialMediaAppealServiceError('SOCIAL_MEDIA_APPEAL_EXPIRED');
       }
