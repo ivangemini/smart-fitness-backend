@@ -137,7 +137,7 @@ all_text = '\n'.join(
     for path in root.rglob('*.ts')
 )
 for pattern in [
-    r'buildManagedMediaAssetPrefix\([^,\n]+,',
+    r'buildManagedMediaAssetPrefix\([^)\n]*,',
     r'buildManagedMediaVariantObjectKey\(\{\s*ownerId:',
     r'/public/social-media/v1/\$\{ownerId\}/',
     r'/public/social-media/v1/\$\{session\.user\.id\}/',
