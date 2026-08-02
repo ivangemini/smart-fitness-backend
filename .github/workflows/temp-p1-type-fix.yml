@@ -1,0 +1,45 @@
+name: Temporary P1 Type Fix
+
+on:
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - name: Apply exact test-only type fix
+        shell: python
+        run: |
+          from pathlib import Path
+
+          path = Path('src/modules/object-storage/provider-conformance.test.ts')
+          content = path.read_text()
+          before = """  private response(
+            status: number,
+            headers: Readonly<Record<string, string>> = {},
+            body = Buffer.alloc(0),
+          ): S3CompatibleHttpResponse {
+          """
+          after = """  private response(
+            status: number,
+            headers: Readonly<Record<string, string>> = {},
+            body: Uint8Array = new Uint8Array(),
+          ): S3CompatibleHttpResponse {
+          """
+          if before not in content:
+              raise SystemExit('Expected response helper not found')
+          path.write_text(content.replace(before, after, 1))
+      - name: Commit exact fix
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/modules/object-storage/provider-conformance.test.ts
+          git commit -m "fix: normalize fake S3 response buffer type"
+          git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
