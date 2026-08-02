@@ -13,6 +13,7 @@ import {
   socialMediaAssets,
   type SocialMediaAssetRow,
 } from '../schema/social-media-assets.js';
+import { socialProfiles } from '../schema/social-profiles.js';
 import { BaseRepository } from './base.js';
 
 export type CreatePendingMediaUploadRowInput = {
@@ -201,36 +202,57 @@ export class SocialMediaUploadRepository extends BaseRepository {
   async deleteOwned(
     input: DeleteUploadedAssetRowInput,
   ): Promise<SocialMediaAssetRow | null> {
-    return this.execute(async () => {
-      const conditions = [
-        eq(socialMediaAssets.id, input.assetId),
-        eq(socialMediaAssets.userId, input.userId),
-        eq(socialMediaAssets.state, input.expectedState),
-        eq(socialMediaAssets.stateVersion, input.expectedStateVersion),
-      ];
-      if (input.expectedProcessingToken) {
-        conditions.push(
-          eq(socialMediaAssets.processingToken, input.expectedProcessingToken),
-        );
-      }
-      const [updated] = await this.db
-        .update(socialMediaAssets)
-        .set({
-          state: 'deleted',
-          stateVersion: input.expectedStateVersion + 1,
-          stateReasonCode: 'user_deleted',
-          processingToken: null,
-          processingLeaseExpiresAt: null,
-          publicDescriptor: null,
-          retentionUntil: input.now,
-          updatedAt: input.now,
-          lastTransitionAt: input.now,
-          deletedAt: input.now,
-        })
-        .where(and(...conditions))
-        .returning();
-      return updated ?? null;
-    }, 'Failed to delete owned uploaded media asset');
+    return this.execute(
+      () =>
+        this.db.transaction(async (transaction) => {
+          const conditions = [
+            eq(socialMediaAssets.id, input.assetId),
+            eq(socialMediaAssets.userId, input.userId),
+            eq(socialMediaAssets.state, input.expectedState),
+            eq(socialMediaAssets.stateVersion, input.expectedStateVersion),
+          ];
+          if (input.expectedProcessingToken) {
+            conditions.push(
+              eq(
+                socialMediaAssets.processingToken,
+                input.expectedProcessingToken,
+              ),
+            );
+          }
+          const [updated] = await transaction
+            .update(socialMediaAssets)
+            .set({
+              state: 'deleted',
+              stateVersion: input.expectedStateVersion + 1,
+              stateReasonCode: 'user_deleted',
+              processingToken: null,
+              processingLeaseExpiresAt: null,
+              publicDescriptor: null,
+              retentionUntil: input.now,
+              updatedAt: input.now,
+              lastTransitionAt: input.now,
+              deletedAt: input.now,
+            })
+            .where(and(...conditions))
+            .returning();
+          if (!updated) return null;
+          await transaction
+            .update(socialProfiles)
+            .set({
+              avatarMediaAssetId: null,
+              avatarUrl: null,
+              updatedAt: input.now,
+            })
+            .where(
+              and(
+                eq(socialProfiles.userId, input.userId),
+                eq(socialProfiles.avatarMediaAssetId, input.assetId),
+              ),
+            );
+          return updated;
+        }),
+      'Failed to delete owned uploaded media asset',
+    );
   }
 
   async listExpiredPendingUploads(
