@@ -25,12 +25,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Finalize integration
+      - name: Remove temporary script
         run: python scripts/finalize-social-media-review-evidence-s7-7.py
       - name: Format changed source
         run: >-
           npx prettier --write
-          .github/workflows/ci.yml
           src/db/migrations/meta/_journal.json
           src/repositories/social-media-review-repository.ts
           src/schema/index.ts
@@ -42,11 +41,23 @@ jobs:
           tests/social-media-review-cli.test.ts
           tests/social-media-review-evidence-migration.test.ts
           tests/social-media-review-evidence.test.ts
-      - name: Publish formatted integration
+      - name: Publish formatted source
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A
+          git add \
+            src/db/migrations/meta/_journal.json \
+            src/repositories/social-media-review-repository.ts \
+            src/schema/index.ts \
+            src/schema/social-media-review-evidence-exports.ts \
+            src/scripts/social-media-review.ts \
+            src/services/social-media-review/index.ts \
+            src/services/social-media-review/social-media-review-evidence-service.ts \
+            tests/helpers/expected-public-tables.ts \
+            tests/social-media-review-cli.test.ts \
+            tests/social-media-review-evidence-migration.test.ts \
+            tests/social-media-review-evidence.test.ts
+          git add -u scripts/finalize-social-media-review-evidence-s7-7.py
           git diff --cached --check
-          git commit -m 'feat: complete managed-media review evidence export'
+          git commit -m 'style: format managed-media review evidence export'
           git push origin HEAD:agent/social-media-review-evidence-s7-7
