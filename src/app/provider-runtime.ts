@@ -26,6 +26,10 @@ import {
   disabledPasswordResetDelivery,
   type PasswordResetDelivery,
 } from '../services/auth/index.js';
+import {
+  createConfiguredRekognitionProviders,
+  type RekognitionProviderRuntimeOverrides,
+} from './rekognition-provider-runtime.js';
 
 export const PROVIDER_CONFIGURATION_SUMMARY_SCHEMA_VERSION = 1 as const;
 
@@ -49,6 +53,7 @@ export type ProviderRuntimeOverrides = {
   mediaClassifierProvider?: MediaClassifierProvider;
   mediaOcrProvider?: MediaOcrProvider;
   passwordResetDelivery?: PasswordResetDelivery;
+  providerHttpTransport?: RekognitionProviderRuntimeOverrides['providerHttpTransport'];
 };
 
 export type ProviderRuntime = {
@@ -96,36 +101,6 @@ const immutableMediaDeliveryConfigured = (
         hasText(config.IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL) &&
         hasText(config.IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID) &&
         hasText(config.IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY)
-      );
-    case 'unavailable':
-      return false;
-  }
-};
-
-const mediaClassifierConfigured = (config: Partial<AppConfig>): boolean => {
-  switch (config.MEDIA_CLASSIFIER_PROVIDER ?? 'unavailable') {
-    case 'memory':
-      return true;
-    case 'external_http':
-      return (
-        hasText(config.MEDIA_CLASSIFIER_ENDPOINT_URL) &&
-        hasText(config.MEDIA_CLASSIFIER_API_KEY) &&
-        hasText(config.MEDIA_CLASSIFIER_MODEL)
-      );
-    case 'unavailable':
-      return false;
-  }
-};
-
-const mediaOcrConfigured = (config: Partial<AppConfig>): boolean => {
-  switch (config.MEDIA_OCR_PROVIDER ?? 'unavailable') {
-    case 'memory':
-      return true;
-    case 'external_http':
-      return (
-        hasText(config.MEDIA_OCR_ENDPOINT_URL) &&
-        hasText(config.MEDIA_OCR_API_KEY) &&
-        hasText(config.MEDIA_OCR_MODEL)
       );
     case 'unavailable':
       return false;
@@ -268,22 +243,36 @@ export const createProviderRuntime = (
     ready: mediaDeliveryProvider !== undefined,
   };
 
+  const rekognitionProviders = createConfiguredRekognitionProviders(
+    config,
+    overrides.providerHttpTransport
+      ? { providerHttpTransport: overrides.providerHttpTransport }
+      : {},
+  );
   const mediaClassifierProvider =
     overrides.mediaClassifierProvider ??
+    rekognitionProviders.classifierProvider ??
     new UnavailableMediaClassifierProvider();
   const mediaClassifierState: ProviderState = {
     configured:
       overrides.mediaClassifierProvider !== undefined ||
-      mediaClassifierConfigured(config),
-    ready: overrides.mediaClassifierProvider !== undefined,
+      rekognitionProviders.classifierConfigured,
+    ready:
+      overrides.mediaClassifierProvider !== undefined ||
+      rekognitionProviders.classifierProvider !== undefined,
   };
 
   const mediaOcrProvider =
-    overrides.mediaOcrProvider ?? new UnavailableMediaOcrProvider();
+    overrides.mediaOcrProvider ??
+    rekognitionProviders.ocrProvider ??
+    new UnavailableMediaOcrProvider();
   const mediaOcrState: ProviderState = {
     configured:
-      overrides.mediaOcrProvider !== undefined || mediaOcrConfigured(config),
-    ready: overrides.mediaOcrProvider !== undefined,
+      overrides.mediaOcrProvider !== undefined ||
+      rekognitionProviders.ocrConfigured,
+    ready:
+      overrides.mediaOcrProvider !== undefined ||
+      rekognitionProviders.ocrProvider !== undefined,
   };
 
   const passwordResetDelivery =

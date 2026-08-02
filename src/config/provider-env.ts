@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+import {
+  amazonRekognitionEnvSchema,
+  requireAmazonRekognitionRuntimeSettings,
+} from './amazon-rekognition-env.js';
+
 const emptyStringToUndefined = (value: unknown): unknown =>
   typeof value === 'string' && !value.trim() ? undefined : value;
 
@@ -37,101 +42,97 @@ const parseBoolean = (value: unknown): boolean => {
   return Boolean(value);
 };
 
-export const providerEnvSchema = z.object({
-  SOCIAL_MEDIA_UPLOADS_ENABLED: z.preprocess(
-    (value: unknown) => parseBoolean(value),
-    z.boolean().default(false),
-  ),
-  PRIVATE_OBJECT_STORAGE_PROVIDER: z
-    .enum(['unavailable', 'memory', 's3_compatible'])
-    .default('unavailable'),
-  PRIVATE_OBJECT_STORAGE_ENDPOINT_URL: optionalUrl,
-  PRIVATE_OBJECT_STORAGE_REGION: optionalTrimmedString,
-  PRIVATE_OBJECT_STORAGE_BUCKET: optionalTrimmedString,
-  PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID: optionalTrimmedString,
-  PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY: optionalTrimmedString,
-  PRIVATE_OBJECT_STORAGE_TIMEOUT_MS: z.coerce
-    .number()
-    .int()
-    .min(100)
-    .max(60_000)
-    .default(10_000),
-  IMMUTABLE_MEDIA_DELIVERY_PROVIDER: z
-    .enum(['unavailable', 'memory', 's3_compatible'])
-    .default('unavailable'),
-  IMMUTABLE_MEDIA_DELIVERY_ENDPOINT_URL: optionalUrl,
-  IMMUTABLE_MEDIA_DELIVERY_REGION: optionalTrimmedString,
-  IMMUTABLE_MEDIA_DELIVERY_BUCKET: optionalTrimmedString,
-  IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL: optionalUrl,
-  IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID: optionalTrimmedString,
-  IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY: optionalTrimmedString,
-  IMMUTABLE_MEDIA_DELIVERY_TIMEOUT_MS: z.coerce
-    .number()
-    .int()
-    .min(100)
-    .max(60_000)
-    .default(10_000),
-  MEDIA_CLASSIFIER_PROVIDER: z
-    .enum(['unavailable', 'memory', 'external_http'])
-    .default('unavailable'),
-  MEDIA_CLASSIFIER_ENDPOINT_URL: optionalUrl,
-  MEDIA_CLASSIFIER_API_KEY: optionalTrimmedString,
-  MEDIA_CLASSIFIER_MODEL: optionalTrimmedString,
-  MEDIA_CLASSIFIER_TIMEOUT_MS: z.coerce
-    .number()
-    .int()
-    .min(100)
-    .max(30_000)
-    .default(8_000),
-  MEDIA_CLASSIFIER_MAX_ATTEMPTS: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(3)
-    .default(2),
-  MEDIA_OCR_PROVIDER: z
-    .enum(['unavailable', 'memory', 'external_http'])
-    .default('unavailable'),
-  MEDIA_OCR_ENDPOINT_URL: optionalUrl,
-  MEDIA_OCR_API_KEY: optionalTrimmedString,
-  MEDIA_OCR_MODEL: optionalTrimmedString,
-  MEDIA_OCR_TIMEOUT_MS: z.coerce
-    .number()
-    .int()
-    .min(100)
-    .max(30_000)
-    .default(8_000),
-  MEDIA_OCR_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(3).default(2),
-  SOCIAL_MEDIA_WORKER_CONCURRENCY: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(16)
-    .default(2),
-  PASSWORD_RESET_DELIVERY_ENABLED: z.preprocess(
-    (value: unknown) => parseBoolean(value),
-    z.boolean().default(false),
-  ),
-  PASSWORD_RESET_DELIVERY_PROVIDER: z
-    .enum(['unavailable', 'memory', 'external_http'])
-    .default('unavailable'),
-  PASSWORD_RESET_DELIVERY_ENDPOINT_URL: optionalUrl,
-  PASSWORD_RESET_DELIVERY_API_KEY: optionalTrimmedString,
-  PASSWORD_RESET_FROM_ADDRESS: optionalEmail,
-  PASSWORD_RESET_APP_LINK_BASE_URL: optionalUrl,
-  PASSWORD_RESET_DELIVERY_TIMEOUT_MS: z.coerce
-    .number()
-    .int()
-    .min(100)
-    .max(30_000)
-    .default(8_000),
-  PASSWORD_RESET_DELIVERY_MAX_ATTEMPTS: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(3)
-    .default(1),
-});
+export const providerEnvSchema = z
+  .object({
+    SOCIAL_MEDIA_UPLOADS_ENABLED: z.preprocess(
+      (value: unknown) => parseBoolean(value),
+      z.boolean().default(false),
+    ),
+    PRIVATE_OBJECT_STORAGE_PROVIDER: z
+      .enum(['unavailable', 'memory', 's3_compatible'])
+      .default('unavailable'),
+    PRIVATE_OBJECT_STORAGE_ENDPOINT_URL: optionalUrl,
+    PRIVATE_OBJECT_STORAGE_REGION: optionalTrimmedString,
+    PRIVATE_OBJECT_STORAGE_BUCKET: optionalTrimmedString,
+    PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID: optionalTrimmedString,
+    PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY: optionalTrimmedString,
+    PRIVATE_OBJECT_STORAGE_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .min(100)
+      .max(60_000)
+      .default(10_000),
+    IMMUTABLE_MEDIA_DELIVERY_PROVIDER: z
+      .enum(['unavailable', 'memory', 's3_compatible'])
+      .default('unavailable'),
+    IMMUTABLE_MEDIA_DELIVERY_ENDPOINT_URL: optionalUrl,
+    IMMUTABLE_MEDIA_DELIVERY_REGION: optionalTrimmedString,
+    IMMUTABLE_MEDIA_DELIVERY_BUCKET: optionalTrimmedString,
+    IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL: optionalUrl,
+    IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID: optionalTrimmedString,
+    IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY: optionalTrimmedString,
+    IMMUTABLE_MEDIA_DELIVERY_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .min(100)
+      .max(60_000)
+      .default(10_000),
+    MEDIA_CLASSIFIER_PROVIDER: z
+      .enum(['unavailable', 'memory', 'amazon_rekognition'])
+      .default('unavailable'),
+    MEDIA_CLASSIFIER_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .min(100)
+      .max(30_000)
+      .default(8_000),
+    MEDIA_CLASSIFIER_MAX_ATTEMPTS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(3)
+      .default(2),
+    MEDIA_OCR_PROVIDER: z
+      .enum(['unavailable', 'memory', 'amazon_rekognition'])
+      .default('unavailable'),
+    MEDIA_OCR_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .min(100)
+      .max(30_000)
+      .default(8_000),
+    MEDIA_OCR_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(3).default(2),
+    SOCIAL_MEDIA_WORKER_CONCURRENCY: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(16)
+      .default(2),
+    PASSWORD_RESET_DELIVERY_ENABLED: z.preprocess(
+      (value: unknown) => parseBoolean(value),
+      z.boolean().default(false),
+    ),
+    PASSWORD_RESET_DELIVERY_PROVIDER: z
+      .enum(['unavailable', 'memory', 'external_http'])
+      .default('unavailable'),
+    PASSWORD_RESET_DELIVERY_ENDPOINT_URL: optionalUrl,
+    PASSWORD_RESET_DELIVERY_API_KEY: optionalTrimmedString,
+    PASSWORD_RESET_FROM_ADDRESS: optionalEmail,
+    PASSWORD_RESET_APP_LINK_BASE_URL: optionalUrl,
+    PASSWORD_RESET_DELIVERY_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .min(100)
+      .max(30_000)
+      .default(8_000),
+    PASSWORD_RESET_DELIVERY_MAX_ATTEMPTS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(3)
+      .default(1),
+  })
+  .merge(amazonRekognitionEnvSchema);
 
 export type ProviderEnv = z.infer<typeof providerEnvSchema>;
 
@@ -296,19 +297,11 @@ const validateManagedMedia = (
       ],
     ]);
   }
-  if (value.MEDIA_CLASSIFIER_PROVIDER === 'external_http') {
-    requireFields(context, [
-      ['MEDIA_CLASSIFIER_ENDPOINT_URL', value.MEDIA_CLASSIFIER_ENDPOINT_URL],
-      ['MEDIA_CLASSIFIER_API_KEY', value.MEDIA_CLASSIFIER_API_KEY],
-      ['MEDIA_CLASSIFIER_MODEL', value.MEDIA_CLASSIFIER_MODEL],
-    ]);
-  }
-  if (value.MEDIA_OCR_PROVIDER === 'external_http') {
-    requireFields(context, [
-      ['MEDIA_OCR_ENDPOINT_URL', value.MEDIA_OCR_ENDPOINT_URL],
-      ['MEDIA_OCR_API_KEY', value.MEDIA_OCR_API_KEY],
-      ['MEDIA_OCR_MODEL', value.MEDIA_OCR_MODEL],
-    ]);
+  if (
+    value.MEDIA_CLASSIFIER_PROVIDER === 'amazon_rekognition' ||
+    value.MEDIA_OCR_PROVIDER === 'amazon_rekognition'
+  ) {
+    requireAmazonRekognitionRuntimeSettings(value, context);
   }
 
   requireHttps(
@@ -326,13 +319,6 @@ const validateManagedMedia = (
     'IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL',
     value.IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL,
   );
-  requireHttps(
-    context,
-    'MEDIA_CLASSIFIER_ENDPOINT_URL',
-    value.MEDIA_CLASSIFIER_ENDPOINT_URL,
-  );
-  requireHttps(context, 'MEDIA_OCR_ENDPOINT_URL', value.MEDIA_OCR_ENDPOINT_URL);
-
   if (
     value.PRIVATE_OBJECT_STORAGE_REGION &&
     !isValidRegion(value.PRIVATE_OBJECT_STORAGE_REGION)
@@ -373,17 +359,6 @@ const validateManagedMedia = (
       'Immutable media delivery bucket is invalid',
     );
   }
-
-  rejectUnavailableSourceAdapter(
-    context,
-    'MEDIA_CLASSIFIER_PROVIDER',
-    value.MEDIA_CLASSIFIER_PROVIDER === 'external_http',
-  );
-  rejectUnavailableSourceAdapter(
-    context,
-    'MEDIA_OCR_PROVIDER',
-    value.MEDIA_OCR_PROVIDER === 'external_http',
-  );
 };
 
 const validatePasswordReset = (

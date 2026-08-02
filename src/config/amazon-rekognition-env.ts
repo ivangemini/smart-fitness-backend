@@ -46,9 +46,7 @@ export const amazonRekognitionEnvSchema = z.object({
   ),
 });
 
-export type AmazonRekognitionEnv = z.infer<
-  typeof amazonRekognitionEnvSchema
->;
+export type AmazonRekognitionEnv = z.infer<typeof amazonRekognitionEnvSchema>;
 
 export type AmazonRekognitionRuntimeSettings = {
   region: (typeof AMAZON_REKOGNITION_REGIONS)[number];
