@@ -111,7 +111,7 @@ export class SocialMediaReviewRepository extends BaseRepository {
           stateReasonCode: 'moderation_rejected',
           manualReviewDecision: 'reject',
           manualReviewedAt: now,
-          retentionUntil: now,
+          retentionUntil: null,
           updatedAt: now,
           lastTransitionAt: now,
           rejectedAt: now,
