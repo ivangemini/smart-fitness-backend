@@ -157,7 +157,9 @@ export const createAmazonRekognitionSignedRequest = (input: {
     .update(stringToSign)
     .digest('hex');
 
-  const { host: _host, ...transportHeaders } = signingHeaders;
+  const transportHeaders = Object.fromEntries(
+    Object.entries(signingHeaders).filter(([name]) => name !== 'host'),
+  );
   return {
     url: endpoint.href,
     headers: {
