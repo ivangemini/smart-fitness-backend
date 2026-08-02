@@ -23,7 +23,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: python .github/scripts/s7-5-public-key-privacy-fix.py
+      - name: Apply strict owner-opaque path patch
+        run: python .github/scripts/s7-5-public-key-privacy-fix.py
       - run: npx prettier --write src tests
       - shell: bash
         run: |
