@@ -131,6 +131,7 @@ runTests('Social media moderation worker against PostgreSQL', () => {
     const imageClassifier = classifier();
     const imageOcr = ocr();
     const ocrModerator = textModerator();
+    const workerNow = new Date(Date.now() + 60_000);
     const worker = new SocialMediaModerationWorker(
       new SocialMediaModerationRepository(fixture.db),
       storage,
@@ -139,7 +140,7 @@ runTests('Social media moderation worker against PostgreSQL', () => {
       imageOcr,
       ocrModerator,
       {
-        now: () => new Date('2026-08-02T00:05:00.000Z'),
+        now: () => workerNow,
         leaseMs: 30_000,
         maxProviderAttempts: 2,
         providerTimeoutMs: 1000,
