@@ -23,7 +23,14 @@ export const upsertSocialProfileBodySchema = z
     username: usernameSchema,
     displayName: z.string().trim().min(1).max(80).optional(),
     bio: z.string().trim().max(280).nullable().optional(),
-    avatarUrl: z.string().url().nullable().optional(),
     visibility: z.enum(['public', 'private']).optional(),
+  })
+  .strict();
+
+export const bindSocialProfileAvatarBodySchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    assetId: z.string().uuid(),
+    expectedStateVersion: z.number().int().positive(),
   })
   .strict();
