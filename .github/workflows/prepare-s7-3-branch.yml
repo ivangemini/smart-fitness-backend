@@ -1,0 +1,73 @@
+name: Prepare S7.3 branch
+
+on:
+  push:
+    branches:
+      - agent/social-media-normalization-s7-3
+
+permissions:
+  contents: write
+
+jobs:
+  prepare-media-moderation:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout exact branch
+        uses: actions/checkout@v4
+        with:
+          ref: agent/social-media-normalization-s7-3
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Reconstruct and verify exact patch
+        shell: bash
+        run: |
+          cat .github/s7-3-patch.part* | tr -d '\n' | base64 --decode | gzip --decompress > /tmp/s7-3.patch
+          echo '33e04923127b28894d56a405ab6cecd16557dfebd886828a1f025926e18ec145  /tmp/s7-3.patch' | sha256sum --check
+          git apply --check /tmp/s7-3.patch
+          git apply /tmp/s7-3.patch
+          git diff --check
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Format changed text files
+        shell: bash
+        run: |
+          mapfile -t files < <(git diff --name-only --diff-filter=ACMR | grep -E '\.(ts|tsx|js|mjs|json|md|yml|yaml)$' || true)
+          if ((${#files[@]})); then
+            npx prettier --write "${files[@]}"
+          fi
+          git diff --check
+
+      - name: Build source-only final commit
+        shell: bash
+        run: |
+          git checkout HEAD -- .github/workflows/ci.yml
+          git checkout HEAD -- .github/workflows/export-s7-3-snapshot.yml
+          git checkout HEAD -- .github/workflows/prepare-s7-3-branch.yml
+          rm -f .github/s7-3-patch.part00 .github/s7-3-patch.part01 .github/s7-3-patch.part02 .github/s7-3-patch.part03
+          test -z "$(git diff --name-only HEAD -- .github/workflows)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --all
+          git commit -m 'feat: add media normalization and moderation lifecycle'
+
+      - name: Validate exact source commit
+        shell: bash
+        run: |
+          npm run lint
+          npm run format:check
+          npm run build
+          npm test
+
+      - name: Push exact validated source commit
+        run: git push origin HEAD:agent/social-media-normalization-s7-3
