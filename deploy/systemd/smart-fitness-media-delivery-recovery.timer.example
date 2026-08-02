@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Smart Fitness derivative-delivery recovery periodically
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+RandomizedDelaySec=30s
+Persistent=true
+Unit=smart-fitness-media-delivery-recovery.service
+
+[Install]
+WantedBy=timers.target
