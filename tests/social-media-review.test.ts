@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createDatabase } from '../src/db/client.js';
+import { SocialMediaCleanupRepository } from '../src/repositories/social-media-cleanup-repository.js';
 import { SocialMediaDeliveryRepository } from '../src/repositories/social-media-delivery-repository.js';
 import {
   createSocialMediaReviewService,
@@ -40,6 +41,9 @@ runTests('Social media review operations', () => {
   const service = database ? createSocialMediaReviewService(database.db) : null;
   const deliveryRepository = database
     ? new SocialMediaDeliveryRepository(database.db)
+    : null;
+  const cleanupRepository = database
+    ? new SocialMediaCleanupRepository(database.db)
     : null;
 
   beforeAll(async () => {
@@ -220,7 +224,12 @@ runTests('Social media review operations', () => {
       state_reason_code: 'moderation_rejected',
       public_descriptor: null,
     });
-    expect(rows[0]?.retention_until).toBeInstanceOf(Date);
+    expect(rows[0]?.retention_until).toBeNull();
+    const cleanupCandidates =
+      await cleanupRepository!.listTerminalCleanupCandidates(10);
+    expect(cleanupCandidates.map((candidate) => candidate.id)).not.toContain(
+      asset.assetId,
+    );
   });
 
   it('enforces action-specific reasons and stale state versions', async () => {

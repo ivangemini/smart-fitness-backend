@@ -24,9 +24,7 @@ const UNCONDITIONAL_ORIGIN_CLEANUP_STATES = [
 
 const originCleanupEligibility = () =>
   or(
-    inArray(socialMediaAssets.state, [
-      ...UNCONDITIONAL_ORIGIN_CLEANUP_STATES,
-    ]),
+    inArray(socialMediaAssets.state, [...UNCONDITIONAL_ORIGIN_CLEANUP_STATES]),
     and(
       eq(socialMediaAssets.state, 'rejected'),
       isNull(socialMediaAssets.manualReviewDecision),
