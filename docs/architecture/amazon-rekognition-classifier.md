@@ -2,8 +2,8 @@
 
 ## Status
 
-This document defines the selected provider contract for the first
-provider-specific Provider and Release Readiness P3 classifier slice.
+This document defines the selected Provider and Release Readiness P3 image
+classifier boundary.
 
 Selected provider and operation:
 
@@ -13,30 +13,37 @@ Selected provider and operation:
 - API family: AWS JSON 1.1;
 - image transfer: request bytes, not an S3 object reference.
 
-This source boundary contains only deterministic request construction, strict
-response parsing, taxonomy validation, and mapping into the existing
-provider-neutral media moderation contract.
+The source boundary now contains:
 
-It does not add credentials, provider accounts, network calls, AWS SDK
-dependencies, signing, endpoint configuration, provider factory support,
+- deterministic request construction;
+- strict response and taxonomy parsing;
+- trusted region-derived standard HTTPS endpoints;
+- service-correct Signature Version 4 signing for `rekognition`;
+- one injected bounded HTTP transport call;
+- optional bounded circuit containment;
+- provider-specific throttling classification;
+- mapping into the existing provider-neutral media moderation result contract.
+
+It does not add credentials, provider accounts, SDK dependencies, real network
+calls, environment configuration, provider factory support, production
 readiness, product enablement, worker activation, deployment, or staging
 calibration.
 
 ## Selection rationale
 
 Rekognition was selected because one backend provider can later cover both
-image moderation and OCR, while keeping provider payloads behind adapters. Its
+image moderation and OCR while provider payloads remain behind adapters. Its
 image APIs accept JPEG bytes, return explicit model versions, and expose a
 hierarchical moderation taxonomy with confidence values.
 
-The repository already contains bounded HTTPS transport and SigV4 concepts.
-This reduces future authentication and transport surface, but the existing S3
-signer is intentionally S3-specific and is not reused as a Rekognition signer
-in this slice.
+The repository already contains a bounded provider HTTP transport and an
+S3-specific SigV4 implementation. The classifier uses a separate signer so S3
+canonical path, query, presigning, bucket, and unsigned-payload assumptions do
+not leak into Rekognition requests.
 
 The selection is an API-contract decision, not an infrastructure or commercial
-commitment. A later source slice may still stop before activation if endpoint,
-credential, cost, residency, or calibration requirements are not satisfied.
+commitment. Activation may still stop if credential, cost, residency,
+calibration, or operational requirements are not satisfied.
 
 ## Request contract
 
@@ -66,21 +73,61 @@ Bounds and invariants:
 - input MIME must be `image/jpeg`;
 - image bytes must be non-empty and at most `5 MiB`;
 - width, height, and attempt must be positive safe integers;
+- call-context attempt must match input attempt and remain within `1..3`;
+- call timeout must remain within the shared transport bounds;
 - no S3 object reference, custom moderation adapter, human loop configuration,
   or caller-selected confidence threshold is emitted;
-- the response byte budget is `256 KiB`, below the shared provider HTTP
-  transport maximum;
-- request construction does not accept an endpoint, region, credential,
-  header override, or arbitrary provider JSON.
+- the response byte budget is `256 KiB`;
+- callers cannot override the endpoint, path, method, target, content type,
+  service name, signing scope, or arbitrary provider JSON.
 
-The request builder returns endpoint-relative operation metadata. A later
-adapter slice must add a trusted region-derived HTTPS endpoint and a
-service-correct SigV4 signature before invoking the shared provider HTTP
-transport.
+## Endpoint boundary
+
+The runtime constructs only standard endpoints in the form:
+
+```text
+https://rekognition.<region>.amazonaws.com/
+```
+
+Regions are pinned to the documented Rekognition Image endpoint set that
+supports `DetectModerationLabels`. The runtime does not accept arbitrary region
+syntax, endpoint URLs, ports, credentials in URLs, FIPS aliases, dual-stack
+aliases, private endpoints, or redirects.
+
+Canada Central is deliberately excluded because its current Rekognition
+operation subset does not include `DetectModerationLabels`. Adding a region or
+endpoint variant requires an explicit source change and conformance update.
+
+## Signature Version 4 boundary
+
+The signer uses:
+
+- algorithm: `AWS4-HMAC-SHA256`;
+- service: `rekognition`;
+- credential scope: `<date>/<region>/rekognition/aws4_request`;
+- canonical URI: `/`;
+- empty canonical query;
+- SHA-256 hash of the exact JSON body;
+- authorization-header authentication.
+
+Signed headers are:
+
+- `content-type`;
+- `host`;
+- `x-amz-content-sha256`;
+- `x-amz-date`;
+- optional `x-amz-security-token`;
+- `x-amz-target`.
+
+`host` participates in the canonical request but is not supplied to the shared
+fetch transport, which derives the HTTP Host header from the trusted URL.
+Credentials are runtime constructor inputs only. The signer validates bounded
+access-key, secret-key, session-token, date, and request invariants and returns
+constant non-reflective errors.
 
 ## Response contract
 
-The strict parser accepts only:
+The strict success parser accepts only:
 
 - `ModerationLabels`;
 - `ModerationModelVersion`;
@@ -114,8 +161,38 @@ The parser rejects:
 - model versions outside moderation major version `7`;
 - responses over `256 KiB`.
 
-Provider payloads are never returned, logged, or included in errors. Contract
-errors have a constant message and bounded code.
+A successful runtime response must also be HTTP `200` with media type
+`application/x-amz-json-1.1`.
+
+Provider payloads are never returned, logged, or included in errors.
+
+## Transport and failure mapping
+
+The classifier performs exactly one transport attempt. Existing worker and
+provider-runner boundaries retain retry ownership.
+
+Transport mapping:
+
+- caller cancellation -> `cancelled`, terminal;
+- timeout -> `timeout`, retryable;
+- network failure -> `network_error`, retryable;
+- oversized or malformed response -> `invalid_response`, terminal;
+- open circuit -> `circuit_open`, retryable with bounded retry delay;
+- HTTP `429` -> `rate_limited`, retryable;
+- generic shared retryable status -> `network_error`, retryable;
+- generic terminal status -> `provider_rejected`, terminal;
+- invalid endpoint, signing configuration, or transport request ->
+  `classifier_unavailable`, terminal.
+
+Rekognition documents throughput and throttling exceptions that can arrive as
+HTTP `400`. The adapter reads only bounded `__type`, `code`, or `Code` fields,
+normalizes only an exception identifier, and promotes
+`ProvisionedThroughputExceededException` and `ThrottlingException` to
+retryable `rate_limited` outcomes. This promotion occurs before circuit
+accounting. Messages and all other provider fields are ignored.
+
+Retry delays are capped to the existing media provider result maximum of five
+minutes. The adapter does not sleep or retry internally.
 
 ## Taxonomy mapping
 
@@ -126,7 +203,7 @@ Mapped internal categories:
 
 - `Explicit`, explicit nudity descendants, explicit sexual activity, and sex
   toys -> `sexual_explicit`;
-- non-explicit nudity and its direct nudity descendants -> `nudity`;
+- non-explicit nudity and direct nudity descendants -> `nudity`;
 - obstructed intimate parts, kissing, and swimwear/underwear ->
   `sexualized_presentation`;
 - violence, graphic violence, weapons, blood/gore, crashes, death, and related
@@ -140,17 +217,15 @@ Risk contexts:
 - explicit content, sex toys, non-explicit intimate/kissing top-level content,
   and kissing -> `erotic_context`.
 
-The adapter does not emit any fitness context. Rekognition moderation labels do
-not prove that an image is an adult gym photo, progress photo, bodybuilding
-stage image, fitness pose, or sportswear used in a fitness context. Emitting a
-fitness context without that evidence would weaken the existing deterministic
+The adapter emits no fitness context. Rekognition moderation labels do not
+prove gym, progress-photo, bodybuilding-stage, fitness-pose, or sportswear
+context. Emitting such a context would weaken the existing deterministic
 policy.
 
 Current internal policy has no direct image category for alcohol,
 drugs/tobacco, gambling, or rude gestures. Those documented version 7 labels
-are structurally accepted but do not create an unrelated internal signal.
-Changing that behavior requires an explicit media policy version, not an
-adapter-only change.
+are structurally accepted but do not create unrelated internal signals.
+Changing that behavior requires a policy version change.
 
 Rekognition moderation does not establish:
 
@@ -159,9 +234,8 @@ Rekognition moderation does not establish:
 - spam or scam;
 - fitness context.
 
-Those gaps remain visible. OCR and any later dedicated checks must use their
-own selected contracts; this classifier slice must not infer unsupported
-signals.
+Those gaps remain visible. OCR and later dedicated checks must use their own
+selected contracts.
 
 ## Confidence and severity mapping
 
@@ -171,9 +245,6 @@ Confidence bands:
 - `75..<90` -> `medium`;
 - `50..<75` -> `low`;
 - below `50` -> `none`.
-
-The request threshold is fixed at `50`, but the parser still validates the full
-provider range.
 
 Severity is deterministic and category-specific:
 
@@ -186,52 +257,56 @@ When multiple labels map to one internal category, the output retains the
 highest confidence band and highest severity. Category ordering follows the
 existing internal contract.
 
-## Version and metadata retention
+## Metadata retention
 
-The parser returns:
+A successful provider result retains only:
 
-- internal schema version;
-- internal classifier parser version;
-- existing media policy version;
-- provider moderation model version;
-- bounded internal signals and contexts.
+- provider name;
+- moderation model version;
+- internal parser version;
+- moderation policy version;
+- bounded latency;
+- bounded attempt.
 
-A later provider implementation may record only the bounded provider name,
-model version, parser version, policy version, latency, and attempt through the
-existing result contract. It must not retain raw responses, image bytes,
-credentials, signed headers, endpoints, or OCR plaintext.
+The runtime does not retain raw responses, error messages, image bytes,
+credentials, signed headers, endpoints, canonical requests, signatures, or OCR
+plaintext.
 
 ## Conformance boundary
 
 Deterministic tests cover:
 
 - exact request metadata and JSON;
-- image and version bounds;
-- strict version 7 parsing;
-- hierarchy and duplicate rejection;
-- unknown label and model drift rejection;
-- custom-adapter and unknown-field rejection;
+- image, call-context, and version bounds;
+- strict moderation model v7 parsing;
+- hierarchy, duplicate, unknown-label, and model-drift rejection;
 - deterministic internal mapping;
-- intentionally unmapped current taxonomy;
-- response byte bounds;
-- constant non-reflective errors.
+- pinned endpoints and endpoint-injection rejection;
+- fixed-vector Rekognition SigV4 signing;
+- temporary security-token signing;
+- one-call transport composition;
+- success metadata;
+- provider-specific HTTP `400` throttling promotion;
+- shared retryable and terminal statuses;
+- rate-limit bounding;
+- cancellation, timeout, network, oversize, malformed-response, and
+  circuit-open mapping;
+- credential and raw-provider-detail non-disclosure.
 
-Tests make no network calls and require no credentials.
+Tests inject transport, clocks, and circuit state. They make no network calls
+and require no real credentials.
 
 ## Remaining work
 
-Before this provider can be source-ready:
+Before classifier source readiness can change:
 
-1. add a trusted region-derived Rekognition endpoint contract;
-2. add service-correct SigV4 signing for `rekognition`;
-3. compose one signed request through the shared bounded provider HTTP
-   transport;
-4. map transport outcomes into existing bounded provider result failures;
-5. add cancellation, timeout, rate-limit, terminal/retryable status,
-   circuit-open, stale-worker, and secret non-disclosure conformance;
-6. add configuration and composition-root support only after the complete
-   adapter is green;
-7. keep classifier readiness and managed-media capabilities disabled until all
-   source and operational gates are satisfied.
+1. review the runtime adapter and full CI evidence;
+2. select and implement the OCR provider contract and runtime boundary;
+3. add both providers only in the backend composition root;
+4. add environment-schema support without committing credentials;
+5. update production source-support validation only when both required
+   providers are complete;
+6. keep managed-media capabilities disabled until explicit staging
+   configuration and P4 calibration are complete.
 
 No production or staging activation is authorized by this document.
