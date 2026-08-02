@@ -30,6 +30,7 @@ describe('database schema foundation', () => {
       'socialMediaAppeals',
       'socialMediaAssets',
       'socialMediaReviewActions',
+      'socialMediaReviewEvidenceExports',
       'socialModerationActions',
       'socialModerationRestrictionActions',
       'socialModerationRestrictions',
