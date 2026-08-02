@@ -53,10 +53,17 @@ ALTER TABLE "social_media_assets"
     and "public_descriptor"->>'assetType' = "asset_type"
     and jsonb_typeof("public_descriptor"->'placeholder') = 'object'
     and jsonb_typeof("public_descriptor"->'variants') = 'object'
-    and jsonb_object_length("public_descriptor"->'variants') = 4
     and (
-      ("asset_type" = 'avatar' and ("public_descriptor"->'variants') ?& array['avatar_64', 'avatar_128', 'avatar_256', 'avatar_512'])
-      or ("asset_type" = 'workout_post_image' and ("public_descriptor"->'variants') ?& array['post_320', 'post_640', 'post_1080', 'post_1440'])
+      (
+        "asset_type" = 'avatar'
+        and ("public_descriptor"->'variants') ?& array['avatar_64', 'avatar_128', 'avatar_256', 'avatar_512']
+        and ("public_descriptor"->'variants') - array['avatar_64', 'avatar_128', 'avatar_256', 'avatar_512'] = '{}'::jsonb
+      )
+      or (
+        "asset_type" = 'workout_post_image'
+        and ("public_descriptor"->'variants') ?& array['post_320', 'post_640', 'post_1080', 'post_1440']
+        and ("public_descriptor"->'variants') - array['post_320', 'post_640', 'post_1080', 'post_1440'] = '{}'::jsonb
+      )
     )
   ) or (
     "state" <> 'approved'
@@ -112,3 +119,4 @@ BEGIN
       ));
   END IF;
 END $$;
+--> statement-breakpoint
