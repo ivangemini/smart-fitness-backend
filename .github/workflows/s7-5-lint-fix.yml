@@ -29,10 +29,11 @@ jobs:
           from pathlib import Path
           path = Path('src/services/social-media/social-media-service.test.ts')
           text = path.read_text()
-          target = '  const ownerId = randomUUID();\n'
+          target = "): SocialMediaPublicDescriptor => {\n  const ownerId = randomUUID();\n  const specs ="
+          replacement = "): SocialMediaPublicDescriptor => {\n  const specs ="
           if text.count(target) != 1:
-              raise SystemExit(f'ownerId lint target count: {text.count(target)}')
-          path.write_text(text.replace(target, ''))
+              raise SystemExit(f'descriptor ownerId target count: {text.count(target)}')
+          path.write_text(text.replace(target, replacement))
           PY
           npx prettier --write src/services/social-media/social-media-service.test.ts
           git config user.name "github-actions[bot]"
