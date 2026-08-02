@@ -137,6 +137,13 @@ export const socialMediaAssets = pgTable(
     }).$type<MediaModerationFailureCode | null>(),
     mediaModerationAttempts: integer('media_moderation_attempts'),
     mediaModerationLatencyMs: integer('media_moderation_latency_ms'),
+    manualReviewDecision: varchar('manual_review_decision', {
+      length: 32,
+    }).$type<'allow' | 'reject' | null>(),
+    manualReviewedAt: timestamp('manual_reviewed_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
     processingToken: uuid('processing_token'),
     processingLeaseExpiresAt: timestamp('processing_lease_expires_at', {
       withTimezone: true,
@@ -358,7 +365,11 @@ export const socialMediaAssets = pgTable(
     ),
     check(
       'social_media_assets_media_moderation_state_check',
-      sql`${table.mediaModerationDecision} is null or ${table.state} = 'deleted' or (${table.mediaModerationDecision} = 'allow' and ${table.state} in ('quarantined', 'processing', 'approved')) or (${table.mediaModerationDecision} = 'review_required' and ${table.state} = 'review_required') or (${table.mediaModerationDecision} = 'reject' and ${table.state} = 'rejected')`,
+      sql`${table.mediaModerationDecision} is null or ${table.state} = 'deleted' or (${table.mediaModerationDecision} = 'allow' and ${table.manualReviewDecision} is null and ${table.state} in ('quarantined', 'processing', 'approved')) or (${table.mediaModerationDecision} = 'review_required' and ((${table.manualReviewDecision} is null and ${table.state} = 'review_required') or (${table.manualReviewDecision} = 'allow' and ${table.state} in ('quarantined', 'processing', 'approved')) or (${table.manualReviewDecision} = 'reject' and ${table.state} = 'rejected'))) or (${table.mediaModerationDecision} = 'reject' and ${table.manualReviewDecision} is null and ${table.state} = 'rejected')`,
+    ),
+    check(
+      'social_media_assets_manual_review_check',
+      sql`(${table.manualReviewDecision} is null and ${table.manualReviewedAt} is null) or (${table.manualReviewDecision} in ('allow', 'reject') and ${table.manualReviewedAt} is not null and ${table.mediaModerationDecision} = 'review_required' and ${table.reviewRequiredAt} is not null and ${table.manualReviewedAt} >= ${table.reviewRequiredAt})`,
     ),
     check(
       'social_media_assets_media_moderation_failure_check',
@@ -411,7 +422,7 @@ export const socialMediaAssets = pgTable(
       'social_media_assets_descriptor_check',
       sql`(
         ${table.state} = 'approved'
-        and ${table.mediaModerationDecision} = 'allow'
+        and (${table.mediaModerationDecision} = 'allow' or ${table.manualReviewDecision} = 'allow')
         and ${table.deliveryVersion} = 1
         and ${table.deliveryGeneratedAt} is not null
         and ${table.publicDescriptor} is not null
@@ -447,7 +458,7 @@ export const socialMediaAssets = pgTable(
       ) or (
         ${table.deliveryVersion} = 1
         and ${table.deliveryStartedAt} is not null
-        and ${table.mediaModerationDecision} = 'allow'
+        and (${table.mediaModerationDecision} = 'allow' or ${table.manualReviewDecision} = 'allow')
         and (
           ${table.deliveryGeneratedAt} is null
           or ${table.deliveryGeneratedAt} >= ${table.deliveryStartedAt}

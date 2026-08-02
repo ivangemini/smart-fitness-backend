@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lte } from 'drizzle-orm';
+import { and, asc, eq, isNull, lte, or } from 'drizzle-orm';
 
 import type { SocialMediaPublicDescriptor } from '../modules/social-media/contracts.js';
 import {
@@ -77,7 +77,10 @@ export class SocialMediaDeliveryRepository extends BaseRepository {
             eq(socialMediaAssets.userId, input.userId),
             eq(socialMediaAssets.state, 'quarantined'),
             eq(socialMediaAssets.stateVersion, input.expectedStateVersion),
-            eq(socialMediaAssets.mediaModerationDecision, 'allow'),
+            or(
+              eq(socialMediaAssets.mediaModerationDecision, 'allow'),
+              eq(socialMediaAssets.manualReviewDecision, 'allow'),
+            ),
             isNull(socialMediaAssets.publicDescriptor),
             isNull(socialMediaAssets.deliveryGeneratedAt),
           ),
@@ -113,7 +116,10 @@ export class SocialMediaDeliveryRepository extends BaseRepository {
             eq(socialMediaAssets.state, 'processing'),
             eq(socialMediaAssets.stateVersion, input.expectedStateVersion),
             eq(socialMediaAssets.processingToken, input.processingToken),
-            eq(socialMediaAssets.mediaModerationDecision, 'allow'),
+            or(
+              eq(socialMediaAssets.mediaModerationDecision, 'allow'),
+              eq(socialMediaAssets.manualReviewDecision, 'allow'),
+            ),
             isNull(socialMediaAssets.publicDescriptor),
           ),
         )
@@ -144,7 +150,10 @@ export class SocialMediaDeliveryRepository extends BaseRepository {
             eq(socialMediaAssets.state, 'processing'),
             eq(socialMediaAssets.stateVersion, input.expectedStateVersion),
             eq(socialMediaAssets.processingToken, input.processingToken),
-            eq(socialMediaAssets.mediaModerationDecision, 'allow'),
+            or(
+              eq(socialMediaAssets.mediaModerationDecision, 'allow'),
+              eq(socialMediaAssets.manualReviewDecision, 'allow'),
+            ),
             isNull(socialMediaAssets.publicDescriptor),
           ),
         )
@@ -162,7 +171,10 @@ export class SocialMediaDeliveryRepository extends BaseRepository {
           .where(
             and(
               eq(socialMediaAssets.state, 'quarantined'),
-              eq(socialMediaAssets.mediaModerationDecision, 'allow'),
+              or(
+                eq(socialMediaAssets.mediaModerationDecision, 'allow'),
+                eq(socialMediaAssets.manualReviewDecision, 'allow'),
+              ),
               isNull(socialMediaAssets.publicDescriptor),
               isNull(socialMediaAssets.deliveryGeneratedAt),
             ),
@@ -188,7 +200,10 @@ export class SocialMediaDeliveryRepository extends BaseRepository {
           .where(
             and(
               eq(socialMediaAssets.state, 'processing'),
-              eq(socialMediaAssets.mediaModerationDecision, 'allow'),
+              or(
+                eq(socialMediaAssets.mediaModerationDecision, 'allow'),
+                eq(socialMediaAssets.manualReviewDecision, 'allow'),
+              ),
               isNull(socialMediaAssets.publicDescriptor),
               lte(socialMediaAssets.processingLeaseExpiresAt, now),
             ),

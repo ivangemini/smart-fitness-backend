@@ -85,6 +85,8 @@ class InMemoryMediaAssetStore implements SocialMediaAssetStore {
       mediaModerationFailureCode: null,
       mediaModerationAttempts: null,
       mediaModerationLatencyMs: null,
+      manualReviewDecision: null,
+      manualReviewedAt: null,
       processingToken: null,
       processingLeaseExpiresAt: null,
       publicDescriptor: null,

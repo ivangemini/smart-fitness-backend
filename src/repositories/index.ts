@@ -66,6 +66,8 @@ export type {
 export { SessionRepository } from './session-repository.js';
 export { SocialGraphRepository } from './social-graph-repository.js';
 export { SocialMediaModerationRepository } from './social-media-moderation-repository.js';
+export { SocialMediaReviewRepository } from './social-media-review-repository.js';
+export type { CreateSocialMediaReviewActionInput } from './social-media-review-repository.js';
 export type {
   SocialGraphListCursor,
   SocialGraphListRow,
