@@ -1,4 +1,58 @@
+import re
 from pathlib import Path
+
+asset_schema_path = Path("src/schema/social-media-assets.ts")
+asset_schema = asset_schema_path.read_text()
+old_imports = """import type {
+  ModerationDecision,
+  ModerationReasonCode,
+} from '../modules/content-moderation/contracts.js';
+import type {
+  MediaFitnessContext,
+  MediaModerationCategorySignal,
+  MediaModerationDecision,
+  MediaModerationFailureCode,
+  MediaModerationReasonCode,
+  MediaRiskContext,
+} from '../modules/media-moderation/contracts.js';
+import type {
+  SocialMediaAssetType,
+  SocialMediaPublicDescriptor,
+  SocialMediaState,
+  SocialMediaStateReasonCode,
+} from '../modules/social-media/contracts.js';
+import type { SocialMediaUploadType } from '../modules/social-media/upload-contracts.js';
+"""
+new_imports = """import type * as Content from '../modules/content-moderation/contracts.js';
+import type * as Media from '../modules/media-moderation/contracts.js';
+import type * as Social from '../modules/social-media/contracts.js';
+import type * as Upload from '../modules/social-media/upload-contracts.js';
+"""
+if asset_schema.count(old_imports) != 1:
+    raise SystemExit("asset schema type import block mismatch")
+asset_schema = asset_schema.replace(old_imports, new_imports)
+type_qualifiers = {
+    "ModerationDecision": "Content.ModerationDecision",
+    "ModerationReasonCode": "Content.ModerationReasonCode",
+    "MediaFitnessContext": "Media.MediaFitnessContext",
+    "MediaModerationCategorySignal": "Media.MediaModerationCategorySignal",
+    "MediaModerationDecision": "Media.MediaModerationDecision",
+    "MediaModerationFailureCode": "Media.MediaModerationFailureCode",
+    "MediaModerationReasonCode": "Media.MediaModerationReasonCode",
+    "MediaRiskContext": "Media.MediaRiskContext",
+    "SocialMediaAssetType": "Social.SocialMediaAssetType",
+    "SocialMediaPublicDescriptor": "Social.SocialMediaPublicDescriptor",
+    "SocialMediaState": "Social.SocialMediaState",
+    "SocialMediaStateReasonCode": "Social.SocialMediaStateReasonCode",
+    "SocialMediaUploadType": "Upload.SocialMediaUploadType",
+}
+for type_name, qualified_name in type_qualifiers.items():
+    asset_schema = re.sub(
+        rf"(?<![.\w]){type_name}\b",
+        qualified_name,
+        asset_schema,
+    )
+asset_schema_path.write_text(asset_schema)
 
 path = Path("scripts/apply-social-media-appeals-s7-7.py")
 source = path.read_text()
