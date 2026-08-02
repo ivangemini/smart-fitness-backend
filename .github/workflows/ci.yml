@@ -41,6 +41,20 @@ jobs:
             --exclude=.github/workflows/ci.yml \
             --exclude=.github/workflows/export-s7-3-snapshot.yml \
             /tmp/s7-3.patch
+          python3 - <<'PY'
+          from pathlib import Path
+
+          fixes = {
+              'src/services/social-media-moderation/provider-runner.ts': '  MEDIA_OCR_PARSER_VERSION,\n',
+              'src/services/social-media-moderation/social-media-moderation-worker.ts': '  type MediaModerationFailureCode,\n',
+          }
+          for filename, unused_import in fixes.items():
+              path = Path(filename)
+              content = path.read_text()
+              if content.count(unused_import) != 1:
+                  raise SystemExit(f'Expected one unused import in {filename}')
+              path.write_text(content.replace(unused_import, '', 1))
+          PY
           git diff --check
 
       - name: Format changed source
