@@ -4,6 +4,7 @@ import {
   S3_COMPATIBLE_MAX_PRESIGN_SECONDS,
   type S3CompatibleClientConfig,
   type S3CompatibleHttpMethod,
+  type S3CompatibleQueryEntry,
 } from './contracts.js';
 
 const SIGNING_ALGORITHM = 'AWS4-HMAC-SHA256';
@@ -12,6 +13,9 @@ const SIGNING_TERMINATOR = 'aws4_request';
 const EMPTY_PAYLOAD_HASH = createHash('sha256').update('').digest('hex');
 const REGION_PATTERN = /^[a-z0-9][a-z0-9-]{1,31}$/u;
 const BUCKET_PATTERN = /^[a-z0-9][a-z0-9.-]*[a-z0-9]$/u;
+const MAX_QUERY_ENTRIES = 16;
+const MAX_QUERY_NAME_LENGTH = 128;
+const MAX_QUERY_VALUE_LENGTH = 4096;
 
 export type S3PresignedRequestInput = {
   config: S3CompatibleClientConfig;
@@ -31,7 +35,8 @@ export type S3PresignedRequest = {
 export type S3AuthorizedRequestInput = {
   config: S3CompatibleClientConfig;
   method: S3CompatibleHttpMethod;
-  objectKey: string;
+  objectKey?: string;
+  query?: ReadonlyArray<S3CompatibleQueryEntry>;
   headers?: Readonly<Record<string, string>>;
   payloadHash?: string;
   now: Date;
@@ -107,10 +112,30 @@ const canonicalizeHeaders = (
   };
 };
 
+const validateQueryEntries = (
+  entries: ReadonlyArray<S3CompatibleQueryEntry>,
+): void => {
+  if (entries.length > MAX_QUERY_ENTRIES) {
+    throw new Error('S3-compatible query has too many entries');
+  }
+  for (const [name, value] of entries) {
+    if (
+      !name ||
+      name.length > MAX_QUERY_NAME_LENGTH ||
+      value.length > MAX_QUERY_VALUE_LENGTH ||
+      /[\r\n]/u.test(name) ||
+      /[\r\n]/u.test(value)
+    ) {
+      throw new Error('S3-compatible query entry is invalid');
+    }
+  }
+};
+
 const canonicalizeQuery = (
-  entries: ReadonlyArray<readonly [string, string]>,
-): string =>
-  entries
+  entries: ReadonlyArray<S3CompatibleQueryEntry>,
+): string => {
+  validateQueryEntries(entries);
+  return entries
     .map(([name, value]) => [encodeAwsUri(name), encodeAwsUri(value)] as const)
     .sort(([leftName, leftValue], [rightName, rightValue]) => {
       const nameOrder = compareCodeUnits(leftName, rightName);
@@ -120,6 +145,7 @@ const canonicalizeQuery = (
     })
     .map(([name, value]) => `${name}=${value}`)
     .join('&');
+};
 
 const formatAmzDate = (value: Date): string => {
   if (Number.isNaN(value.getTime())) {
@@ -188,7 +214,8 @@ export const validateS3CompatibleClientConfig = (
     config.bucket.length < 3 ||
     config.bucket.length > 63 ||
     !BUCKET_PATTERN.test(config.bucket) ||
-    config.bucket.includes('..')
+    config.bucket.includes('..') ||
+    config.bucket.endsWith('--x-s3')
   ) {
     throw new Error('S3-compatible bucket is invalid');
   }
@@ -213,14 +240,19 @@ export const validateS3CompatibleClientConfig = (
 
 const buildRequestTarget = (
   config: S3CompatibleClientConfig,
-  objectKey: string,
+  objectKey?: string,
 ): { canonicalUri: string; host: string; url: string } => {
-  validateObjectKey(objectKey);
   const endpoint = validateS3CompatibleClientConfig(config);
-  const canonicalUri = `/${encodeAwsUri(config.bucket)}/${encodeAwsUri(
-    objectKey,
-    true,
-  )}`;
+  const bucketPath = `/${encodeAwsUri(config.bucket)}`;
+  if (objectKey === undefined) {
+    return {
+      canonicalUri: bucketPath,
+      host: endpoint.host,
+      url: `${endpoint.origin}${bucketPath}`,
+    };
+  }
+  validateObjectKey(objectKey);
+  const canonicalUri = `${bucketPath}/${encodeAwsUri(objectKey, true)}`;
   return {
     canonicalUri,
     host: endpoint.host,
@@ -258,7 +290,7 @@ export const createS3PresignedRequest = (
   const date = dateStamp(amzDate);
   const scope = signingScope(date, input.config.region);
   const canonicalHeaders = canonicalizeHeaders(target.host, input.headers);
-  const queryEntries: Array<readonly [string, string]> = [
+  const queryEntries: S3CompatibleQueryEntry[] = [
     ['X-Amz-Algorithm', SIGNING_ALGORITHM],
     ['X-Amz-Credential', `${input.config.credentials.accessKeyId}/${scope}`],
     ['X-Amz-Date', amzDate],
@@ -314,10 +346,11 @@ export const createS3AuthorizedRequest = (
     headers['x-amz-security-token'] = input.config.credentials.sessionToken;
   }
   const canonicalHeaders = canonicalizeHeaders(target.host, headers);
+  const canonicalQuery = canonicalizeQuery(input.query ?? []);
   const canonicalRequest = [
     input.method,
     target.canonicalUri,
-    '',
+    canonicalQuery,
     canonicalHeaders.canonical,
     canonicalHeaders.signedNames,
     payloadHash,
@@ -333,7 +366,7 @@ export const createS3AuthorizedRequest = (
     }),
   });
   return {
-    url: target.url,
+    url: canonicalQuery ? `${target.url}?${canonicalQuery}` : target.url,
     headers: {
       ...canonicalHeaders.normalized,
       authorization: `${SIGNING_ALGORITHM} Credential=${input.config.credentials.accessKeyId}/${scope},SignedHeaders=${canonicalHeaders.signedNames},Signature=${signature}`,
