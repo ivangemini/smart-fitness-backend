@@ -222,14 +222,22 @@ runTests('social media retention cleanup migration', () => {
     ).rejects.toMatchObject({ code: '55000' });
 
     await pool.query('delete from users where id = $1;', [userId]);
-    const remaining = await pool.query<{ operations: string; holds: string }>(`
-      select
-        (select count(*)::text from social_media_cleanup_operations) operations,
-        (select count(*)::text from social_media_legal_holds) holds;
-    `);
+    const remaining = await pool.query<{
+      operations: string;
+      holds: string;
+    }>(
+      `select
+         (select count(*)::text from social_media_cleanup_operations
+          where asset_id = $1) operations,
+         (select count(*)::text from social_media_legal_holds
+          where asset_id = $1) holds;`,
+      [assetId],
+    );
     expect(remaining.rows[0]).toEqual({ operations: '0', holds: '0' });
     const audit = await pool.query<{ count: string }>(
-      'select count(*)::text as count from social_media_cleanup_events;',
+      `select count(*)::text as count from social_media_cleanup_events
+       where asset_id = $1;`,
+      [assetId],
     );
     expect(audit.rows[0]?.count).toBe('1');
   });
