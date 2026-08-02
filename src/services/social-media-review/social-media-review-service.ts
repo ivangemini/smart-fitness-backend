@@ -1,5 +1,8 @@
 import type { Database } from '../../db/client.js';
-import type { SocialMediaAssetType } from '../../modules/social-media/contracts.js';
+import type {
+  SocialMediaAssetType,
+  SocialMediaState,
+} from '../../modules/social-media/contracts.js';
 import {
   createRepositoryLayer,
   type SocialMediaReviewRepository,
@@ -14,7 +17,9 @@ export type SocialMediaReviewQueueItemDto = {
   schemaVersion: 1;
   assetId: string;
   assetType: SocialMediaAssetType;
+  state: SocialMediaState;
   stateVersion: number;
+  manualReviewDecision: 'allow' | 'reject' | null;
   normalizedWidth: number;
   normalizedHeight: number;
   mediaClassifierSignals: SocialMediaAssetRow['mediaClassifierSignals'];
@@ -89,7 +94,9 @@ const toDto = (row: SocialMediaAssetRow): SocialMediaReviewQueueItemDto => {
     schemaVersion: 1,
     assetId: row.id,
     assetType: row.assetType,
+    state: row.state,
     stateVersion: row.stateVersion,
+    manualReviewDecision: row.manualReviewDecision,
     normalizedWidth: row.normalizedWidth,
     normalizedHeight: row.normalizedHeight,
     mediaClassifierSignals: row.mediaClassifierSignals,
