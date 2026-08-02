@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-import type { ProviderConfigurationSummary } from '../../app/provider-runtime.js';
 import type { ProviderCapability } from '../capabilities/index.js';
 
 export const WORKER_ORCHESTRATION_SCHEMA_VERSION = 1 as const;
@@ -80,6 +79,14 @@ export type WorkerOrchestrationManifest = z.infer<
 >;
 
 type ReadinessInput = Pick<WorkerOperationReadiness, 'configured' | 'ready'>;
+type ProviderReadiness = Pick<ProviderCapability, 'configured' | 'ready'>;
+
+export type WorkerProviderReadinessSummary = {
+  privateObjectStorage: ProviderReadiness;
+  immutableMediaDelivery: ProviderReadiness;
+  mediaClassifier: ProviderReadiness;
+  ocr: ProviderReadiness;
+};
 
 type OperationPolicy = {
   retryOwner: WorkerRetryOwner;
@@ -87,7 +94,7 @@ type OperationPolicy = {
 };
 
 const combineCapabilities = (
-  capabilities: ProviderCapability[],
+  capabilities: ProviderReadiness[],
 ): ReadinessInput => ({
   configured: capabilities.every((capability) => capability.configured),
   ready: capabilities.every((capability) => capability.ready),
@@ -120,7 +127,7 @@ const buildOperation = (
   });
 
 export const buildWorkerOrchestrationManifest = (
-  summary: ProviderConfigurationSummary,
+  summary: WorkerProviderReadinessSummary,
 ): WorkerOrchestrationManifest => {
   const storage = summary.privateObjectStorage;
   const delivery = summary.immutableMediaDelivery;
@@ -151,12 +158,15 @@ export const buildWorkerOrchestrationManifest = (
       retryOwner: 'expired_claim_recovery',
       leaseMode: 'none',
     }),
-    uploadExpiry: buildOperation({
-      configured: storage.configured,
-      ready: storage.ready,
-    }, {
-      retryOwner: 'upload_expiry_replay',
-      leaseMode: 'none',
-    }),
+    uploadExpiry: buildOperation(
+      {
+        configured: storage.configured,
+        ready: storage.ready,
+      },
+      {
+        retryOwner: 'upload_expiry_replay',
+        leaseMode: 'none',
+      },
+    ),
   });
 };
