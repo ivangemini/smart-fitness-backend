@@ -421,10 +421,17 @@ export const socialMediaAssets = pgTable(
         and ${table.publicDescriptor}->>'assetType' = ${table.assetType}
         and jsonb_typeof(${table.publicDescriptor}->'placeholder') = 'object'
         and jsonb_typeof(${table.publicDescriptor}->'variants') = 'object'
-        and jsonb_object_length(${table.publicDescriptor}->'variants') = 4
         and (
-          (${table.assetType} = 'avatar' and (${table.publicDescriptor}->'variants') ?& array['avatar_64', 'avatar_128', 'avatar_256', 'avatar_512'])
-          or (${table.assetType} = 'workout_post_image' and (${table.publicDescriptor}->'variants') ?& array['post_320', 'post_640', 'post_1080', 'post_1440'])
+          (
+            ${table.assetType} = 'avatar'
+            and (${table.publicDescriptor}->'variants') ?& array['avatar_64', 'avatar_128', 'avatar_256', 'avatar_512']
+            and (${table.publicDescriptor}->'variants') - array['avatar_64', 'avatar_128', 'avatar_256', 'avatar_512'] = '{}'::jsonb
+          )
+          or (
+            ${table.assetType} = 'workout_post_image'
+            and (${table.publicDescriptor}->'variants') ?& array['post_320', 'post_640', 'post_1080', 'post_1440']
+            and (${table.publicDescriptor}->'variants') - array['post_320', 'post_640', 'post_1080', 'post_1440'] = '{}'::jsonb
+          )
         )
       ) or (
         ${table.state} <> 'approved'
