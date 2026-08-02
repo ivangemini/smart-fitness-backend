@@ -23,6 +23,7 @@ export const EXPECTED_PUBLIC_TABLES = [
   'social_media_appeals',
   'social_media_assets',
   'social_media_review_actions',
+  'social_media_review_evidence_exports',
   'social_moderation_actions',
   'social_moderation_restriction_actions',
   'social_moderation_restrictions',
