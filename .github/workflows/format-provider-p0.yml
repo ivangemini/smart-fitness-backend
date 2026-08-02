@@ -1,8 +1,7 @@
 name: Temporary Provider P0 Format
 
 on:
-  push:
-    branches: [agent/provider-config-capabilities-p0]
+  pull_request:
 
 permissions:
   contents: read
