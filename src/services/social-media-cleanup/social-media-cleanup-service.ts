@@ -193,11 +193,7 @@ export class SocialMediaCleanupService {
           asset,
         );
       }
-      return await this.processMetadataTombstone(
-        operation,
-        claimToken,
-        asset,
-      );
+      return await this.processMetadataTombstone(operation, claimToken, asset);
     } catch (error) {
       const code =
         error instanceof SocialMediaCleanupError
@@ -229,11 +225,7 @@ export class SocialMediaCleanupService {
       return false;
     }
     if (asset.originCleanupAt || !this.hasPrivateOrigins(asset)) {
-      return this.operations.completeClaim(
-        operation,
-        claimToken,
-        this.now(),
-      );
+      return this.operations.completeClaim(operation, claimToken, this.now());
     }
     await this.deletePrivateOrigins(asset);
     if (asset.normalizedAt) {
@@ -260,11 +252,7 @@ export class SocialMediaCleanupService {
       return false;
     }
     if (asset.deliveryCleanupAt) {
-      return this.operations.completeClaim(
-        operation,
-        claimToken,
-        this.now(),
-      );
+      return this.operations.completeClaim(operation, claimToken, this.now());
     }
     await this.deleteDeliveryPrefixIfStarted(asset);
     const marked = await this.store.markDeliveryCleanupIfCurrent(

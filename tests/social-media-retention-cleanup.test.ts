@@ -59,10 +59,7 @@ runTests('Social media retention cleanup against PostgreSQL', () => {
     });
     expect(response.statusCode).toBe(200);
     const created = response.json() as CreateUploadResponse;
-    await storage.putSignedUpload(
-      fixture.toSignedUpload(created.upload),
-      body,
-    );
+    await storage.putSignedUpload(fixture.toSignedUpload(created.upload), body);
     await fixture.pool.query(
       `update social_media_assets set upload_expires_at = $1,
        updated_at = greatest(updated_at, $1)
@@ -119,7 +116,10 @@ runTests('Social media retention cleanup against PostgreSQL', () => {
        where asset_id = $1 and target = 'private_origins';`,
       [upload.assetId],
     );
-    expect(operation.rows[0]).toEqual({ status: 'completed', attempt_count: 2 });
+    expect(operation.rows[0]).toEqual({
+      status: 'completed',
+      attempt_count: 2,
+    });
     const events = await fixture.pool.query<{ event_type: string }>(
       `select event_type from social_media_cleanup_events
        where asset_id = $1 order by created_at, id;`,
@@ -186,10 +186,12 @@ runTests('Social media retention cleanup against PostgreSQL', () => {
 
     expect(await service.cleanupTerminalBatch(3)).toBe(0);
     expect(storage.hasPrivateObject(upload.objectKey)).toBe(true);
-    await expect(service.prepareAccountDeletion(upload.userId)).rejects.toBeInstanceOf(
-      SocialMediaCleanupError,
-    );
-    await expect(service.prepareAccountDeletion(upload.userId)).rejects.toMatchObject({
+    await expect(
+      service.prepareAccountDeletion(upload.userId),
+    ).rejects.toBeInstanceOf(SocialMediaCleanupError);
+    await expect(
+      service.prepareAccountDeletion(upload.userId),
+    ).rejects.toMatchObject({
       code: 'SOCIAL_MEDIA_CLEANUP_LEGAL_HOLD_ACTIVE',
     });
   });

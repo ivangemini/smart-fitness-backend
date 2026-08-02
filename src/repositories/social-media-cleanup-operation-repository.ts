@@ -104,10 +104,7 @@ export class SocialMediaCleanupOperationRepository extends BaseRepository {
                   eq(socialMediaCleanupOperations.status, 'pending'),
                   and(
                     eq(socialMediaCleanupOperations.status, 'claimed'),
-                    lte(
-                      socialMediaCleanupOperations.claimLeaseExpiresAt,
-                      now,
-                    ),
+                    lte(socialMediaCleanupOperations.claimLeaseExpiresAt, now),
                   ),
                 ),
                 notExists(activeHold),
@@ -213,10 +210,7 @@ export class SocialMediaCleanupOperationRepository extends BaseRepository {
               and(
                 eq(socialMediaCleanupOperations.id, input.operation.id),
                 eq(socialMediaCleanupOperations.status, 'claimed'),
-                eq(
-                  socialMediaCleanupOperations.claimToken,
-                  input.claimToken,
-                ),
+                eq(socialMediaCleanupOperations.claimToken, input.claimToken),
               ),
             )
             .returning();
@@ -298,10 +292,7 @@ export class SocialMediaCleanupOperationRepository extends BaseRepository {
               and(
                 eq(socialMediaAssets.id, claim.assetId),
                 eq(socialMediaAssets.state, 'deleted'),
-                eq(
-                  socialMediaAssets.stateVersion,
-                  claim.expectedStateVersion,
-                ),
+                eq(socialMediaAssets.stateVersion, claim.expectedStateVersion),
               ),
             )
             .limit(1)
