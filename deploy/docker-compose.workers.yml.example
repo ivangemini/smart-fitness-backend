@@ -1,0 +1,50 @@
+name: smart-fitness-workers-template
+
+x-worker-defaults: &worker-defaults
+  image: example.invalid/smart-fitness-backend:replace-me
+  env_file:
+    - /etc/smart-fitness/backend.env
+  profiles:
+    - workers-manual
+  restart: "no"
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=64m
+  security_opt:
+    - no-new-privileges:true
+  stop_grace_period: 10m
+
+services:
+  worker-readiness:
+    <<: *worker-defaults
+    command: ["npm", "run", "social:media-worker-readiness"]
+
+  media-cleanup-once:
+    <<: *worker-defaults
+    command:
+      ["npm", "run", "social:media-cleanup-worker", "--", "--mode", "once", "--batch-size", "25"]
+
+  media-delivery:
+    <<: *worker-defaults
+    command:
+      ["npm", "run", "social:media-delivery-worker", "--", "--operation", "process", "--mode", "continuous", "--batch-size", "25", "--poll-interval-ms", "5000"]
+
+  media-delivery-recovery-once:
+    <<: *worker-defaults
+    command:
+      ["npm", "run", "social:media-delivery-worker", "--", "--operation", "recover", "--mode", "once", "--batch-size", "25"]
+
+  media-moderation:
+    <<: *worker-defaults
+    command:
+      ["npm", "run", "social:media-moderation-worker", "--", "--operation", "process", "--mode", "continuous", "--batch-size", "25", "--poll-interval-ms", "5000"]
+
+  media-moderation-recovery-once:
+    <<: *worker-defaults
+    command:
+      ["npm", "run", "social:media-moderation-worker", "--", "--operation", "recover", "--mode", "once", "--batch-size", "25"]
+
+  media-upload-expiry-once:
+    <<: *worker-defaults
+    command:
+      ["npm", "run", "social:media-upload-expiry-worker", "--", "--mode", "once", "--batch-size", "25"]
