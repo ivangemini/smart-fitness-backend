@@ -33,19 +33,32 @@ jobs:
 
           path = Path('scripts/apply-social-media-appeals-s7-7.py')
           source = path.read_text()
-          old = '''replace_once(
+          old_index = '''replace_once(
               "src/repositories/index.ts",
               "export { SocialMediaAssetRepository } from './social-media-asset-repository.js';",
               "export { SocialMediaAppealRepository } from './social-media-appeal-repository.js';\\nexport type { CreateSocialMediaAppealRowInput } from './social-media-appeal-repository.js';\\nexport { SocialMediaAssetRepository } from './social-media-asset-repository.js';",
           )'''
-          new = '''replace_once(
+          new_index = '''replace_once(
               "src/repositories/index.ts",
               "export { SocialMediaModerationRepository } from './social-media-moderation-repository.js';",
               "export { SocialMediaAppealRepository } from './social-media-appeal-repository.js';\\nexport type { CreateSocialMediaAppealRowInput } from './social-media-appeal-repository.js';\\nexport { SocialMediaModerationRepository } from './social-media-moderation-repository.js';",
           )'''
-          if source.count(old) != 1:
+          if source.count(old_index) != 1:
               raise SystemExit('repository index patch-script anchor mismatch')
-          path.write_text(source.replace(old, new))
+          source = source.replace(old_index, new_index)
+
+          old_fixture = '''    if source.count(anchor) != 1:
+                  raise SystemExit(f"asset fixture mismatch: {name}")
+              path.write_text(source.replace(anchor, replacement))'''
+          new_fixture = '''    if source.count(anchor) == 1:
+                  path.write_text(source.replace(anchor, replacement))
+              elif source.count(replacement) == 1:
+                  continue
+              else:
+                  raise SystemExit(f"asset fixture mismatch: {name}")'''
+          if source.count(old_fixture) != 1:
+              raise SystemExit('fixture-loop patch-script anchor mismatch')
+          path.write_text(source.replace(old_fixture, new_fixture))
           PY
           python scripts/apply-social-media-appeals-s7-7.py
           python - <<'PY'
