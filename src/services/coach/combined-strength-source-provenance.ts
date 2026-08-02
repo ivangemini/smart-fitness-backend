@@ -66,12 +66,7 @@ const readNumber = (value: unknown, field: string): number => {
 
 const readNullableRpe = (value: unknown): number | null => {
   if (value === null) return null;
-  if (
-    typeof value !== 'number' ||
-    !Number.isFinite(value) ||
-    value < 6 ||
-    value > 10
-  ) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 6 || value > 10) {
     throw new AppError(
       409,
       'COACH_COMBINED_STRENGTH_SOURCE_INVALID',
@@ -247,16 +242,9 @@ export const readRecoveredCombinedStrengthSourceRevision = (
   strength: CoachRunWithAgents,
   sourceSessionId: string,
 ): number | undefined => {
-  if (
-    isRecord(operation.payload) &&
-    isRecord(operation.payload.coachMetadata)
-  ) {
+  if (isRecord(operation.payload) && isRecord(operation.payload.coachMetadata)) {
     const value = operation.payload.coachMetadata.sourceSessionRevision;
-    if (
-      typeof value === 'number' &&
-      Number.isSafeInteger(value) &&
-      value >= 0
-    ) {
+    if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
       return value;
     }
   }

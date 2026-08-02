@@ -188,13 +188,9 @@ describe('safety recovery sync', () => {
 
   it('soft-deletes both entity types', async () => {
     const harness = makeRepositories();
-    const limitationDeleteOperation = limitationOperation({
-      operationType: 'delete',
-    });
+    const limitationDeleteOperation = limitationOperation({ operationType: 'delete' });
     delete limitationDeleteOperation.payload;
-    const recoveryDeleteOperation = recoveryOperation({
-      operationType: 'delete',
-    });
+    const recoveryDeleteOperation = recoveryOperation({ operationType: 'delete' });
     delete recoveryDeleteOperation.payload;
 
     await applySafetyRecoveryOperation(
@@ -232,13 +228,10 @@ describe('safety recovery sync', () => {
 
   it('enforces entity ownership before update', async () => {
     const harness = makeRepositories();
-    harness.repositories.userLimitations.getById = vi.fn(
-      async () =>
-        ({
-          id: limitationId,
-          userId: '99999999-9999-4999-8999-999999999999',
-        }) as never,
-    );
+    harness.repositories.userLimitations.getById = vi.fn(async () => ({
+      id: limitationId,
+      userId: '99999999-9999-4999-8999-999999999999',
+    } as never));
 
     await expect(
       applySafetyRecoveryOperation(

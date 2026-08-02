@@ -42,11 +42,7 @@ export type DeleteFoodEntryInput = {
 export class FoodEntryRepository extends BaseRepository {
   async getById(id: string): Promise<FoodEntryRow | null> {
     return this.execute(async () => {
-      const [row] = await this.db
-        .select()
-        .from(foodEntries)
-        .where(eq(foodEntries.id, id))
-        .limit(1);
+      const [row] = await this.db.select().from(foodEntries).where(eq(foodEntries.id, id)).limit(1);
       return row ?? null;
     }, 'Failed to load food entry');
   }
@@ -96,12 +92,7 @@ export class FoodEntryRepository extends BaseRepository {
       const [updated] = await this.db
         .update(foodEntries)
         .set(values)
-        .where(
-          and(
-            eq(foodEntries.id, input.id),
-            eq(foodEntries.userId, input.userId),
-          ),
-        )
+        .where(and(eq(foodEntries.id, input.id), eq(foodEntries.userId, input.userId)))
         .returning();
       if (!updated) {
         throw new Error('Food entry update returned no row');
@@ -121,12 +112,7 @@ export class FoodEntryRepository extends BaseRepository {
           deviceId: input.deviceId ?? null,
           revision: BigInt(input.revision),
         })
-        .where(
-          and(
-            eq(foodEntries.id, input.id),
-            eq(foodEntries.userId, input.userId),
-          ),
-        )
+        .where(and(eq(foodEntries.id, input.id), eq(foodEntries.userId, input.userId)))
         .returning();
       return updated ?? null;
     }, 'Failed to delete food entry');

@@ -42,11 +42,8 @@ runTests('social moderation operations', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists)
-      await adminPool.query(`create database ${databaseName};`);
-    await pool.query(
-      'drop schema if exists public cascade; create schema public;',
-    );
+    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
+    await pool.query('drop schema if exists public cascade; create schema public;');
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },
@@ -276,12 +273,12 @@ runTests('social moderation operations', () => {
       service!.transitionReport(input),
       service!.transitionReport(input),
     ]);
-    expect(
-      results.filter((result) => result.status === 'fulfilled'),
-    ).toHaveLength(1);
-    expect(
-      results.filter((result) => result.status === 'rejected'),
-    ).toHaveLength(1);
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(
+      1,
+    );
+    expect(results.filter((result) => result.status === 'rejected')).toHaveLength(
+      1,
+    );
     const count = await pool!.query<{ count: string }>(
       `select count(*)::text as count
        from social_moderation_actions

@@ -58,13 +58,7 @@ export const userLimitationPayloadSchema = z
   .object({
     schemaVersion: z.literal(1),
     id: z.string().uuid().optional(),
-    kind: z.enum([
-      'injury',
-      'pain',
-      'mobility',
-      'medical_restriction',
-      'other',
-    ]),
+    kind: z.enum(['injury', 'pain', 'mobility', 'medical_restriction', 'other']),
     bodyRegion: bodyRegionSchema,
     side: z.enum(['left', 'right', 'bilateral', 'midline', 'not_applicable']),
     severity: z.enum(['mild', 'moderate', 'severe']),
@@ -120,8 +114,7 @@ export const userLimitationPayloadSchema = z
       context.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['movementPatterns'],
-        message:
-          'Avoid-movement limitations require at least one movement pattern',
+        message: 'Avoid-movement limitations require at least one movement pattern',
       });
     }
   });
@@ -185,10 +178,7 @@ const parseDateTime = (value: string, field: string): Date => {
 const parseDateOnly = (value: string | null, field: string): Date | null => {
   if (value === null) return null;
   const parsed = new Date(`${value}T00:00:00.000Z`);
-  if (
-    !Number.isFinite(parsed.getTime()) ||
-    parsed.toISOString().slice(0, 10) !== value
-  ) {
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
     throw new AppError(400, 'SYNC_INVALID_ENTITY_PAYLOAD', `Invalid ${field}`);
   }
   return parsed;
@@ -273,9 +263,7 @@ export const applySafetyRecoveryOperation = async (
   validateSafetyRecoveryOperation(operation);
 
   if (isUserLimitationEntity(operation.entityType)) {
-    const existing = await repositories.userLimitations.getById(
-      operation.entityId,
-    );
+    const existing = await repositories.userLimitations.getById(operation.entityId);
     assertOwnership(existing?.userId ?? null, userId);
     if (operation.operationType === 'delete') {
       await repositories.userLimitations.softDelete({
@@ -310,9 +298,7 @@ export const applySafetyRecoveryOperation = async (
     return;
   }
 
-  const existing = await repositories.recoveryCheckIns.getById(
-    operation.entityId,
-  );
+  const existing = await repositories.recoveryCheckIns.getById(operation.entityId);
   assertOwnership(existing?.userId ?? null, userId);
   if (operation.operationType === 'delete') {
     await repositories.recoveryCheckIns.softDelete({

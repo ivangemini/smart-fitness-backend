@@ -56,9 +56,7 @@ export const createPasswordResetService = (
   const now = options.now ?? (() => new Date());
 
   return {
-    requestReset: async ({
-      email,
-    }: RequestPasswordResetInput): Promise<void> => {
+    requestReset: async ({ email }: RequestPasswordResetInput): Promise<void> => {
       const normalizedEmail = normalizeEmail(email);
       const [user] = await db
         .select()
@@ -120,10 +118,7 @@ export const createPasswordResetService = (
       }
     },
 
-    resetPassword: async ({
-      token,
-      newPassword,
-    }: ResetPasswordInput): Promise<void> => {
+    resetPassword: async ({ token, newPassword }: ResetPasswordInput): Promise<void> => {
       const tokenHash = hashToken(token);
       const resetAt = now();
       const newPasswordHash = await hashPassword(newPassword);

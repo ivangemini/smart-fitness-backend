@@ -1,19 +1,7 @@
-import {
-  pgTable,
-  index,
-  integer,
-  jsonb,
-  text,
-  uuid,
-  varchar,
-} from 'drizzle-orm/pg-core';
+import { pgTable, index, integer, jsonb, text, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { users } from '../users.js';
-import {
-  createSyncColumns,
-  createSyncIndexes,
-  createUserIndex,
-} from '../common.js';
+import { createSyncColumns, createSyncIndexes, createUserIndex } from '../common.js';
 
 export const workoutTemplates = pgTable(
   'workout_templates',

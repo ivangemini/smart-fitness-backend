@@ -9,10 +9,7 @@ import {
   type CoachRunWithAgents,
   type RepositoryLayer,
 } from '../../repositories/index.js';
-import type {
-  CoachRunError,
-  CoachRunStatus,
-} from '../../schema/coach/index.js';
+import type { CoachRunError, CoachRunStatus } from '../../schema/coach/index.js';
 import {
   createNutritionCoachOrchestrator,
   type NutritionCoachOrchestrator,
@@ -35,10 +32,7 @@ export type StartCombinedCoachRunInput = {
 };
 
 export type CombinedCoachOrchestrator = {
-  startRun(
-    userId: string,
-    input?: StartCombinedCoachRunInput,
-  ): Promise<CoachRunWithAgents>;
+  startRun(userId: string, input?: StartCombinedCoachRunInput): Promise<CoachRunWithAgents>;
   getRun(userId: string, runId: string): Promise<CoachRunWithAgents>;
 };
 
@@ -59,8 +53,7 @@ const toCoachRunError = (error: unknown): CoachRunError => {
   }
   return {
     code: 'COMBINED_COACH_RUN_FAILED',
-    message:
-      error instanceof Error ? error.message : 'Combined Coach run failed',
+    message: error instanceof Error ? error.message : 'Combined Coach run failed',
   };
 };
 
@@ -144,7 +137,9 @@ export const createCombinedCoachOrchestrator = (
       userId,
       domain: 'combined',
       requestType: 'combined_review',
-      ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+      ...(input.idempotencyKey
+        ? { idempotencyKey: input.idempotencyKey }
+        : {}),
       requestData,
       policyVersions: {
         finalGuardrail: COMBINED_COACH_REVIEW_POLICY_VERSION,

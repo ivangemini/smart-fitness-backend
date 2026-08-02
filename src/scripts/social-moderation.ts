@@ -26,7 +26,9 @@ import {
   SocialModerationRestrictionServiceError,
 } from '../services/social-moderation-restriction/index.js';
 
-const operatorIdSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._@-]{2,79}$/);
+const operatorIdSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._@-]{2,79}$/);
 
 const listCommandSchema = z
   .object({
@@ -154,7 +156,12 @@ export const parseSocialModerationCliArgs = (
   }
 
   if (command === 'restrict') {
-    rejectUnknownFlags(flags, ['action', 'report-id', 'operator-id', 'reason']);
+    rejectUnknownFlags(flags, [
+      'action',
+      'report-id',
+      'operator-id',
+      'reason',
+    ]);
     const input = {
       command,
       action: flags.get('action'),
@@ -240,8 +247,7 @@ const main = async (): Promise<void> => {
       error instanceof SocialModerationRestrictionServiceError
         ? error.code
         : 'SOCIAL_MODERATION_CLI_ERROR';
-    const message =
-      error instanceof Error ? error.message : 'Moderation command failed';
+    const message = error instanceof Error ? error.message : 'Moderation command failed';
     process.stderr.write(`${JSON.stringify({ error: { code, message } })}\n`);
     process.exitCode = 1;
   }

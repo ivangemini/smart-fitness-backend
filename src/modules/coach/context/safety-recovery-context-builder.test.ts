@@ -128,11 +128,7 @@ describe('safety recovery context builder', () => {
     };
 
     await expect(
-      buildSafetyRecoveryContext(
-        reader,
-        { userId, lookbackDays: 0 },
-        generatedAt,
-      ),
+      buildSafetyRecoveryContext(reader, { userId, lookbackDays: 0 }, generatedAt),
     ).rejects.toThrow('lookbackDays must be an integer from 1 to 31');
   });
 });

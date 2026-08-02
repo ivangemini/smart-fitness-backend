@@ -48,4 +48,5 @@ export const socialWorkoutComments = pgTable(
   ],
 );
 
-export type SocialWorkoutCommentRow = typeof socialWorkoutComments.$inferSelect;
+export type SocialWorkoutCommentRow =
+  typeof socialWorkoutComments.$inferSelect;

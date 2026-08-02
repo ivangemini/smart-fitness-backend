@@ -83,9 +83,7 @@ export const validateNutritionStrategyProposal = (
   });
 
   if (context.currentTarget) {
-    const change = Math.abs(
-      output.calorieTarget - context.currentTarget.calories,
-    );
+    const change = Math.abs(output.calorieTarget - context.currentTarget.calories);
     if (change > context.policy.maximumCalorieChange) {
       issues.push({
         code: 'NUTRITION_STRATEGY_CALORIE_CHANGE_TOO_LARGE',
@@ -97,8 +95,7 @@ export const validateNutritionStrategyProposal = (
   }
 
   if (
-    output.adjustmentCadenceDays <
-      context.policy.minimumAdjustmentCadenceDays ||
+    output.adjustmentCadenceDays < context.policy.minimumAdjustmentCadenceDays ||
     output.adjustmentCadenceDays > context.policy.maximumAdjustmentCadenceDays
   ) {
     issues.push({
@@ -117,16 +114,14 @@ export const validateNutritionStrategyProposal = (
       code: 'NUTRITION_STRATEGY_MACRO_CALORIES_BLOCKED',
       severity: 'block',
       path: 'macros',
-      message:
-        'Macro calories materially disagree with the proposed calorie target.',
+      message: 'Macro calories materially disagree with the proposed calorie target.',
     });
   } else if (absoluteMismatch > NUTRITION_STRATEGY_MACRO_TOLERANCE_KCAL) {
     issues.push({
       code: 'NUTRITION_STRATEGY_MACRO_CALORIES_REVIEW',
       severity: 'modify',
       path: 'macros',
-      message:
-        'Macro calories must be reconciled with the proposed calorie target.',
+      message: 'Macro calories must be reconciled with the proposed calorie target.',
     });
   }
 

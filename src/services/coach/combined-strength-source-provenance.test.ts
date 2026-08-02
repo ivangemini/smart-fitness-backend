@@ -1,9 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type {
-  CoachRunWithAgents,
-  RepositoryLayer,
-} from '../../repositories/index.js';
+import type { CoachRunWithAgents, RepositoryLayer } from '../../repositories/index.js';
 import type { CoachRunRow } from '../../schema/coach/index.js';
 import {
   buildCombinedStrengthApplicationProvenance,
@@ -31,9 +28,7 @@ const sourceSet = {
   actualRpe: 7.5,
 };
 
-const strengthChild = (
-  revision: number | undefined = 7,
-): CoachRunWithAgents => {
+const strengthChild = (revision: number | undefined = 7): CoachRunWithAgents => {
   const session = {
     id: sessionId,
     workoutId: 'push-a',
@@ -66,13 +61,11 @@ const strengthChild = (
   return { run, agentRuns: [] };
 };
 
-const createRepositories = (
-  input: {
-    currentRevision?: bigint;
-    currentWeight?: number;
-    missing?: boolean;
-  } = {},
-) => {
+const createRepositories = (input: {
+  currentRevision?: bigint;
+  currentWeight?: number;
+  missing?: boolean;
+} = {}) => {
   const getCompletedSessionById = vi.fn(
     async (requestedUserId: string, requestedSessionId: string) =>
       input.missing ||
@@ -117,10 +110,7 @@ describe('Combined Strength source provenance', () => {
         sourceSessionId: sessionId,
       }),
     ).resolves.toBe(7);
-    expect(harness.getCompletedSessionById).toHaveBeenCalledWith(
-      userId,
-      sessionId,
-    );
+    expect(harness.getCompletedSessionById).toHaveBeenCalledWith(userId, sessionId);
     expect(harness.listSetsForSessions).not.toHaveBeenCalled();
   });
 
@@ -152,10 +142,7 @@ describe('Combined Strength source provenance', () => {
       }),
     ).resolves.toBe(9);
 
-    const changed = createRepositories({
-      currentRevision: 9n,
-      currentWeight: 82.5,
-    });
+    const changed = createRepositories({ currentRevision: 9n, currentWeight: 82.5 });
     await expect(
       resolveCurrentCombinedStrengthSourceRevision({
         repositories: changed.repositories,

@@ -29,12 +29,8 @@ if (adminDatabaseUrl) {
 }
 
 runRepoTests('repository layer 1.0', () => {
-  const adminPool = adminDatabaseUrl
-    ? new Pool({ connectionString: adminDatabaseUrl.toString() })
-    : null;
-  const repoPool = repoDatabaseUrl
-    ? new Pool({ connectionString: repoDatabaseUrl.toString() })
-    : null;
+  const adminPool = adminDatabaseUrl ? new Pool({ connectionString: adminDatabaseUrl.toString() }) : null;
+  const repoPool = repoDatabaseUrl ? new Pool({ connectionString: repoDatabaseUrl.toString() }) : null;
   let database: ReturnType<typeof createDatabase> | null = null;
   let repositories: ReturnType<typeof createRepositoryLayer> | null = null;
 
@@ -52,9 +48,7 @@ runRepoTests('repository layer 1.0', () => {
       await adminPool.query(`create database ${repoDatabaseName};`);
     }
 
-    await repoPool.query(
-      'drop schema if exists public cascade; create schema public;',
-    );
+    await repoPool.query('drop schema if exists public cascade; create schema public;');
 
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
@@ -74,9 +68,7 @@ runRepoTests('repository layer 1.0', () => {
       return;
     }
 
-    await repoPool.query(
-      'truncate sessions, devices, users restart identity cascade;',
-    );
+    await repoPool.query('truncate sessions, devices, users restart identity cascade;');
   });
 
   afterAll(async () => {
@@ -93,14 +85,7 @@ runRepoTests('repository layer 1.0', () => {
     return repositories;
   };
 
-  const createUserFixture = async (
-    overrides: Partial<{
-      email: string;
-      displayName: string | null;
-      avatarUrl: string | null;
-      passwordHash: string;
-    }> = {},
-  ) => {
+  const createUserFixture = async (overrides: Partial<{ email: string; displayName: string | null; avatarUrl: string | null; passwordHash: string }> = {}) => {
     const user = await repo().users.createUser({
       email: overrides.email ?? `user-${randomUUID()}@example.com`,
       passwordHash: overrides.passwordHash ?? 'hash-1',
@@ -111,14 +96,7 @@ runRepoTests('repository layer 1.0', () => {
     return user;
   };
 
-  const createDeviceFixture = async (
-    userId: string,
-    overrides: Partial<{
-      deviceName: string;
-      platform: string;
-      appVersion: string;
-    }> = {},
-  ) => {
+  const createDeviceFixture = async (userId: string, overrides: Partial<{ deviceName: string; platform: string; appVersion: string }> = {}) => {
     const device = await repo().devices.registerDevice({
       userId,
       deviceName: overrides.deviceName ?? `device-${randomUUID()}`,
@@ -132,11 +110,7 @@ runRepoTests('repository layer 1.0', () => {
   const createSessionFixture = async (
     userId: string,
     deviceId: string,
-    overrides: Partial<{
-      id: string;
-      refreshTokenHash: string;
-      expiresAt: Date;
-    }> = {},
+    overrides: Partial<{ id: string; refreshTokenHash: string; expiresAt: Date }> = {},
   ) => {
     const session = await repo().sessions.createSession({
       id: overrides.id ?? randomUUID(),
@@ -150,9 +124,7 @@ runRepoTests('repository layer 1.0', () => {
   };
 
   it('creates a user', async () => {
-    const user = await createUserFixture({
-      email: `USER-${randomUUID()}@EXAMPLE.COM`,
-    });
+    const user = await createUserFixture({ email: `USER-${randomUUID()}@EXAMPLE.COM` });
 
     expect(user.email).toBe(user.email.toLowerCase());
     expect(user.displayName).toBe('Alice');
@@ -187,9 +159,7 @@ runRepoTests('repository layer 1.0', () => {
         passwordHash: 'hash-2',
         displayName: 'Duplicate',
       }),
-    ).rejects.toMatchObject<Partial<ConflictRepositoryError>>({
-      code: 'REPOSITORY_CONFLICT',
-    });
+    ).rejects.toMatchObject<Partial<ConflictRepositoryError>>({ code: 'REPOSITORY_CONFLICT' });
   });
 
   it('updates a user and increments revision', async () => {
@@ -213,17 +183,13 @@ runRepoTests('repository layer 1.0', () => {
         displayName: 'Stale Update',
         expectedRevision: user.revision + 1n,
       }),
-    ).rejects.toMatchObject<Partial<ConflictRepositoryError>>({
-      code: 'REPOSITORY_CONFLICT',
-    });
+    ).rejects.toMatchObject<Partial<ConflictRepositoryError>>({ code: 'REPOSITORY_CONFLICT' });
   });
 
   it('soft deletes a user and hides it from default lookups', async () => {
     const user = await createUserFixture();
 
-    const deleted = await repo().users.softDelete(user.id, {
-      expectedRevision: user.revision,
-    });
+    const deleted = await repo().users.softDelete(user.id, { expectedRevision: user.revision });
     const visible = await repo().users.getById(user.id);
     const raw = await repo().users.getById(user.id, { includeDeleted: true });
 
@@ -233,9 +199,7 @@ runRepoTests('repository layer 1.0', () => {
   });
 
   it('rejects soft delete for a missing user', async () => {
-    await expect(repo().users.softDelete(randomUUID())).rejects.toMatchObject<
-      Partial<NotFoundRepositoryError>
-    >({
+    await expect(repo().users.softDelete(randomUUID())).rejects.toMatchObject<Partial<NotFoundRepositoryError>>({
       code: 'REPOSITORY_NOT_FOUND',
     });
   });
@@ -251,11 +215,7 @@ runRepoTests('repository layer 1.0', () => {
 
   it('upserts a device on the unique user/device/platform key', async () => {
     const user = await createUserFixture();
-    const first = await createDeviceFixture(user.id, {
-      deviceName: 'iPhone',
-      platform: 'ios',
-      appVersion: '1.0.0',
-    });
+    const first = await createDeviceFixture(user.id, { deviceName: 'iPhone', platform: 'ios', appVersion: '1.0.0' });
     const beforeSeenAt = first.lastSeenAt;
 
     const upserted = await repo().devices.registerDevice({
@@ -267,28 +227,17 @@ runRepoTests('repository layer 1.0', () => {
 
     expect(upserted.id).toBe(first.id);
     expect(upserted.appVersion).toBe('1.0.1');
-    expect(upserted.lastSeenAt.getTime()).toBeGreaterThanOrEqual(
-      beforeSeenAt.getTime(),
-    );
+    expect(upserted.lastSeenAt.getTime()).toBeGreaterThanOrEqual(beforeSeenAt.getTime());
     expect(upserted.revision).toBeGreaterThanOrEqual(first.revision);
   });
 
   it('lists user devices with pagination', async () => {
     const user = await createUserFixture();
-    const first = await createDeviceFixture(user.id, {
-      deviceName: 'First',
-      appVersion: '1.0.0',
-    });
+    const first = await createDeviceFixture(user.id, { deviceName: 'First', appVersion: '1.0.0' });
     await new Promise((resolve) => setTimeout(resolve, 5));
-    const second = await createDeviceFixture(user.id, {
-      deviceName: 'Second',
-      appVersion: '1.0.0',
-    });
+    const second = await createDeviceFixture(user.id, { deviceName: 'Second', appVersion: '1.0.0' });
 
-    const page = await repo().devices.listUserDevices(user.id, {
-      limit: 1,
-      offset: 0,
-    });
+    const page = await repo().devices.listUserDevices(user.id, { limit: 1, offset: 0 });
 
     expect(page.total).toBe(2);
     expect(page.limit).toBe(1);
@@ -299,9 +248,7 @@ runRepoTests('repository layer 1.0', () => {
   it('rejects invalid pagination limits', async () => {
     const user = await createUserFixture();
 
-    await expect(
-      repo().devices.listUserDevices(user.id, { limit: 0 }),
-    ).rejects.toMatchObject<Partial<ValidationRepositoryError>>({
+    await expect(repo().devices.listUserDevices(user.id, { limit: 0 })).rejects.toMatchObject<Partial<ValidationRepositoryError>>({
       code: 'REPOSITORY_VALIDATION_ERROR',
     });
   });
@@ -311,22 +258,15 @@ runRepoTests('repository layer 1.0', () => {
     const device = await createDeviceFixture(user.id);
     const previous = device.lastSeenAt;
 
-    const updated = await repo().devices.updateLastSeen(device.id, {
-      appVersion: '1.0.1',
-      expectedRevision: device.revision,
-    });
+    const updated = await repo().devices.updateLastSeen(device.id, { appVersion: '1.0.1', expectedRevision: device.revision });
 
     expect(updated.appVersion).toBe('1.0.1');
-    expect(updated.lastSeenAt.getTime()).toBeGreaterThanOrEqual(
-      previous.getTime(),
-    );
+    expect(updated.lastSeenAt.getTime()).toBeGreaterThanOrEqual(previous.getTime());
     expect(updated.revision).toBe(device.revision + 1n);
   });
 
   it('rejects last seen updates for a missing device', async () => {
-    await expect(
-      repo().devices.updateLastSeen(randomUUID()),
-    ).rejects.toMatchObject<Partial<NotFoundRepositoryError>>({
+    await expect(repo().devices.updateLastSeen(randomUUID())).rejects.toMatchObject<Partial<NotFoundRepositoryError>>({
       code: 'REPOSITORY_NOT_FOUND',
     });
   });
@@ -335,9 +275,7 @@ runRepoTests('repository layer 1.0', () => {
     const user = await createUserFixture();
     const device = await createDeviceFixture(user.id);
 
-    const revoked = await repo().devices.revoke(device.id, {
-      expectedRevision: device.revision,
-    });
+    const revoked = await repo().devices.revoke(device.id, { expectedRevision: device.revision });
     const visible = await repo().devices.getById(device.id);
 
     expect(revoked.deletedAt).not.toBeNull();
@@ -392,9 +330,7 @@ runRepoTests('repository layer 1.0', () => {
         expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000),
         expectedRefreshTokenHash: 'stale-token',
       }),
-    ).rejects.toMatchObject<Partial<UnauthorizedRepositoryError>>({
-      code: 'REPOSITORY_UNAUTHORIZED',
-    });
+    ).rejects.toMatchObject<Partial<UnauthorizedRepositoryError>>({ code: 'REPOSITORY_UNAUTHORIZED' });
   });
 
   it('revokes a session', async () => {
@@ -402,18 +338,14 @@ runRepoTests('repository layer 1.0', () => {
     const device = await createDeviceFixture(user.id);
     const session = await createSessionFixture(user.id, device.id);
 
-    const revoked = await repo().sessions.revokeSession(session.id, {
-      expectedRevision: session.revision,
-    });
+    const revoked = await repo().sessions.revokeSession(session.id, { expectedRevision: session.revision });
 
     expect(revoked.revokedAt).not.toBeNull();
     expect(revoked.revision).toBe(session.revision + 1n);
   });
 
   it('rejects revoking a missing session', async () => {
-    await expect(
-      repo().sessions.revokeSession(randomUUID()),
-    ).rejects.toMatchObject<Partial<NotFoundRepositoryError>>({
+    await expect(repo().sessions.revokeSession(randomUUID())).rejects.toMatchObject<Partial<NotFoundRepositoryError>>({
       code: 'REPOSITORY_NOT_FOUND',
     });
   });
@@ -433,20 +365,14 @@ runRepoTests('repository layer 1.0', () => {
     ]);
 
     expect(revokedCount).toBe(3);
-    expect(
-      revokedSessions.every((session) => session?.revokedAt !== null),
-    ).toBe(true);
+    expect(revokedSessions.every((session) => session?.revokedAt !== null)).toBe(true);
   });
 
   it('commits multi-repository transactions', async () => {
     const email = `tx-${randomUUID()}@example.com`;
 
     await repo().runInTransaction(async (tx) => {
-      const user = await tx.users.createUser({
-        email,
-        passwordHash: 'hash-tx',
-        displayName: 'Tx User',
-      });
+      const user = await tx.users.createUser({ email, passwordHash: 'hash-tx', displayName: 'Tx User' });
       const device = await tx.devices.registerDevice({
         userId: user.id,
         deviceName: 'Tx Device',
@@ -462,9 +388,7 @@ runRepoTests('repository layer 1.0', () => {
       });
     });
 
-    const persisted = await repo().users.getByEmail(email, {
-      includeDeleted: true,
-    });
+    const persisted = await repo().users.getByEmail(email, { includeDeleted: true });
     expect(persisted).not.toBeNull();
   });
 
@@ -473,11 +397,7 @@ runRepoTests('repository layer 1.0', () => {
 
     await expect(
       repo().runInTransaction(async (tx) => {
-        const user = await tx.users.createUser({
-          email,
-          passwordHash: 'hash-tx',
-          displayName: 'Tx User',
-        });
+        const user = await tx.users.createUser({ email, passwordHash: 'hash-tx', displayName: 'Tx User' });
         await tx.devices.registerDevice({
           userId: user.id,
           deviceName: 'Tx Device',
@@ -488,9 +408,7 @@ runRepoTests('repository layer 1.0', () => {
       }),
     ).rejects.toThrow('rollback');
 
-    const persisted = await repo().users.getByEmail(email, {
-      includeDeleted: true,
-    });
+    const persisted = await repo().users.getByEmail(email, { includeDeleted: true });
     expect(persisted).toBeNull();
   });
 });

@@ -10,8 +10,7 @@ import { updateProfileBodySchema } from './schemas.js';
 
 type RequestWithDb = { db: Database };
 
-const getDb = (server: unknown): Database =>
-  (server as unknown as RequestWithDb).db;
+const getDb = (server: unknown): Database => ((server as unknown) as RequestWithDb).db;
 
 const formatProfileResponse = (profile: {
   id: string;
@@ -24,10 +23,7 @@ const formatProfileResponse = (profile: {
   user: profile,
 });
 
-const buildUpdateProfileInput = (body: {
-  displayName?: string | null | undefined;
-  avatarUrl?: string | null | undefined;
-}): UpdateProfileInput => {
+const buildUpdateProfileInput = (body: { displayName?: string | null | undefined; avatarUrl?: string | null | undefined }): UpdateProfileInput => {
   const update: UpdateProfileInput = {};
   if (body.displayName !== undefined) {
     update.displayName = body.displayName;
@@ -47,9 +43,7 @@ export const registerUserRoutes = (app: FastifyInstance): void => {
 
     const service = createProfileService(getDb(request.server));
     try {
-      return formatProfileResponse(
-        await service.getProfile(request.auth.user.id),
-      );
+      return formatProfileResponse(await service.getProfile(request.auth.user.id));
     } catch (error) {
       const appError = repositoryErrorToAppError(error);
       if (appError) {
@@ -67,12 +61,7 @@ export const registerUserRoutes = (app: FastifyInstance): void => {
     const body = updateProfileBodySchema.parse(request.body);
     const service = createProfileService(getDb(request.server));
     try {
-      return formatProfileResponse(
-        await service.updateProfile(
-          request.auth.user.id,
-          buildUpdateProfileInput(body),
-        ),
-      );
+      return formatProfileResponse(await service.updateProfile(request.auth.user.id, buildUpdateProfileInput(body)));
     } catch (error) {
       const appError = repositoryErrorToAppError(error);
       if (appError) {

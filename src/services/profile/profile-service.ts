@@ -1,9 +1,6 @@
 import type { Database } from '../../db/client.js';
 import { createRepositoryLayer } from '../../repositories/index.js';
-import {
-  NotFoundRepositoryError,
-  ValidationRepositoryError,
-} from '../../lib/repository-errors.js';
+import { NotFoundRepositoryError, ValidationRepositoryError } from '../../lib/repository-errors.js';
 import type { UserRow } from '../../schema/users.js';
 import type { UpdateUserInput } from '../../repositories/user-repository.js';
 
@@ -23,10 +20,7 @@ export type UpdateProfileInput = {
 
 export type ProfileService = {
   getProfile: (userId: string) => Promise<ProfileDto>;
-  updateProfile: (
-    userId: string,
-    input: UpdateProfileInput,
-  ) => Promise<ProfileDto>;
+  updateProfile: (userId: string, input: UpdateProfileInput) => Promise<ProfileDto>;
 };
 
 const toProfileDto = (user: UserRow): ProfileDto => ({
@@ -51,12 +45,9 @@ const assertUpdateProvided = (input: UpdateProfileInput): void => {
   const hasAvatarUrl = input.avatarUrl !== undefined;
 
   if (!hasDisplayName && !hasAvatarUrl) {
-    throw new ValidationRepositoryError(
-      'At least one profile field must be provided',
-      {
-        allowedFields: ['displayName', 'avatarUrl'],
-      },
-    );
+    throw new ValidationRepositoryError('At least one profile field must be provided', {
+      allowedFields: ['displayName', 'avatarUrl'],
+    });
   }
 };
 
@@ -69,14 +60,10 @@ export const createProfileService = (db: Database): ProfileService => {
       return toProfileDto(assertUserExists(user, userId));
     },
 
-    updateProfile: async (
-      userId: string,
-      input: UpdateProfileInput,
-    ): Promise<ProfileDto> => {
+    updateProfile: async (userId: string, input: UpdateProfileInput): Promise<ProfileDto> => {
       assertUpdateProvided(input);
 
-      const update: { displayName?: string | null; avatarUrl?: string | null } =
-        {};
+      const update: { displayName?: string | null; avatarUrl?: string | null } = {};
       if (input.displayName !== undefined) {
         update.displayName = input.displayName;
       }
@@ -84,10 +71,7 @@ export const createProfileService = (db: Database): ProfileService => {
         update.avatarUrl = input.avatarUrl;
       }
 
-      const updated = await repositories.users.update(
-        userId,
-        update as UpdateUserInput,
-      );
+      const updated = await repositories.users.update(userId, update as UpdateUserInput);
       return toProfileDto(updated);
     },
   };

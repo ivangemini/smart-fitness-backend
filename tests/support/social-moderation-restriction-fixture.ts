@@ -107,12 +107,8 @@ export const createSocialModerationRestrictionFixture = async (
       `viewer-post-${randomUUID()}`,
     ],
   );
-  const targetPostId = postRows.rows.find(
-    (row) => row.user_id === targetId,
-  )?.id;
-  const viewerPostId = postRows.rows.find(
-    (row) => row.user_id === viewerId,
-  )?.id;
+  const targetPostId = postRows.rows.find((row) => row.user_id === targetId)?.id;
+  const viewerPostId = postRows.rows.find((row) => row.user_id === viewerId)?.id;
   if (!targetPostId || !viewerPostId) throw new Error('Posts were not created');
 
   const commentRows = await pool.query<{ id: string }>(

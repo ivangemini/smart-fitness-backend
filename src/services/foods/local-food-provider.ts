@@ -17,9 +17,7 @@ const localFoods: FoodItem[] = [
       fat: 3.6,
       fiber: 0,
     },
-    servings: [
-      { id: '100g', label: '100 g', quantity: 100, unit: 'g', grams: 100 },
-    ],
+    servings: [{ id: '100g', label: '100 g', quantity: 100, unit: 'g', grams: 100 }],
     verified: true,
     attribution: {
       provider: 'local',
@@ -71,20 +69,8 @@ const localFoods: FoodItem[] = [
       sugar: 5.1,
     },
     servings: [
-      {
-        id: '100ml',
-        label: '100 ml',
-        quantity: 100,
-        unit: 'ml',
-        milliliters: 100,
-      },
-      {
-        id: 'cup',
-        label: '1 cup',
-        quantity: 240,
-        unit: 'ml',
-        milliliters: 240,
-      },
+      { id: '100ml', label: '100 ml', quantity: 100, unit: 'ml', milliliters: 100 },
+      { id: 'cup', label: '1 cup', quantity: 240, unit: 'ml', milliliters: 240 },
     ],
     verified: true,
     attribution: {
@@ -94,11 +80,7 @@ const localFoods: FoodItem[] = [
   },
 ];
 
-const normalize = (value: string): string =>
-  value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
+const normalize = (value: string): string => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 export class LocalFoodProvider implements FoodProvider {
   readonly name: FoodProviderName = 'local';
@@ -110,11 +92,7 @@ export class LocalFoodProvider implements FoodProvider {
     }
 
     return localFoods.filter((food) => {
-      const haystack = normalize(
-        [food.name, food.brand, food.barcode, food.source.sourceId]
-          .filter(Boolean)
-          .join(' '),
-      );
+      const haystack = normalize([food.name, food.brand, food.barcode, food.source.sourceId].filter(Boolean).join(' '));
       return haystack.includes(normalizedQuery);
     });
   }
@@ -124,11 +102,7 @@ export class LocalFoodProvider implements FoodProvider {
   }
 
   async getById(id: string): Promise<FoodItem | null> {
-    return (
-      localFoods.find(
-        (food) => food.id === id || food.source.sourceId === id,
-      ) ?? null
-    );
+    return localFoods.find((food) => food.id === id || food.source.sourceId === id) ?? null;
   }
 
   async autocomplete(query: string): Promise<string[]> {
@@ -138,13 +112,7 @@ export class LocalFoodProvider implements FoodProvider {
     }
 
     const suggestions = localFoods
-      .filter((food) =>
-        normalize(
-          [food.name, food.brand, food.barcode, food.source.sourceId]
-            .filter(Boolean)
-            .join(' '),
-        ).includes(normalizedQuery),
-      )
+      .filter((food) => normalize([food.name, food.brand, food.barcode, food.source.sourceId].filter(Boolean).join(' ')).includes(normalizedQuery))
       .map((food) => food.name);
 
     return Array.from(new Set(suggestions));

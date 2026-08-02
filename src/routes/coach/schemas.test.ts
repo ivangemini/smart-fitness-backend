@@ -64,9 +64,7 @@ describe('Combined Coach request schema', () => {
       startCombinedCoachRunBodySchema.parse({ requestType: 'combined_apply' }),
     ).toThrow();
     expect(() =>
-      startCombinedCoachRunBodySchema.parse({
-        idempotencyKey: 'x'.repeat(201),
-      }),
+      startCombinedCoachRunBodySchema.parse({ idempotencyKey: 'x'.repeat(201) }),
     ).toThrow();
   });
 });

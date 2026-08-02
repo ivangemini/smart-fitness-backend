@@ -69,11 +69,7 @@ const toDateOnly = (value: Date | null): string | null =>
 
 const safeLookbackDays = (value: number | undefined): number => {
   if (value === undefined) return DEFAULT_SAFETY_RECOVERY_LOOKBACK_DAYS;
-  if (
-    !Number.isInteger(value) ||
-    value < 1 ||
-    value > MAX_SAFETY_RECOVERY_LOOKBACK_DAYS
-  ) {
+  if (!Number.isInteger(value) || value < 1 || value > MAX_SAFETY_RECOVERY_LOOKBACK_DAYS) {
     throw new Error(
       `Safety/recovery lookbackDays must be an integer from 1 to ${MAX_SAFETY_RECOVERY_LOOKBACK_DAYS}`,
     );

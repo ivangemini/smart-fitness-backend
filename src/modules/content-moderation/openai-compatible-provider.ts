@@ -49,7 +49,9 @@ Ordinary discussion of exercise, nutrition, body composition, discomfort, sports
 Do not infer a precise age. possible_minor_safety is only a conservative signal.
 Do not include explanations, quotations, hidden reasoning, or fields outside the schema.`;
 
-export class OpenAiCompatibleContentModerationProvider implements ContentModerationProvider {
+export class OpenAiCompatibleContentModerationProvider
+  implements ContentModerationProvider
+{
   private readonly endpoint: string;
   private readonly apiKey: string;
   private readonly model: string;
@@ -59,9 +61,7 @@ export class OpenAiCompatibleContentModerationProvider implements ContentModerat
   constructor(options: OpenAiCompatibleContentModerationProviderOptions) {
     const baseUrl = options.baseUrl.trim().replace(/\/+$/, '');
     if (!baseUrl || !options.apiKey.trim() || !options.model.trim()) {
-      throw new Error(
-        'Content moderation provider configuration is incomplete',
-      );
+      throw new Error('Content moderation provider configuration is incomplete');
     }
     if (!Number.isInteger(options.timeoutMs) || options.timeoutMs <= 0) {
       throw new Error('Content moderation timeout must be a positive integer');

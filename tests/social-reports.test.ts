@@ -60,11 +60,8 @@ runTests('social reports', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists)
-      await adminPool.query(`create database ${databaseName};`);
-    await pool.query(
-      'drop schema if exists public cascade; create schema public;',
-    );
+    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
+    await pool.query('drop schema if exists public cascade; create schema public;');
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },
@@ -162,7 +159,11 @@ runTests('social reports', () => {
     return id;
   };
 
-  const report = (token: string, url: string, reason = 'spam') =>
+  const report = (
+    token: string,
+    url: string,
+    reason = 'spam',
+  ) =>
     app().inject({
       method: 'POST',
       url,
@@ -293,10 +294,7 @@ runTests('social reports', () => {
     const publicAuthor = await createUser('public_author');
     const privatePostId = await createPost(privateAuthor.user.id);
     const publicPostId = await createPost(publicAuthor.user.id);
-    const commentId = await createComment(
-      publicPostId,
-      privateCommenter.user.id,
-    );
+    const commentId = await createComment(publicPostId, privateCommenter.user.id);
 
     const privatePost = await report(
       reporter.accessToken,
@@ -392,9 +390,7 @@ runTests('social reports', () => {
       ),
     );
 
-    await pool!.query('delete from social_workout_posts where id = $1;', [
-      postId,
-    ]);
+    await pool!.query('delete from social_workout_posts where id = $1;', [postId]);
     const { rows } = await pool!.query<{ count: string }>(
       `select count(*)::text as count
        from social_reports

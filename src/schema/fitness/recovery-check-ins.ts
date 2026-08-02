@@ -19,10 +19,7 @@ export const recoveryCheckIns = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    recordedAt: timestamp('recorded_at', {
-      withTimezone: true,
-      mode: 'date',
-    }).notNull(),
+    recordedAt: timestamp('recorded_at', { withTimezone: true, mode: 'date' }).notNull(),
     sleepDurationHours: numeric('sleep_duration_hours', {
       precision: 4,
       scale: 2,

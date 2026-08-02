@@ -49,20 +49,12 @@ const rethrowCommentError = (error: unknown): never => {
       throw new AppError(409, error.code, 'Social profile is required');
     }
     if (error.code === 'SOCIAL_WORKOUT_COMMENT_NOT_FOUND') {
-      throw new AppError(
-        404,
-        error.code,
-        'Social workout comment was not found',
-      );
+      throw new AppError(404, error.code, 'Social workout comment was not found');
     }
     if (error.code === 'SOCIAL_WORKOUT_COMMENT_IDEMPOTENCY_KEY_REUSE') {
       throw new AppError(409, error.code, 'Comment idempotency key was reused');
     }
-    throw new AppError(
-      400,
-      error.code,
-      'Invalid social workout comment request',
-    );
+    throw new AppError(400, error.code, 'Invalid social workout comment request');
   }
   if (error instanceof SocialWorkoutPostServiceError) {
     if (error.code === 'SOCIAL_WORKOUT_POST_NOT_FOUND') {
@@ -75,11 +67,7 @@ const rethrowCommentError = (error: unknown): never => {
       error.code === 'SOCIAL_PROFILE_PRIVATE' ||
       error.code === 'SOCIAL_RELATION_BLOCKED'
     ) {
-      throw new AppError(
-        403,
-        error.code,
-        'Social workout post is not available',
-      );
+      throw new AppError(403, error.code, 'Social workout post is not available');
     }
     throw new AppError(404, error.code, 'Social profile was not found');
   }

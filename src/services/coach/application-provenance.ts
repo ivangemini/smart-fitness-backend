@@ -36,13 +36,9 @@ const assertRevision = (value: number, field: string): number => {
   return value;
 };
 
-const normalizeSources = (
-  sources: CoachSourceRevision[],
-): CoachSourceRevision[] => {
+const normalizeSources = (sources: CoachSourceRevision[]): CoachSourceRevision[] => {
   if (sources.length < 1 || sources.length > 20) {
-    throw new Error(
-      'Coach provenance requires between 1 and 20 source revisions',
-    );
+    throw new Error('Coach provenance requires between 1 and 20 source revisions');
   }
 
   const normalized = sources
@@ -62,9 +58,7 @@ const normalizeSources = (
   for (const source of normalized) {
     const identity = `${source.entityType}:${source.entityId}`;
     if (identities.has(identity)) {
-      throw new Error(
-        'Coach provenance cannot contain duplicate source entities',
-      );
+      throw new Error('Coach provenance cannot contain duplicate source entities');
     }
     identities.add(identity);
   }
@@ -77,9 +71,7 @@ export const createCoachSourceRevisionFingerprint = (
 ): string => {
   const canonicalSources = normalizeSources(sources);
   const canonicalPayload = canonicalSources
-    .map(
-      (source) => `${source.entityType}:${source.entityId}:${source.revision}`,
-    )
+    .map((source) => `${source.entityType}:${source.entityId}:${source.revision}`)
     .join('\n');
   return `sha256:${createHash('sha256').update(canonicalPayload).digest('hex')}`;
 };
@@ -95,14 +87,8 @@ export const buildCoachApplicationProvenance = (input: {
     sources,
     appliedEntity: {
       entityType: input.appliedEntity.entityType,
-      entityId: assertBoundedText(
-        input.appliedEntity.entityId,
-        'applied entityId',
-      ),
-      revision: assertRevision(
-        input.appliedEntity.revision,
-        'applied revision',
-      ),
+      entityId: assertBoundedText(input.appliedEntity.entityId, 'applied entityId'),
+      revision: assertRevision(input.appliedEntity.revision, 'applied revision'),
     },
   };
 };

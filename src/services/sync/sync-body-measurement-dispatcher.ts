@@ -88,9 +88,7 @@ export const applyBodyMeasurementOperation = async (
   appliedAt: Date,
 ): Promise<void> => {
   validateBodyMeasurementOperation(operation);
-  const existing = await repositories.bodyMeasurements.getById(
-    operation.entityId,
-  );
+  const existing = await repositories.bodyMeasurements.getById(operation.entityId);
   if (existing && existing.userId !== userId) {
     throw new AppError(
       403,

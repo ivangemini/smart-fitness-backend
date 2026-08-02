@@ -43,11 +43,7 @@ describe('Nutrition applied change summary', () => {
           kind: 'nutrition-strategy-proposal',
           proposal: {
             schemaVersion: 'nutrition-strategy-v1',
-            rationaleCodes: [
-              'goal_alignment',
-              'goal_alignment',
-              'training_support',
-            ],
+            rationaleCodes: ['goal_alignment', 'goal_alignment', 'training_support'],
           },
           guardrail: { policyVersion: 'nutrition-strategy-v1' },
         },

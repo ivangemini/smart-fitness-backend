@@ -12,10 +12,7 @@ const defaultHeaders = {
 const isAllowedOrigin = (origin: string, allowlist: string[]): boolean =>
   allowlist.includes('*') || allowlist.includes(origin);
 
-export const registerCors = (
-  app: FastifyInstance,
-  options: CorsOptions = {},
-): void => {
+export const registerCors = (app: FastifyInstance, options: CorsOptions = {}): void => {
   const allowlist = options.allowlist ?? [];
 
   if (allowlist.length === 0) {

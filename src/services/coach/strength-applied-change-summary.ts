@@ -67,7 +67,10 @@ export const strengthAppliedChangeSummarySchema = z
       )
       .min(1)
       .max(8),
-    policyReferences: z.array(z.string().trim().min(1).max(80)).min(1).max(8),
+    policyReferences: z
+      .array(z.string().trim().min(1).max(80))
+      .min(1)
+      .max(8),
   })
   .strict();
 
@@ -112,9 +115,7 @@ export const buildStrengthAppliedChangeSummary = (input: {
     kind: 'strength_template',
     strategy: input.proposal.strategy,
     sourceSessionRevision:
-      input.sourceSessionRevision ??
-      input.context.sourceSession.revision ??
-      null,
+      input.sourceSessionRevision ?? input.context.sourceSession.revision ?? null,
     sets,
     rationaleCodes: input.proposal.rationaleCodes,
     caveatCodes: input.proposal.caveatCodes,

@@ -5,12 +5,7 @@ export class AppError extends Error {
   readonly code: string;
   readonly details?: AppErrorDetails;
 
-  constructor(
-    statusCode: number,
-    code: string,
-    message: string,
-    details?: AppErrorDetails,
-  ) {
+  constructor(statusCode: number, code: string, message: string, details?: AppErrorDetails) {
     super(message);
     this.name = 'AppError';
     this.statusCode = statusCode;
@@ -20,7 +15,4 @@ export class AppError extends Error {
 }
 
 export const isAppError = (error: unknown): error is AppError =>
-  error instanceof Error &&
-  error.name === 'AppError' &&
-  'statusCode' in error &&
-  'code' in error;
+  error instanceof Error && error.name === 'AppError' && 'statusCode' in error && 'code' in error;

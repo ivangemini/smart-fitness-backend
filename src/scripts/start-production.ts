@@ -5,10 +5,7 @@ import { Client } from 'pg';
 import { createApp } from '../app/createApp.js';
 import { loadEnv } from '../config/env.js';
 
-const waitForDatabase = async (
-  connectionString: string,
-  timeoutMs = 60_000,
-): Promise<void> => {
+const waitForDatabase = async (connectionString: string, timeoutMs = 60_000): Promise<void> => {
   const deadline = Date.now() + timeoutMs;
 
   while (Date.now() < deadline) {

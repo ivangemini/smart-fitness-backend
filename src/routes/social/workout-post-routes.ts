@@ -65,11 +65,7 @@ const rethrowWorkoutPostError = (error: unknown): never => {
       error.code === 'SOCIAL_PROFILE_PRIVATE' ||
       error.code === 'SOCIAL_RELATION_BLOCKED'
     ) {
-      throw new AppError(
-        403,
-        error.code,
-        'Social workout post is not available',
-      );
+      throw new AppError(403, error.code, 'Social workout post is not available');
     }
     throw new AppError(404, error.code, 'Social profile was not found');
   }
@@ -78,10 +74,7 @@ const rethrowWorkoutPostError = (error: unknown): never => {
   throw error;
 };
 
-const toListInput = (query: {
-  limit: number;
-  cursor?: string | undefined;
-}) => ({
+const toListInput = (query: { limit: number; cursor?: string | undefined }) => ({
   limit: query.limit,
   ...(query.cursor !== undefined ? { cursor: query.cursor } : {}),
 });

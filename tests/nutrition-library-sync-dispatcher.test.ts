@@ -29,10 +29,7 @@ const payload = {
   quantity: '1',
   source: 'fatsecret',
   externalId: 'provider-1',
-  attribution: {
-    provider: 'fatsecret',
-    text: 'Food data provided by FatSecret',
-  },
+  attribution: { provider: 'fatsecret', text: 'Food data provided by FatSecret' },
   savedAt: SAVED_AT,
   updatedAt: UPDATED_AT,
   revision: 2,
@@ -144,16 +141,12 @@ describe('Nutrition library sync dispatcher', () => {
   });
 
   it('rejects empty and oversized entity IDs for both upserts and deletes', () => {
-    expect(() =>
-      validateNutritionLibraryOperation(operation({ entityId: '   ' })),
-    ).toThrow('Invalid Nutrition library entityId');
+    expect(() => validateNutritionLibraryOperation(operation({ entityId: '   ' }))).toThrow(
+      'Invalid Nutrition library entityId',
+    );
     expect(() =>
       validateNutritionLibraryOperation(
-        operation({
-          entityId: 'x'.repeat(513),
-          operationType: 'delete',
-          payload: undefined,
-        }),
+        operation({ entityId: 'x'.repeat(513), operationType: 'delete', payload: undefined }),
       ),
     ).toThrow('Invalid Nutrition library entityId');
   });
@@ -163,22 +156,8 @@ describe('Nutrition library sync dispatcher', () => {
     const appliedAt = new Date('2026-07-25T12:00:00.000Z');
     const replay = operation();
 
-    await applyNutritionLibraryOperation(
-      repo.layer,
-      USER_ID,
-      DEVICE_ID,
-      3,
-      replay,
-      appliedAt,
-    );
-    await applyNutritionLibraryOperation(
-      repo.layer,
-      USER_ID,
-      DEVICE_ID,
-      3,
-      replay,
-      appliedAt,
-    );
+    await applyNutritionLibraryOperation(repo.layer, USER_ID, DEVICE_ID, 3, replay, appliedAt);
+    await applyNutritionLibraryOperation(repo.layer, USER_ID, DEVICE_ID, 3, replay, appliedAt);
 
     expect(repo.upsert).toHaveBeenCalledTimes(2);
     expect(repo.upsert.mock.calls[0]).toEqual(repo.upsert.mock.calls[1]);

@@ -55,9 +55,7 @@ describe('structured rejection telemetry', () => {
       model: 'fixture-model',
       latencyMs: 21,
       usage: { inputTokens: 33, outputTokens: 9 },
-      issues: [
-        expect.objectContaining({ path: 'value', code: 'invalid_type' }),
-      ],
+      issues: [expect.objectContaining({ path: 'value', code: 'invalid_type' })],
     });
     expect(generateStructured).toHaveBeenCalledTimes(3);
   });

@@ -40,11 +40,7 @@ const rethrowReactionError = (error: unknown): never => {
       error.code === 'SOCIAL_PROFILE_PRIVATE' ||
       error.code === 'SOCIAL_RELATION_BLOCKED'
     ) {
-      throw new AppError(
-        403,
-        error.code,
-        'Social workout post is not available',
-      );
+      throw new AppError(403, error.code, 'Social workout post is not available');
     }
     throw new AppError(404, error.code, 'Social profile was not found');
   }

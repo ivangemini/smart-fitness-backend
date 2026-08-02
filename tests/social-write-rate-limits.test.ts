@@ -52,11 +52,8 @@ runTests('social write rate limits', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists)
-      await adminPool.query(`create database ${databaseName};`);
-    await pool.query(
-      'drop schema if exists public cascade; create schema public;',
-    );
+    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
+    await pool.query('drop schema if exists public cascade; create schema public;');
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },
@@ -137,9 +134,7 @@ runTests('social write rate limits', () => {
     );
   };
 
-  const expectLimited = (
-    response: Awaited<ReturnType<ReturnType<typeof app>['inject']>>,
-  ) => {
+  const expectLimited = (response: Awaited<ReturnType<ReturnType<typeof app>['inject']>>) => {
     expect(response.statusCode).toBe(429);
     expect(response.headers['retry-after']).toMatch(/^\d+$/);
     expect(response.json()).toMatchObject({

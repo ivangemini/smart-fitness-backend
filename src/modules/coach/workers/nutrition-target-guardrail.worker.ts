@@ -5,8 +5,7 @@ import {
   type NutritionTargetProposal,
 } from './nutrition-target-proposal.worker.js';
 
-export const NUTRITION_TARGET_GUARDRAIL_POLICY_VERSION =
-  'nutrition-target-guardrail-v1';
+export const NUTRITION_TARGET_GUARDRAIL_POLICY_VERSION = 'nutrition-target-guardrail-v1';
 
 export type NutritionTargetGuardrailIssue = {
   code: string;
@@ -73,9 +72,7 @@ const round = (value: number, decimals = 2): number => {
 };
 
 const isValidTarget = (target: NutritionTotals): boolean =>
-  Object.values(target).every(
-    (value) => Number.isInteger(value) && value >= 0,
-  ) && target.calories >= 1;
+  Object.values(target).every((value) => Number.isInteger(value) && value >= 0) && target.calories >= 1;
 
 const addChangeIssue = (
   issues: NutritionTargetGuardrailIssue[],
@@ -85,8 +82,7 @@ const addChangeIssue = (
 ): void => {
   const absolute = Math.abs(proposed - current);
   const limit = LIMITS[field];
-  const percent =
-    (absolute / Math.max(Math.abs(current), limit.percentFloor)) * 100;
+  const percent = (absolute / Math.max(Math.abs(current), limit.percentFloor)) * 100;
 
   if (absolute > limit.hardAbsolute || percent > limit.hardPercent) {
     issues.push({
@@ -119,17 +115,11 @@ export const validateNutritionTargetProposal = (
       code: 'NUTRITION_TARGET_VALUES_INVALID',
       severity: 'block',
       field: 'calories',
-      message:
-        'Targets must use finite non-negative integers and positive calories.',
+      message: 'Targets must use finite non-negative integers and positive calories.',
     });
   } else {
     (Object.keys(LIMITS) as Array<keyof NutritionTotals>).forEach((field) =>
-      addChangeIssue(
-        issues,
-        field,
-        currentTargets[field],
-        proposedTargets[field],
-      ),
+      addChangeIssue(issues, field, currentTargets[field], proposedTargets[field]),
     );
   }
 

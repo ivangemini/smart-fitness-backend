@@ -125,13 +125,10 @@ describe('nutrition target sync dispatcher', () => {
 
   it('rejects cross-user ownership', async () => {
     const { repositories } = makeRepositories();
-    repositories.nutritionTargets.getById = vi.fn(
-      async () =>
-        ({
-          id: targetId,
-          userId: '99999999-9999-4999-8999-999999999999',
-        }) as never,
-    );
+    repositories.nutritionTargets.getById = vi.fn(async () => ({
+      id: targetId,
+      userId: '99999999-9999-4999-8999-999999999999',
+    } as never));
 
     await expect(
       applyDispatchedSyncEntityOperation(

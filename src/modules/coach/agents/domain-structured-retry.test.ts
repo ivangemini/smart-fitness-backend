@@ -49,8 +49,7 @@ const validNutritionOutput: NutritionAgentOutput = {
   caveatCodes: ['target_requires_confirmation'],
   dataQuality: 'sufficient',
   confidence: 0.82,
-  userSummary:
-    'Keep calories stable while preserving protein and fat policy ranges.',
+  userSummary: 'Keep calories stable while preserving protein and fat policy ranges.',
 };
 
 const invalidNutritionOutput: NutritionAgentOutput = {
@@ -147,8 +146,7 @@ const validStrengthOutput: StrengthAgentOutput = {
   caveatCodes: ['requires_confirmation', 'limitations_not_available'],
   dataQuality: 'sufficient',
   confidence: 0.83,
-  userSummary:
-    'Progress one set and maintain the second within deterministic limits.',
+  userSummary: 'Progress one set and maintain the second within deterministic limits.',
 };
 
 const invalidStrengthOutput: StrengthAgentOutput = {
@@ -206,9 +204,7 @@ describe('domain structured-output repair loops', () => {
   });
 
   it('rejects Nutrition after three guardrail-invalid outputs', async () => {
-    const generateStructured = vi.fn(async () =>
-      response(invalidNutritionOutput),
-    );
+    const generateStructured = vi.fn(async () => response(invalidNutritionOutput));
     const client = { generateStructured } as StructuredModelClient;
 
     await expect(
@@ -222,9 +218,7 @@ describe('domain structured-output repair loops', () => {
       agentName: 'nutrition-strategy-agent',
       attempts: 3,
       issues: expect.arrayContaining([
-        expect.objectContaining({
-          code: 'NUTRITION_STRATEGY_CALORIES_OUTSIDE_RANGE',
-        }),
+        expect.objectContaining({ code: 'NUTRITION_STRATEGY_CALORIES_OUTSIDE_RANGE' }),
       ]),
     });
     expect(generateStructured).toHaveBeenCalledTimes(3);
@@ -266,9 +260,7 @@ describe('domain structured-output repair loops', () => {
   });
 
   it('rejects Strength after three guardrail-invalid outputs', async () => {
-    const generateStructured = vi.fn(async () =>
-      response(invalidStrengthOutput),
-    );
+    const generateStructured = vi.fn(async () => response(invalidStrengthOutput));
     const client = { generateStructured } as StructuredModelClient;
 
     await expect(

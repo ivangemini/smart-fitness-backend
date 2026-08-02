@@ -3,10 +3,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Database } from '../../db/client.js';
-import type {
-  CoachRunWithAgents,
-  RepositoryLayer,
-} from '../../repositories/index.js';
+import type { CoachRunWithAgents, RepositoryLayer } from '../../repositories/index.js';
 import type { CoachRunRow } from '../../schema/coach/index.js';
 import type { SyncOperationRow } from '../../schema/sync/sync-operations.js';
 import type { SyncService } from '../sync/index.js';
@@ -233,13 +230,11 @@ const makeAppliedOperation = (input: {
   updatedAt: timestamp,
 });
 
-const createHarness = (
-  input: {
-    avoidMovement?: boolean;
-    existingOperation?: SyncOperationRow | null;
-    currentSourceRevision?: bigint;
-  } = {},
-) => {
+const createHarness = (input: {
+  avoidMovement?: boolean;
+  existingOperation?: SyncOperationRow | null;
+  currentSourceRevision?: bigint;
+} = {}) => {
   let parent = parentRun();
   const runs = new Map<string, CoachRunWithAgents>([
     [parentRunId, parent],
@@ -281,9 +276,7 @@ const createHarness = (
   const repositories = {
     coachRuns: { getWithAgents, updateRun },
     sync: {
-      findOperationByIdempotencyKey: vi.fn(
-        async () => input.existingOperation ?? null,
-      ),
+      findOperationByIdempotencyKey: vi.fn(async () => input.existingOperation ?? null),
       getLatestRevisionValue: vi.fn(async () => 10),
     },
     strengthContext: {
@@ -333,14 +326,11 @@ describe('Combined effective Strength confirmation service', () => {
   it('creates a revisioned template and immutable application provenance', async () => {
     const harness = createHarness();
     const sync = makeSyncService();
-    const service = createCombinedEffectiveStrengthConfirmationService(
-      {} as Database,
-      {
-        repositories: harness.repositories,
-        syncService: sync.syncService,
-        now: () => timestamp,
-      },
-    );
+    const service = createCombinedEffectiveStrengthConfirmationService({} as Database, {
+      repositories: harness.repositories,
+      syncService: sync.syncService,
+      now: () => timestamp,
+    });
 
     const result = await service.confirm({
       runId: parentRunId,
@@ -403,14 +393,11 @@ describe('Combined effective Strength confirmation service', () => {
   it('fails closed when the latest Safety child adds an unresolved movement restriction', async () => {
     const harness = createHarness({ avoidMovement: true });
     const sync = makeSyncService();
-    const service = createCombinedEffectiveStrengthConfirmationService(
-      {} as Database,
-      {
-        repositories: harness.repositories,
-        syncService: sync.syncService,
-        now: () => timestamp,
-      },
-    );
+    const service = createCombinedEffectiveStrengthConfirmationService({} as Database, {
+      repositories: harness.repositories,
+      syncService: sync.syncService,
+      now: () => timestamp,
+    });
 
     await expect(
       service.confirm({
@@ -428,20 +415,15 @@ describe('Combined effective Strength confirmation service', () => {
   it('recovers a matching applied operation without source recheck or second push', async () => {
     const confirmationKey = `coach-combined-strength-confirm:${parentRunId}:confirm-3`;
     const harness = createHarness({
-      existingOperation: makeAppliedOperation({
-        idempotencyKey: confirmationKey,
-      }),
+      existingOperation: makeAppliedOperation({ idempotencyKey: confirmationKey }),
       currentSourceRevision: 8n,
     });
     const sync = makeSyncService();
-    const service = createCombinedEffectiveStrengthConfirmationService(
-      {} as Database,
-      {
-        repositories: harness.repositories,
-        syncService: sync.syncService,
-        now: () => timestamp,
-      },
-    );
+    const service = createCombinedEffectiveStrengthConfirmationService({} as Database, {
+      repositories: harness.repositories,
+      syncService: sync.syncService,
+      now: () => timestamp,
+    });
 
     const result = await service.confirm({
       runId: parentRunId,
@@ -477,14 +459,11 @@ describe('Combined effective Strength confirmation service', () => {
       }),
     });
     const sync = makeSyncService();
-    const service = createCombinedEffectiveStrengthConfirmationService(
-      {} as Database,
-      {
-        repositories: harness.repositories,
-        syncService: sync.syncService,
-        now: () => timestamp,
-      },
-    );
+    const service = createCombinedEffectiveStrengthConfirmationService({} as Database, {
+      repositories: harness.repositories,
+      syncService: sync.syncService,
+      now: () => timestamp,
+    });
 
     await expect(
       service.confirm({
@@ -493,9 +472,7 @@ describe('Combined effective Strength confirmation service', () => {
         deviceId,
         idempotencyKey: 'confirm-4',
       }),
-    ).rejects.toMatchObject({
-      code: 'COACH_CONFIRMATION_IDEMPOTENCY_CONFLICT',
-    });
+    ).rejects.toMatchObject({ code: 'COACH_CONFIRMATION_IDEMPOTENCY_CONFLICT' });
     expect(sync.push).not.toHaveBeenCalled();
   });
 });

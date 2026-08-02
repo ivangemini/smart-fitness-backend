@@ -28,8 +28,14 @@ export const nutritionAppliedChangeSummarySchema = z
     kind: z.literal('nutrition_targets'),
     before: nutritionAppliedTargetValuesSchema,
     after: nutritionAppliedTargetValuesSchema,
-    rationaleCodes: z.array(nutritionAppliedRationaleCodeSchema).min(1).max(8),
-    policyReferences: z.array(z.string().trim().min(1).max(80)).min(1).max(8),
+    rationaleCodes: z
+      .array(nutritionAppliedRationaleCodeSchema)
+      .min(1)
+      .max(8),
+    policyReferences: z
+      .array(z.string().trim().min(1).max(80))
+      .min(1)
+      .max(8),
   })
   .strict();
 
@@ -51,9 +57,7 @@ export const buildNutritionAppliedChangeSummary = (input: {
   after: NutritionAppliedTargetValues;
 }): NutritionAppliedChangeSummary => {
   if (!isRecord(input.result) || !isRecord(input.result.proposal)) {
-    throw new Error(
-      'Nutrition applied change summary requires a proposal result',
-    );
+    throw new Error('Nutrition applied change summary requires a proposal result');
   }
 
   let rationaleCodes: string[];

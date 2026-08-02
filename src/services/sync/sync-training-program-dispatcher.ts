@@ -28,12 +28,7 @@ const trainingProgramDaySchema = z
 const trainingProgramProgressionSchema = z
   .object({
     targetReps: z.coerce.number().int().min(1).max(100).optional(),
-    targetWeight: z.coerce
-      .number()
-      .finite()
-      .nonnegative()
-      .max(2_000)
-      .optional(),
+    targetWeight: z.coerce.number().finite().nonnegative().max(2_000).optional(),
     rir: z.coerce.number().finite().min(0).max(10).optional(),
     strategy: z.string().trim().min(1).max(160).optional(),
   })
@@ -122,9 +117,7 @@ export const applyTrainingProgramOperation = async (
   appliedAt: Date,
 ): Promise<void> => {
   validateTrainingProgramOperation(operation);
-  const existing = await repositories.trainingPrograms.getById(
-    operation.entityId,
-  );
+  const existing = await repositories.trainingPrograms.getById(operation.entityId);
   if (existing && existing.userId !== userId) {
     throw new AppError(
       403,
@@ -144,8 +137,7 @@ export const applyTrainingProgramOperation = async (
     return;
   }
 
-  const { payload, createdAt, updatedAt } =
-    parseTrainingProgramPayload(operation);
+  const { payload, createdAt, updatedAt } = parseTrainingProgramPayload(operation);
   await repositories.trainingPrograms.upsert({
     id: operation.entityId,
     userId,

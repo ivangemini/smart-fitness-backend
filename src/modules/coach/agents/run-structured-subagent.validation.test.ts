@@ -40,8 +40,7 @@ describe('structured subagent deterministic validation', () => {
                 {
                   path: 'calories',
                   code: 'NUTRITION_CALORIES_OUTSIDE_RANGE',
-                  message:
-                    'Calories must remain inside the deterministic permissible range.',
+                  message: 'Calories must remain inside the deterministic permissible range.',
                 },
               ],
       },
@@ -59,8 +58,7 @@ describe('structured subagent deterministic validation', () => {
           {
             path: 'calories',
             code: 'NUTRITION_CALORIES_OUTSIDE_RANGE',
-            message:
-              'Calories must remain inside the deterministic permissible range.',
+            message: 'Calories must remain inside the deterministic permissible range.',
           },
         ],
       }),

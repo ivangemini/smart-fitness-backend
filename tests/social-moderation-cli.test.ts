@@ -169,10 +169,7 @@ describe('social moderation CLI arguments', () => {
       '--reason',
       'other',
     ],
-  ])(
-    'rejects malformed, unknown, duplicate, or unbounded arguments',
-    (args) => {
-      expect(() => parseSocialModerationCliArgs(args)).toThrow();
-    },
-  );
+  ])('rejects malformed, unknown, duplicate, or unbounded arguments', (args) => {
+    expect(() => parseSocialModerationCliArgs(args)).toThrow();
+  });
 });

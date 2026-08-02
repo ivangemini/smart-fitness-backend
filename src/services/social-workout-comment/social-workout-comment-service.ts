@@ -130,7 +130,11 @@ export type SocialWorkoutCommentService = {
     postId: string,
     input: { limit: number; cursor?: string },
   ): Promise<SocialWorkoutCommentPageDto>;
-  delete(userId: string, postId: string, commentId: string): Promise<void>;
+  delete(
+    userId: string,
+    postId: string,
+    commentId: string,
+  ): Promise<void>;
 };
 
 export type SocialWorkoutCommentServiceOptions = {

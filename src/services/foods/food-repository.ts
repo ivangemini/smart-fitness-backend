@@ -4,12 +4,8 @@ export class FoodRepository {
   constructor(private readonly providers: FoodProvider[]) {}
 
   async search(query: string): Promise<FoodItem[]> {
-    const providerResults = await Promise.allSettled(
-      this.providers.map((provider) => provider.search(query)),
-    );
-    return providerResults.flatMap((result) =>
-      result.status === 'fulfilled' ? result.value : [],
-    );
+    const providerResults = await Promise.allSettled(this.providers.map((provider) => provider.search(query)));
+    return providerResults.flatMap((result) => (result.status === 'fulfilled' ? result.value : []));
   }
 
   async getByBarcode(barcode: string): Promise<FoodItem | null> {

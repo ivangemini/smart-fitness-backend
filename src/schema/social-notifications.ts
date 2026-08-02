@@ -21,7 +21,8 @@ export const SOCIAL_NOTIFICATION_TYPES = [
   'workout_comment',
 ] as const;
 
-export type SocialNotificationType = (typeof SOCIAL_NOTIFICATION_TYPES)[number];
+export type SocialNotificationType =
+  (typeof SOCIAL_NOTIFICATION_TYPES)[number];
 
 export const socialNotifications = pgTable(
   'social_notifications',
@@ -58,7 +59,10 @@ export const socialNotifications = pgTable(
       table.createdAt,
       table.id,
     ),
-    index('social_notifications_user_read_idx').on(table.userId, table.readAt),
+    index('social_notifications_user_read_idx').on(
+      table.userId,
+      table.readAt,
+    ),
     index('social_notifications_actor_idx').on(table.actorUserId),
     check(
       'social_notifications_not_self_check',

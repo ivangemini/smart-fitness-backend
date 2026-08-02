@@ -18,10 +18,7 @@ describe('production env validation', () => {
       TRUST_PROXY: '10.0.0.1, 10.0.0.2',
     });
 
-    expect(env.CORS_ALLOWLIST).toEqual([
-      'https://app.example.com',
-      'https://www.example.com',
-    ]);
+    expect(env.CORS_ALLOWLIST).toEqual(['https://app.example.com', 'https://www.example.com']);
     expect(env.TRUST_PROXY).toEqual(['10.0.0.1', '10.0.0.2']);
     expect(env.APP_VERSION).toBeTruthy();
   });

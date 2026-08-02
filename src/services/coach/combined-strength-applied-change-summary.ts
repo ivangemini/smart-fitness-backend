@@ -59,7 +59,9 @@ export const combinedStrengthAppliedChangeSummarySchema = z
     status: z.enum(['ready', 'modify']),
     loadMultiplier: z.number().finite().min(0).max(1),
     sets: z.array(appliedSetSchema).min(1).max(100),
-    policyReferences: z.array(z.string().trim().min(1).max(80)).length(2),
+    policyReferences: z
+      .array(z.string().trim().min(1).max(80))
+      .length(2),
   })
   .strict();
 

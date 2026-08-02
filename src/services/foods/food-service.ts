@@ -2,21 +2,10 @@ import { AppError } from '../../lib/errors.js';
 import type { Database } from '../../db/client.js';
 import { FoodRepository } from './food-repository.js';
 import { FoodCacheRepository } from './food-cache-repository.js';
-import {
-  buildFoodItem,
-  isSupportedBarcode,
-  normalizeBarcode,
-  pickBarcodeSearchOrder,
-} from './food-normalization.js';
-import {
-  createFatSecretProvider,
-  type FatSecretProvider,
-} from './fatsecret-provider.js';
+import { buildFoodItem, isSupportedBarcode, normalizeBarcode, pickBarcodeSearchOrder } from './food-normalization.js';
+import { createFatSecretProvider, type FatSecretProvider } from './fatsecret-provider.js';
 import { LocalFoodProvider } from './local-food-provider.js';
-import {
-  createOpenFoodFactsProvider,
-  type OpenFoodFactsProvider,
-} from './openfoodfacts-provider.js';
+import { createOpenFoodFactsProvider, type OpenFoodFactsProvider } from './openfoodfacts-provider.js';
 import type { FoodItem, FoodProvider, FoodProviderName } from './types.js';
 
 export type FoodServiceConfig = {
@@ -57,27 +46,20 @@ export type CustomBarcodeProductInput = {
   imageUrl?: string | undefined;
 };
 
-const isAppError = (error: unknown): error is AppError =>
-  error instanceof AppError;
+const isAppError = (error: unknown): error is AppError => error instanceof AppError;
 
 const timeoutAfter = (timeoutMs: number): Promise<never> =>
   new Promise((_, reject) => {
     setTimeout(() => {
-      reject(
-        new AppError(504, 'FOOD_PROVIDER_TIMEOUT', 'Food provider timed out', {
-          timeoutMs,
-        }),
-      );
+      reject(new AppError(504, 'FOOD_PROVIDER_TIMEOUT', 'Food provider timed out', { timeoutMs }));
     }, timeoutMs);
   });
 
 const containsCyrillic = (value: string): boolean => /[А-Яа-яЁё]/.test(value);
 
-const isLikelyBarcodeQuery = (value: string): boolean =>
-  /^\d{12,13}$/.test(value);
+const isLikelyBarcodeQuery = (value: string): boolean => /^\d{12,13}$/.test(value);
 
-const normalizeSearchKey = (value: string): string =>
-  value.toLowerCase().replace(/\s+/g, ' ').trim();
+const normalizeSearchKey = (value: string): string => value.toLowerCase().replace(/\s+/g, ' ').trim();
 
 const dedupeFoodItems = (items: FoodItem[]): FoodItem[] => {
   const seen = new Set<string>();
@@ -118,41 +100,24 @@ export class FoodService {
       return food ? [food] : [];
     }
 
-    const cacheResults =
-      this.deps.cacheEnabled && this.deps.cacheRepository
-        ? await this.deps.cacheRepository.search(query).catch(() => [])
-        : [];
+    const cacheResults = this.deps.cacheEnabled && this.deps.cacheRepository ? await this.deps.cacheRepository.search(query).catch(() => []) : [];
     const localProvider = this.deps.providers.local;
-    const localResults = localProvider
-      ? await localProvider.search(query).catch(() => [])
-      : [];
+    const localResults = localProvider ? await localProvider.search(query).catch(() => []) : [];
     const seededResults = dedupeFoodItems([...cacheResults, ...localResults]);
 
     const isCyrillic = containsCyrillic(query);
-    const primaryProviderName: FoodProviderName = isCyrillic
-      ? 'openfoodfacts'
-      : 'fatsecret';
-    const secondaryProviderName: FoodProviderName = isCyrillic
-      ? 'fatsecret'
-      : 'openfoodfacts';
+    const primaryProviderName: FoodProviderName = isCyrillic ? 'openfoodfacts' : 'fatsecret';
+    const secondaryProviderName: FoodProviderName = isCyrillic ? 'fatsecret' : 'openfoodfacts';
 
     const primaryProvider = this.deps.providers[primaryProviderName];
-    const primaryResults = primaryProvider
-      ? await primaryProvider.search(query).catch(() => [])
-      : [];
+    const primaryResults = primaryProvider ? await primaryProvider.search(query).catch(() => []) : [];
     if (primaryResults.length > 0) {
       return dedupeFoodItems([...seededResults, ...primaryResults]);
     }
 
     const secondaryProvider = this.deps.providers[secondaryProviderName];
-    const secondaryResults = secondaryProvider
-      ? await secondaryProvider.search(query).catch(() => [])
-      : [];
-    return dedupeFoodItems([
-      ...seededResults,
-      ...primaryResults,
-      ...secondaryResults,
-    ]);
+    const secondaryResults = secondaryProvider ? await secondaryProvider.search(query).catch(() => []) : [];
+    return dedupeFoodItems([...seededResults, ...primaryResults, ...secondaryResults]);
   }
 
   async autocomplete(query: string): Promise<string[]> {
@@ -169,22 +134,14 @@ export class FoodService {
       throw new AppError(400, 'INVALID_BARCODE', 'Unsupported barcode format');
     }
 
-    const cacheHit =
-      this.deps.cacheEnabled &&
-      this.deps.cacheRepository &&
-      (await this.deps.cacheRepository.findByBarcode(barcode));
+    const cacheHit = this.deps.cacheEnabled && this.deps.cacheRepository && (await this.deps.cacheRepository.findByBarcode(barcode));
     if (cacheHit) {
       this.deps.logger?.debug?.({ barcode, source: 'cache' }, 'Food cache hit');
       return cacheHit;
     }
 
     const order = pickBarcodeSearchOrder(barcode);
-    const attempts: Array<{
-      provider: FoodProviderName;
-      status: string;
-      durationMs: number;
-      errorCode?: string;
-    }> = [];
+    const attempts: Array<{ provider: FoodProviderName; status: string; durationMs: number; errorCode?: string }> = [];
 
     for (const providerName of order) {
       const provider = this.deps.providers[providerName];
@@ -194,82 +151,40 @@ export class FoodService {
 
       const startedAt = Date.now();
       try {
-        const result = (await Promise.race([
-          provider.getByBarcode(barcode),
-          timeoutAfter(this.deps.primaryTimeoutMs),
-        ])) as FoodItem | null;
+        const result = (await Promise.race([provider.getByBarcode(barcode), timeoutAfter(this.deps.primaryTimeoutMs)])) as FoodItem | null;
         const durationMs = Date.now() - startedAt;
 
         if (!result) {
-          attempts.push({
-            provider: providerName,
-            status: 'not_found',
-            durationMs,
-          });
-          this.deps.logger?.debug?.(
-            {
-              barcode,
-              provider: providerName,
-              status: 'not_found',
-              durationMs,
-            },
-            'Food barcode lookup attempt',
-          );
+          attempts.push({ provider: providerName, status: 'not_found', durationMs });
+          this.deps.logger?.debug?.({ barcode, provider: providerName, status: 'not_found', durationMs }, 'Food barcode lookup attempt');
           continue;
         }
 
-        attempts.push({
-          provider: providerName,
-          status: 'success',
-          durationMs,
-        });
-        this.deps.logger?.debug?.(
-          { barcode, provider: providerName, status: 'success', durationMs },
-          'Food barcode lookup attempt',
-        );
+        attempts.push({ provider: providerName, status: 'success', durationMs });
+        this.deps.logger?.debug?.({ barcode, provider: providerName, status: 'success', durationMs }, 'Food barcode lookup attempt');
 
-        if (
-          this.deps.cacheEnabled &&
-          providerName !== 'local' &&
-          this.deps.cacheRepository
-        ) {
-          await this.deps.cacheRepository
-            .upsert(result, {
-              confidence: result.verified ? 'high' : 'medium',
-            })
-            .catch((error) => {
-              this.deps.logger?.warn?.(
-                {
-                  barcode,
-                  provider: providerName,
-                  status: 'cache_write_failed',
-                  errorCode: isAppError(error) ? error.code : 'UNKNOWN_ERROR',
-                },
-                'Food cache write failed',
-              );
-            });
+        if (this.deps.cacheEnabled && providerName !== 'local' && this.deps.cacheRepository) {
+          await this.deps.cacheRepository.upsert(result, {
+            confidence: result.verified ? 'high' : 'medium',
+          }).catch((error) => {
+            this.deps.logger?.warn?.(
+              {
+                barcode,
+                provider: providerName,
+                status: 'cache_write_failed',
+                errorCode: isAppError(error) ? error.code : 'UNKNOWN_ERROR',
+              },
+              'Food cache write failed',
+            );
+          });
         }
 
         return result;
       } catch (error) {
         const durationMs = Date.now() - startedAt;
         const errorCode = isAppError(error) ? error.code : 'UNKNOWN_ERROR';
-        attempts.push({
-          provider: providerName,
-          status: 'error',
-          durationMs,
-          errorCode,
-        });
-        this.deps.logger?.debug?.(
-          {
-            barcode,
-            provider: providerName,
-            status: 'error',
-            durationMs,
-            errorCode,
-          },
-          'Food barcode lookup attempt',
-        );
+        attempts.push({ provider: providerName, status: 'error', durationMs, errorCode });
+        this.deps.logger?.debug?.({ barcode, provider: providerName, status: 'error', durationMs, errorCode }, 'Food barcode lookup attempt');
 
         if (providerName === 'local') {
           continue;
@@ -281,17 +196,11 @@ export class FoodService {
       }
     }
 
-    this.deps.logger?.info?.(
-      { barcode, attempts },
-      'Food barcode lookup exhausted',
-    );
+    this.deps.logger?.info?.({ barcode, attempts }, 'Food barcode lookup exhausted');
     return null;
   }
 
-  async saveCustomBarcodeProduct(
-    rawBarcode: string,
-    input: CustomBarcodeProductInput,
-  ): Promise<FoodItem> {
+  async saveCustomBarcodeProduct(rawBarcode: string, input: CustomBarcodeProductInput): Promise<FoodItem> {
     const barcode = normalizeBarcode(rawBarcode);
     if (!isSupportedBarcode(barcode)) {
       throw new AppError(400, 'INVALID_BARCODE', 'Unsupported barcode format');
@@ -299,11 +208,7 @@ export class FoodService {
 
     const cacheRepository = this.deps.cacheRepository;
     if (!cacheRepository) {
-      throw new AppError(
-        503,
-        'FOOD_CACHE_UNAVAILABLE',
-        'Food cache unavailable',
-      );
+      throw new AppError(503, 'FOOD_CACHE_UNAVAILABLE', 'Food cache unavailable');
     }
 
     const name = input.name.trim();
@@ -330,15 +235,7 @@ export class FoodService {
             ...(brand ? { brand } : {}),
             servingBase,
             nutrientsPer100ml: nutrients,
-            servings: [
-              {
-                id: '100ml',
-                label: '100 ml',
-                quantity: 100,
-                unit: 'ml',
-                milliliters: 100,
-              },
-            ],
+            servings: [{ id: '100ml', label: '100 ml', quantity: 100, unit: 'ml', milliliters: 100 }],
             verified: true,
             confidence: 'high',
           })
@@ -353,15 +250,7 @@ export class FoodService {
             ...(brand ? { brand } : {}),
             servingBase,
             nutrientsPer100g: nutrients,
-            servings: [
-              {
-                id: '100g',
-                label: '100 g',
-                quantity: 100,
-                unit: 'g',
-                grams: 100,
-              },
-            ],
+            servings: [{ id: '100g', label: '100 g', quantity: 100, unit: 'g', grams: 100 }],
             verified: true,
             confidence: 'high',
           });
@@ -395,11 +284,7 @@ export class FoodService {
   }
 }
 
-export const createFoodService = (
-  config: FoodServiceConfig,
-  db: Database,
-  logger?: FoodServiceLogger,
-): FoodService => {
+export const createFoodService = (config: FoodServiceConfig, db: Database, logger?: FoodServiceLogger): FoodService => {
   const localProvider = new LocalFoodProvider();
   const fatSecretProvider: FatSecretProvider | null =
     config.FATSECRET_CLIENT_ID &&
@@ -426,10 +311,7 @@ export const createFoodService = (
         })
       : null;
 
-  const searchRepository = new FoodRepository([
-    localProvider,
-    ...(fatSecretProvider ? [fatSecretProvider] : []),
-  ]);
+  const searchRepository = new FoodRepository([localProvider, ...(fatSecretProvider ? [fatSecretProvider] : [])]);
   const cacheRepository = new FoodCacheRepository({ enabled: true, db });
 
   const dependencies: FoodServiceDependencies = {
@@ -438,9 +320,7 @@ export const createFoodService = (
     providers: {
       local: localProvider,
       ...(fatSecretProvider ? { fatsecret: fatSecretProvider } : {}),
-      ...(openFoodFactsProvider
-        ? { openfoodfacts: openFoodFactsProvider }
-        : {}),
+      ...(openFoodFactsProvider ? { openfoodfacts: openFoodFactsProvider } : {}),
     },
     primaryTimeoutMs: config.FOOD_PROVIDER_PRIMARY_TIMEOUT_MS,
     logger,

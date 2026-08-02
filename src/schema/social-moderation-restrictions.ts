@@ -43,7 +43,8 @@ export type SocialModerationRestoreReason =
 export type SocialModerationRestrictionAction =
   (typeof SOCIAL_MODERATION_RESTRICTION_ACTIONS)[number];
 export type SocialModerationRestrictionReason =
-  SocialModerationHideReason | SocialModerationRestoreReason;
+  | SocialModerationHideReason
+  | SocialModerationRestoreReason;
 
 export const socialModerationRestrictions = pgTable(
   'social_moderation_restrictions',
@@ -57,12 +58,9 @@ export const socialModerationRestrictions = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     postId: uuid('post_id'),
     commentId: uuid('comment_id'),
-    sourceReportId: uuid('source_report_id').references(
-      () => socialReports.id,
-      {
-        onDelete: 'set null',
-      },
-    ),
+    sourceReportId: uuid('source_report_id').references(() => socialReports.id, {
+      onDelete: 'set null',
+    }),
     targetKey: varchar('target_key', { length: 192 }).notNull(),
     active: boolean('active').notNull().default(true),
     hiddenBy: varchar('hidden_by', { length: 80 }).notNull(),
@@ -73,9 +71,9 @@ export const socialModerationRestrictions = pgTable(
       .notNull()
       .defaultNow(),
     restoredBy: varchar('restored_by', { length: 80 }),
-    restoreReason: varchar('restore_reason', {
-      length: 32,
-    }).$type<SocialModerationRestoreReason | null>(),
+    restoreReason: varchar('restore_reason', { length: 32 }).$type<
+      SocialModerationRestoreReason | null
+    >(),
     restoredAt: timestamp('restored_at', {
       withTimezone: true,
       mode: 'date',
@@ -153,12 +151,9 @@ export const socialModerationRestrictionActions = pgTable(
       .references(() => socialModerationRestrictions.id, {
         onDelete: 'cascade',
       }),
-    sourceReportId: uuid('source_report_id').references(
-      () => socialReports.id,
-      {
-        onDelete: 'set null',
-      },
-    ),
+    sourceReportId: uuid('source_report_id').references(() => socialReports.id, {
+      onDelete: 'set null',
+    }),
     operatorId: varchar('operator_id', { length: 80 }).notNull(),
     action: varchar('action', { length: 32 })
       .$type<SocialModerationRestrictionAction>()

@@ -1,7 +1,6 @@
 import type { NutritionTotals } from './nutrition-math.worker.js';
 
-export const NUTRITION_TARGET_PROPOSAL_POLICY_VERSION =
-  'nutrition-target-proposal-v1';
+export const NUTRITION_TARGET_PROPOSAL_POLICY_VERSION = 'nutrition-target-proposal-v1';
 export const NUTRITION_TARGET_MATH_TOLERANCE_KCAL = 25;
 export const NUTRITION_TARGET_UNRECONCILABLE_CODE =
   'NUTRITION_TARGET_UNRECONCILABLE' as const;
@@ -29,9 +28,7 @@ export class NutritionTargetProposalRejectedError extends Error {
   };
 
   constructor(currentTargets: NutritionTotals, calorieMathMismatch: number) {
-    super(
-      'Nutrition target mismatch cannot be reconciled without negative macros',
-    );
+    super('Nutrition target mismatch cannot be reconciled without negative macros');
     this.name = 'NutritionTargetProposalRejectedError';
     this.details = { currentTargets, calorieMathMismatch };
   }
@@ -74,9 +71,7 @@ const assertTarget = (target: NutritionTotals): NutritionTotals => {
     normalized.carbs < 0 ||
     normalized.fats < 0
   ) {
-    throw new Error(
-      'Nutrition targets must contain finite non-negative integer macros',
-    );
+    throw new Error('Nutrition targets must contain finite non-negative integer macros');
   }
 
   return normalized;
@@ -99,16 +94,12 @@ const createCandidate = (
   const targets = { ...current, [field]: nextValue };
   const macroCalories = calculateMacroCalories(targets);
   const mismatch = current.calories - macroCalories;
-  const score =
-    Math.abs(mismatch) * 1_000 + Math.abs(gramsDelta) * CHANGE_PENALTY[field];
+  const score = Math.abs(mismatch) * 1_000 + Math.abs(gramsDelta) * CHANGE_PENALTY[field];
 
   return { field, targets, macroCalories, mismatch, score };
 };
 
-const subtractTargets = (
-  next: NutritionTotals,
-  current: NutritionTotals,
-): NutritionTotals => ({
+const subtractTargets = (next: NutritionTotals, current: NutritionTotals): NutritionTotals => ({
   calories: next.calories - current.calories,
   protein: next.protein - current.protein,
   carbs: next.carbs - current.carbs,
@@ -120,12 +111,9 @@ export const createNutritionTargetProposal = (
 ): NutritionTargetProposal => {
   const currentTargets = assertTarget(rawTarget);
   const currentMacroCalories = calculateMacroCalories(currentTargets);
-  const calorieMathMismatchBefore =
-    currentTargets.calories - currentMacroCalories;
+  const calorieMathMismatchBefore = currentTargets.calories - currentMacroCalories;
 
-  if (
-    Math.abs(calorieMathMismatchBefore) <= NUTRITION_TARGET_MATH_TOLERANCE_KCAL
-  ) {
+  if (Math.abs(calorieMathMismatchBefore) <= NUTRITION_TARGET_MATH_TOLERANCE_KCAL) {
     return {
       policyVersion: NUTRITION_TARGET_PROPOSAL_POLICY_VERSION,
       proposalType: 'macro_reconciliation',
@@ -143,9 +131,7 @@ export const createNutritionTargetProposal = (
   }
 
   const candidates = (Object.keys(MACRO_KCAL_PER_GRAM) as MacroField[])
-    .map((field) =>
-      createCandidate(currentTargets, field, calorieMathMismatchBefore),
-    )
+    .map((field) => createCandidate(currentTargets, field, calorieMathMismatchBefore))
     .filter((candidate): candidate is Candidate => candidate !== null)
     .sort(
       (left, right) =>

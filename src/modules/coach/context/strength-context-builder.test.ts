@@ -12,9 +12,7 @@ const requestedSessionId = '22222222-2222-4222-8222-222222222222';
 const recentSessionId = '33333333-3333-4333-8333-333333333333';
 
 const makeReader = () => ({
-  listRecentCompletedSessions: vi.fn<
-    () => Promise<StrengthContextSessionRecord[]>
-  >(async () => [
+  listRecentCompletedSessions: vi.fn<() => Promise<StrengthContextSessionRecord[]>>(async () => [
     {
       id: recentSessionId,
       revision: 3n,
@@ -25,9 +23,7 @@ const makeReader = () => ({
       sessionData: { workoutId: 'push-a', workoutTitle: 'Push A' },
     },
   ]),
-  getCompletedSessionById: vi.fn<
-    () => Promise<StrengthContextSessionRecord | null>
-  >(async () => ({
+  getCompletedSessionById: vi.fn<() => Promise<StrengthContextSessionRecord | null>>(async () => ({
     id: requestedSessionId,
     revision: 5n,
     startedAt: new Date('2026-07-18T10:00:00.000Z'),
@@ -36,43 +32,39 @@ const makeReader = () => ({
     notes: 'Requested session',
     sessionData: { workoutId: 'full-body', workoutTitle: 'Full Body' },
   })),
-  listSetsForSessions: vi.fn<() => Promise<StrengthContextSetRecord[]>>(
-    async () => [
-      {
-        id: '44444444-4444-4444-8444-444444444444',
-        workoutSessionId: requestedSessionId,
-        exerciseId: 'bench-press',
-        exerciseName: 'Bench Press',
-        exerciseOrder: 0,
-        setOrder: 1,
-        weight: 82.5,
-        reps: 6,
-        completed: true,
-        targetRpe: 8,
-        actualRpe: 8.5,
-      },
-      {
-        id: '55555555-5555-4555-8555-555555555555',
-        workoutSessionId: requestedSessionId,
-        exerciseId: 'bench-press',
-        exerciseName: 'Bench Press',
-        exerciseOrder: 0,
-        setOrder: 0,
-        weight: 80,
-        reps: 8,
-        completed: true,
-        targetRpe: 8,
-        actualRpe: 8,
-      },
-    ],
-  ),
-  getLatestWeight: vi.fn<() => Promise<StrengthContextWeightRecord | null>>(
-    async () => ({
-      value: 69.5,
-      unit: 'kg',
-      measuredAt: new Date('2026-07-22T08:00:00.000Z'),
-    }),
-  ),
+  listSetsForSessions: vi.fn<() => Promise<StrengthContextSetRecord[]>>(async () => [
+    {
+      id: '44444444-4444-4444-8444-444444444444',
+      workoutSessionId: requestedSessionId,
+      exerciseId: 'bench-press',
+      exerciseName: 'Bench Press',
+      exerciseOrder: 0,
+      setOrder: 1,
+      weight: 82.5,
+      reps: 6,
+      completed: true,
+      targetRpe: 8,
+      actualRpe: 8.5,
+    },
+    {
+      id: '55555555-5555-4555-8555-555555555555',
+      workoutSessionId: requestedSessionId,
+      exerciseId: 'bench-press',
+      exerciseName: 'Bench Press',
+      exerciseOrder: 0,
+      setOrder: 0,
+      weight: 80,
+      reps: 8,
+      completed: true,
+      targetRpe: 8,
+      actualRpe: 8,
+    },
+  ]),
+  getLatestWeight: vi.fn<() => Promise<StrengthContextWeightRecord | null>>(async () => ({
+    value: 69.5,
+    unit: 'kg',
+    measuredAt: new Date('2026-07-22T08:00:00.000Z'),
+  })),
 });
 
 describe('strength context builder', () => {
@@ -104,13 +96,11 @@ describe('strength context builder', () => {
     );
     expect(context.sessions[0]?.revision).toBe(5);
     expect(context.sessions[0]?.id).toBe(requestedSessionId);
-    expect(context.sessions[0]?.sets.map((set) => set.setOrder)).toEqual([
-      0, 1,
-    ]);
-    expect(reader.listSetsForSessions).toHaveBeenCalledWith(userId, [
-      requestedSessionId,
-      recentSessionId,
-    ]);
+    expect(context.sessions[0]?.sets.map((set) => set.setOrder)).toEqual([0, 1]);
+    expect(reader.listSetsForSessions).toHaveBeenCalledWith(
+      userId,
+      [requestedSessionId, recentSessionId],
+    );
   });
 
   it('rejects an unknown requested completed session', async () => {
@@ -119,9 +109,6 @@ describe('strength context builder', () => {
 
     await expect(
       buildStrengthCoachContext(reader, { userId, requestedSessionId }),
-    ).rejects.toMatchObject({
-      code: 'COACH_WORKOUT_SESSION_NOT_FOUND',
-      statusCode: 404,
-    });
+    ).rejects.toMatchObject({ code: 'COACH_WORKOUT_SESSION_NOT_FOUND', statusCode: 404 });
   });
 });

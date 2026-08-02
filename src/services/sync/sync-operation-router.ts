@@ -74,77 +74,28 @@ export const applyRoutedSyncEntityOperation = async (
   appliedAt: Date,
 ): Promise<void> => {
   if (isSafetyRecoveryEntity(operation.entityType)) {
-    await applySafetyRecoveryOperation(
-      repositories,
-      userId,
-      deviceId,
-      revision,
-      operation,
-      appliedAt,
-    );
+    await applySafetyRecoveryOperation(repositories, userId, deviceId, revision, operation, appliedAt);
     return;
   }
   if (isBodyMeasurementEntity(operation.entityType)) {
-    await applyBodyMeasurementOperation(
-      repositories,
-      userId,
-      deviceId,
-      revision,
-      operation,
-      appliedAt,
-    );
+    await applyBodyMeasurementOperation(repositories, userId, deviceId, revision, operation, appliedAt);
     return;
   }
   if (isCustomExerciseEntity(operation.entityType)) {
-    await applyCustomExerciseOperation(
-      repositories,
-      userId,
-      deviceId,
-      revision,
-      operation,
-      appliedAt,
-    );
+    await applyCustomExerciseOperation(repositories, userId, deviceId, revision, operation, appliedAt);
     return;
   }
   if (isMealTemplateEntity(operation.entityType)) {
-    await applyMealTemplateOperation(
-      repositories,
-      userId,
-      deviceId,
-      revision,
-      operation,
-      appliedAt,
-    );
+    await applyMealTemplateOperation(repositories, userId, deviceId, revision, operation, appliedAt);
     return;
   }
   if (isNutritionLibraryEntity(operation.entityType)) {
-    await applyNutritionLibraryOperation(
-      repositories,
-      userId,
-      deviceId,
-      revision,
-      operation,
-      appliedAt,
-    );
+    await applyNutritionLibraryOperation(repositories, userId, deviceId, revision, operation, appliedAt);
     return;
   }
   if (isTrainingProgramEntity(operation.entityType)) {
-    await applyTrainingProgramOperation(
-      repositories,
-      userId,
-      deviceId,
-      revision,
-      operation,
-      appliedAt,
-    );
+    await applyTrainingProgramOperation(repositories, userId, deviceId, revision, operation, appliedAt);
     return;
   }
-  await applyDispatchedSyncEntityOperation(
-    repositories,
-    userId,
-    deviceId,
-    revision,
-    operation,
-    appliedAt,
-  );
+  await applyDispatchedSyncEntityOperation(repositories, userId, deviceId, revision, operation, appliedAt);
 };

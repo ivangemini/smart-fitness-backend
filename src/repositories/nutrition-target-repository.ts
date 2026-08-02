@@ -82,12 +82,7 @@ export class NutritionTargetRepository extends BaseRepository {
       const [updated] = await this.db
         .update(nutritionTargets)
         .set(values)
-        .where(
-          and(
-            eq(nutritionTargets.id, input.id),
-            eq(nutritionTargets.userId, input.userId),
-          ),
-        )
+        .where(and(eq(nutritionTargets.id, input.id), eq(nutritionTargets.userId, input.userId)))
         .returning();
       if (!updated) {
         throw new Error('Nutrition target update returned no row');
@@ -96,9 +91,7 @@ export class NutritionTargetRepository extends BaseRepository {
     }, 'Failed to upsert nutrition target');
   }
 
-  async softDelete(
-    input: DeleteNutritionTargetInput,
-  ): Promise<NutritionTargetRow | null> {
+  async softDelete(input: DeleteNutritionTargetInput): Promise<NutritionTargetRow | null> {
     return this.execute(async () => {
       const [updated] = await this.db
         .update(nutritionTargets)
@@ -110,12 +103,7 @@ export class NutritionTargetRepository extends BaseRepository {
           deviceId: input.deviceId ?? null,
           revision: BigInt(input.revision),
         })
-        .where(
-          and(
-            eq(nutritionTargets.id, input.id),
-            eq(nutritionTargets.userId, input.userId),
-          ),
-        )
+        .where(and(eq(nutritionTargets.id, input.id), eq(nutritionTargets.userId, input.userId)))
         .returning();
       return updated ?? null;
     }, 'Failed to delete nutrition target');

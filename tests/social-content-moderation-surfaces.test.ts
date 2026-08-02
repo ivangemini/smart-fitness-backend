@@ -343,9 +343,7 @@ runTests('Social moderated text surfaces', () => {
         '0'.repeat(64),
       ),
     ).toThrowError(
-      expect.objectContaining({
-        code: 'SOCIAL_CONTENT_MODERATION_STALE_RESULT',
-      }),
+      expect.objectContaining({ code: 'SOCIAL_CONTENT_MODERATION_STALE_RESULT' }),
     );
   });
 });

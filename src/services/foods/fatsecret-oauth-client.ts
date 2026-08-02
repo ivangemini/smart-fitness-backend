@@ -24,9 +24,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const normalizeScope = (scope: string | string[]): string => {
   const scopes = Array.isArray(scope) ? scope : scope.split(/\s+/);
-  return Array.from(
-    new Set(scopes.map((entry) => entry.trim()).filter(Boolean)),
-  ).join(' ');
+  return Array.from(new Set(scopes.map((entry) => entry.trim()).filter(Boolean))).join(' ');
 };
 
 export class FatSecretOAuthClient {
@@ -45,10 +43,7 @@ export class FatSecretOAuthClient {
   async getAccessToken(scopeOverride?: string | string[]): Promise<string> {
     const scope = normalizeScope(scopeOverride ?? this.config.scope);
     const cachedToken = this.tokenCache.get(scope);
-    if (
-      cachedToken &&
-      cachedToken.expiresAtMs > this.now() + TOKEN_EXPIRY_BUFFER_MS
-    ) {
+    if (cachedToken && cachedToken.expiresAtMs > this.now() + TOKEN_EXPIRY_BUFFER_MS) {
       return cachedToken.accessToken;
     }
 
@@ -56,9 +51,7 @@ export class FatSecretOAuthClient {
       grant_type: 'client_credentials',
       scope,
     });
-    const basicCredentials = Buffer.from(
-      `${this.config.clientId}:${this.config.clientSecret}`,
-    ).toString('base64');
+    const basicCredentials = Buffer.from(`${this.config.clientId}:${this.config.clientSecret}`).toString('base64');
 
     let response: Response;
     try {
@@ -72,45 +65,23 @@ export class FatSecretOAuthClient {
         body,
       });
     } catch (error) {
-      throw new AppError(
-        502,
-        'FATSECRET_TOKEN_REQUEST_FAILED',
-        'Food provider authorization failed',
-        {
-          cause: error instanceof Error ? error.name : 'unknown',
-        },
-      );
+      throw new AppError(502, 'FATSECRET_TOKEN_REQUEST_FAILED', 'Food provider authorization failed', {
+        cause: error instanceof Error ? error.name : 'unknown',
+      });
     }
 
     if (!response.ok) {
-      throw new AppError(
-        502,
-        'FATSECRET_TOKEN_REQUEST_FAILED',
-        'Food provider authorization failed',
-        {
-          statusCode: response.status,
-        },
-      );
+      throw new AppError(502, 'FATSECRET_TOKEN_REQUEST_FAILED', 'Food provider authorization failed', {
+        statusCode: response.status,
+      });
     }
 
     const payload = (await response.json().catch(() => null)) as unknown;
-    if (
-      !isRecord(payload) ||
-      typeof payload.access_token !== 'string' ||
-      payload.access_token.trim().length === 0
-    ) {
-      throw new AppError(
-        502,
-        'FATSECRET_TOKEN_RESPONSE_INVALID',
-        'Food provider authorization response was invalid',
-      );
+    if (!isRecord(payload) || typeof payload.access_token !== 'string' || payload.access_token.trim().length === 0) {
+      throw new AppError(502, 'FATSECRET_TOKEN_RESPONSE_INVALID', 'Food provider authorization response was invalid');
     }
 
-    const expiresInSeconds =
-      typeof payload.expires_in === 'number' &&
-      Number.isFinite(payload.expires_in)
-        ? payload.expires_in
-        : 3600;
+    const expiresInSeconds = typeof payload.expires_in === 'number' && Number.isFinite(payload.expires_in) ? payload.expires_in : 3600;
     const cacheEntry = {
       accessToken: payload.access_token,
       expiresAtMs: this.now() + expiresInSeconds * 1000,

@@ -16,10 +16,7 @@ export type CreateConflictRecordInput = {
 };
 
 export class CloudConflictResolver {
-  createConflictRecord(
-    input: CreateConflictRecordInput,
-    revision: number,
-  ): ConflictRecord {
+  createConflictRecord(input: CreateConflictRecordInput, revision: number): ConflictRecord {
     return {
       id: randomUUID(),
       userId: input.userId,
@@ -35,8 +32,7 @@ export class CloudConflictResolver {
       remotePayload: input.remotePayload ?? null,
       resolvedPayload: null,
       resolutionStrategy: 'server_wins',
-      reason:
-        input.reason ?? 'Client revision does not match the server revision',
+      reason: input.reason ?? 'Client revision does not match the server revision',
       detectedAt: new Date().toISOString(),
       resolvedAt: null,
       revision,

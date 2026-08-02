@@ -37,21 +37,15 @@ runTests('social moderation restrictions', () => {
     : null;
   const pool = database?.pool ?? null;
   const repositories = database ? createRepositoryLayer(database.db) : null;
-  const moderation = database
-    ? createSocialModerationService(database.db)
-    : null;
+  const moderation = database ? createSocialModerationService(database.db) : null;
   const restrictions = database
     ? createSocialModerationRestrictionService(database.db)
     : null;
   const profiles = database ? createSocialProfileService(database.db) : null;
   const graph = database ? createSocialGraphService(database.db) : null;
   const posts = database ? createSocialWorkoutPostService(database.db) : null;
-  const comments = database
-    ? createSocialWorkoutCommentService(database.db)
-    : null;
-  const reactions = database
-    ? createSocialWorkoutReactionService(database.db)
-    : null;
+  const comments = database ? createSocialWorkoutCommentService(database.db) : null;
+  const reactions = database ? createSocialWorkoutReactionService(database.db) : null;
   const notifications = database
     ? createSocialNotificationService(database.db)
     : null;
@@ -63,11 +57,8 @@ runTests('social moderation restrictions', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists)
-      await adminPool.query(`create database ${databaseName};`);
-    await pool.query(
-      'drop schema if exists public cascade; create schema public;',
-    );
+    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
+    await pool.query('drop schema if exists public cascade; create schema public;');
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },
@@ -123,18 +114,14 @@ runTests('social moderation restrictions', () => {
       targetType: 'profile',
       active: true,
     });
-    await expect(restrictions!.apply(input)).resolves.toMatchObject({
-      active: true,
-    });
+    await expect(restrictions!.apply(input)).resolves.toMatchObject({ active: true });
     expect(await actionCount(fixture.profileReportId)).toBe(1);
     expect(
       await repositories!.socialProfiles.getByUserIdIncludingRestricted(
         fixture.targetId,
       ),
     ).not.toBeNull();
-    expect(
-      await repositories!.socialProfiles.getByUserId(fixture.targetId),
-    ).toBeNull();
+    expect(await repositories!.socialProfiles.getByUserId(fixture.targetId)).toBeNull();
     await expect(
       profiles!.getProfileByUsername(fixture.viewerId, 'target_fit'),
     ).rejects.toMatchObject({ code: 'SOCIAL_PROFILE_NOT_FOUND' });
@@ -145,28 +132,18 @@ runTests('social moderation restrictions', () => {
       }),
     ).rejects.toMatchObject({ code: 'SOCIAL_PROFILE_NOT_FOUND' });
 
-    expect(
-      (await graph!.listFollowing(fixture.viewerId, { limit: 10 })).items,
-    ).toEqual([]);
-    expect(
-      (await posts!.listFollowingFeed(fixture.viewerId, { limit: 10 })).items,
-    ).toEqual([]);
+    expect((await graph!.listFollowing(fixture.viewerId, { limit: 10 })).items).toEqual([]);
+    expect((await posts!.listFollowingFeed(fixture.viewerId, { limit: 10 })).items).toEqual([]);
     await expect(
       posts!.listByUsername(fixture.viewerId, 'target_fit', { limit: 10 }),
     ).rejects.toMatchObject({ code: 'SOCIAL_WORKOUT_POST_NOT_FOUND' });
-    expect(
-      (await notifications!.list(fixture.viewerId, { limit: 10 })).items,
-    ).toEqual([]);
-    expect(
-      await reactions!.get(fixture.viewerId, fixture.viewerPostId),
-    ).toMatchObject({
+    expect((await notifications!.list(fixture.viewerId, { limit: 10 })).items).toEqual([]);
+    expect(await reactions!.get(fixture.viewerId, fixture.viewerPostId)).toMatchObject({
       reacted: false,
       reactionCount: 0,
     });
 
-    await expect(
-      graph!.follow(fixture.targetId, 'viewer_fit'),
-    ).rejects.toMatchObject({
+    await expect(graph!.follow(fixture.targetId, 'viewer_fit')).rejects.toMatchObject({
       code: 'SOCIAL_PROFILE_REQUIRED',
     });
     await expect(
@@ -198,9 +175,7 @@ runTests('social moderation restrictions', () => {
       reports!.reportProfile(fixture.viewerId, 'target_fit', 'spam'),
     ).rejects.toMatchObject({ code: 'SOCIAL_REPORT_TARGET_NOT_FOUND' });
 
-    await expect(
-      reopenAndRestore(fixture.profileReportId),
-    ).resolves.toMatchObject({
+    await expect(reopenAndRestore(fixture.profileReportId)).resolves.toMatchObject({
       active: false,
       restoreReason: 'appeal_accepted',
     });
@@ -208,15 +183,9 @@ runTests('social moderation restrictions', () => {
     await expect(
       profiles!.getProfileByUsername(fixture.viewerId, 'target_fit'),
     ).resolves.toMatchObject({ username: 'target_fit' });
-    expect(
-      (await posts!.listFollowingFeed(fixture.viewerId, { limit: 10 })).items,
-    ).toHaveLength(1);
-    expect(
-      (await notifications!.list(fixture.viewerId, { limit: 10 })).items,
-    ).toHaveLength(4);
-    expect(
-      await reactions!.get(fixture.viewerId, fixture.viewerPostId),
-    ).toMatchObject({
+    expect((await posts!.listFollowingFeed(fixture.viewerId, { limit: 10 })).items).toHaveLength(1);
+    expect((await notifications!.list(fixture.viewerId, { limit: 10 })).items).toHaveLength(4);
+    expect(await reactions!.get(fixture.viewerId, fixture.viewerPostId)).toMatchObject({
       reactionCount: 1,
     });
   });
@@ -240,15 +209,10 @@ runTests('social moderation restrictions', () => {
       posts!.get(fixture.viewerId, fixture.targetPostId),
     ).rejects.toMatchObject({ code: 'SOCIAL_WORKOUT_POST_NOT_FOUND' });
     expect(
-      (
-        await posts!.listByUsername(fixture.viewerId, 'target_fit', {
-          limit: 10,
-        })
-      ).items,
+      (await posts!.listByUsername(fixture.viewerId, 'target_fit', { limit: 10 }))
+        .items,
     ).toEqual([]);
-    expect(
-      (await posts!.listFollowingFeed(fixture.viewerId, { limit: 10 })).items,
-    ).toEqual([]);
+    expect((await posts!.listFollowingFeed(fixture.viewerId, { limit: 10 })).items).toEqual([]);
     await expect(
       comments!.list(fixture.viewerId, fixture.targetPostId, { limit: 10 }),
     ).rejects.toMatchObject({ code: 'SOCIAL_WORKOUT_POST_NOT_FOUND' });
@@ -256,11 +220,7 @@ runTests('social moderation restrictions', () => {
       reactions!.get(fixture.viewerId, fixture.targetPostId),
     ).rejects.toMatchObject({ code: 'SOCIAL_WORKOUT_POST_NOT_FOUND' });
     await expect(
-      reports!.reportWorkoutPost(
-        fixture.viewerId,
-        fixture.targetPostId,
-        'spam',
-      ),
+      reports!.reportWorkoutPost(fixture.viewerId, fixture.targetPostId, 'spam'),
     ).rejects.toMatchObject({ code: 'SOCIAL_REPORT_TARGET_NOT_FOUND' });
     expect(
       (await notifications!.list(fixture.viewerId, { limit: 10 })).items.some(
@@ -273,9 +233,7 @@ runTests('social moderation restrictions', () => {
     await expect(
       posts!.get(fixture.viewerId, fixture.targetPostId),
     ).resolves.toMatchObject({ id: fixture.targetPostId });
-    expect(
-      (await posts!.listFollowingFeed(fixture.viewerId, { limit: 10 })).items,
-    ).toHaveLength(1);
+    expect((await posts!.listFollowingFeed(fixture.viewerId, { limit: 10 })).items).toHaveLength(1);
   });
 
   it('hides and restores one comment while preserving the parent post', async () => {
@@ -294,11 +252,8 @@ runTests('social moderation restrictions', () => {
       posts!.get(fixture.viewerId, fixture.viewerPostId),
     ).resolves.toMatchObject({ id: fixture.viewerPostId });
     expect(
-      (
-        await comments!.list(fixture.viewerId, fixture.viewerPostId, {
-          limit: 10,
-        })
-      ).items,
+      (await comments!.list(fixture.viewerId, fixture.viewerPostId, { limit: 10 }))
+        .items,
     ).toEqual([]);
     expect(
       (await notifications!.list(fixture.viewerId, { limit: 10 })).items.some(
@@ -317,11 +272,8 @@ runTests('social moderation restrictions', () => {
     await reopenAndRestore(fixture.commentReportId);
     expect(await actionCount(fixture.commentReportId)).toBe(2);
     expect(
-      (
-        await comments!.list(fixture.viewerId, fixture.viewerPostId, {
-          limit: 10,
-        })
-      ).items,
+      (await comments!.list(fixture.viewerId, fixture.viewerPostId, { limit: 10 }))
+        .items,
     ).toHaveLength(1);
   });
 

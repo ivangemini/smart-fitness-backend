@@ -1,5 +1,7 @@
 import type { StrengthCoachContext } from '../context/strength-context-builder.js';
-import { DEFAULT_STRENGTH_GUARDRAIL_POLICY } from '../workers/strength-guardrail.worker.js';
+import {
+  DEFAULT_STRENGTH_GUARDRAIL_POLICY,
+} from '../workers/strength-guardrail.worker.js';
 import type { StrengthMetrics } from '../workers/strength-metrics.worker.js';
 import {
   STRENGTH_AGENT_CONTEXT_SCHEMA_VERSION,

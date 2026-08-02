@@ -11,10 +11,7 @@ export const users = pgTable(
     displayName: varchar('display_name', { length: 160 }),
     avatarUrl: text('avatar_url'),
   },
-  (table) => [
-    uniqueIndex('users_email_unique').on(table.email),
-    ...createSyncIndexes('users', table),
-  ],
+  (table) => [uniqueIndex('users_email_unique').on(table.email), ...createSyncIndexes('users', table)],
 );
 
 export type UserRow = typeof users.$inferSelect;

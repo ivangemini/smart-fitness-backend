@@ -49,42 +49,28 @@ export type NutritionMathMetrics = {
   days: NutritionDailyMetrics[];
 };
 
-const emptyTotals = (): NutritionTotals => ({
-  calories: 0,
-  protein: 0,
-  carbs: 0,
-  fats: 0,
-});
+const emptyTotals = (): NutritionTotals => ({ calories: 0, protein: 0, carbs: 0, fats: 0 });
 
 const round = (value: number, decimals = 2): number => {
   const factor = 10 ** decimals;
   return Math.round((value + Number.EPSILON) * factor) / factor;
 };
 
-const addTotals = (
-  left: NutritionTotals,
-  right: NutritionTotals,
-): NutritionTotals => ({
+const addTotals = (left: NutritionTotals, right: NutritionTotals): NutritionTotals => ({
   calories: left.calories + right.calories,
   protein: left.protein + right.protein,
   carbs: left.carbs + right.carbs,
   fats: left.fats + right.fats,
 });
 
-const divideTotals = (
-  totals: NutritionTotals,
-  divisor: number,
-): NutritionTotals => ({
+const divideTotals = (totals: NutritionTotals, divisor: number): NutritionTotals => ({
   calories: divisor > 0 ? round(totals.calories / divisor) : 0,
   protein: divisor > 0 ? round(totals.protein / divisor) : 0,
   carbs: divisor > 0 ? round(totals.carbs / divisor) : 0,
   fats: divisor > 0 ? round(totals.fats / divisor) : 0,
 });
 
-const subtractTotals = (
-  left: NutritionTotals,
-  right: NutritionTotals,
-): NutritionTotals => ({
+const subtractTotals = (left: NutritionTotals, right: NutritionTotals): NutritionTotals => ({
   calories: round(left.calories - right.calories),
   protein: round(left.protein - right.protein),
   carbs: round(left.carbs - right.carbs),
@@ -98,9 +84,7 @@ const enumerateDates = (startDate: string, dayCount: number): string[] => {
   );
 };
 
-const toWeightKg = (
-  weight: NutritionCoachContext['latestWeight'],
-): number | null => {
+const toWeightKg = (weight: NutritionCoachContext['latestWeight']): number | null => {
   if (!weight || !Number.isFinite(weight.value) || weight.value <= 0) {
     return null;
   }
@@ -108,12 +92,7 @@ const toWeightKg = (
   if (unit === 'kg' || unit === 'kilogram' || unit === 'kilograms') {
     return weight.value;
   }
-  if (
-    unit === 'lb' ||
-    unit === 'lbs' ||
-    unit === 'pound' ||
-    unit === 'pounds'
-  ) {
+  if (unit === 'lb' || unit === 'lbs' || unit === 'pound' || unit === 'pounds') {
     return weight.value * 0.45359237;
   }
   return null;
@@ -194,8 +173,9 @@ export const calculateNutritionMetrics = (
   );
   const trackedDays = days.filter((day) => day.tracked);
   const perCalendarDay = divideTotals(totals, dayCount);
-  const perTrackedDay =
-    trackedDays.length > 0 ? divideTotals(totals, trackedDays.length) : null;
+  const perTrackedDay = trackedDays.length > 0
+    ? divideTotals(totals, trackedDays.length)
+    : null;
   const daysWithinCaloriesTenPercent = days.filter(
     (day) => day.caloriesWithinTenPercent === true,
   ).length;

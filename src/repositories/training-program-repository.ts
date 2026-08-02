@@ -105,8 +105,7 @@ export class TrainingProgramRepository extends BaseRepository {
             createdAt: input.createdAt ?? updatedAt,
           })
           .returning();
-        if (!created)
-          throw new Error('Training program insert returned no row');
+        if (!created) throw new Error('Training program insert returned no row');
         return created;
       }
 
@@ -125,9 +124,7 @@ export class TrainingProgramRepository extends BaseRepository {
     }, 'Failed to upsert training program');
   }
 
-  async softDelete(
-    input: DeleteTrainingProgramInput,
-  ): Promise<TrainingProgramRow | null> {
+  async softDelete(input: DeleteTrainingProgramInput): Promise<TrainingProgramRow | null> {
     return this.execute(async () => {
       const [updated] = await this.db
         .update(trainingPrograms)

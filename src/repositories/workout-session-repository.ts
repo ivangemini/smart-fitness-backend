@@ -64,10 +64,7 @@ export class WorkoutSessionRepository extends BaseRepository {
     }, 'Failed to load workout session');
   }
 
-  private async replaceNormalizedSets(
-    input: UpsertWorkoutSessionInput,
-    updatedAt: Date,
-  ): Promise<void> {
+  private async replaceNormalizedSets(input: UpsertWorkoutSessionInput, updatedAt: Date): Promise<void> {
     await this.db
       .delete(workoutSets)
       .where(eq(workoutSets.workoutSessionId, input.id));
@@ -85,18 +82,16 @@ export class WorkoutSessionRepository extends BaseRepository {
       }
     }
 
-    const exerciseRows = [...exerciseOrder.entries()].map(
-      ([exerciseId, order]) => ({
-        id: createStableUuid(`${input.id}:exercise:${exerciseId}`),
-        userId: input.userId,
-        workoutSessionId: input.id,
-        exerciseId,
-        exerciseName: exerciseNames.get(exerciseId) ?? exerciseId,
-        exerciseOrder: order,
-        createdAt: input.createdAt ?? updatedAt,
-        updatedAt,
-      }),
-    );
+    const exerciseRows = [...exerciseOrder.entries()].map(([exerciseId, order]) => ({
+      id: createStableUuid(`${input.id}:exercise:${exerciseId}`),
+      userId: input.userId,
+      workoutSessionId: input.id,
+      exerciseId,
+      exerciseName: exerciseNames.get(exerciseId) ?? exerciseId,
+      exerciseOrder: order,
+      createdAt: input.createdAt ?? updatedAt,
+      updatedAt,
+    }));
 
     if (exerciseRows.length > 0) {
       await this.db.insert(workoutSessionExercises).values(exerciseRows);
@@ -111,9 +106,7 @@ export class WorkoutSessionRepository extends BaseRepository {
       setOrderByExercise.set(set.exerciseId, setOrder + 1);
       const workoutSessionExerciseId = exerciseRowIds.get(set.exerciseId);
       if (!workoutSessionExerciseId) {
-        throw new Error(
-          `Missing normalized exercise row for ${set.exerciseId}`,
-        );
+        throw new Error(`Missing normalized exercise row for ${set.exerciseId}`);
       }
 
       return {

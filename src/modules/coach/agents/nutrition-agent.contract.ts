@@ -1,10 +1,8 @@
 import { z } from 'zod';
 
 export const NUTRITION_AGENT_CONTEXT_SCHEMA_VERSION = 1 as const;
-export const NUTRITION_AGENT_OUTPUT_SCHEMA_VERSION =
-  'nutrition-strategy-v1' as const;
-export const NUTRITION_AGENT_PROMPT_VERSION =
-  'nutrition-strategy-prompt-v1' as const;
+export const NUTRITION_AGENT_OUTPUT_SCHEMA_VERSION = 'nutrition-strategy-v1' as const;
+export const NUTRITION_AGENT_PROMPT_VERSION = 'nutrition-strategy-prompt-v1' as const;
 
 const nutritionTotalsSchema = z
   .object({
@@ -59,12 +57,8 @@ export const nutritionAgentContextSchema = z
       .strict()
       .refine(
         (value) =>
-          value.maximumAdjustmentCadenceDays >=
-          value.minimumAdjustmentCadenceDays,
-        {
-          message:
-            'Maximum cadence must be greater than or equal to minimum cadence',
-        },
+          value.maximumAdjustmentCadenceDays >= value.minimumAdjustmentCadenceDays,
+        { message: 'Maximum cadence must be greater than or equal to minimum cadence' },
       ),
   })
   .strict();

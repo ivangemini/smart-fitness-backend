@@ -116,9 +116,7 @@ export class MealTemplateRepository extends BaseRepository {
     }, 'Failed to upsert meal template');
   }
 
-  async softDelete(
-    input: DeleteMealTemplateInput,
-  ): Promise<MealTemplateRow | null> {
+  async softDelete(input: DeleteMealTemplateInput): Promise<MealTemplateRow | null> {
     return this.execute(async () => {
       const [updated] = await this.db
         .update(mealTemplates)

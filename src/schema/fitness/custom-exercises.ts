@@ -8,11 +8,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import {
-  createSyncColumns,
-  createSyncIndexes,
-  createUserIndex,
-} from '../common.js';
+import { createSyncColumns, createSyncIndexes, createUserIndex } from '../common.js';
 import { users } from '../users.js';
 
 export const customExercises = pgTable(
@@ -25,15 +21,10 @@ export const customExercises = pgTable(
     name: varchar('name', { length: 160 }).notNull(),
     muscleGroup: varchar('muscle_group', { length: 120 }),
     isCustom: boolean('is_custom').notNull().default(true),
-    exerciseData: jsonb('exercise_data')
-      .$type<Record<string, unknown>>()
-      .notNull(),
+    exerciseData: jsonb('exercise_data').$type<Record<string, unknown>>().notNull(),
   },
   (table) => [
-    uniqueIndex('custom_exercises_user_id_id_unique').on(
-      table.userId,
-      table.id,
-    ),
+    uniqueIndex('custom_exercises_user_id_id_unique').on(table.userId, table.id),
     createUserIndex('custom_exercises', table),
     index('custom_exercises_name_idx').on(table.name),
     ...createSyncIndexes('custom_exercises', table),

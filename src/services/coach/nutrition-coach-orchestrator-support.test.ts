@@ -36,10 +36,7 @@ describe('nutrition coach orchestrator support', () => {
 
   it('serializes typed rejection and application errors', () => {
     const currentTargets = { calories: 400, protein: 200, carbs: 0, fats: 0 };
-    const proposalError = new NutritionTargetProposalRejectedError(
-      currentTargets,
-      -400,
-    );
+    const proposalError = new NutritionTargetProposalRejectedError(currentTargets, -400);
     expect(toNutritionCoachRunError(proposalError)).toEqual({
       code: proposalError.code,
       message: proposalError.message,
@@ -80,15 +77,11 @@ describe('nutrition coach orchestrator support', () => {
   });
 
   it('allows only valid run state transitions', () => {
-    expect(() =>
-      assertNutritionCoachRunTransition('queued', 'running'),
-    ).not.toThrow();
-    expect(() =>
-      assertNutritionCoachRunTransition('running', 'completed'),
-    ).not.toThrow();
-    expect(() =>
-      assertNutritionCoachRunTransition('completed', 'running'),
-    ).toThrow('Invalid coach run transition: completed -> running');
+    expect(() => assertNutritionCoachRunTransition('queued', 'running')).not.toThrow();
+    expect(() => assertNutritionCoachRunTransition('running', 'completed')).not.toThrow();
+    expect(() => assertNutritionCoachRunTransition('completed', 'running')).toThrow(
+      'Invalid coach run transition: completed -> running',
+    );
   });
 
   it('copies nutrition target values into deterministic totals', () => {

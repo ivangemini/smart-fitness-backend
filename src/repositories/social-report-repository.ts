@@ -122,7 +122,10 @@ export class SocialReportRepository extends BaseRepository {
               socialWorkoutPosts.userId,
             ),
             postIsNotModerationRestricted(this.db, socialWorkoutPosts.id),
-            commentIsNotModerationRestricted(this.db, socialWorkoutComments.id),
+            commentIsNotModerationRestricted(
+              this.db,
+              socialWorkoutComments.id,
+            ),
           ),
         )
         .limit(1);

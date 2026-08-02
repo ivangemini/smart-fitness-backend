@@ -20,10 +20,8 @@ const adminDatabaseUrl = baseDatabaseUrl ? new URL(baseDatabaseUrl) : null;
 if (databaseUrl) databaseUrl.pathname = `/${databaseName}`;
 if (adminDatabaseUrl) adminDatabaseUrl.pathname = '/postgres';
 
-process.env.AUTH_ACCESS_TOKEN_SECRET =
-  'test-access-secret-00000000000000000000000000000001';
-process.env.AUTH_REFRESH_TOKEN_SECRET =
-  'test-refresh-secret-00000000000000000000000000000002';
+process.env.AUTH_ACCESS_TOKEN_SECRET = 'test-access-secret-00000000000000000000000000000001';
+process.env.AUTH_REFRESH_TOKEN_SECRET = 'test-refresh-secret-00000000000000000000000000000002';
 process.env.AUTH_ACCESS_TOKEN_TTL_SECONDS = '900';
 process.env.AUTH_REFRESH_TOKEN_TTL_SECONDS = '3600';
 process.env.AUTH_ISSUER = 'smart-fitness-backend';
@@ -67,20 +65,15 @@ runPasswordResetTests('password reset lifecycle', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists)
-      await adminPool.query(`create database ${databaseName};`);
+    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
 
-    await pool.query(
-      'drop schema if exists public cascade; create schema public;',
-    );
+    await pool.query('drop schema if exists public cascade; create schema public;');
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: databaseUrl.toString() },
       stdio: 'inherit',
     });
-    apps.push(
-      createApp({ config: testConfig, passwordResetDelivery: delivery }),
-    );
+    apps.push(createApp({ config: testConfig, passwordResetDelivery: delivery }));
   }, 120000);
 
   beforeEach(async () => {

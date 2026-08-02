@@ -122,9 +122,7 @@ export const calculateNutritionEnergyMetrics = (
   const profile = context.fitnessProfile;
   const latestWeight = context.latestWeight;
   if (!profile || !latestWeight) {
-    throw new Error(
-      'Nutrition energy metrics require a ready profile and latest weight',
-    );
+    throw new Error('Nutrition energy metrics require a ready profile and latest weight');
   }
 
   const calculationSex = profile.calculationSex as SupportedCalculationSex;
@@ -137,9 +135,7 @@ export const calculateNutritionEnergyMetrics = (
     !['maintain', 'fat_loss', 'muscle_gain', 'recomposition'].includes(goal) ||
     heightCm === null
   ) {
-    throw new Error(
-      'Nutrition energy metrics received context that was not readiness-approved',
-    );
+    throw new Error('Nutrition energy metrics received context that was not readiness-approved');
   }
 
   const weightKg = convertWeightToKg(latestWeight.value, latestWeight.unit);
@@ -186,17 +182,14 @@ export const calculateNutritionEnergyMetrics = (
     requestedDailyEnergyDeltaKcal: round(requestedDailyEnergyDeltaKcal),
     appliedDailyEnergyDeltaKcal: round(appliedDailyEnergyDeltaKcal),
     deltaWasClamped:
-      Math.abs(requestedDailyEnergyDeltaKcal - appliedDailyEnergyDeltaKcal) >
-      0.5,
+      Math.abs(requestedDailyEnergyDeltaKcal - appliedDailyEnergyDeltaKcal) > 0.5,
     goalAdjustedCalories: round(goalAdjustedCaloriesRaw),
     permissibleCalories: {
       min: Math.max(
         1,
         round(goalAdjustedCaloriesRaw - POLICY.permissibleTargetToleranceKcal),
       ),
-      max: round(
-        goalAdjustedCaloriesRaw + POLICY.permissibleTargetToleranceKcal,
-      ),
+      max: round(goalAdjustedCaloriesRaw + POLICY.permissibleTargetToleranceKcal),
     },
     proteinGrams: {
       min: round(weightKg * proteinPolicy.min),

@@ -12,18 +12,8 @@ const attributionSchema = z
   })
   .strict();
 
-const optionalNonnegative = z.coerce
-  .number()
-  .finite()
-  .nonnegative()
-  .max(1_000_000)
-  .optional();
-const optionalPositive = z.coerce
-  .number()
-  .finite()
-  .positive()
-  .max(1_000_000)
-  .optional();
+const optionalNonnegative = z.coerce.number().finite().nonnegative().max(1_000_000).optional();
+const optionalPositive = z.coerce.number().finite().positive().max(1_000_000).optional();
 
 const mealTemplateItemSchema = z
   .object({
@@ -40,14 +30,7 @@ const mealTemplateItemSchema = z
     baseProtein: optionalNonnegative,
     baseCarbs: optionalNonnegative,
     baseFats: optionalNonnegative,
-    source: z.enum([
-      'manual',
-      'local',
-      'fatsecret',
-      'openfoodfacts',
-      'custom',
-      'usda',
-    ]),
+    source: z.enum(['manual', 'local', 'fatsecret', 'openfoodfacts', 'custom', 'usda']),
     externalId: z.string().trim().min(1).max(200).optional(),
     attribution: attributionSchema.optional(),
     servingSize: optionalPositive,
@@ -81,10 +64,7 @@ const parseDateTime = (value: string, field: string): Date => {
 
 const assertDateOnly = (value: string, field: string): void => {
   const parsed = new Date(`${value}T12:00:00.000Z`);
-  if (
-    !Number.isFinite(parsed.getTime()) ||
-    parsed.toISOString().slice(0, 10) !== value
-  ) {
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
     throw new AppError(400, 'SYNC_INVALID_ENTITY_PAYLOAD', `Invalid ${field}`);
   }
 };
@@ -121,9 +101,7 @@ const parseMealTemplatePayload = (operation: SyncOperationInput) => {
   return { payload, items, createdAt, updatedAt };
 };
 
-export const validateMealTemplateOperation = (
-  operation: SyncOperationInput,
-): void => {
+export const validateMealTemplateOperation = (operation: SyncOperationInput): void => {
   if (operation.operationType === 'delete') return;
   parseMealTemplatePayload(operation);
 };
@@ -157,8 +135,7 @@ export const applyMealTemplateOperation = async (
     return;
   }
 
-  const { payload, items, createdAt, updatedAt } =
-    parseMealTemplatePayload(operation);
+  const { payload, items, createdAt, updatedAt } = parseMealTemplatePayload(operation);
   await repositories.mealTemplates.upsert({
     id: operation.entityId,
     userId,

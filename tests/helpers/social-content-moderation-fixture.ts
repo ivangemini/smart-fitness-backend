@@ -17,7 +17,9 @@ export type TestUser = {
   accessToken: string;
 };
 
-export class FixtureModerationProvider implements ContentModerationProvider {
+export class FixtureModerationProvider
+  implements ContentModerationProvider
+{
   readonly calls: TextModerationInput[] = [];
 
   constructor(
@@ -75,9 +77,7 @@ export class SocialContentModerationFixture {
 
   async setup(): Promise<void> {
     if (!this.baseDatabaseUrl) {
-      throw new Error(
-        'DATABASE_URL is required for moderation PostgreSQL tests',
-      );
+      throw new Error('DATABASE_URL is required for moderation PostgreSQL tests');
     }
     const testUrl = new URL(this.baseDatabaseUrl);
     testUrl.pathname = `/${this.databaseName}`;
@@ -234,9 +234,7 @@ export class SocialContentModerationFixture {
       },
     });
     if (app === this.disabledApp && response.statusCode !== 200) {
-      throw new Error(
-        `Disabled moderation changed Social behavior: ${response.body}`,
-      );
+      throw new Error(`Disabled moderation changed Social behavior: ${response.body}`);
     }
     return response;
   }

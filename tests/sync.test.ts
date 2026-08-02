@@ -110,17 +110,7 @@ type SyncPushResponse = {
 type SyncPullResponse = {
   revision: number;
   changedEntities: SyncPushResponse['appliedOperations'];
-  deletedEntities: Array<
-    Pick<
-      SyncPushResponse['appliedOperations'][number],
-      | 'id'
-      | 'entityType'
-      | 'entityId'
-      | 'revision'
-      | 'idempotencyKey'
-      | 'appliedAt'
-    >
-  >;
+  deletedEntities: Array<Pick<SyncPushResponse['appliedOperations'][number], 'id' | 'entityType' | 'entityId' | 'revision' | 'idempotencyKey' | 'appliedAt'>>;
   conflicts: SyncPushResponse['conflicts'];
   metadata: {
     deviceId: string;
@@ -147,18 +137,12 @@ const testConfig = {
   APP_VERSION: '1.0.0-test',
 };
 
-const readJson = <T>(
-  response: Awaited<ReturnType<ReturnType<typeof createApp>['inject']>>,
-) => response.json() as T;
+const readJson = <T>(response: Awaited<ReturnType<ReturnType<typeof createApp>['inject']>>) => response.json() as T;
 
 runSyncTests('sync api 1.0', () => {
   const apps: Array<ReturnType<typeof createApp>> = [];
-  const adminPool = adminDatabaseUrl
-    ? new Pool({ connectionString: adminDatabaseUrl.toString() })
-    : null;
-  const syncPool = syncDatabaseUrl
-    ? new Pool({ connectionString: syncDatabaseUrl.toString() })
-    : null;
+  const adminPool = adminDatabaseUrl ? new Pool({ connectionString: adminDatabaseUrl.toString() }) : null;
+  const syncPool = syncDatabaseUrl ? new Pool({ connectionString: syncDatabaseUrl.toString() }) : null;
 
   let currentEmail = '';
 
@@ -176,9 +160,7 @@ runSyncTests('sync api 1.0', () => {
       await adminPool.query(`create database ${syncDatabaseName};`);
     }
 
-    await syncPool.query(
-      'drop schema if exists public cascade; create schema public;',
-    );
+    await syncPool.query('drop schema if exists public cascade; create schema public;');
 
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
@@ -198,9 +180,7 @@ runSyncTests('sync api 1.0', () => {
       return;
     }
 
-    await syncPool.query(
-      'truncate conflicts, sync_operations, sessions, devices, users restart identity cascade;',
-    );
+    await syncPool.query('truncate conflicts, sync_operations, sessions, devices, users restart identity cascade;');
   });
 
   afterAll(async () => {
@@ -223,17 +203,9 @@ runSyncTests('sync api 1.0', () => {
     return instance;
   };
 
-  const authHeader = (token?: string) =>
-    token ? { authorization: `Bearer ${token}` } : undefined;
+  const authHeader = (token?: string) => (token ? { authorization: `Bearer ${token}` } : undefined);
 
-  const register = async (
-    overrides: Partial<{
-      email: string;
-      deviceName: string;
-      platform: string;
-      appVersion: string;
-    }> = {},
-  ) => {
+  const register = async (overrides: Partial<{ email: string; deviceName: string; platform: string; appVersion: string }> = {}) => {
     const response = await app().inject({
       method: 'POST',
       url: '/v1/auth/register',
@@ -285,9 +257,7 @@ runSyncTests('sync api 1.0', () => {
     },
   });
 
-  const deleteOperation = (
-    overrides: Partial<Record<string, unknown>> = {},
-  ) => ({
+  const deleteOperation = (overrides: Partial<Record<string, unknown>> = {}) => ({
     entityType: 'weight_history',
     entityId: randomUUID(),
     operationType: 'delete',
@@ -298,19 +268,13 @@ runSyncTests('sync api 1.0', () => {
 
   const operationCount = async (userId: string) => {
     const db = (app() as unknown as { db: Database }).db;
-    const rows = await db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(syncOperations)
-      .where(eq(syncOperations.userId, userId));
+    const rows = await db.select({ count: sql<number>`count(*)::int` }).from(syncOperations).where(eq(syncOperations.userId, userId));
     return rows[0]?.count ?? 0;
   };
 
   const conflictCount = async (userId: string) => {
     const db = (app() as unknown as { db: Database }).db;
-    const rows = await db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(conflicts)
-      .where(eq(conflicts.userId, userId));
+    const rows = await db.select({ count: sql<number>`count(*)::int` }).from(conflicts).where(eq(conflicts.userId, userId));
     return rows[0]?.count ?? 0;
   };
 
@@ -400,9 +364,7 @@ runSyncTests('sync api 1.0', () => {
     expect(body.serverRevision).toBe(1);
     expect(body.pendingConflicts).toBe(0);
     expect(body.lastSuccessfulSync).toBeTruthy();
-    expect(new Date(body.serverTimestamp).toISOString()).toBe(
-      body.serverTimestamp,
-    );
+    expect(new Date(body.serverTimestamp).toISOString()).toBe(body.serverTimestamp);
   });
 
   it('returns empty pull results when already synchronized', async () => {
@@ -428,15 +390,11 @@ runSyncTests('sync api 1.0', () => {
       operations: [operation()],
     };
 
-    const first = readJson<SyncPushResponse>(
-      await push(auth.accessToken, body),
-    );
+    const first = readJson<SyncPushResponse>(await push(auth.accessToken, body));
     const secondResponse = await push(auth.accessToken, body);
     const second = readJson<SyncPushResponse>(secondResponse);
 
-    expect(first.appliedOperations[0]?.id).toBe(
-      second.appliedOperations[0]?.id,
-    );
+    expect(first.appliedOperations[0]?.id).toBe(second.appliedOperations[0]?.id);
     expect(second.duplicateIdempotencyKeys).toHaveLength(1);
     expect(await operationCount(auth.user.id)).toBe(1);
   });
@@ -454,9 +412,7 @@ runSyncTests('sync api 1.0', () => {
     });
 
     expect(response.statusCode).toBe(400);
-    expect(readJson<{ error: { code: string } }>(response).error.code).toBe(
-      'SYNC_DUPLICATE_IDEMPOTENCY_KEY',
-    );
+    expect(readJson<{ error: { code: string } }>(response).error.code).toBe('SYNC_DUPLICATE_IDEMPOTENCY_KEY');
   });
 
   it('rejects a client revision that is ahead of the server revision', async () => {
@@ -468,18 +424,12 @@ runSyncTests('sync api 1.0', () => {
     });
 
     expect(response.statusCode).toBe(409);
-    expect(readJson<{ error: { code: string } }>(response).error.code).toBe(
-      'SYNC_REVISION_MISMATCH',
-    );
+    expect(readJson<{ error: { code: string } }>(response).error.code).toBe('SYNC_REVISION_MISMATCH');
   });
 
   it('rejects ownership violations when a device belongs to another user', async () => {
-    const ownerA = await register({
-      email: `owner-a-${randomUUID()}@example.com`,
-    });
-    const ownerB = await register({
-      email: `owner-b-${randomUUID()}@example.com`,
-    });
+    const ownerA = await register({ email: `owner-a-${randomUUID()}@example.com` });
+    const ownerB = await register({ email: `owner-b-${randomUUID()}@example.com` });
 
     const response = await push(ownerA.accessToken, {
       deviceId: ownerB.device.id,
@@ -488,9 +438,7 @@ runSyncTests('sync api 1.0', () => {
     });
 
     expect(response.statusCode).toBe(403);
-    expect(readJson<{ error: { code: string } }>(response).error.code).toBe(
-      'SYNC_OWNERSHIP_VIOLATION',
-    );
+    expect(readJson<{ error: { code: string } }>(response).error.code).toBe('SYNC_OWNERSHIP_VIOLATION');
   });
 
   it('creates a conflict when the operation base revision is stale', async () => {
@@ -578,9 +526,7 @@ runSyncTests('sync api 1.0', () => {
     });
     const body = readJson<SyncPushResponse>(response);
 
-    expect(new Date(body.serverTimestamp).toISOString()).toBe(
-      body.serverTimestamp,
-    );
+    expect(new Date(body.serverTimestamp).toISOString()).toBe(body.serverTimestamp);
   });
 
   const invalidCases: Array<{
@@ -602,11 +548,7 @@ runSyncTests('sync api 1.0', () => {
       route: 'push',
       expectedStatus: 400,
       expectedCode: 'VALIDATION_ERROR',
-      buildPayload: () => ({
-        deviceId: 'bad',
-        clientRevision: 0,
-        operations: [operation()],
-      }),
+      buildPayload: () => ({ deviceId: 'bad', clientRevision: 0, operations: [operation()] }),
     },
     {
       name: 'push rejects a missing operations array',
@@ -620,66 +562,42 @@ runSyncTests('sync api 1.0', () => {
       route: 'push',
       expectedStatus: 400,
       expectedCode: 'VALIDATION_ERROR',
-      buildPayload: (deviceId) => ({
-        deviceId,
-        clientRevision: 0,
-        operations: [],
-      }),
+      buildPayload: (deviceId) => ({ deviceId, clientRevision: 0, operations: [] }),
     },
     {
       name: 'push rejects a negative clientRevision',
       route: 'push',
       expectedStatus: 400,
       expectedCode: 'VALIDATION_ERROR',
-      buildPayload: (deviceId) => ({
-        deviceId,
-        clientRevision: -1,
-        operations: [operation()],
-      }),
+      buildPayload: (deviceId) => ({ deviceId, clientRevision: -1, operations: [operation()] }),
     },
     {
       name: 'push rejects an invalid entityType',
       route: 'push',
       expectedStatus: 400,
       expectedCode: 'VALIDATION_ERROR',
-      buildPayload: (deviceId) => ({
-        deviceId,
-        clientRevision: 0,
-        operations: [{ ...operation(), entityType: '' }],
-      }),
+      buildPayload: (deviceId) => ({ deviceId, clientRevision: 0, operations: [{ ...operation(), entityType: '' }] }),
     },
     {
       name: 'push rejects an invalid entityId',
       route: 'push',
       expectedStatus: 400,
       expectedCode: 'VALIDATION_ERROR',
-      buildPayload: (deviceId) => ({
-        deviceId,
-        clientRevision: 0,
-        operations: [{ ...operation(), entityId: 'bad' }],
-      }),
+      buildPayload: (deviceId) => ({ deviceId, clientRevision: 0, operations: [{ ...operation(), entityId: 'bad' }] }),
     },
     {
       name: 'push rejects an invalid operationType',
       route: 'push',
       expectedStatus: 400,
       expectedCode: 'VALIDATION_ERROR',
-      buildPayload: (deviceId) => ({
-        deviceId,
-        clientRevision: 0,
-        operations: [{ ...operation(), operationType: 'patch' }],
-      }),
+      buildPayload: (deviceId) => ({ deviceId, clientRevision: 0, operations: [{ ...operation(), operationType: 'patch' }] }),
     },
     {
       name: 'push rejects a negative baseRevision',
       route: 'push',
       expectedStatus: 400,
       expectedCode: 'VALIDATION_ERROR',
-      buildPayload: (deviceId) => ({
-        deviceId,
-        clientRevision: 0,
-        operations: [{ ...operation(), baseRevision: -1 }],
-      }),
+      buildPayload: (deviceId) => ({ deviceId, clientRevision: 0, operations: [{ ...operation(), baseRevision: -1 }] }),
     },
     {
       name: 'push rejects a missing idempotencyKey',
@@ -689,14 +607,7 @@ runSyncTests('sync api 1.0', () => {
       buildPayload: (deviceId) => ({
         deviceId,
         clientRevision: 0,
-        operations: [
-          {
-            entityType: 'workout_session',
-            entityId: randomUUID(),
-            operationType: 'upsert',
-            baseRevision: 0,
-          },
-        ],
+        operations: [{ entityType: 'workout_session', entityId: randomUUID(), operationType: 'upsert', baseRevision: 0 }],
       }),
     },
     {
@@ -704,33 +615,21 @@ runSyncTests('sync api 1.0', () => {
       route: 'push',
       expectedStatus: 400,
       expectedCode: 'VALIDATION_ERROR',
-      buildPayload: (deviceId) => ({
-        deviceId,
-        clientRevision: 0,
-        operations: [{ ...operation(), idempotencyKey: '   ' }],
-      }),
+      buildPayload: (deviceId) => ({ deviceId, clientRevision: 0, operations: [{ ...operation(), idempotencyKey: '   ' }] }),
     },
     {
       name: 'push rejects an invalid payload type',
       route: 'push',
       expectedStatus: 400,
       expectedCode: 'VALIDATION_ERROR',
-      buildPayload: (deviceId) => ({
-        deviceId,
-        clientRevision: 0,
-        operations: [{ ...operation(), payload: ['not-an-object'] }],
-      }),
+      buildPayload: (deviceId) => ({ deviceId, clientRevision: 0, operations: [{ ...operation(), payload: ['not-an-object'] }] }),
     },
     {
       name: 'push rejects ownership fields inside the payload',
       route: 'push',
       expectedStatus: 403,
       expectedCode: 'SYNC_OWNERSHIP_VIOLATION',
-      buildPayload: (deviceId) => ({
-        deviceId,
-        clientRevision: 0,
-        operations: [{ ...operation(), payload: { userId: randomUUID() } }],
-      }),
+      buildPayload: (deviceId) => ({ deviceId, clientRevision: 0, operations: [{ ...operation(), payload: { userId: randomUUID() } }] }),
     },
     {
       name: 'pull rejects a missing deviceId',
@@ -755,21 +654,16 @@ runSyncTests('sync api 1.0', () => {
     },
   ] as const;
 
-  it.each(invalidCases)(
-    '$name',
-    async ({ route, expectedStatus, expectedCode, buildPayload }) => {
-      const auth = await register();
-      const invalidResponse =
-        route === 'push'
-          ? await push(auth.accessToken, buildPayload(auth.device.id))
-          : await pull(auth.accessToken, buildPayload(auth.device.id));
+  it.each(invalidCases)('$name', async ({ route, expectedStatus, expectedCode, buildPayload }) => {
+    const auth = await register();
+    const invalidResponse =
+      route === 'push'
+        ? await push(auth.accessToken, buildPayload(auth.device.id))
+        : await pull(auth.accessToken, buildPayload(auth.device.id));
 
-      expect(invalidResponse.statusCode).toBe(expectedStatus);
-      expect(
-        readJson<{ error: { code: string } }>(invalidResponse).error.code,
-      ).toBe(expectedCode);
-    },
-  );
+    expect(invalidResponse.statusCode).toBe(expectedStatus);
+    expect(readJson<{ error: { code: string } }>(invalidResponse).error.code).toBe(expectedCode);
+  });
 
   it('returns the same revision after a repeated idempotent push', async () => {
     const auth = await register();
@@ -779,17 +673,11 @@ runSyncTests('sync api 1.0', () => {
       operations: [operation()],
     };
 
-    const first = readJson<SyncPushResponse>(
-      await push(auth.accessToken, body),
-    );
-    const second = readJson<SyncPushResponse>(
-      await push(auth.accessToken, body),
-    );
+    const first = readJson<SyncPushResponse>(await push(auth.accessToken, body));
+    const second = readJson<SyncPushResponse>(await push(auth.accessToken, body));
 
     expect(first.revision).toBe(second.revision);
-    expect(first.appliedOperations[0]?.id).toBe(
-      second.appliedOperations[0]?.id,
-    );
+    expect(first.appliedOperations[0]?.id).toBe(second.appliedOperations[0]?.id);
   });
 
   it('returns pending conflicts and applied data together after a mixed push', async () => {

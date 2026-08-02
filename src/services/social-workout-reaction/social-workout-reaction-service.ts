@@ -35,18 +35,25 @@ const requireProfile = async (
   }
 };
 
-const toDto = (
-  state: SocialWorkoutReactionState,
-): SocialWorkoutReactionDto => ({
+const toDto = (state: SocialWorkoutReactionState): SocialWorkoutReactionDto => ({
   schemaVersion: 1,
   reacted: state.reacted,
   reactionCount: state.reactionCount,
 });
 
 export type SocialWorkoutReactionService = {
-  get(userId: string, postId: string): Promise<SocialWorkoutReactionDto>;
-  react(userId: string, postId: string): Promise<SocialWorkoutReactionDto>;
-  unreact(userId: string, postId: string): Promise<SocialWorkoutReactionDto>;
+  get(
+    userId: string,
+    postId: string,
+  ): Promise<SocialWorkoutReactionDto>;
+  react(
+    userId: string,
+    postId: string,
+  ): Promise<SocialWorkoutReactionDto>;
+  unreact(
+    userId: string,
+    postId: string,
+  ): Promise<SocialWorkoutReactionDto>;
 };
 
 export const createSocialWorkoutReactionService = (
@@ -81,7 +88,9 @@ export const createSocialWorkoutReactionService = (
           postId,
           post.userId,
         );
-        return toDto(await tx.socialWorkoutReactions.getState(postId, userId));
+        return toDto(
+          await tx.socialWorkoutReactions.getState(postId, userId),
+        );
       });
     },
 
@@ -96,7 +105,9 @@ export const createSocialWorkoutReactionService = (
           postId,
           post.userId,
         );
-        return toDto(await tx.socialWorkoutReactions.getState(postId, userId));
+        return toDto(
+          await tx.socialWorkoutReactions.getState(postId, userId),
+        );
       });
     },
   };

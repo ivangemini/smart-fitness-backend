@@ -115,16 +115,10 @@ export class NutritionContextRepository extends BaseRepository {
             eq(nutritionTargets.userId, userId),
             isNull(nutritionTargets.deletedAt),
             lte(nutritionTargets.effectiveFrom, at),
-            or(
-              isNull(nutritionTargets.effectiveTo),
-              gt(nutritionTargets.effectiveTo, at),
-            ),
+            or(isNull(nutritionTargets.effectiveTo), gt(nutritionTargets.effectiveTo, at)),
           ),
         )
-        .orderBy(
-          desc(nutritionTargets.effectiveFrom),
-          desc(nutritionTargets.updatedAt),
-        )
+        .orderBy(desc(nutritionTargets.effectiveFrom), desc(nutritionTargets.updatedAt))
         .limit(1);
       return row ?? null;
     }, 'Failed to load active nutrition target');
@@ -182,9 +176,7 @@ export class NutritionContextRepository extends BaseRepository {
     );
   }
 
-  async getFitnessProfile(
-    userId: string,
-  ): Promise<NutritionContextFitnessProfileRecord | null> {
+  async getFitnessProfile(userId: string): Promise<NutritionContextFitnessProfileRecord | null> {
     return this.execute(async () => {
       const [row] = await this.db
         .select({
@@ -198,16 +190,10 @@ export class NutritionContextRepository extends BaseRepository {
           trainingExperience: fitnessProfiles.trainingExperience,
           trainingDaysPerWeek: fitnessProfiles.trainingDaysPerWeek,
           targetWeightKg: fitnessProfiles.targetWeightKg,
-          targetWeeklyWeightChangeKg:
-            fitnessProfiles.targetWeeklyWeightChangeKg,
+          targetWeeklyWeightChangeKg: fitnessProfiles.targetWeeklyWeightChangeKg,
         })
         .from(fitnessProfiles)
-        .where(
-          and(
-            eq(fitnessProfiles.userId, userId),
-            isNull(fitnessProfiles.deletedAt),
-          ),
-        )
+        .where(and(eq(fitnessProfiles.userId, userId), isNull(fitnessProfiles.deletedAt)))
         .limit(1);
       return row ?? null;
     }, 'Failed to load nutrition fitness profile');

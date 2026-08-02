@@ -161,9 +161,7 @@ const createHarness = (existingRun: CoachRunRow | null = null) => {
           : { contextSnapshot: input.contextSnapshot }),
         ...(input.result === undefined ? {} : { result: input.result }),
         ...(input.error === undefined ? {} : { error: input.error }),
-        ...(input.startedAt === undefined
-          ? {}
-          : { startedAt: input.startedAt }),
+        ...(input.startedAt === undefined ? {} : { startedAt: input.startedAt }),
         ...(input.completedAt === undefined
           ? {}
           : { completedAt: input.completedAt }),
@@ -235,13 +233,11 @@ const createHarness = (existingRun: CoachRunRow | null = null) => {
   };
 };
 
-const childOrchestrators = (
-  input: {
-    strength?: CoachRunWithAgents;
-    nutrition?: CoachRunWithAgents;
-    safety?: CoachRunWithAgents;
-  } = {},
-) => {
+const childOrchestrators = (input: {
+  strength?: CoachRunWithAgents;
+  nutrition?: CoachRunWithAgents;
+  safety?: CoachRunWithAgents;
+} = {}) => {
   const strengthStart = vi.fn(async () => input.strength ?? strengthReady);
   const nutritionStart = vi.fn(async () => input.nutrition ?? nutritionReady);
   const safetyStart = vi.fn(async () => input.safety ?? safetyReady);
@@ -268,16 +264,13 @@ describe('Combined Coach proposal orchestrator', () => {
   it('runs deterministic child proposals and persists a read-only final guardrail', async () => {
     const harness = createHarness();
     const children = childOrchestrators();
-    const orchestrator = createCombinedCoachProposalOrchestrator(
-      {} as Database,
-      {
-        repositories: harness.repositories,
-        strengthOrchestrator: children.strength,
-        nutritionOrchestrator: children.nutrition,
-        safetyOrchestrator: children.safety,
-        now: () => timestamp,
-      },
-    );
+    const orchestrator = createCombinedCoachProposalOrchestrator({} as Database, {
+      repositories: harness.repositories,
+      strengthOrchestrator: children.strength,
+      nutritionOrchestrator: children.nutrition,
+      safetyOrchestrator: children.safety,
+      now: () => timestamp,
+    });
 
     const result = await orchestrator.startRun(userId, {
       requestedSessionId: sessionId,
@@ -348,16 +341,13 @@ describe('Combined Coach proposal orchestrator', () => {
     });
     const harness = createHarness();
     const children = childOrchestrators({ safety: blockedSafety });
-    const orchestrator = createCombinedCoachProposalOrchestrator(
-      {} as Database,
-      {
-        repositories: harness.repositories,
-        strengthOrchestrator: children.strength,
-        nutritionOrchestrator: children.nutrition,
-        safetyOrchestrator: children.safety,
-        now: () => timestamp,
-      },
-    );
+    const orchestrator = createCombinedCoachProposalOrchestrator({} as Database, {
+      repositories: harness.repositories,
+      strengthOrchestrator: children.strength,
+      nutritionOrchestrator: children.nutrition,
+      safetyOrchestrator: children.safety,
+      now: () => timestamp,
+    });
 
     const result = await orchestrator.startRun(userId, {
       idempotencyKey: 'combined-proposal-1',
@@ -383,16 +373,13 @@ describe('Combined Coach proposal orchestrator', () => {
     };
     const harness = createHarness(existing);
     const children = childOrchestrators();
-    const orchestrator = createCombinedCoachProposalOrchestrator(
-      {} as Database,
-      {
-        repositories: harness.repositories,
-        strengthOrchestrator: children.strength,
-        nutritionOrchestrator: children.nutrition,
-        safetyOrchestrator: children.safety,
-        now: () => timestamp,
-      },
-    );
+    const orchestrator = createCombinedCoachProposalOrchestrator({} as Database, {
+      repositories: harness.repositories,
+      strengthOrchestrator: children.strength,
+      nutritionOrchestrator: children.nutrition,
+      safetyOrchestrator: children.safety,
+      now: () => timestamp,
+    });
 
     const result = await orchestrator.startRun(userId, {
       idempotencyKey: 'combined-proposal-1',

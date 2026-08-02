@@ -39,9 +39,7 @@ export const readCombinedSafetyRestrictions = (
       `safety.restrictions.${index}.limitationId`,
     );
     if (limitationIds.has(limitationId)) {
-      throw new Error(
-        'Combined Safety restrictions contain duplicate limitationId',
-      );
+      throw new Error('Combined Safety restrictions contain duplicate limitationId');
     }
     limitationIds.add(limitationId);
 

@@ -18,7 +18,10 @@ export const isSupportedCombinedCoachProposalPolicyVersion = (
   value === COMBINED_COACH_PROPOSAL_LEGACY_POLICY_VERSION;
 
 export type CombinedProposalStatus =
-  'ready' | 'modify' | 'needs_input' | 'blocked';
+  | 'ready'
+  | 'modify'
+  | 'needs_input'
+  | 'blocked';
 
 export type CombinedProposalIssue = {
   code: string;

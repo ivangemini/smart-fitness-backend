@@ -84,18 +84,13 @@ const testConfig = {
   APP_VERSION: '1.0.0-test',
 };
 
-const readAuthResponse = (
-  response: Awaited<ReturnType<ReturnType<typeof createApp>['inject']>>,
-) => response.json() as AuthResponse;
+const readAuthResponse = (response: Awaited<ReturnType<ReturnType<typeof createApp>['inject']>>) =>
+  response.json() as AuthResponse;
 
 runAuthTests('auth foundation', () => {
   const apps: Array<ReturnType<typeof createApp>> = [];
-  const adminPool = adminDatabaseUrl
-    ? new Pool({ connectionString: adminDatabaseUrl.toString() })
-    : null;
-  const authPool = authDatabaseUrl
-    ? new Pool({ connectionString: authDatabaseUrl.toString() })
-    : null;
+  const adminPool = adminDatabaseUrl ? new Pool({ connectionString: adminDatabaseUrl.toString() }) : null;
+  const authPool = authDatabaseUrl ? new Pool({ connectionString: authDatabaseUrl.toString() }) : null;
   const appDb = () => (apps[0] as unknown as { db: Database }).db;
 
   let currentEmail = '';
@@ -114,9 +109,7 @@ runAuthTests('auth foundation', () => {
       await adminPool.query(`create database ${authDatabaseName};`);
     }
 
-    await authPool.query(
-      'drop schema if exists public cascade; create schema public;',
-    );
+    await authPool.query('drop schema if exists public cascade; create schema public;');
 
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
@@ -137,9 +130,7 @@ runAuthTests('auth foundation', () => {
       return;
     }
 
-    await authPool.query(
-      'truncate sessions, devices, users restart identity cascade;',
-    );
+    await authPool.query('truncate sessions, devices, users restart identity cascade;');
   });
 
   afterAll(async () => {
@@ -191,18 +182,10 @@ runAuthTests('auth foundation', () => {
   };
 
   const me = async (token: string) =>
-    app().inject({
-      method: 'GET',
-      url: '/v1/auth/me',
-      headers: { authorization: `Bearer ${token}` },
-    });
+    app().inject({ method: 'GET', url: '/v1/auth/me', headers: { authorization: `Bearer ${token}` } });
 
   const refresh = async (token: string) =>
-    app().inject({
-      method: 'POST',
-      url: '/v1/auth/refresh',
-      payload: { refreshToken: token },
-    });
+    app().inject({ method: 'POST', url: '/v1/auth/refresh', payload: { refreshToken: token } });
 
   const logout = async (token?: string) =>
     app().inject({
@@ -222,9 +205,7 @@ runAuthTests('auth foundation', () => {
   });
 
   it('normalizes the registered email to lowercase', async () => {
-    const { body } = await register({
-      email: `ALICE-${randomUUID().toUpperCase()}@EXAMPLE.COM`,
-    });
+    const { body } = await register({ email: `ALICE-${randomUUID().toUpperCase()}@EXAMPLE.COM` });
     expect(body.user.email).toBe(body.user.email.toLowerCase());
   });
 
@@ -237,9 +218,7 @@ runAuthTests('auth foundation', () => {
     });
 
     expect(response.statusCode).toBe(409);
-    expect(response.json()).toMatchObject({
-      error: { code: 'AUTH_EMAIL_ALREADY_EXISTS' },
-    });
+    expect(response.json()).toMatchObject({ error: { code: 'AUTH_EMAIL_ALREADY_EXISTS' } });
   });
 
   it('logs in successfully', async () => {
@@ -261,9 +240,7 @@ runAuthTests('auth foundation', () => {
     });
 
     expect(response.statusCode).toBe(401);
-    expect(response.json()).toMatchObject({
-      error: { code: 'AUTH_INVALID_CREDENTIALS' },
-    });
+    expect(response.json()).toMatchObject({ error: { code: 'AUTH_INVALID_CREDENTIALS' } });
   });
 
   it('rejects login for an unknown email', async () => {
@@ -274,9 +251,7 @@ runAuthTests('auth foundation', () => {
     });
 
     expect(response.statusCode).toBe(401);
-    expect(response.json()).toMatchObject({
-      error: { code: 'AUTH_INVALID_CREDENTIALS' },
-    });
+    expect(response.json()).toMatchObject({ error: { code: 'AUTH_INVALID_CREDENTIALS' } });
   });
 
   it('returns the current user via /me', async () => {
@@ -285,17 +260,13 @@ runAuthTests('auth foundation', () => {
     const response = await me(body.accessToken);
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({
-      user: { email: currentEmail, displayName: 'Alice Example' },
-    });
+    expect(response.json()).toMatchObject({ user: { email: currentEmail, displayName: 'Alice Example' } });
   });
 
   it('rejects /me with an invalid JWT', async () => {
     const response = await me('not-a-jwt');
     expect(response.statusCode).toBe(401);
-    expect(response.json()).toMatchObject({
-      error: { code: 'AUTH_INVALID_TOKEN' },
-    });
+    expect(response.json()).toMatchObject({ error: { code: 'AUTH_INVALID_TOKEN' } });
   });
 
   it('rejects /me with a token signed for the past', async () => {
@@ -316,9 +287,7 @@ runAuthTests('auth foundation', () => {
 
     const response = await me(accessToken);
     expect(response.statusCode).toBe(401);
-    expect(response.json()).toMatchObject({
-      error: { code: 'AUTH_TOKEN_EXPIRED' },
-    });
+    expect(response.json()).toMatchObject({ error: { code: 'AUTH_TOKEN_EXPIRED' } });
   });
 
   it('refreshes tokens successfully', async () => {
@@ -336,9 +305,7 @@ runAuthTests('auth foundation', () => {
   it('rejects refresh with an invalid JWT', async () => {
     const response = await refresh('bad.jwt.value');
     expect(response.statusCode).toBe(401);
-    expect(response.json()).toMatchObject({
-      error: { code: 'AUTH_INVALID_TOKEN' },
-    });
+    expect(response.json()).toMatchObject({ error: { code: 'AUTH_INVALID_TOKEN' } });
   });
 
   it('rejects refresh with an expired token', async () => {
@@ -359,9 +326,7 @@ runAuthTests('auth foundation', () => {
 
     const response = await refresh(expiredRefreshToken);
     expect(response.statusCode).toBe(401);
-    expect(response.json()).toMatchObject({
-      error: { code: 'AUTH_TOKEN_EXPIRED' },
-    });
+    expect(response.json()).toMatchObject({ error: { code: 'AUTH_TOKEN_EXPIRED' } });
   });
 
   it('logs out the current session', async () => {
@@ -376,9 +341,7 @@ runAuthTests('auth foundation', () => {
   it('rejects logout without a bearer token', async () => {
     const response = await logout();
     expect(response.statusCode).toBe(401);
-    expect(response.json()).toMatchObject({
-      error: { code: 'AUTH_MISSING_TOKEN' },
-    });
+    expect(response.json()).toMatchObject({ error: { code: 'AUTH_MISSING_TOKEN' } });
   });
 
   it('rejects an access token after logout', async () => {
@@ -388,9 +351,7 @@ runAuthTests('auth foundation', () => {
 
     const response = await me(body.accessToken);
     expect(response.statusCode).toBe(401);
-    expect(response.json()).toMatchObject({
-      error: { code: 'AUTH_SESSION_REVOKED' },
-    });
+    expect(response.json()).toMatchObject({ error: { code: 'AUTH_SESSION_REVOKED' } });
   });
 
   it('rejects refresh after logout', async () => {
@@ -400,9 +361,7 @@ runAuthTests('auth foundation', () => {
 
     const response = await refresh(body.refreshToken);
     expect(response.statusCode).toBe(401);
-    expect(response.json()).toMatchObject({
-      error: { code: 'AUTH_SESSION_REVOKED' },
-    });
+    expect(response.json()).toMatchObject({ error: { code: 'AUTH_SESSION_REVOKED' } });
   });
 
   it('creates distinct devices for multiple logins', async () => {
@@ -472,9 +431,7 @@ runAuthTests('auth foundation', () => {
     await register({ displayName: 'Alice Example' });
     const { body } = await login();
     const response = await me(body.accessToken);
-    const payload = response.json() as {
-      user: { displayName: string | null; email: string };
-    };
+    const payload = response.json() as { user: { displayName: string | null; email: string } };
 
     expect(response.statusCode).toBe(200);
     expect(payload.user.email).toBe(currentEmail);

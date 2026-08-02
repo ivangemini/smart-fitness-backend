@@ -1,10 +1,8 @@
 import { z } from 'zod';
 
 export const STRENGTH_AGENT_CONTEXT_SCHEMA_VERSION = 1 as const;
-export const STRENGTH_AGENT_OUTPUT_SCHEMA_VERSION =
-  'strength-strategy-v1' as const;
-export const STRENGTH_AGENT_PROMPT_VERSION =
-  'strength-strategy-prompt-v1' as const;
+export const STRENGTH_AGENT_OUTPUT_SCHEMA_VERSION = 'strength-strategy-v1' as const;
+export const STRENGTH_AGENT_PROMPT_VERSION = 'strength-strategy-prompt-v1' as const;
 
 export const canonicalStrengthRpeSchema = z.union([
   z.literal(6),
@@ -49,12 +47,7 @@ export const strengthAgentContextSchema = z
         revision: z.number().int().nonnegative().optional(),
         workoutTitle: z.string().trim().min(1).max(200).nullable(),
         finishedAt: z.string().datetime({ offset: true }),
-        durationMinutes: z
-          .number()
-          .int()
-          .min(1)
-          .max(24 * 60)
-          .nullable(),
+        durationMinutes: z.number().int().min(1).max(24 * 60).nullable(),
         sets: z.array(sourceSetSchema).min(1).max(100),
       })
       .strict(),
@@ -69,25 +62,10 @@ export const strengthAgentContextSchema = z
       .strict(),
     policy: z
       .object({
-        allowedExerciseIds: z
-          .array(z.string().trim().min(1).max(160))
-          .min(1)
-          .max(50),
-        maximumVolumeIncreasePercent: z
-          .number()
-          .finite()
-          .nonnegative()
-          .max(100),
-        maximumWeightIncreasePercent: z
-          .number()
-          .finite()
-          .nonnegative()
-          .max(100),
-        maximumWeightDecreasePercent: z
-          .number()
-          .finite()
-          .nonnegative()
-          .max(100),
+        allowedExerciseIds: z.array(z.string().trim().min(1).max(160)).min(1).max(50),
+        maximumVolumeIncreasePercent: z.number().finite().nonnegative().max(100),
+        maximumWeightIncreasePercent: z.number().finite().nonnegative().max(100),
+        maximumWeightDecreasePercent: z.number().finite().nonnegative().max(100),
         maximumRepsDelta: z.number().int().nonnegative().max(20),
         minimumTargetRpe: canonicalStrengthRpeSchema,
         maximumTargetRpe: canonicalStrengthRpeSchema,

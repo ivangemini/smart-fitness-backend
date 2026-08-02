@@ -83,9 +83,7 @@ const energy = {
 
 describe('nutrition agent context', () => {
   it('contains only validated metrics, adherence, weight trend and bounded policy inputs', () => {
-    expect(
-      buildNutritionAgentContext({ context, metrics, readiness, energy }),
-    ).toEqual({
+    expect(buildNutritionAgentContext({ context, metrics, readiness, energy })).toEqual({
       schemaVersion: 1,
       goal: 'fat_loss',
       currentTarget: { calories: 2_200, protein: 170, carbs: 250, fats: 70 },

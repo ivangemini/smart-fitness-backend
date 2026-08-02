@@ -134,9 +134,7 @@ const buildSnapshot = (
       exercises.set(set.exerciseId, exercise);
     }
     if (exercises.size > 100) {
-      throw new SocialWorkoutPostServiceError(
-        'SOCIAL_WORKOUT_SOURCE_TOO_LARGE',
-      );
+      throw new SocialWorkoutPostServiceError('SOCIAL_WORKOUT_SOURCE_TOO_LARGE');
     }
     snapshot.exercises = [...exercises.values()].map((exercise) => ({
       name: exercise.name,
@@ -367,9 +365,7 @@ export const createSocialWorkoutPostService = (
     async get(viewerUserId, postId) {
       const row = await repositories.socialWorkoutPosts.getById(postId);
       if (!row) {
-        throw new SocialWorkoutPostServiceError(
-          'SOCIAL_WORKOUT_POST_NOT_FOUND',
-        );
+        throw new SocialWorkoutPostServiceError('SOCIAL_WORKOUT_POST_NOT_FOUND');
       }
       const author = await requireProfile(repositories, row.userId);
       await assertViewerCanRead(repositories, viewerUserId, author);
@@ -379,9 +375,7 @@ export const createSocialWorkoutPostService = (
     async listByUsername(viewerUserId, username, input) {
       const author = await repositories.socialProfiles.getByUsername(username);
       if (!author) {
-        throw new SocialWorkoutPostServiceError(
-          'SOCIAL_WORKOUT_POST_NOT_FOUND',
-        );
+        throw new SocialWorkoutPostServiceError('SOCIAL_WORKOUT_POST_NOT_FOUND');
       }
       await assertViewerCanRead(repositories, viewerUserId, author);
       const rows = await repositories.socialWorkoutPosts.listByUserId(
@@ -415,9 +409,7 @@ export const createSocialWorkoutPostService = (
         userId,
       );
       if (!deleted) {
-        throw new SocialWorkoutPostServiceError(
-          'SOCIAL_WORKOUT_POST_NOT_FOUND',
-        );
+        throw new SocialWorkoutPostServiceError('SOCIAL_WORKOUT_POST_NOT_FOUND');
       }
     },
   };

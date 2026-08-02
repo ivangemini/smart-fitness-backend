@@ -7,14 +7,25 @@ import type {
   CoachRunWithAgents,
   RepositoryLayer,
 } from '../../repositories/index.js';
-import { resolveCurrentCombinedStrengthSourceRevision } from './combined-strength-source-provenance.js';
-import { resolveCurrentStrengthSourceRevision } from './strength-source-provenance.js';
+import {
+  resolveCurrentCombinedStrengthSourceRevision,
+} from './combined-strength-source-provenance.js';
+import {
+  resolveCurrentStrengthSourceRevision,
+} from './strength-source-provenance.js';
 
 export type CoachTrustApplicationKey =
-  'proposal' | 'nutrition' | 'effectiveStrength';
-export type CoachTrustSourceEntityType = 'nutrition_target' | 'workout_session';
+  | 'proposal'
+  | 'nutrition'
+  | 'effectiveStrength';
+export type CoachTrustSourceEntityType =
+  | 'nutrition_target'
+  | 'workout_session';
 export type CoachTrustApplicationState =
-  'current' | 'stale' | 'unavailable' | 'applied';
+  | 'current'
+  | 'stale'
+  | 'unavailable'
+  | 'applied';
 
 export type CoachTrustApplication = {
   key: CoachTrustApplicationKey;
@@ -257,7 +268,12 @@ export const evaluateStandaloneStrengthSourceTrust = async (input: {
       currentRevision,
     };
   } catch (error) {
-    return mapSourceError(error, key, 'workout_session', proposalRevision);
+    return mapSourceError(
+      error,
+      key,
+      'workout_session',
+      proposalRevision,
+    );
   }
 };
 
@@ -294,12 +310,13 @@ export const evaluateCombinedStrengthSourceTrust = async (input: {
   }
 
   try {
-    const currentRevision = await resolveCurrentCombinedStrengthSourceRevision({
-      repositories: input.repositories,
-      userId: input.userId,
-      strength: input.strengthRun,
-      sourceSessionId: input.sourceSessionId,
-    });
+    const currentRevision =
+      await resolveCurrentCombinedStrengthSourceRevision({
+        repositories: input.repositories,
+        userId: input.userId,
+        strength: input.strengthRun,
+        sourceSessionId: input.sourceSessionId,
+      });
     return {
       key,
       state: 'current',
@@ -308,6 +325,11 @@ export const evaluateCombinedStrengthSourceTrust = async (input: {
       currentRevision,
     };
   } catch (error) {
-    return mapSourceError(error, key, 'workout_session', proposalRevision);
+    return mapSourceError(
+      error,
+      key,
+      'workout_session',
+      proposalRevision,
+    );
   }
 };

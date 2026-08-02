@@ -53,14 +53,9 @@ describe('SyncRepository conflict replay', () => {
     const from = vi.fn(() => ({ where }));
     const select = vi.fn(() => ({ from }));
 
-    const repository = new SyncRepository({
-      insert,
-      select,
-    } as unknown as RepositoryDb);
+    const repository = new SyncRepository({ insert, select } as unknown as RepositoryDb);
 
-    await expect(repository.createConflict(input)).resolves.toBe(
-      existingConflict,
-    );
+    await expect(repository.createConflict(input)).resolves.toBe(existingConflict);
     expect(insert).toHaveBeenCalledTimes(1);
     expect(onConflictDoNothing).toHaveBeenCalledTimes(1);
     expect(select).toHaveBeenCalledTimes(1);

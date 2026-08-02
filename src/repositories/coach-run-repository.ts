@@ -62,29 +62,18 @@ export type CoachRunWithAgents = {
 };
 
 export class CoachRunRepository extends BaseRepository {
-  async findByIdempotencyKey(
-    userId: string,
-    idempotencyKey: string,
-  ): Promise<CoachRunRow | null> {
+  async findByIdempotencyKey(userId: string, idempotencyKey: string): Promise<CoachRunRow | null> {
     return this.execute(async () => {
       const [row] = await this.db
         .select()
         .from(coachRuns)
-        .where(
-          and(
-            eq(coachRuns.userId, userId),
-            eq(coachRuns.idempotencyKey, idempotencyKey),
-          ),
-        )
+        .where(and(eq(coachRuns.userId, userId), eq(coachRuns.idempotencyKey, idempotencyKey)))
         .limit(1);
       return row ?? null;
     }, 'Failed to load idempotent coach run');
   }
 
-  async getByIdForUser(
-    id: string,
-    userId: string,
-  ): Promise<CoachRunRow | null> {
+  async getByIdForUser(id: string, userId: string): Promise<CoachRunRow | null> {
     return this.execute(async () => {
       const [row] = await this.db
         .select()
@@ -95,10 +84,7 @@ export class CoachRunRepository extends BaseRepository {
     }, 'Failed to load coach run');
   }
 
-  async getWithAgents(
-    id: string,
-    userId: string,
-  ): Promise<CoachRunWithAgents | null> {
+  async getWithAgents(id: string, userId: string): Promise<CoachRunWithAgents | null> {
     return this.execute(async () => {
       const run = await this.getByIdForUser(id, userId);
       if (!run) return null;
@@ -106,12 +92,7 @@ export class CoachRunRepository extends BaseRepository {
       const agentRuns = await this.db
         .select()
         .from(coachAgentRuns)
-        .where(
-          and(
-            eq(coachAgentRuns.coachRunId, id),
-            eq(coachAgentRuns.userId, userId),
-          ),
-        )
+        .where(and(eq(coachAgentRuns.coachRunId, id), eq(coachAgentRuns.userId, userId)))
         .orderBy(asc(coachAgentRuns.sequence));
 
       return { run, agentRuns };
@@ -149,9 +130,7 @@ export class CoachRunRepository extends BaseRepository {
           domain: input.domain,
           requestType: input.requestType,
           status: 'queued',
-          ...(input.idempotencyKey
-            ? { idempotencyKey: input.idempotencyKey }
-            : {}),
+          ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
           requestData: input.requestData,
           policyVersions: input.policyVersions,
           requestedAt: now,
@@ -171,22 +150,14 @@ export class CoachRunRepository extends BaseRepository {
         .update(coachRuns)
         .set({
           status: input.status,
-          ...(input.contextSnapshot === undefined
-            ? {}
-            : { contextSnapshot: input.contextSnapshot }),
+          ...(input.contextSnapshot === undefined ? {} : { contextSnapshot: input.contextSnapshot }),
           ...(input.result === undefined ? {} : { result: input.result }),
           ...(input.error === undefined ? {} : { error: input.error }),
-          ...(input.startedAt === undefined
-            ? {}
-            : { startedAt: input.startedAt }),
-          ...(input.completedAt === undefined
-            ? {}
-            : { completedAt: input.completedAt }),
+          ...(input.startedAt === undefined ? {} : { startedAt: input.startedAt }),
+          ...(input.completedAt === undefined ? {} : { completedAt: input.completedAt }),
           updatedAt: input.updatedAt ?? new Date(),
         })
-        .where(
-          and(eq(coachRuns.id, input.id), eq(coachRuns.userId, input.userId)),
-        )
+        .where(and(eq(coachRuns.id, input.id), eq(coachRuns.userId, input.userId)))
         .returning();
 
       if (!row) throw new Error('Coach run update returned no row');
@@ -194,9 +165,7 @@ export class CoachRunRepository extends BaseRepository {
     }, 'Failed to update coach run');
   }
 
-  async createAgentRun(
-    input: CreateCoachAgentRunInput,
-  ): Promise<CoachAgentRunRow> {
+  async createAgentRun(input: CreateCoachAgentRunInput): Promise<CoachAgentRunRow> {
     return this.execute(async () => {
       const now = input.startedAt ?? new Date();
       const [row] = await this.db
@@ -207,13 +176,9 @@ export class CoachRunRepository extends BaseRepository {
           sequence: input.sequence,
           agentName: input.agentName,
           status: input.status,
-          ...(input.policyVersion
-            ? { policyVersion: input.policyVersion }
-            : {}),
+          ...(input.policyVersion ? { policyVersion: input.policyVersion } : {}),
           inputSnapshot: input.inputSnapshot,
-          ...(input.startedAt === undefined
-            ? {}
-            : { startedAt: input.startedAt }),
+          ...(input.startedAt === undefined ? {} : { startedAt: input.startedAt }),
           createdAt: now,
           updatedAt: now,
         })
@@ -224,9 +189,7 @@ export class CoachRunRepository extends BaseRepository {
     }, 'Failed to create Coach agent run');
   }
 
-  async updateAgentRun(
-    input: UpdateCoachAgentRunInput,
-  ): Promise<CoachAgentRunRow> {
+  async updateAgentRun(input: UpdateCoachAgentRunInput): Promise<CoachAgentRunRow> {
     return this.execute(async () => {
       const [row] = await this.db
         .update(coachAgentRuns)
@@ -234,20 +197,11 @@ export class CoachRunRepository extends BaseRepository {
           status: input.status,
           ...(input.output === undefined ? {} : { output: input.output }),
           ...(input.error === undefined ? {} : { error: input.error }),
-          ...(input.startedAt === undefined
-            ? {}
-            : { startedAt: input.startedAt }),
-          ...(input.completedAt === undefined
-            ? {}
-            : { completedAt: input.completedAt }),
+          ...(input.startedAt === undefined ? {} : { startedAt: input.startedAt }),
+          ...(input.completedAt === undefined ? {} : { completedAt: input.completedAt }),
           updatedAt: input.updatedAt ?? new Date(),
         })
-        .where(
-          and(
-            eq(coachAgentRuns.id, input.id),
-            eq(coachAgentRuns.userId, input.userId),
-          ),
-        )
+        .where(and(eq(coachAgentRuns.id, input.id), eq(coachAgentRuns.userId, input.userId)))
         .returning();
 
       if (!row) throw new Error('Coach agent run update returned no row');

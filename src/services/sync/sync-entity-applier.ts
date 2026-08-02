@@ -79,29 +79,14 @@ const foodEntryPayloadSchema = z
     protein: z.coerce.number().finite().nonnegative().max(10_000),
     carbs: z.coerce.number().finite().nonnegative().max(10_000),
     fats: z.coerce.number().finite().nonnegative().max(10_000),
-    baseCalories: z.coerce
-      .number()
-      .finite()
-      .nonnegative()
-      .max(100_000)
-      .optional(),
-    baseProtein: z.coerce
-      .number()
-      .finite()
-      .nonnegative()
-      .max(10_000)
-      .optional(),
+    baseCalories: z.coerce.number().finite().nonnegative().max(100_000).optional(),
+    baseProtein: z.coerce.number().finite().nonnegative().max(10_000).optional(),
     baseCarbs: z.coerce.number().finite().nonnegative().max(10_000).optional(),
     baseFats: z.coerce.number().finite().nonnegative().max(10_000).optional(),
     source: foodSourceSchema,
     externalId: z.string().trim().min(1).max(200).optional(),
     attribution: foodAttributionSchema.optional(),
-    servingSize: z.coerce
-      .number()
-      .finite()
-      .positive()
-      .max(1_000_000)
-      .optional(),
+    servingSize: z.coerce.number().finite().positive().max(1_000_000).optional(),
     servingUnit: z.string().trim().min(1).max(32).optional(),
     quantity: z.coerce.number().finite().positive().max(1_000_000).optional(),
     createdAt: z.string().min(1),
@@ -126,16 +111,9 @@ const parseDate = (value: string, field: string): Date => {
   return parsed;
 };
 
-const assertPayloadId = (
-  payloadId: string | undefined,
-  entityId: string,
-): void => {
+const assertPayloadId = (payloadId: string | undefined, entityId: string): void => {
   if (payloadId && payloadId !== entityId) {
-    throw new AppError(
-      400,
-      'SYNC_ENTITY_ID_MISMATCH',
-      'Payload id does not match entityId',
-    );
+    throw new AppError(400, 'SYNC_ENTITY_ID_MISMATCH', 'Payload id does not match entityId');
   }
 };
 
@@ -180,22 +158,15 @@ const parseFoodEntryPayload = (operation: SyncOperationInput) => {
   return { payload, consumedAt, createdAt, updatedAt };
 };
 
-export function validateSyncEntityOperation(
-  operation: SyncOperationInput,
-): void {
+export function validateSyncEntityOperation(operation: SyncOperationInput): void {
   if (
     !isWeightHistoryEntity(operation.entityType) &&
     !isWorkoutSessionEntity(operation.entityType) &&
     !isFoodEntryEntity(operation.entityType)
   ) {
-    throw new AppError(
-      422,
-      'SYNC_UNSUPPORTED_ENTITY_TYPE',
-      'Sync entity type is not supported',
-      {
-        entityType: operation.entityType,
-      },
-    );
+    throw new AppError(422, 'SYNC_UNSUPPORTED_ENTITY_TYPE', 'Sync entity type is not supported', {
+      entityType: operation.entityType,
+    });
   }
 
   if (operation.operationType === 'delete') {
@@ -268,12 +239,8 @@ const applyWeightHistoryOperation = async (
     source: 'mobile-sync',
     deviceId,
     revision,
-    createdAt: payload.createdAt
-      ? parseDate(payload.createdAt, 'createdAt')
-      : appliedAt,
-    updatedAt: payload.updatedAt
-      ? parseDate(payload.updatedAt, 'updatedAt')
-      : appliedAt,
+    createdAt: payload.createdAt ? parseDate(payload.createdAt, 'createdAt') : appliedAt,
+    updatedAt: payload.updatedAt ? parseDate(payload.updatedAt, 'updatedAt') : appliedAt,
   });
 };
 
@@ -285,9 +252,7 @@ const applyWorkoutSessionOperation = async (
   operation: SyncOperationInput,
   appliedAt: Date,
 ): Promise<void> => {
-  const existing = await repositories.workoutSessions.getById(
-    operation.entityId,
-  );
+  const existing = await repositories.workoutSessions.getById(operation.entityId);
   assertEntityOwnership(existing?.userId, userId);
 
   if (operation.operationType === 'delete') {
@@ -301,8 +266,7 @@ const applyWorkoutSessionOperation = async (
     return;
   }
 
-  const { payload, startedAt, finishedAt } =
-    parseWorkoutSessionPayload(operation);
+  const { payload, startedAt, finishedAt } = parseWorkoutSessionPayload(operation);
   const durationMinutes = Math.max(
     0,
     Math.floor((finishedAt.getTime() - startedAt.getTime()) / 60_000),
@@ -335,9 +299,7 @@ const applyWorkoutSessionOperation = async (
     deviceId,
     revision,
     createdAt: appliedAt,
-    updatedAt: payload.updatedAt
-      ? parseDate(payload.updatedAt, 'updatedAt')
-      : appliedAt,
+    updatedAt: payload.updatedAt ? parseDate(payload.updatedAt, 'updatedAt') : appliedAt,
   });
 };
 
@@ -363,8 +325,7 @@ const applyFoodEntryOperation = async (
     return;
   }
 
-  const { payload, consumedAt, createdAt, updatedAt } =
-    parseFoodEntryPayload(operation);
+  const { payload, consumedAt, createdAt, updatedAt } = parseFoodEntryPayload(operation);
   await repositories.foodEntries.upsert({
     id: operation.entityId,
     userId,
@@ -383,15 +344,9 @@ const applyFoodEntryOperation = async (
     entryData: {
       schemaVersion: payload.schemaVersion,
       ...(payload.attribution ? { attribution: payload.attribution } : {}),
-      ...(payload.baseCalories === undefined
-        ? {}
-        : { baseCalories: payload.baseCalories }),
-      ...(payload.baseProtein === undefined
-        ? {}
-        : { baseProtein: payload.baseProtein }),
-      ...(payload.baseCarbs === undefined
-        ? {}
-        : { baseCarbs: payload.baseCarbs }),
+      ...(payload.baseCalories === undefined ? {} : { baseCalories: payload.baseCalories }),
+      ...(payload.baseProtein === undefined ? {} : { baseProtein: payload.baseProtein }),
+      ...(payload.baseCarbs === undefined ? {} : { baseCarbs: payload.baseCarbs }),
       ...(payload.baseFats === undefined ? {} : { baseFats: payload.baseFats }),
     },
     deviceId,

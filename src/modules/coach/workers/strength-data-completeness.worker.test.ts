@@ -5,9 +5,7 @@ import { evaluateStrengthDataCompleteness } from './strength-data-completeness.w
 
 const primarySessionId = '22222222-2222-4222-8222-222222222222';
 
-const makeContext = (
-  overrides: Partial<StrengthCoachContext> = {},
-): StrengthCoachContext => ({
+const makeContext = (overrides: Partial<StrengthCoachContext> = {}): StrengthCoachContext => ({
   schemaVersion: 1,
   generatedAt: '2026-07-22T12:00:00.000Z',
   userId: '11111111-1111-4111-8111-111111111111',
@@ -56,10 +54,7 @@ describe('strength data completeness worker', () => {
     expect(result.status).toBe('sufficient');
     expect(result.summary.primarySessionCompletedSets).toBe(3);
     expect(result.issues).toContainEqual(
-      expect.objectContaining({
-        code: 'BODY_WEIGHT_UNAVAILABLE',
-        severity: 'warning',
-      }),
+      expect.objectContaining({ code: 'BODY_WEIGHT_UNAVAILABLE', severity: 'warning' }),
     );
   });
 

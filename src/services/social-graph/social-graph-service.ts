@@ -52,14 +52,8 @@ export type SocialGraphService = {
     viewerUserId: string,
     input: SocialGraphListInput,
   ): Promise<SocialProfileListPageDto>;
-  follow(
-    viewerUserId: string,
-    username: string,
-  ): Promise<SocialRelationshipDto>;
-  unfollow(
-    viewerUserId: string,
-    username: string,
-  ): Promise<SocialRelationshipDto>;
+  follow(viewerUserId: string, username: string): Promise<SocialRelationshipDto>;
+  unfollow(viewerUserId: string, username: string): Promise<SocialRelationshipDto>;
   approveFollowRequest(
     viewerUserId: string,
     requesterUsername: string,
@@ -69,10 +63,7 @@ export type SocialGraphService = {
     requesterUsername: string,
   ): Promise<SocialRelationshipDto>;
   block(viewerUserId: string, username: string): Promise<SocialRelationshipDto>;
-  unblock(
-    viewerUserId: string,
-    username: string,
-  ): Promise<SocialRelationshipDto>;
+  unblock(viewerUserId: string, username: string): Promise<SocialRelationshipDto>;
 };
 
 const loadTargetProfile = async (
@@ -220,10 +211,7 @@ export const createSocialGraphService = (db: Database): SocialGraphService => {
         assertSocialRelationshipIsNotBlocked(relationship);
 
         if (profile.visibility === 'public') {
-          await tx.socialGraph.deleteFollowRequest(
-            viewerUserId,
-            profile.userId,
-          );
+          await tx.socialGraph.deleteFollowRequest(viewerUserId, profile.userId);
           await removeFollowRequestNotification(
             tx,
             viewerUserId,
@@ -231,10 +219,7 @@ export const createSocialGraphService = (db: Database): SocialGraphService => {
           );
           await tx.socialGraph.createFollow(viewerUserId, profile.userId);
         } else if (!relationship.following) {
-          await tx.socialGraph.createFollowRequest(
-            viewerUserId,
-            profile.userId,
-          );
+          await tx.socialGraph.createFollowRequest(viewerUserId, profile.userId);
           await createFollowRequestNotification(
             tx,
             viewerUserId,
@@ -254,7 +239,11 @@ export const createSocialGraphService = (db: Database): SocialGraphService => {
         assertSocialTargetIsNotSelf(viewerUserId, profile.userId);
         await tx.socialGraph.deleteFollow(viewerUserId, profile.userId);
         await tx.socialGraph.deleteFollowRequest(viewerUserId, profile.userId);
-        await removeFollowRequestNotification(tx, viewerUserId, profile.userId);
+        await removeFollowRequestNotification(
+          tx,
+          viewerUserId,
+          profile.userId,
+        );
         await removeFollowAcceptedNotification(
           tx,
           profile.userId,
@@ -305,10 +294,7 @@ export const createSocialGraphService = (db: Database): SocialGraphService => {
       return repositories.runInTransaction(async (tx) => {
         const requester = await loadTargetProfile(tx, requesterUsername);
         assertSocialTargetIsNotSelf(viewerUserId, requester.userId);
-        await tx.socialGraph.deleteFollowRequest(
-          requester.userId,
-          viewerUserId,
-        );
+        await tx.socialGraph.deleteFollowRequest(requester.userId, viewerUserId);
         await removeFollowRequestNotification(
           tx,
           requester.userId,

@@ -9,7 +9,10 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { createUuid } from './common.js';
-import { socialReports, type SocialReportStatus } from './social-reports.js';
+import {
+  socialReports,
+  type SocialReportStatus,
+} from './social-reports.js';
 
 export const SOCIAL_MODERATION_ACTIONS = [
   'claim',
@@ -28,7 +31,8 @@ export const SOCIAL_MODERATION_REASON_CODES = [
   'other',
 ] as const;
 
-export type SocialModerationAction = (typeof SOCIAL_MODERATION_ACTIONS)[number];
+export type SocialModerationAction =
+  (typeof SOCIAL_MODERATION_ACTIONS)[number];
 export type SocialModerationReasonCode =
   (typeof SOCIAL_MODERATION_REASON_CODES)[number];
 

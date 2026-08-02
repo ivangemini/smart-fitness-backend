@@ -125,8 +125,7 @@ describe('food entry sync entity applier', () => {
   });
 
   it('soft-deletes food entries without requiring an upsert payload', async () => {
-    const { repositories, softDeleteFoodEntry, upsertFoodEntry } =
-      makeRepositories();
+    const { repositories, softDeleteFoodEntry, upsertFoodEntry } = makeRepositories();
     const operation = makeFoodOperation({ operationType: 'delete' });
     delete operation.payload;
 

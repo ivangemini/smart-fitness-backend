@@ -64,9 +64,7 @@ const OPERATOR_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._@-]{2,79}$/;
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const toDto = (
-  row: SocialModerationQueueItem,
-): SocialModerationQueueItemDto => ({
+const toDto = (row: SocialModerationQueueItem): SocialModerationQueueItemDto => ({
   id: row.id,
   targetType: row.targetType,
   reason: row.reason,
@@ -160,7 +158,9 @@ export const createSocialModerationService = (
             toStatus,
           );
         if (!updated) {
-          throw new SocialModerationServiceError('SOCIAL_MODERATION_CONFLICT');
+          throw new SocialModerationServiceError(
+            'SOCIAL_MODERATION_CONFLICT',
+          );
         }
         await transaction.socialModeration.createAction({
           reportId: current.id,

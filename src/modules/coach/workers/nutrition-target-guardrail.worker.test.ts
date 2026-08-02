@@ -18,13 +18,9 @@ const makeProposal = (
     fats: proposedTargets.fats - currentTargets.fats,
   },
   currentMacroCalories:
-    currentTargets.protein * 4 +
-    currentTargets.carbs * 4 +
-    currentTargets.fats * 9,
+    currentTargets.protein * 4 + currentTargets.carbs * 4 + currentTargets.fats * 9,
   proposedMacroCalories:
-    proposedTargets.protein * 4 +
-    proposedTargets.carbs * 4 +
-    proposedTargets.fats * 9,
+    proposedTargets.protein * 4 + proposedTargets.carbs * 4 + proposedTargets.fats * 9,
   calorieMathMismatchBefore: 0,
   calorieMathMismatchAfter: 0,
   changed: true,
@@ -73,8 +69,6 @@ describe('nutrition target guardrail worker', () => {
     );
 
     expect(result.status).toBe('blocked');
-    expect(result.issues.some((issue) => issue.severity === 'block')).toBe(
-      true,
-    );
+    expect(result.issues.some((issue) => issue.severity === 'block')).toBe(true);
   });
 });

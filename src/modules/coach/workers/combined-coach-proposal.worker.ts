@@ -187,16 +187,14 @@ export const evaluateCombinedCoachProposal = (input: {
       code: 'COMBINED_RECOVERY_INPUT_REQUIRED',
       severity: 'input_required',
       domain: 'safety_recovery',
-      message:
-        'A recent recovery check-in with sufficient signals is required.',
+      message: 'A recent recovery check-in with sufficient signals is required.',
     });
   } else if (safety.status === 'blocked') {
     issues.push({
       code: 'COMBINED_TRAINING_BLOCKED',
       severity: 'hard_block',
       domain: 'safety_recovery',
-      message:
-        'An explicit self-reported limitation currently pauses training.',
+      message: 'An explicit self-reported limitation currently pauses training.',
     });
   } else if (safety.status === 'modify') {
     issues.push({

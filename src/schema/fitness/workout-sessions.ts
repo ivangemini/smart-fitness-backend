@@ -1,21 +1,8 @@
-import {
-  pgTable,
-  index,
-  integer,
-  jsonb,
-  text,
-  timestamp,
-  uuid,
-  varchar,
-} from 'drizzle-orm/pg-core';
+import { pgTable, index, integer, jsonb, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { users } from '../users.js';
 import { workoutTemplates } from './workout-templates.js';
-import {
-  createSyncColumns,
-  createSyncIndexes,
-  createUserIndex,
-} from '../common.js';
+import { createSyncColumns, createSyncIndexes, createUserIndex } from '../common.js';
 
 export const workoutSessions = pgTable(
   'workout_sessions',
@@ -24,16 +11,10 @@ export const workoutSessions = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    workoutTemplateId: uuid('workout_template_id').references(
-      () => workoutTemplates.id,
-      {
-        onDelete: 'set null',
-      },
-    ),
-    startedAt: timestamp('started_at', {
-      withTimezone: true,
-      mode: 'date',
-    }).notNull(),
+    workoutTemplateId: uuid('workout_template_id').references(() => workoutTemplates.id, {
+      onDelete: 'set null',
+    }),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'date' }).notNull(),
     endedAt: timestamp('ended_at', { withTimezone: true, mode: 'date' }),
     durationMinutes: integer('duration_minutes'),
     status: varchar('status', { length: 32 }).notNull(),

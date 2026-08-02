@@ -79,9 +79,7 @@ describe('coach capabilities', () => {
     expect(capabilities.combined.nutritionConfirmation).toBe(true);
     expect(capabilities.combined.nutritionReconciliation).toBe(true);
     expect(capabilities.combined.automaticApplication).toBe(false);
-    expect(capabilities.combined.proposalRequiresExplicitConfirmation).toBe(
-      true,
-    );
+    expect(capabilities.combined.proposalRequiresExplicitConfirmation).toBe(true);
     expect(JSON.stringify(capabilities)).not.toContain('apiKey');
     expect(JSON.stringify(capabilities)).not.toContain('model');
     expect(JSON.stringify(capabilities)).not.toContain('baseUrl');

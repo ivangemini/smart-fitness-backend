@@ -16,7 +16,9 @@ export const buildContentModerationOptions = (
   ...(provider ? { provider } : {}),
 });
 
-export const mapContentModerationError = (error: unknown): AppError | null => {
+export const mapContentModerationError = (
+  error: unknown,
+): AppError | null => {
   if (!(error instanceof ContentModerationError)) return null;
 
   switch (error.code) {
@@ -29,11 +31,7 @@ export const mapContentModerationError = (error: unknown): AppError | null => {
     case 'SOCIAL_CONTENT_MODERATION_TIMEOUT':
       return new AppError(504, error.code, 'Content moderation timed out');
     case 'SOCIAL_CONTENT_MODERATION_RETRYABLE_FAILURE':
-      return new AppError(
-        503,
-        error.code,
-        'Content moderation should be retried',
-      );
+      return new AppError(503, error.code, 'Content moderation should be retried');
     case 'SOCIAL_CONTENT_MODERATION_INVALID_RESULT':
     case 'SOCIAL_CONTENT_MODERATION_STALE_RESULT':
       return new AppError(

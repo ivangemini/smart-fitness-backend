@@ -220,9 +220,7 @@ runTests('Social proactive content moderation API', () => {
       error: { code: 'SOCIAL_CONTENT_MODERATION_INVALID_RESULT' },
     });
     expect(provider.calls).toHaveLength(2);
-    expect(JSON.stringify(response.json())).not.toContain(
-      'unknownCriticalField',
-    );
+    expect(JSON.stringify(response.json())).not.toContain('unknownCriticalField');
     expect(JSON.stringify(response.json())).not.toContain('private-fixture');
   });
 

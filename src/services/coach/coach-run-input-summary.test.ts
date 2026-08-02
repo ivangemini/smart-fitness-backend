@@ -41,18 +41,8 @@ describe('Coach run input summary', () => {
         { value: 70, measuredAt: '2026-07-20T00:00:00.000Z' },
       ],
       entries: [
-        {
-          id: 'food-1',
-          name: 'Private food',
-          date: '2026-07-28',
-          calories: 500,
-        },
-        {
-          id: 'food-2',
-          name: 'Another food',
-          date: '2026-07-28',
-          calories: 400,
-        },
+        { id: 'food-1', name: 'Private food', date: '2026-07-28', calories: 500 },
+        { id: 'food-2', name: 'Another food', date: '2026-07-28', calories: 400 },
         { id: 'food-3', name: 'Third food', date: '2026-07-29', calories: 300 },
       ],
     });
@@ -131,11 +121,7 @@ describe('Coach run input summary', () => {
         recoveryCheckInCount: 3,
       },
       limitations: [
-        {
-          bodyRegion: 'private-region',
-          movementPatterns: ['private-pattern'],
-          notesPresent: true,
-        },
+        { bodyRegion: 'private-region', movementPatterns: ['private-pattern'], notesPresent: true },
         { bodyRegion: 'other-region', notesPresent: false },
       ],
       recoveryCheckIns: [

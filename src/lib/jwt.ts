@@ -1,9 +1,4 @@
-import {
-  createHmac,
-  createHash,
-  randomUUID,
-  timingSafeEqual,
-} from 'node:crypto';
+import { createHmac, createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 
 export type JwtType = 'access' | 'refresh';
@@ -33,13 +28,10 @@ export type JwtCreateInput = {
   tokenId?: string;
 };
 
-const base64UrlEncode = (value: string | Buffer): string =>
-  Buffer.from(value).toString('base64url');
-const base64UrlDecode = (value: string): Buffer =>
-  Buffer.from(value, 'base64url');
+const base64UrlEncode = (value: string | Buffer): string => Buffer.from(value).toString('base64url');
+const base64UrlDecode = (value: string): Buffer => Buffer.from(value, 'base64url');
 
-export const hashToken = (token: string): string =>
-  createHash('sha256').update(token).digest('hex');
+export const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
 export const createJwt = ({
   secret,
@@ -68,18 +60,12 @@ export const createJwt = ({
 
   const encodedHeader = base64UrlEncode(JSON.stringify(header));
   const encodedPayload = base64UrlEncode(JSON.stringify(payload));
-  const signature = createHmac('sha256', secret)
-    .update(`${encodedHeader}.${encodedPayload}`)
-    .digest('base64url');
+  const signature = createHmac('sha256', secret).update(`${encodedHeader}.${encodedPayload}`).digest('base64url');
 
   return `${encodedHeader}.${encodedPayload}.${signature}`;
 };
 
-export const verifyJwt = (
-  token: string,
-  secret: string,
-  expectedType?: JwtType,
-): JwtClaims => {
+export const verifyJwt = (token: string, secret: string, expectedType?: JwtType): JwtClaims => {
   const parts = token.split('.');
   if (parts.length !== 3) {
     throw new Error('Invalid JWT format');
@@ -88,28 +74,19 @@ export const verifyJwt = (
   const encodedHeader = parts[0]!;
   const encodedPayload = parts[1]!;
   const encodedSignature = parts[2]!;
-  const expectedSignature = createHmac('sha256', secret)
-    .update(`${encodedHeader}.${encodedPayload}`)
-    .digest();
+  const expectedSignature = createHmac('sha256', secret).update(`${encodedHeader}.${encodedPayload}`).digest();
   const providedSignature = base64UrlDecode(encodedSignature);
 
-  if (
-    expectedSignature.length !== providedSignature.length ||
-    !timingSafeEqual(expectedSignature, providedSignature)
-  ) {
+  if (expectedSignature.length !== providedSignature.length || !timingSafeEqual(expectedSignature, providedSignature)) {
     throw new Error('Invalid JWT signature');
   }
 
-  const header = JSON.parse(
-    base64UrlDecode(encodedHeader).toString('utf8'),
-  ) as { alg?: string; typ?: string };
+  const header = JSON.parse(base64UrlDecode(encodedHeader).toString('utf8')) as { alg?: string; typ?: string };
   if (header.alg !== 'HS256' || header.typ !== 'JWT') {
     throw new Error('Invalid JWT header');
   }
 
-  const payload = JSON.parse(
-    base64UrlDecode(encodedPayload).toString('utf8'),
-  ) as JwtClaims;
+  const payload = JSON.parse(base64UrlDecode(encodedPayload).toString('utf8')) as JwtClaims;
   if (expectedType && payload.typ !== expectedType) {
     throw new Error('Invalid JWT type');
   }

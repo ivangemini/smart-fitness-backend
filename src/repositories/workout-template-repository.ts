@@ -101,8 +101,7 @@ export class WorkoutTemplateRepository extends BaseRepository {
             createdAt: input.createdAt ?? updatedAt,
           })
           .returning();
-        if (!created)
-          throw new Error('Workout template insert returned no row');
+        if (!created) throw new Error('Workout template insert returned no row');
         return created;
       }
 
@@ -121,9 +120,7 @@ export class WorkoutTemplateRepository extends BaseRepository {
     }, 'Failed to upsert workout template');
   }
 
-  async softDelete(
-    input: DeleteWorkoutTemplateInput,
-  ): Promise<WorkoutTemplateRow | null> {
+  async softDelete(input: DeleteWorkoutTemplateInput): Promise<WorkoutTemplateRow | null> {
     return this.execute(async () => {
       const [updated] = await this.db
         .update(workoutTemplates)

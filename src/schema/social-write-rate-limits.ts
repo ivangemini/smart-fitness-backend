@@ -52,4 +52,5 @@ export const socialWriteRateLimits = pgTable(
   ],
 );
 
-export type SocialWriteRateLimitRow = typeof socialWriteRateLimits.$inferSelect;
+export type SocialWriteRateLimitRow =
+  typeof socialWriteRateLimits.$inferSelect;

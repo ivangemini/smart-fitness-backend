@@ -1,22 +1,8 @@
-import {
-  index,
-  bigint,
-  jsonb,
-  pgTable,
-  text,
-  uniqueIndex,
-  uuid,
-  varchar,
-  timestamp,
-} from 'drizzle-orm/pg-core';
+import { index, bigint, jsonb, pgTable, text, uniqueIndex, uuid, varchar, timestamp } from 'drizzle-orm/pg-core';
 
 import { devices } from '../devices.js';
 import { users } from '../users.js';
-import {
-  createSyncColumns,
-  createSyncIndexes,
-  createUserIndex,
-} from '../common.js';
+import { createSyncColumns, createSyncIndexes, createUserIndex } from '../common.js';
 
 export const conflicts = pgTable(
   'conflicts',
@@ -25,9 +11,7 @@ export const conflicts = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    deviceId: uuid('device_id').references(() => devices.id, {
-      onDelete: 'set null',
-    }),
+    deviceId: uuid('device_id').references(() => devices.id, { onDelete: 'set null' }),
     entityType: varchar('entity_type', { length: 96 }).notNull(),
     entityId: uuid('entity_id').notNull(),
     conflictType: varchar('conflict_type', { length: 64 }).notNull(),
@@ -40,19 +24,12 @@ export const conflicts = pgTable(
     resolvedPayload: jsonb('resolved_payload').$type<Record<string, unknown>>(),
     resolutionStrategy: varchar('resolution_strategy', { length: 64 }),
     reason: text('reason'),
-    detectedAt: timestamp('detected_at', { withTimezone: true, mode: 'date' })
-      .notNull()
-      .defaultNow(),
+    detectedAt: timestamp('detected_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
     resolvedAt: timestamp('resolved_at', { withTimezone: true, mode: 'date' }),
   },
   (table) => [
     createUserIndex('conflicts', table),
-    uniqueIndex('conflicts_entity_unique').on(
-      table.userId,
-      table.entityType,
-      table.entityId,
-      table.baseRevision,
-    ),
+    uniqueIndex('conflicts_entity_unique').on(table.userId, table.entityType, table.entityId, table.baseRevision),
     index('conflicts_status_idx').on(table.status),
     ...createSyncIndexes('conflicts', table),
   ],

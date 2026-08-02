@@ -95,8 +95,7 @@ export const validateStrengthStrategyProposal = (
         code: 'EXERCISE_OUTSIDE_SOURCE_SESSION',
         severity: 'hard_block',
         path: `sets.${index}.exerciseId`,
-        message:
-          'The first Strength Agent version may only reuse source-session exercises.',
+        message: 'The first Strength Agent version may only reuse source-session exercises.',
         actual: set.exerciseId,
       });
     }
@@ -129,8 +128,7 @@ export const validateStrengthStrategyProposal = (
         code: 'WEIGHT_BASELINE_UNAVAILABLE',
         severity: set.weight === 0 ? 'warning' : 'modify',
         path: `sets.${index}.weight`,
-        message:
-          'A positive proposed weight requires a positive source-set baseline.',
+        message: 'A positive proposed weight requires a positive source-set baseline.',
         actual: set.weight,
         limit: sourceSet.weight,
       });

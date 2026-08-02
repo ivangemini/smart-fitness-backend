@@ -47,16 +47,10 @@ export const DEFAULT_STRENGTH_GUARDRAIL_POLICY: StrengthGuardrailPolicy = {
 };
 
 const assertPolicy = (policy: StrengthGuardrailPolicy): void => {
-  if (
-    !Number.isFinite(policy.maxVolumeIncreasePercent) ||
-    policy.maxVolumeIncreasePercent < 0
-  ) {
+  if (!Number.isFinite(policy.maxVolumeIncreasePercent) || policy.maxVolumeIncreasePercent < 0) {
     throw new Error('maxVolumeIncreasePercent must be nonnegative');
   }
-  if (
-    !Number.isInteger(policy.maxSetsPerExercise) ||
-    policy.maxSetsPerExercise < 1
-  ) {
+  if (!Number.isInteger(policy.maxSetsPerExercise) || policy.maxSetsPerExercise < 1) {
     throw new Error('maxSetsPerExercise must be a positive integer');
   }
   if (
@@ -64,9 +58,7 @@ const assertPolicy = (policy: StrengthGuardrailPolicy): void => {
     !CANONICAL_RPE_VALUES.has(policy.maxTargetRpe) ||
     policy.minTargetRpe > policy.maxTargetRpe
   ) {
-    throw new Error(
-      'target RPE range must use the canonical 6-10 scale in 0.5 increments',
-    );
+    throw new Error('target RPE range must use the canonical 6-10 scale in 0.5 increments');
   }
 };
 
@@ -93,9 +85,7 @@ export const validateStrengthProposal = (
       throw new Error(`proposedSets[${index}].weight must be nonnegative`);
     }
     if (!Number.isInteger(set.reps) || set.reps < 0) {
-      throw new Error(
-        `proposedSets[${index}].reps must be a nonnegative integer`,
-      );
+      throw new Error(`proposedSets[${index}].reps must be a nonnegative integer`);
     }
 
     proposedTonnage += set.weight * set.reps;
@@ -109,17 +99,13 @@ export const validateStrengthProposal = (
         code: 'FORBIDDEN_EXERCISE',
         severity: 'hard_block',
         path: `sets.${index}.exerciseId`,
-        message:
-          'The proposed exercise is forbidden by the active limitation policy.',
+        message: 'The proposed exercise is forbidden by the active limitation policy.',
         actual: set.exerciseId,
       });
     }
 
     if (set.targetRpe !== undefined && set.targetRpe !== null) {
-      if (
-        !Number.isFinite(set.targetRpe) ||
-        !CANONICAL_RPE_VALUES.has(set.targetRpe)
-      ) {
+      if (!Number.isFinite(set.targetRpe) || !CANONICAL_RPE_VALUES.has(set.targetRpe)) {
         issues.push({
           code: 'TARGET_RPE_INVALID_SCALE',
           severity: 'modify',
@@ -150,27 +136,21 @@ export const validateStrengthProposal = (
         code: 'EXERCISE_SET_LIMIT_EXCEEDED',
         severity: 'modify',
         path: `exercises.${exerciseId}.sets`,
-        message:
-          'The proposed exercise set count exceeds the configured limit.',
+        message: 'The proposed exercise set count exceeds the configured limit.',
         actual: setCount,
         limit: policy.maxSetsPerExercise,
       });
     }
   }
 
-  const roundedTonnage =
-    Math.round((proposedTonnage + Number.EPSILON) * 100) / 100;
-  const volumeChangePercent = calculateVolumeChangePercent(
-    previousTonnage,
-    roundedTonnage,
-  );
+  const roundedTonnage = Math.round((proposedTonnage + Number.EPSILON) * 100) / 100;
+  const volumeChangePercent = calculateVolumeChangePercent(previousTonnage, roundedTonnage);
   if (previousTonnage === 0 && roundedTonnage > 0) {
     issues.push({
       code: 'VOLUME_BASELINE_UNAVAILABLE',
       severity: 'warning',
       path: 'previousTonnage',
-      message:
-        'Volume increase cannot be calculated because no positive baseline exists.',
+      message: 'Volume increase cannot be calculated because no positive baseline exists.',
       actual: previousTonnage,
     });
   } else if (

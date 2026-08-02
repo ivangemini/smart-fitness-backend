@@ -1,13 +1,5 @@
-import type {
-  FoodItem,
-  FoodNutrients,
-  FoodProvider,
-  FoodProviderName,
-} from './types.js';
-import {
-  FatSecretOAuthClient,
-  type FatSecretOAuthClientConfig,
-} from './fatsecret-oauth-client.js';
+import type { FoodItem, FoodNutrients, FoodProvider, FoodProviderName } from './types.js';
+import { FatSecretOAuthClient, type FatSecretOAuthClientConfig } from './fatsecret-oauth-client.js';
 import { AppError } from '../../lib/errors.js';
 
 type ProviderLogger = {
@@ -67,10 +59,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const normalizeStringArray = (value: unknown): string[] => {
   if (Array.isArray(value)) {
-    return value
-      .filter((entry): entry is string => typeof entry === 'string')
-      .map((entry) => entry.trim())
-      .filter(Boolean);
+    return value.filter((entry): entry is string => typeof entry === 'string').map((entry) => entry.trim()).filter(Boolean);
   }
 
   if (typeof value === 'string') {
@@ -81,9 +70,7 @@ const normalizeStringArray = (value: unknown): string[] => {
   return [];
 };
 
-const firstServing = (
-  food: FatSecretFoodResponse,
-): FatSecretServingResponse | undefined => {
+const firstServing = (food: FatSecretFoodResponse): FatSecretServingResponse | undefined => {
   const serving = food.servings?.serving;
   if (Array.isArray(serving)) {
     return serving[0];
@@ -131,9 +118,7 @@ const extractErrorCode = (payload: unknown): number | string | undefined => {
   const candidate = isRecord(payload.error)
     ? payload.error
     : isRecord(payload.errors)
-      ? isRecord(payload.errors.error)
-        ? payload.errors.error
-        : payload.errors
+      ? (isRecord(payload.errors.error) ? payload.errors.error : payload.errors)
       : undefined;
 
   if (!isRecord(candidate)) {
@@ -143,9 +128,7 @@ const extractErrorCode = (payload: unknown): number | string | undefined => {
   return candidate.code as number | string | undefined;
 };
 
-const parseDescriptionNutrients = (
-  description: string | undefined,
-): FoodNutrients | null => {
+const parseDescriptionNutrients = (description: string | undefined): FoodNutrients | null => {
   if (!description) {
     return null;
   }
@@ -167,9 +150,7 @@ const parseDescriptionNutrients = (
   };
 };
 
-const parseDescriptionBase = (
-  description: string | undefined,
-): '100g' | '100ml' => {
+const parseDescriptionBase = (description: string | undefined): '100g' | '100ml' => {
   if (description && /per\s+100\s*ml/i.test(description)) {
     return '100ml';
   }
@@ -177,34 +158,14 @@ const parseDescriptionBase = (
   return '100g';
 };
 
-const scaleToBase = (
-  serving: FatSecretServingResponse,
-  multiplier: number,
-): FoodNutrients => ({
-  calories:
-    Math.round((toNumber(serving.calories) ?? 0) * multiplier * 10) / 10,
+const scaleToBase = (serving: FatSecretServingResponse, multiplier: number): FoodNutrients => ({
+  calories: Math.round((toNumber(serving.calories) ?? 0) * multiplier * 10) / 10,
   protein: Math.round((toNumber(serving.protein) ?? 0) * multiplier * 10) / 10,
-  carbs:
-    Math.round((toNumber(serving.carbohydrate) ?? 0) * multiplier * 10) / 10,
+  carbs: Math.round((toNumber(serving.carbohydrate) ?? 0) * multiplier * 10) / 10,
   fat: Math.round((toNumber(serving.fat) ?? 0) * multiplier * 10) / 10,
-  ...(toNumber(serving.fiber) === undefined
-    ? {}
-    : {
-        fiber:
-          Math.round((toNumber(serving.fiber) ?? 0) * multiplier * 10) / 10,
-      }),
-  ...(toNumber(serving.sugar) === undefined
-    ? {}
-    : {
-        sugar:
-          Math.round((toNumber(serving.sugar) ?? 0) * multiplier * 10) / 10,
-      }),
-  ...(toNumber(serving.sodium) === undefined
-    ? {}
-    : {
-        sodium:
-          Math.round((toNumber(serving.sodium) ?? 0) * multiplier * 10) / 10,
-      }),
+  ...(toNumber(serving.fiber) === undefined ? {} : { fiber: Math.round((toNumber(serving.fiber) ?? 0) * multiplier * 10) / 10 }),
+  ...(toNumber(serving.sugar) === undefined ? {} : { sugar: Math.round((toNumber(serving.sugar) ?? 0) * multiplier * 10) / 10 }),
+  ...(toNumber(serving.sodium) === undefined ? {} : { sodium: Math.round((toNumber(serving.sodium) ?? 0) * multiplier * 10) / 10 }),
 });
 
 export class FatSecretProvider implements FoodProvider {
@@ -239,49 +200,29 @@ export class FatSecretProvider implements FoodProvider {
         },
       });
     } catch (error) {
-      throw new AppError(
-        502,
-        'FATSECRET_REQUEST_FAILED',
-        'Food provider request failed',
-        {
-          cause: error instanceof Error ? error.name : 'unknown',
-        },
-      );
+      throw new AppError(502, 'FATSECRET_REQUEST_FAILED', 'Food provider request failed', {
+        cause: error instanceof Error ? error.name : 'unknown',
+      });
     }
 
     if (response.status === 429) {
-      throw new AppError(
-        429,
-        'FATSECRET_RATE_LIMITED',
-        'Food provider rate limited',
-        {
-          statusCode: response.status,
-        },
-      );
+      throw new AppError(429, 'FATSECRET_RATE_LIMITED', 'Food provider rate limited', {
+        statusCode: response.status,
+      });
     }
 
     if (!response.ok) {
-      throw new AppError(
-        502,
-        'FATSECRET_REQUEST_FAILED',
-        'Food provider request failed',
-        {
-          statusCode: response.status,
-        },
-      );
+      throw new AppError(502, 'FATSECRET_REQUEST_FAILED', 'Food provider request failed', {
+        statusCode: response.status,
+      });
     }
 
     const payload = (await response.json().catch(() => null)) as unknown;
     const errorCode = extractErrorCode(payload);
     if (errorCode !== undefined && `${errorCode}` !== '211') {
-      throw new AppError(
-        502,
-        'FATSECRET_REQUEST_FAILED',
-        'Food provider request failed',
-        {
-          code: `${errorCode}`,
-        },
-      );
+      throw new AppError(502, 'FATSECRET_REQUEST_FAILED', 'Food provider request failed', {
+        code: `${errorCode}`,
+      });
     }
 
     return { status: response.status, payload };
@@ -290,11 +231,7 @@ export class FatSecretProvider implements FoodProvider {
   async search(query: string): Promise<FoodItem[]> {
     // TODO: Add provider-level response caching only after FatSecret cache limits are confirmed.
     const startedAt = Date.now();
-    const queryKind = /^\d+$/.test(query.trim())
-      ? 'numeric'
-      : /[А-Яа-яЁё]/.test(query)
-        ? 'cyrillic'
-        : 'latin';
+    const queryKind = /^\d+$/.test(query.trim()) ? 'numeric' : /[А-Яа-яЁё]/.test(query) ? 'cyrillic' : 'latin';
 
     try {
       const { status, payload } = await this.requestJson('foods.search', {
@@ -302,9 +239,7 @@ export class FatSecretProvider implements FoodProvider {
         max_results: '20',
       });
 
-      const foods = extractFoodRecords(payload).map((food) =>
-        this.mapFoodResponse(food),
-      );
+      const foods = extractFoodRecords(payload).map((food) => this.mapFoodResponse(food));
       this.config.logger?.info?.(
         {
           provider: 'fatsecret',
@@ -330,20 +265,11 @@ export class FatSecretProvider implements FoodProvider {
           queryKind,
           queryLength: query.trim().length,
           durationMs: Date.now() - startedAt,
-          result:
-            error instanceof AppError && error.code === 'FATSECRET_RATE_LIMITED'
-              ? 'rate_limited'
-              : 'error',
+          result: error instanceof AppError && error.code === 'FATSECRET_RATE_LIMITED' ? 'rate_limited' : 'error',
           returnedCount: 0,
           skippedCount: 0,
-          normalizedReason:
-            error instanceof AppError && error.statusCode === 429
-              ? 'rate_limited'
-              : error instanceof AppError
-                ? error.code
-                : 'request_failed',
-          upstreamStatusCode:
-            error instanceof AppError ? error.statusCode : undefined,
+          normalizedReason: error instanceof AppError && error.statusCode === 429 ? 'rate_limited' : error instanceof AppError ? error.code : 'request_failed',
+          upstreamStatusCode: error instanceof AppError ? error.statusCode : undefined,
         },
         'FatSecret text search',
       );
@@ -412,14 +338,9 @@ export class FatSecretProvider implements FoodProvider {
           provider: 'fatsecret',
           operation: 'barcode_lookup',
           durationMs: Date.now() - startedAt,
-          result:
-            error instanceof AppError && error.code === 'FATSECRET_RATE_LIMITED'
-              ? 'rate_limited'
-              : 'error',
-          normalizedReason:
-            error instanceof AppError ? error.code : 'request_failed',
-          upstreamStatusCode:
-            error instanceof AppError ? error.statusCode : undefined,
+          result: error instanceof AppError && error.code === 'FATSECRET_RATE_LIMITED' ? 'rate_limited' : 'error',
+          normalizedReason: error instanceof AppError ? error.code : 'request_failed',
+          upstreamStatusCode: error instanceof AppError ? error.statusCode : undefined,
         },
         'FatSecret barcode lookup',
       );
@@ -453,22 +374,12 @@ export class FatSecretProvider implements FoodProvider {
   mapFoodResponse(food: FatSecretFoodResponse): FoodItem {
     const sourceId = String(food.food_id ?? '');
     const serving = firstServing(food);
-    const metricAmount = serving
-      ? toNumber(serving.metric_serving_amount)
-      : undefined;
+    const metricAmount = serving ? toNumber(serving.metric_serving_amount) : undefined;
     const metricUnit = serving?.metric_serving_unit?.toLowerCase();
-    const descriptionNutrients = parseDescriptionNutrients(
-      food.food_description,
-    );
-    const servingBase =
-      metricUnit === 'ml'
-        ? '100ml'
-        : parseDescriptionBase(food.food_description);
-    const multiplier =
-      metricAmount && metricAmount > 0 ? 100 / metricAmount : 1;
-    const nutrients = serving
-      ? scaleToBase(serving, multiplier)
-      : (descriptionNutrients ?? { calories: 0, protein: 0, carbs: 0, fat: 0 });
+    const descriptionNutrients = parseDescriptionNutrients(food.food_description);
+    const servingBase = metricUnit === 'ml' ? '100ml' : parseDescriptionBase(food.food_description);
+    const multiplier = metricAmount && metricAmount > 0 ? 100 / metricAmount : 1;
+    const nutrients = serving ? scaleToBase(serving, multiplier) : (descriptionNutrients ?? { calories: 0, protein: 0, carbs: 0, fat: 0 });
     const defaultUnit = servingBase === '100ml' ? 'ml' : 'g';
 
     return {
@@ -481,21 +392,15 @@ export class FatSecretProvider implements FoodProvider {
       name: food.food_name ?? 'Unknown food',
       ...(food.brand_name ? { brand: food.brand_name } : {}),
       servingBase,
-      ...(servingBase === '100ml'
-        ? { nutrientsPer100ml: nutrients }
-        : { nutrientsPer100g: nutrients }),
+      ...(servingBase === '100ml' ? { nutrientsPer100ml: nutrients } : { nutrientsPer100g: nutrients }),
       servings: serving
         ? [
             {
               id: String(serving.serving_id ?? `${sourceId}:serving`),
-              label:
-                serving.serving_description ??
-                (servingBase === '100ml' ? '100 ml' : '100 g'),
+              label: serving.serving_description ?? (servingBase === '100ml' ? '100 ml' : '100 g'),
               quantity: metricAmount ?? 100,
               unit: metricUnit === 'ml' ? 'ml' : defaultUnit,
-              ...(metricUnit === 'ml'
-                ? { milliliters: metricAmount ?? 100 }
-                : { grams: metricAmount ?? 100 }),
+              ...(metricUnit === 'ml' ? { milliliters: metricAmount ?? 100 } : { grams: metricAmount ?? 100 }),
             },
           ]
         : [
@@ -504,9 +409,7 @@ export class FatSecretProvider implements FoodProvider {
               label: servingBase === '100ml' ? '100 ml' : '100 g',
               quantity: 100,
               unit: defaultUnit,
-              ...(servingBase === '100ml'
-                ? { milliliters: 100 }
-                : { grams: 100 }),
+              ...(servingBase === '100ml' ? { milliliters: 100 } : { grams: 100 }),
             },
           ],
       verified: false,
@@ -534,9 +437,7 @@ export const createFatSecretProvider = (config: {
   const clientId = config.FATSECRET_CLIENT_ID?.trim();
   const clientSecret = config.FATSECRET_CLIENT_SECRET?.trim();
   const scope = config.FATSECRET_SCOPE?.trim() || 'basic';
-  const tokenUrl =
-    config.FATSECRET_TOKEN_URL?.trim() ||
-    'https://oauth.fatsecret.com/connect/token';
+  const tokenUrl = config.FATSECRET_TOKEN_URL?.trim() || 'https://oauth.fatsecret.com/connect/token';
   const apiBaseUrl = config.FATSECRET_API_BASE_URL?.trim();
 
   if (!clientId || !clientSecret || !tokenUrl || !apiBaseUrl) {
@@ -550,9 +451,5 @@ export const createFatSecretProvider = (config: {
     tokenUrl,
   };
 
-  return new FatSecretProvider({
-    apiBaseUrl,
-    oauthClient: new FatSecretOAuthClient(oauthConfig),
-    logger: config.logger,
-  });
+  return new FatSecretProvider({ apiBaseUrl, oauthClient: new FatSecretOAuthClient(oauthConfig), logger: config.logger });
 };

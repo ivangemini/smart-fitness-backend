@@ -46,8 +46,7 @@ const proposal: NutritionAgentOutput = {
   caveatCodes: ['target_requires_confirmation'],
   dataQuality: 'sufficient',
   confidence: 0.82,
-  userSummary:
-    'Keep calories stable while preserving protein and fat policy ranges.',
+  userSummary: 'Keep calories stable while preserving protein and fat policy ranges.',
 };
 
 describe('nutrition strategy guardrail', () => {

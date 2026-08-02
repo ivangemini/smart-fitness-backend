@@ -2,7 +2,10 @@ export const COMBINED_NUTRITION_RECONCILIATION_POLICY_VERSION =
   'combined-nutrition-reconciliation-v1';
 
 export type CombinedNutritionReconciliationStatus =
-  'aligned' | 'needs_review' | 'not_applicable' | 'blocked';
+  | 'aligned'
+  | 'needs_review'
+  | 'not_applicable'
+  | 'blocked';
 
 export type CombinedNutritionReconciliationReason =
   | 'macro_only_energy_preserved'
@@ -16,8 +19,7 @@ export type CombinedNutritionReconciliationReason =
 export type CombinedNutritionReconciliation = {
   policyVersion: typeof COMBINED_NUTRITION_RECONCILIATION_POLICY_VERSION;
   status: CombinedNutritionReconciliationStatus;
-  decision:
-    'preserve_proposal' | 'hold_for_review' | 'not_applicable' | 'blocked';
+  decision: 'preserve_proposal' | 'hold_for_review' | 'not_applicable' | 'blocked';
   currentCalories: number | null;
   proposedCalories: number | null;
   energyDeltaCalories: number | null;
@@ -62,18 +64,14 @@ const round = (value: number, decimals = 4): number => {
 
 const assertMultiplier = (value: number, field: string): number => {
   if (!Number.isFinite(value) || value < 0 || value > 1) {
-    throw new Error(
-      `Invalid Combined Nutrition reconciliation field: ${field}`,
-    );
+    throw new Error(`Invalid Combined Nutrition reconciliation field: ${field}`);
   }
   return value;
 };
 
 const assertCalories = (value: number, field: string): number => {
   if (!Number.isSafeInteger(value) || value < 1) {
-    throw new Error(
-      `Invalid Combined Nutrition reconciliation field: ${field}`,
-    );
+    throw new Error(`Invalid Combined Nutrition reconciliation field: ${field}`);
   }
   return value;
 };
@@ -108,9 +106,7 @@ export const reconcileCombinedNutrition = (
     'effectiveStrength.loadMultiplier',
   );
   if (safetyLoadMultiplier !== effectiveLoadMultiplier) {
-    throw new Error(
-      'Combined Nutrition reconciliation load multipliers disagree',
-    );
+    throw new Error('Combined Nutrition reconciliation load multipliers disagree');
   }
 
   const effectiveTrainingLoadRatio = calculateTrainingLoadRatio(
@@ -163,14 +159,8 @@ export const reconcileCombinedNutrition = (
     };
   }
 
-  const currentCalories = assertCalories(
-    current.calories,
-    'nutrition.currentCalories',
-  );
-  const proposedCalories = assertCalories(
-    proposed.calories,
-    'nutrition.proposedCalories',
-  );
+  const currentCalories = assertCalories(current.calories, 'nutrition.currentCalories');
+  const proposedCalories = assertCalories(proposed.calories, 'nutrition.proposedCalories');
   const energyDeltaCalories = proposedCalories - currentCalories;
   const trainingReason: CombinedNutritionReconciliationReason =
     safetyLoadMultiplier < 1 ||

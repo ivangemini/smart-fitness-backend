@@ -7,10 +7,7 @@ export type HealthResponse = {
   timestamp: string;
 };
 
-export const registerHealthRoutes = (
-  app: FastifyInstance,
-  version: string,
-): void => {
+export const registerHealthRoutes = (app: FastifyInstance, version: string): void => {
   app.get('/health', async (): Promise<HealthResponse> => ({
     status: 'ok',
     uptime: process.uptime(),

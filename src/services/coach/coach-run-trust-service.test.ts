@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Database } from '../../db/client.js';
-import type {
-  CoachRunWithAgents,
-  RepositoryLayer,
-} from '../../repositories/index.js';
+import type { CoachRunWithAgents, RepositoryLayer } from '../../repositories/index.js';
 import type { CoachRunRow } from '../../schema/coach/index.js';
 import { createCoachRunTrustService } from './coach-run-trust-service.js';
 
@@ -192,9 +189,7 @@ describe('Coach run trust service', () => {
     const repositories = {
       coachRuns: { getWithAgents: vi.fn(async () => run) },
     } as unknown as RepositoryLayer;
-    const service = createCoachRunTrustService({} as Database, {
-      repositories,
-    });
+    const service = createCoachRunTrustService({} as Database, { repositories });
 
     await expect(service.getRun(userId, parentRunId)).resolves.toMatchObject({
       trust: {
@@ -244,9 +239,7 @@ describe('Coach run trust service', () => {
       repositories: harness.repositories,
     });
 
-    await expect(
-      service.getRun(otherUserId, parentRunId),
-    ).rejects.toMatchObject({
+    await expect(service.getRun(otherUserId, parentRunId)).rejects.toMatchObject({
       code: 'COACH_RUN_NOT_FOUND',
       statusCode: 404,
     });
@@ -269,10 +262,7 @@ describe('Coach run trust service', () => {
       trust: {
         overallState: 'unavailable',
         applications: [
-          expect.objectContaining({
-            key: 'effectiveStrength',
-            state: 'current',
-          }),
+          expect.objectContaining({ key: 'effectiveStrength', state: 'current' }),
           expect.objectContaining({ key: 'nutrition', state: 'unavailable' }),
         ],
       },

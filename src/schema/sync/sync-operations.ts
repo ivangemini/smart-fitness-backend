@@ -1,21 +1,8 @@
-import {
-  index,
-  jsonb,
-  pgTable,
-  uniqueIndex,
-  uuid,
-  varchar,
-  timestamp,
-  bigint,
-} from 'drizzle-orm/pg-core';
+import { index, jsonb, pgTable, uniqueIndex, uuid, varchar, timestamp, bigint } from 'drizzle-orm/pg-core';
 
 import { devices } from '../devices.js';
 import { users } from '../users.js';
-import {
-  createSyncColumns,
-  createSyncIndexes,
-  createUserIndex,
-} from '../common.js';
+import { createSyncColumns, createSyncIndexes, createUserIndex } from '../common.js';
 
 export const syncOperations = pgTable(
   'sync_operations',
@@ -24,9 +11,7 @@ export const syncOperations = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    deviceId: uuid('device_id').references(() => devices.id, {
-      onDelete: 'set null',
-    }),
+    deviceId: uuid('device_id').references(() => devices.id, { onDelete: 'set null' }),
     entityType: varchar('entity_type', { length: 96 }).notNull(),
     entityId: uuid('entity_id').notNull(),
     operationType: varchar('operation_type', { length: 32 }).notNull(),
@@ -39,9 +24,7 @@ export const syncOperations = pgTable(
   },
   (table) => [
     createUserIndex('sync_operations', table),
-    uniqueIndex('sync_operations_idempotency_key_unique').on(
-      table.idempotencyKey,
-    ),
+    uniqueIndex('sync_operations_idempotency_key_unique').on(table.idempotencyKey),
     index('sync_operations_entity_idx').on(table.entityType, table.entityId),
     ...createSyncIndexes('sync_operations', table),
   ],

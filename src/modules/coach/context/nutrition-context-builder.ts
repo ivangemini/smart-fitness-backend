@@ -107,10 +107,7 @@ const normalizeLookbackDays = (value: number | undefined): number => {
   return value;
 };
 
-const toSafeRevision = (
-  value: bigint,
-  entity: 'target' | 'fitness profile',
-): number => {
+const toSafeRevision = (value: bigint, entity: 'target' | 'fitness profile'): number => {
   const revision = Number(value);
   if (!Number.isSafeInteger(revision) || revision < 0) {
     throw new AppError(
@@ -123,16 +120,12 @@ const toSafeRevision = (
 };
 
 const startOfUtcDay = (value: Date): Date =>
-  new Date(
-    Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()),
-  );
+  new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()));
 
 const addUtcDays = (value: Date, days: number): Date =>
   new Date(value.getTime() + days * 86_400_000);
 
-const mapEntry = (
-  entry: NutritionContextFoodEntryRecord,
-): NutritionCoachEntryContext => ({
+const mapEntry = (entry: NutritionContextFoodEntryRecord): NutritionCoachEntryContext => ({
   id: entry.id,
   name: entry.name,
   brandName: entry.brandName,
@@ -148,9 +141,7 @@ const mapEntry = (
   fats: entry.fatGrams,
 });
 
-const mapWeight = (
-  entry: NutritionContextWeightRecord,
-): NutritionCoachWeightContext => ({
+const mapWeight = (entry: NutritionContextWeightRecord): NutritionCoachWeightContext => ({
   value: entry.value,
   unit: entry.unit,
   measuredAt: entry.measuredAt.toISOString(),
@@ -171,20 +162,16 @@ export const buildNutritionCoachContext = async (
   );
   const activeAt = new Date(endExclusive.getTime() - 1);
   const weightHistoryPromise =
-    reader.listWeightHistory?.(
-      input.userId,
-      weightStartInclusive,
-      endExclusive,
-    ) ?? Promise.resolve([]);
+    reader.listWeightHistory?.(input.userId, weightStartInclusive, endExclusive) ??
+    Promise.resolve([]);
 
-  const [entries, target, latestWeight, fitnessProfile, weightEntries] =
-    await Promise.all([
-      reader.listFoodEntries(input.userId, startInclusive, endExclusive),
-      reader.getActiveTarget(input.userId, activeAt),
-      reader.getLatestWeight(input.userId, activeAt),
-      reader.getFitnessProfile(input.userId),
-      weightHistoryPromise,
-    ]);
+  const [entries, target, latestWeight, fitnessProfile, weightEntries] = await Promise.all([
+    reader.listFoodEntries(input.userId, startInclusive, endExclusive),
+    reader.getActiveTarget(input.userId, activeAt),
+    reader.getLatestWeight(input.userId, activeAt),
+    reader.getFitnessProfile(input.userId),
+    weightHistoryPromise,
+  ]);
 
   return {
     schemaVersion: NUTRITION_CONTEXT_SCHEMA_VERSION,
@@ -207,8 +194,7 @@ export const buildNutritionCoachContext = async (
       ? {
           id: fitnessProfile.id,
           revision: toSafeRevision(fitnessProfile.revision, 'fitness profile'),
-          dateOfBirth:
-            fitnessProfile.dateOfBirth?.toISOString().slice(0, 10) ?? null,
+          dateOfBirth: fitnessProfile.dateOfBirth?.toISOString().slice(0, 10) ?? null,
           calculationSex: fitnessProfile.calculationSex,
           heightCm: fitnessProfile.heightCm,
           goal: fitnessProfile.goal,

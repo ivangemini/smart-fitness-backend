@@ -22,7 +22,8 @@ export type SocialReportReceiptDto = {
 };
 
 export type SocialReportServiceErrorCode =
-  'SOCIAL_REPORT_SELF_NOT_ALLOWED' | 'SOCIAL_REPORT_TARGET_NOT_FOUND';
+  | 'SOCIAL_REPORT_SELF_NOT_ALLOWED'
+  | 'SOCIAL_REPORT_TARGET_NOT_FOUND';
 
 export class SocialReportServiceError extends Error {
   constructor(readonly code: SocialReportServiceErrorCode) {
@@ -59,7 +60,10 @@ const targetNotFound = (): never => {
   throw new SocialReportServiceError('SOCIAL_REPORT_TARGET_NOT_FOUND');
 };
 
-const assertNotSelf = (reporterUserId: string, targetUserId: string): void => {
+const assertNotSelf = (
+  reporterUserId: string,
+  targetUserId: string,
+): void => {
   if (reporterUserId === targetUserId) {
     throw new SocialReportServiceError('SOCIAL_REPORT_SELF_NOT_ALLOWED');
   }
@@ -176,8 +180,7 @@ export const createSocialReportService = (
     },
 
     async reportWorkoutPost(reporterUserId, postId, reason) {
-      const target =
-        await repositories.socialReports.getWorkoutPostTarget(postId);
+      const target = await repositories.socialReports.getWorkoutPostTarget(postId);
       if (!target) return targetNotFound();
       const author = await assertContentTargetAvailable(
         repositories,
@@ -206,7 +209,12 @@ export const createSocialReportService = (
       return receipt();
     },
 
-    async reportWorkoutComment(reporterUserId, postId, commentId, reason) {
+    async reportWorkoutComment(
+      reporterUserId,
+      postId,
+      commentId,
+      reason,
+    ) {
       const target = await repositories.socialReports.getWorkoutCommentTarget(
         postId,
         commentId,
