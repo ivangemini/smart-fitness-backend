@@ -1,9 +1,8 @@
 name: Finalize Social S7.7 review evidence
 
 on:
-  push:
-    branches:
-      - agent/social-media-review-evidence-s7-7
+  pull_request:
+    branches: [main]
     paths:
       - .github/workflows/finalize-social-media-review-evidence-s7-7.yml
       - scripts/finalize-social-media-review-evidence-s7-7.py
@@ -13,6 +12,7 @@ permissions:
 
 jobs:
   finalize:
+    if: github.head_ref == 'agent/social-media-review-evidence-s7-7'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
