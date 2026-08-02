@@ -24,7 +24,7 @@ export const createSocialMediaAppealSchema = z
   .object({
     schemaVersion: z.literal(SOCIAL_MEDIA_APPEAL_VERSION),
     expectedStateVersion: z.number().int().positive(),
-    idempotencyKey: z.string().min(16).max(128),
+    idempotencyKey: z.string().trim().min(16).max(128),
     reasonCode: z.enum(SOCIAL_MEDIA_APPEAL_REASON_CODES),
     statement: z.string().trim().min(1).max(500).nullable().optional(),
   })
