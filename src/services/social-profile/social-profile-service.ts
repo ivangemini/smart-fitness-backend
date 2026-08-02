@@ -8,6 +8,7 @@ import {
   type ContentModerationOrchestratorOptions,
   type TextModerationSurface,
 } from '../../modules/content-moderation/index.js';
+import type { SocialMediaOwnerAssetDto } from '../../modules/social-media/upload-contracts.js';
 import {
   ConflictRepositoryError,
   NotFoundRepositoryError,
@@ -22,8 +23,10 @@ import type {
   SocialProfileRow,
   SocialProfileVisibility,
 } from '../../schema/social-profiles.js';
+import { toSocialMediaOwnerAssetDto } from '../social-media-upload/index.js';
 
 export const SOCIAL_PROFILE_DTO_SCHEMA_VERSION = 1 as const;
+export const SOCIAL_PROFILE_MANAGED_AVATAR_SCHEMA_VERSION = 1 as const;
 
 export type SocialProfileDto = {
   schemaVersion: typeof SOCIAL_PROFILE_DTO_SCHEMA_VERSION;
@@ -40,14 +43,28 @@ export type UpsertOwnSocialProfileInput = {
   username: string;
   displayName?: string;
   bio?: string | null;
-  avatarUrl?: string | null;
   visibility?: SocialProfileVisibility;
+};
+
+export type BindOwnManagedAvatarInput = {
+  schemaVersion: typeof SOCIAL_PROFILE_MANAGED_AVATAR_SCHEMA_VERSION;
+  assetId: string;
+  expectedStateVersion: number;
+};
+
+export type BindOwnManagedAvatarResult = {
+  profile: SocialProfileDto;
+  asset: SocialMediaOwnerAssetDto;
 };
 
 export type SocialProfileServiceErrorCode =
   | 'SOCIAL_PROFILE_NOT_FOUND'
   | 'SOCIAL_PROFILE_PRIVATE'
-  | 'SOCIAL_USERNAME_TAKEN';
+  | 'SOCIAL_USERNAME_TAKEN'
+  | 'SOCIAL_MEDIA_AVATAR_NOT_FOUND'
+  | 'SOCIAL_MEDIA_AVATAR_INVALID_TYPE'
+  | 'SOCIAL_MEDIA_AVATAR_NOT_APPROVED'
+  | 'SOCIAL_MEDIA_AVATAR_STALE_STATE';
 
 export class SocialProfileServiceError extends Error {
   constructor(readonly code: SocialProfileServiceErrorCode) {
@@ -58,6 +75,7 @@ export class SocialProfileServiceError extends Error {
 
 export type SocialProfileService = {
   getOwnProfile(userId: string): Promise<SocialProfileDto | null>;
+  getOwnManagedAvatar(userId: string): Promise<SocialMediaOwnerAssetDto | null>;
   getProfileByUsername(
     viewerUserId: string,
     username: string,
@@ -66,6 +84,10 @@ export type SocialProfileService = {
     userId: string,
     input: UpsertOwnSocialProfileInput,
   ): Promise<SocialProfileDto>;
+  bindOwnManagedAvatar(
+    userId: string,
+    input: BindOwnManagedAvatarInput,
+  ): Promise<BindOwnManagedAvatarResult>;
 };
 
 export type SocialProfileServiceOptions = {
@@ -107,7 +129,11 @@ const moderateProfileField = async (
     text,
   });
   assertModerationAllowed(moderated.outcome);
-  assertModerationHash(surface, moderated.normalizedText, moderated.outcome.contentHash);
+  assertModerationHash(
+    surface,
+    moderated.normalizedText,
+    moderated.outcome.contentHash,
+  );
   return moderated.normalizedText;
 };
 
@@ -124,6 +150,16 @@ export const createSocialProfileService = (
     async getOwnProfile(userId) {
       const profile = await repositories.socialProfiles.getByUserId(userId);
       return profile ? toSocialProfileDto(profile) : null;
+    },
+
+    async getOwnManagedAvatar(userId) {
+      const profile = await repositories.socialProfiles.getByUserId(userId);
+      if (!profile?.avatarMediaAssetId) return null;
+      const asset = await repositories.socialMediaAssets.getOwnedById(
+        userId,
+        profile.avatarMediaAssetId,
+      );
+      return asset ? toSocialMediaOwnerAssetDto(asset) : null;
     },
 
     async getProfileByUsername(viewerUserId, username) {
@@ -157,14 +193,12 @@ export const createSocialProfileService = (
       }
 
       let userDisplayName: string | null = null;
-      let userAvatarUrl: string | null = null;
       if (!existing) {
         const user = await repositories.users.getById(userId);
         if (!user) {
           throw new NotFoundRepositoryError('User not found', { userId });
         }
         userDisplayName = user.displayName;
-        userAvatarUrl = user.avatarUrl;
       }
 
       username = await moderateProfileField(
@@ -201,7 +235,6 @@ export const createSocialProfileService = (
           const update: UpdateSocialProfileInput = { username };
           if (displayName !== undefined) update.displayName = displayName;
           if (bio !== undefined) update.bio = bio;
-          if (input.avatarUrl !== undefined) update.avatarUrl = input.avatarUrl;
           if (input.visibility !== undefined) {
             update.visibility = input.visibility;
           }
@@ -215,7 +248,6 @@ export const createSocialProfileService = (
           username,
           displayName: displayName ?? username,
           bio: bio ?? null,
-          avatarUrl: input.avatarUrl ?? userAvatarUrl,
           visibility: input.visibility ?? 'public',
         };
         return toSocialProfileDto(
@@ -238,6 +270,91 @@ export const createSocialProfileService = (
         }
         throw error;
       }
+    },
+
+    async bindOwnManagedAvatar(userId, input) {
+      const now = new Date();
+      return repositories.runInTransaction(async (transaction) => {
+        const profile = await transaction.socialProfiles.getByUserId(userId);
+        if (!profile) {
+          throw new SocialProfileServiceError('SOCIAL_PROFILE_NOT_FOUND');
+        }
+        const asset = await transaction.socialMediaAssets.getOwnedById(
+          userId,
+          input.assetId,
+        );
+        if (!asset) {
+          throw new SocialProfileServiceError('SOCIAL_MEDIA_AVATAR_NOT_FOUND');
+        }
+        if (asset.assetType !== 'avatar') {
+          throw new SocialProfileServiceError(
+            'SOCIAL_MEDIA_AVATAR_INVALID_TYPE',
+          );
+        }
+        if (asset.stateVersion !== input.expectedStateVersion) {
+          throw new SocialProfileServiceError(
+            'SOCIAL_MEDIA_AVATAR_STALE_STATE',
+          );
+        }
+        const avatarUrl = asset.publicDescriptor?.variants.avatar_256?.url;
+        if (asset.state !== 'approved' || !avatarUrl) {
+          throw new SocialProfileServiceError(
+            'SOCIAL_MEDIA_AVATAR_NOT_APPROVED',
+          );
+        }
+
+        const updated =
+          await transaction.socialProfiles.bindApprovedManagedAvatar({
+            userId,
+            assetId: asset.id,
+            expectedStateVersion: asset.stateVersion,
+            avatarUrl,
+            now,
+          });
+        if (!updated) {
+          throw new SocialProfileServiceError(
+            'SOCIAL_MEDIA_AVATAR_STALE_STATE',
+          );
+        }
+
+        if (
+          profile.avatarMediaAssetId &&
+          profile.avatarMediaAssetId !== asset.id
+        ) {
+          const previous = await transaction.socialMediaAssets.getOwnedById(
+            userId,
+            profile.avatarMediaAssetId,
+          );
+          if (previous && previous.state !== 'deleted') {
+            const deleted = await transaction.socialMediaAssets.transitionOwned({
+              assetId: previous.id,
+              userId,
+              expectedState: previous.state,
+              expectedStateVersion: previous.stateVersion,
+              expectedProcessingToken:
+                previous.state === 'processing' ? previous.processingToken : null,
+              nextState: 'deleted',
+              nextStateReasonCode: 'user_deleted',
+              nextProcessingToken: null,
+              nextProcessingLeaseExpiresAt: null,
+              nextPublicDescriptor: null,
+              nextRetentionUntil: now,
+              transitionAt: now,
+              timestampField: 'deletedAt',
+            });
+            if (!deleted) {
+              throw new SocialProfileServiceError(
+                'SOCIAL_MEDIA_AVATAR_STALE_STATE',
+              );
+            }
+          }
+        }
+
+        return {
+          profile: toSocialProfileDto(updated),
+          asset: toSocialMediaOwnerAssetDto(asset),
+        };
+      });
     },
   };
 };
