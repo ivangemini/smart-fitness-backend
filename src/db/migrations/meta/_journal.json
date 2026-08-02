@@ -232,6 +232,13 @@
       "when": 1785657000000,
       "tag": "0032_social_media_review_evidence_exports",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1785660600000,
+      "tag": "0033_social_media_retention_cleanup",
+      "breakpoints": true
     }
   ]
 }
