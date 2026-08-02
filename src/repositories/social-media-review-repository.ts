@@ -66,7 +66,9 @@ export class SocialMediaReviewRepository extends BaseRepository {
     }, 'Failed to load Social media review candidate');
   }
 
-  async getPendingAppeal(assetId: string): Promise<SocialMediaAppealRow | null> {
+  async getPendingAppeal(
+    assetId: string,
+  ): Promise<SocialMediaAppealRow | null> {
     return this.execute(async () => {
       const [row] = await this.db
         .select()

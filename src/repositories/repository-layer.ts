@@ -14,6 +14,7 @@ import { RecoveryCheckInRepository } from './recovery-check-in-repository.js';
 import { SessionRepository } from './session-repository.js';
 import { SocialContentModerationRunRepository } from './social-content-moderation-run-repository.js';
 import { SocialGraphRepository } from './social-graph-repository.js';
+import { SocialMediaAppealRepository } from './social-media-appeal-repository.js';
 import { SocialMediaAssetRepository } from './social-media-asset-repository.js';
 import { SocialMediaReviewRepository } from './social-media-review-repository.js';
 import { SocialModerationRepository } from './social-moderation-repository.js';
@@ -41,6 +42,7 @@ export class RepositoryLayer {
   readonly socialProfiles: SocialProfileRepository;
   readonly socialGraph: SocialGraphRepository;
   readonly socialContentModerationRuns: SocialContentModerationRunRepository;
+  readonly socialMediaAppeals: SocialMediaAppealRepository;
   readonly socialMediaAssets: SocialMediaAssetRepository;
   readonly socialMediaReviews: SocialMediaReviewRepository;
   readonly socialModeration: SocialModerationRepository;
@@ -78,6 +80,7 @@ export class RepositoryLayer {
     this.socialContentModerationRuns = new SocialContentModerationRunRepository(
       db,
     );
+    this.socialMediaAppeals = new SocialMediaAppealRepository(db);
     this.socialMediaAssets = new SocialMediaAssetRepository(db);
     this.socialMediaReviews = new SocialMediaReviewRepository(db);
     this.socialModeration = new SocialModerationRepository(db);

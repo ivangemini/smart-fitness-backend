@@ -84,9 +84,17 @@ const rethrowMediaAppealError = (error: unknown): never => {
   if (error instanceof SocialMediaAppealServiceError) {
     switch (error.code) {
       case 'SOCIAL_MEDIA_ASSET_NOT_FOUND':
-        throw new AppError(404, error.code, 'Managed media asset was not found');
+        throw new AppError(
+          404,
+          error.code,
+          'Managed media asset was not found',
+        );
       case 'SOCIAL_MEDIA_APPEAL_EXPIRED':
-        throw new AppError(410, error.code, 'Managed media appeal window expired');
+        throw new AppError(
+          410,
+          error.code,
+          'Managed media appeal window expired',
+        );
       case 'SOCIAL_MEDIA_APPEAL_ALREADY_EXISTS':
       case 'SOCIAL_MEDIA_APPEAL_CONFLICT':
       case 'SOCIAL_MEDIA_APPEAL_IDEMPOTENCY_KEY_REUSE':
@@ -134,7 +142,10 @@ export const registerSocialMediaRoutes = (
       const userId = requireUserId(request);
       const body = createSocialMediaUploadSchema.parse(request.body);
       try {
-        return await getUploadService(request).createPrivateUpload(userId, body);
+        return await getUploadService(request).createPrivateUpload(
+          userId,
+          body,
+        );
       } catch (error) {
         return rethrowMediaUploadError(error);
       }

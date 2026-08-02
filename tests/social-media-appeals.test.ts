@@ -40,14 +40,18 @@ runTests('Social media owner appeals', () => {
 
   const createRejectedAsset = async (
     ownerId: string,
-    options?: { manual?: boolean; retainedUntil?: Date },
+    options?: { manual?: boolean; retainedUntil?: Date; createdAt?: Date },
   ): Promise<RejectedAsset> => {
     const assetId = randomUUID();
     const stateVersion = 5;
-    const now = new Date('2026-08-02T08:00:00.000Z');
+    const now = options?.createdAt ?? new Date('2026-08-02T08:00:00.000Z');
     const retainedUntil =
       options?.retainedUntil ?? new Date(now.getTime() + 14 * DAY_MS);
     const manual = options?.manual ?? false;
+    const assetTimestamp =
+      retainedUntil.getTime() < now.getTime()
+        ? new Date(retainedUntil.getTime() - DAY_MS)
+        : now;
     await fixture.pool.query(
       `insert into social_media_assets (
         id, user_id, asset_type, state, state_version, idempotency_key,
@@ -85,7 +89,9 @@ runTests('Social media owner appeals', () => {
         'a'.repeat(64),
         `private/moderation/v1/${ownerId}/${assetId}.jpg`,
         'b'.repeat(64),
-        JSON.stringify([{ category: 'sexual_content', score: 0.45, threshold: 0.4 }]),
+        JSON.stringify([
+          { category: 'sexual_content', score: 0.45, threshold: 0.4 },
+        ]),
         JSON.stringify(['gym_training']),
         JSON.stringify([]),
         manual ? 'review_required' : 'reject',
@@ -93,7 +99,7 @@ runTests('Social media owner appeals', () => {
         manual ? 'reject' : null,
         manual ? now : null,
         retainedUntil,
-        now,
+        assetTimestamp,
         manual ? now : null,
       ],
     );
@@ -216,6 +222,7 @@ runTests('Social media owner appeals', () => {
   it('rejects expired or cleaned evidence and enforces one appeal per asset', async () => {
     const owner = await fixture.register('appeal_expired');
     const expired = await createRejectedAsset(owner.user.id, {
+      createdAt: new Date('2026-07-18T08:00:00.000Z'),
       retainedUntil: new Date('2026-08-01T08:00:00.000Z'),
     });
     const expiredResponse = await submitAppeal(owner.accessToken, expired);
@@ -317,7 +324,9 @@ runTests('Social media owner appeals', () => {
     const asset = await createRejectedAsset(owner.user.id);
     await submitAppeal(owner.accessToken, asset);
 
-    await fixture.pool.query('delete from users where id = $1;', [owner.user.id]);
+    await fixture.pool.query('delete from users where id = $1;', [
+      owner.user.id,
+    ]);
 
     const count = await fixture.pool.query<{ count: string }>(
       `select count(*)::text as count from social_media_appeals

@@ -16,7 +16,9 @@ runTests('Social media appeals migration', () => {
   const adminPool = adminUrl
     ? new Pool({ connectionString: adminUrl.toString() })
     : null;
-  const pool = testUrl ? new Pool({ connectionString: testUrl.toString() }) : null;
+  const pool = testUrl
+    ? new Pool({ connectionString: testUrl.toString() })
+    : null;
 
   beforeAll(async () => {
     if (!adminPool || !pool || !testUrl) return;

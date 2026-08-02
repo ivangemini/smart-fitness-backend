@@ -210,7 +210,7 @@ runTests('Social media review operations', () => {
       state: string;
       manual_review_decision: string;
       state_reason_code: string;
-      retention_until: Date;
+      retention_until: Date | null;
       public_descriptor: unknown;
     }>(
       `select state, manual_review_decision, state_reason_code,
@@ -224,10 +224,21 @@ runTests('Social media review operations', () => {
       state_reason_code: 'moderation_rejected',
       public_descriptor: null,
     });
-    expect(rows[0]?.retention_until).toBeNull();
-    const cleanupCandidates =
-      await cleanupRepository!.listTerminalCleanupCandidates(10);
-    expect(cleanupCandidates.map((candidate) => candidate.id)).not.toContain(
+    expect(rows[0]?.retention_until).toBeInstanceOf(Date);
+    const retentionUntil = rows[0]?.retention_until;
+    expect(retentionUntil).not.toBeNull();
+    const beforeExpiry = await cleanupRepository!.listTerminalCleanupCandidates(
+      new Date(retentionUntil!.getTime() - 1),
+      10,
+    );
+    expect(beforeExpiry.map((candidate) => candidate.id)).not.toContain(
+      asset.assetId,
+    );
+    const afterExpiry = await cleanupRepository!.listTerminalCleanupCandidates(
+      new Date(retentionUntil!.getTime() + 1),
+      10,
+    );
+    expect(afterExpiry.map((candidate) => candidate.id)).toContain(
       asset.assetId,
     );
   });

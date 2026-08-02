@@ -120,7 +120,9 @@ export class SocialMediaAppealRepository extends BaseRepository {
     }, 'Failed to reopen rejected Social media asset');
   }
 
-  async create(input: CreateSocialMediaAppealRowInput): Promise<SocialMediaAppealRow> {
+  async create(
+    input: CreateSocialMediaAppealRowInput,
+  ): Promise<SocialMediaAppealRow> {
     return this.execute(async () => {
       const [row] = await this.db
         .insert(socialMediaAppeals)

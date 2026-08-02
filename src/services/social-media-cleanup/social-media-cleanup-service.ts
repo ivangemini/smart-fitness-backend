@@ -104,7 +104,10 @@ export class SocialMediaCleanupService {
     if (!Number.isInteger(limit) || limit < 1 || limit > MAX_CLEANUP_BATCH) {
       throw new Error('Media cleanup batch limit is invalid');
     }
-    const rows = await this.store.listTerminalCleanupCandidates(limit);
+    const rows = await this.store.listTerminalCleanupCandidates(
+      this.now(),
+      limit,
+    );
     let cleaned = 0;
     for (const row of rows) {
       if (row.state === 'approved') {

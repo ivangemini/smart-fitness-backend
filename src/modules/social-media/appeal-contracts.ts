@@ -58,9 +58,11 @@ export const socialMediaAppealDtoSchema = z
   })
   .strict()
   .refine(
-    (appeal) => appeal.reopenedStateVersion === appeal.submittedStateVersion + 1,
-    { path: ['reopenedStateVersion'], message: 'Appeal state version mismatch' },
+    (appeal) =>
+      appeal.reopenedStateVersion === appeal.submittedStateVersion + 1,
+    {
+      path: ['reopenedStateVersion'],
+      message: 'Appeal state version mismatch',
+    },
   );
-export type SocialMediaAppealDto = z.infer<
-  typeof socialMediaAppealDtoSchema
->;
+export type SocialMediaAppealDto = z.infer<typeof socialMediaAppealDtoSchema>;

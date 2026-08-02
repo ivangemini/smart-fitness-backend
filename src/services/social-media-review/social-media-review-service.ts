@@ -162,7 +162,9 @@ export class SocialMediaReviewService {
     }
     const rows = await this.store.listReviewRequired(limit);
     return Promise.all(
-      rows.map(async (row) => toDto(row, await this.store.getPendingAppeal(row.id))),
+      rows.map(async (row) =>
+        toDto(row, await this.store.getPendingAppeal(row.id)),
+      ),
     );
   }
 
@@ -216,7 +218,9 @@ export class SocialMediaReviewService {
           now,
         );
         if (!resolved) {
-          throw new SocialMediaReviewServiceError('SOCIAL_MEDIA_REVIEW_CONFLICT');
+          throw new SocialMediaReviewServiceError(
+            'SOCIAL_MEDIA_REVIEW_CONFLICT',
+          );
         }
       }
       await store.createAction({

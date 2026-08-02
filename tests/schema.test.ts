@@ -27,6 +27,7 @@ describe('database schema foundation', () => {
       'socialContentModerationRuns',
       'socialFollowRequests',
       'socialFollows',
+      'socialMediaAppeals',
       'socialMediaAssets',
       'socialMediaReviewActions',
       'socialModerationActions',

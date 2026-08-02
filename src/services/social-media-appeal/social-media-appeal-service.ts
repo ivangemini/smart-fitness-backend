@@ -139,7 +139,10 @@ export class SocialMediaAppealService {
           'SOCIAL_MEDIA_APPEAL_NOT_ELIGIBLE',
         );
       }
-      if (!asset.retentionUntil || asset.retentionUntil.getTime() < now.getTime()) {
+      if (
+        !asset.retentionUntil ||
+        asset.retentionUntil.getTime() < now.getTime()
+      ) {
         throw new SocialMediaAppealServiceError('SOCIAL_MEDIA_APPEAL_EXPIRED');
       }
       if (asset.stateVersion !== input.expectedStateVersion) {
