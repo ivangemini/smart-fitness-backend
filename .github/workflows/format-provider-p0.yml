@@ -1,0 +1,47 @@
+name: Temporary Provider P0 Format
+
+on:
+  push:
+    branches: [agent/provider-config-capabilities-p0]
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Format changed provider files
+        run: >-
+          npx prettier --write
+          src/app/provider-runtime.test.ts
+          src/app/provider-runtime.ts
+          src/config/provider-env.test.ts
+          src/config/provider-env.ts
+          src/routes/capabilities.ts
+
+      - name: Upload formatted files
+        uses: actions/upload-artifact@v4
+        with:
+          name: provider-p0-formatted-files
+          path: |
+            src/app/provider-runtime.test.ts
+            src/app/provider-runtime.ts
+            src/config/provider-env.test.ts
+            src/config/provider-env.ts
+            src/routes/capabilities.ts
+          if-no-files-found: error
+          retention-days: 1
