@@ -26,6 +26,13 @@ import {
   type MediaCalibrationReport,
 } from './contracts.js';
 
+export class MediaCalibrationAbortedError extends Error {
+  constructor() {
+    super('Media calibration was interrupted');
+    this.name = 'MediaCalibrationAbortedError';
+  }
+}
+
 export type MediaCalibrationImage = {
   image: Buffer;
   mimeType: 'image/jpeg';
@@ -36,16 +43,17 @@ export type MediaCalibrationImage = {
 export type MediaCalibrationDependencies = {
   classifier: MediaClassifierProvider;
   ocr: MediaOcrProvider;
-  readImage(imagePath: string): Promise<MediaCalibrationImage>;
-  moderateOcrText(input: {
-    caseId: string;
-    text: string;
-  }): Promise<ContentModerationOutcome>;
+  readImage(input: {
+    imagePath: string;
+    assetType: MediaCalibrationCase['assetType'];
+  }): Promise<MediaCalibrationImage>;
+  moderateOcrText(text: string): Promise<ContentModerationOutcome>;
 };
 
 export type MediaCalibrationRunnerOptions = {
   classifier: ProviderRunnerOptions;
   ocr: ProviderRunnerOptions;
+  signal?: AbortSignal;
 };
 
 type MutableReport = Omit<MediaCalibrationCategoryReport, 'category'>;
@@ -142,7 +150,10 @@ const runCase = async (
 ): Promise<void> => {
   let image: MediaCalibrationImage;
   try {
-    image = await dependencies.readImage(calibrationCase.imagePath);
+    image = await dependencies.readImage({
+      imagePath: calibrationCase.imagePath,
+      assetType: calibrationCase.assetType,
+    });
   } catch {
     addFailure(reports, 'input_failure');
     recordUndetermined(reports);
@@ -188,10 +199,7 @@ const runCase = async (
 
   let ocrOutcome: ContentModerationOutcome;
   try {
-    ocrOutcome = await dependencies.moderateOcrText({
-      caseId: calibrationCase.caseId,
-      text: ocr.output.text,
-    });
+    ocrOutcome = await dependencies.moderateOcrText(ocr.output.text);
   } catch {
     addFailure(reports, 'text_failed');
     recordUndetermined(reports);
@@ -223,6 +231,7 @@ export const runMediaCalibration = async (
   );
 
   for (const calibrationCase of manifest.cases) {
+    if (options.signal?.aborted) throw new MediaCalibrationAbortedError();
     const index = categoryIndex.get(calibrationCase.category);
     if (index === undefined) throw new Error('Invalid calibration category');
     const category = categories[index];
