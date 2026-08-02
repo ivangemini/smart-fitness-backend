@@ -6,6 +6,7 @@ import { createProviderRuntime } from '../app/provider-runtime.js';
 import { loadEnv } from '../config/env.js';
 import { createDatabase } from '../db/client.js';
 import {
+  runWorkerClaimBatch,
   runWorkerLoop,
   WORKER_RUNTIME_MAX_BATCH_SIZE,
   WORKER_RUNTIME_MAX_ITERATIONS,
@@ -43,7 +44,7 @@ export type SocialMediaCleanupWorkerSummary = WorkerRuntimeSummary & {
 };
 
 export type SocialMediaCleanupWorkerResources = {
-  runBatch(limit: number): Promise<number>;
+  runOne(): Promise<number>;
   close(): Promise<void>;
 };
 
@@ -177,7 +178,7 @@ const createCleanupWorkerResources = async (
     providerRuntime.mediaDeliveryProvider,
   );
   return {
-    runBatch: (limit) => service.cleanupTerminalBatch(limit),
+    runOne: () => service.cleanupTerminalBatch(1),
     close: () => pool.end(),
   };
 };
@@ -193,7 +194,8 @@ export const runSocialMediaCleanupWorker = async (
   )(env);
   try {
     const summary = await runWorkerLoop(
-      ({ limit }) => resources.runBatch(limit),
+      ({ limit, signal }) =>
+        runWorkerClaimBatch(() => resources.runOne(), { limit, signal }),
       {
         mode: command.mode,
         batchSize: command.batchSize,
