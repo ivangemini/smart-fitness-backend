@@ -1,11 +1,9 @@
 import {
-  MEDIA_CLASSIFIER_PARSER_VERSION,
-  MEDIA_MODERATION_POLICY_VERSION,
   type MediaClassifierInput,
   type MediaClassifierOutput,
-  type MediaProviderCallContext,
-  type MediaProviderFailure,
-  type MediaProviderResult,
+  type MediaClassifierProviderResult,
+  type MediaModerationFailureCode,
+  type MediaProviderFailureStatus,
 } from '../media-moderation/contracts.js';
 import type { MediaClassifierProvider } from '../media-moderation/provider.js';
 import {
@@ -34,7 +32,6 @@ import {
   type AmazonRekognitionCredentials,
 } from './signature-v4.js';
 
-const MAX_PROVIDER_RETRY_AFTER_MS = 300_000;
 const MAX_PROVIDER_ATTEMPT = 3;
 const REKOGNITION_CONTENT_TYPE = 'application/x-amz-json-1.1';
 const RETRYABLE_REKOGNITION_ERROR_CODES = new Set([
@@ -42,35 +39,46 @@ const RETRYABLE_REKOGNITION_ERROR_CODES = new Set([
   'ThrottlingException',
 ]);
 
+export const AMAZON_REKOGNITION_RUNTIME_ERROR_CODES = [
+  'invalid_timeout',
+] as const;
+export type AmazonRekognitionRuntimeErrorCode =
+  (typeof AMAZON_REKOGNITION_RUNTIME_ERROR_CODES)[number];
+
+export class AmazonRekognitionRuntimeError extends Error {
+  constructor(readonly code: AmazonRekognitionRuntimeErrorCode) {
+    super('Amazon Rekognition runtime configuration failed');
+    this.name = 'AmazonRekognitionRuntimeError';
+  }
+}
+
 export type AmazonRekognitionClassifierProviderOptions = {
   region: string;
   credentials: AmazonRekognitionCredentials;
+  timeoutMs: number;
   transport: ProviderHttpTransport;
   circuitBreaker?: ProviderHttpCircuitBreaker;
   now?: () => Date;
   nowMs?: () => number;
 };
 
-const failure = (
-  reason: MediaProviderFailure['reason'],
-  retryable: boolean,
-  retryAfterMs?: number,
-): MediaProviderFailure => ({
-  ok: false,
-  reason,
-  retryable,
-  ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
-});
-
-const boundedRetryAfter = (value: number | null): number | undefined => {
-  if (value === null || !Number.isFinite(value)) return undefined;
-  return Math.min(MAX_PROVIDER_RETRY_AFTER_MS, Math.max(0, Math.trunc(value)));
-};
-
 const boundedLatency = (startedAt: number, finishedAt: number): number => {
   if (!Number.isFinite(startedAt) || !Number.isFinite(finishedAt)) return 0;
-  return Math.min(60_000, Math.max(0, Math.trunc(finishedAt - startedAt)));
+  return Math.min(120_000, Math.max(0, Math.trunc(finishedAt - startedAt)));
 };
+
+const providerFailure = (
+  status: MediaProviderFailureStatus,
+  failureCode: MediaModerationFailureCode,
+  retryable: boolean,
+  latencyMs: number,
+): MediaClassifierProviderResult => ({
+  status,
+  failureCode,
+  retryable,
+  latencyMs,
+  provider: AMAZON_REKOGNITION_CLASSIFIER_PROVIDER,
+});
 
 const normalizeAwsErrorCode = (value: string): string | null => {
   if (!value || value.length > 256 || /[\r\n]/u.test(value)) return null;
@@ -126,101 +134,143 @@ const contentTypeIsRekognitionJson = (value: string | null): boolean =>
 
 const mapTransportError = (
   error: ProviderHttpTransportError,
-  circuitBreaker: ProviderHttpCircuitBreaker | undefined,
-): MediaProviderFailure => {
-  if (error.code === 'cancelled') return failure('cancelled', false);
-  if (error.code === 'timeout') return failure('timeout', true);
-  if (error.code === 'network_error') return failure('network_error', true);
-  if (error.code === 'circuit_open') {
-    const retryAfterMs = boundedRetryAfter(
-      circuitBreaker?.snapshot().retryAfterMs ?? null,
+  latencyMs: number,
+): MediaClassifierProviderResult => {
+  if (error.code === 'timeout') {
+    return providerFailure(
+      'timeout',
+      'classifier_timeout',
+      true,
+      latencyMs,
     );
-    return failure('circuit_open', true, retryAfterMs);
+  }
+  if (
+    error.code === 'network_error' ||
+    error.code === 'circuit_open' ||
+    error.code === 'cancelled'
+  ) {
+    return providerFailure(
+      'retryable_failure',
+      'classifier_retry_exhausted',
+      true,
+      latencyMs,
+    );
   }
   if (
     error.code === 'response_too_large' ||
     error.code === 'invalid_response'
   ) {
-    return failure('invalid_response', false);
+    return providerFailure(
+      'failed',
+      'classifier_invalid_result',
+      false,
+      latencyMs,
+    );
   }
-  return failure('classifier_unavailable', false);
+  return providerFailure(
+    'unavailable',
+    'classifier_unavailable',
+    true,
+    latencyMs,
+  );
 };
 
 const mapResponse = (
   response: ProviderHttpResponse,
-  context: MediaProviderCallContext,
-  startedAt: number,
-  nowMs: () => number,
-): MediaProviderResult<MediaClassifierOutput> => {
+  latencyMs: number,
+): MediaClassifierProviderResult => {
   if (response.classification === 'retryable_failure') {
-    const retryAfterMs = boundedRetryAfter(response.rateLimit.retryAfterMs);
-    if (isRetryableRekognitionResponse(response)) {
-      return failure('rate_limited', true, retryAfterMs);
-    }
-    return failure('network_error', true, retryAfterMs);
+    return providerFailure(
+      'retryable_failure',
+      'classifier_retry_exhausted',
+      true,
+      latencyMs,
+    );
   }
   if (response.classification === 'terminal_failure') {
-    return failure('provider_rejected', false);
+    return providerFailure(
+      'failed',
+      'classifier_non_retryable_failure',
+      false,
+      latencyMs,
+    );
   }
   if (
     response.status !== 200 ||
     !contentTypeIsRekognitionJson(response.contentType)
   ) {
-    return failure('invalid_response', false);
+    return providerFailure(
+      'failed',
+      'classifier_invalid_result',
+      false,
+      latencyMs,
+    );
   }
 
   try {
     const parsed = parseAmazonRekognitionClassifierResponse(response.body);
     return {
-      ok: true,
-      value: parsed.output,
-      metadata: {
-        provider: AMAZON_REKOGNITION_CLASSIFIER_PROVIDER,
-        model: parsed.model,
-        parserVersion: MEDIA_CLASSIFIER_PARSER_VERSION,
-        policyVersion: MEDIA_MODERATION_POLICY_VERSION,
-        latencyMs: boundedLatency(startedAt, nowMs()),
-        attempt: context.attempt,
-      },
+      status: 'completed',
+      provider: AMAZON_REKOGNITION_CLASSIFIER_PROVIDER,
+      model: parsed.model,
+      latencyMs,
+      output: parsed.output,
     };
   } catch (error) {
     if (error instanceof AmazonRekognitionClassifierContractError) {
-      return failure('invalid_response', false);
+      return providerFailure(
+        'failed',
+        'classifier_invalid_result',
+        false,
+        latencyMs,
+      );
     }
-    return failure('classifier_unavailable', false);
+    return providerFailure(
+      'unavailable',
+      'classifier_unavailable',
+      true,
+      latencyMs,
+    );
   }
 };
 
-const validContext = (
-  input: MediaClassifierInput,
-  context: MediaProviderCallContext,
-): boolean =>
-  Number.isSafeInteger(context.attempt) &&
-  context.attempt >= 1 &&
-  context.attempt <= MAX_PROVIDER_ATTEMPT &&
-  input.attempt === context.attempt &&
-  Number.isSafeInteger(context.timeoutMs) &&
-  context.timeoutMs >= PROVIDER_HTTP_MIN_TIMEOUT_MS &&
-  context.timeoutMs <= PROVIDER_HTTP_MAX_TIMEOUT_MS;
+const validAttempt = (input: MediaClassifierInput): boolean =>
+  Number.isSafeInteger(input.attempt) &&
+  input.attempt >= 1 &&
+  input.attempt <= MAX_PROVIDER_ATTEMPT;
+
+const validateTimeout = (timeoutMs: number): void => {
+  if (
+    !Number.isSafeInteger(timeoutMs) ||
+    timeoutMs < PROVIDER_HTTP_MIN_TIMEOUT_MS ||
+    timeoutMs > PROVIDER_HTTP_MAX_TIMEOUT_MS
+  ) {
+    throw new AmazonRekognitionRuntimeError('invalid_timeout');
+  }
+};
 
 export const createAmazonRekognitionClassifierProvider = (
   options: AmazonRekognitionClassifierProviderOptions,
 ): MediaClassifierProvider => {
   buildAmazonRekognitionClassifierEndpoint(options.region);
+  validateTimeout(options.timeoutMs);
   const region = options.region as AmazonRekognitionClassifierRegion;
   const now = options.now ?? (() => new Date());
   const nowMs = options.nowMs ?? Date.now;
 
   return {
     classifyImage: async (
-      input,
-      context,
-    ): Promise<MediaProviderResult<MediaClassifierOutput>> => {
-      if (context.signal.aborted) return failure('cancelled', false);
-      if (!validContext(input, context)) {
-        return failure('provider_rejected', false);
-      }
+      input: MediaClassifierInput,
+    ): Promise<MediaClassifierProviderResult> => {
       const startedAt = nowMs();
+      if (!validAttempt(input)) {
+        return providerFailure(
+          'failed',
+          'classifier_non_retryable_failure',
+          false,
+          boundedLatency(startedAt, nowMs()),
+        );
+      }
 
       try {
         const request = buildAmazonRekognitionClassifierRequest(input);
@@ -237,29 +287,49 @@ export const createAmazonRekognitionClassifierProvider = (
               url: signed.url,
               headers: signed.headers,
               body: signed.body,
-              timeoutMs: context.timeoutMs,
+              timeoutMs: options.timeoutMs,
               maxResponseBytes: request.maxResponseBytes,
-              signal: context.signal,
+              signal: new AbortController().signal,
             }),
           );
         const response = options.circuitBreaker
           ? await options.circuitBreaker.execute(operation)
           : await operation();
-        return mapResponse(response, context, startedAt, nowMs);
+        return mapResponse(
+          response,
+          boundedLatency(startedAt, nowMs()),
+        );
       } catch (error) {
+        const latencyMs = boundedLatency(startedAt, nowMs());
         if (error instanceof ProviderHttpTransportError) {
-          return mapTransportError(error, options.circuitBreaker);
+          return mapTransportError(error, latencyMs);
         }
         if (error instanceof AmazonRekognitionClassifierContractError) {
-          return failure('provider_rejected', false);
+          return providerFailure(
+            'failed',
+            'classifier_non_retryable_failure',
+            false,
+            latencyMs,
+          );
         }
         if (
           error instanceof AmazonRekognitionEndpointError ||
-          error instanceof AmazonRekognitionSigningError
+          error instanceof AmazonRekognitionSigningError ||
+          error instanceof AmazonRekognitionRuntimeError
         ) {
-          return failure('classifier_unavailable', false);
+          return providerFailure(
+            'unavailable',
+            'classifier_unavailable',
+            true,
+            latencyMs,
+          );
         }
-        return failure('classifier_unavailable', false);
+        return providerFailure(
+          'unavailable',
+          'classifier_unavailable',
+          true,
+          latencyMs,
+        );
       }
     },
   };
