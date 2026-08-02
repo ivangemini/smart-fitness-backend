@@ -28,6 +28,25 @@ jobs:
       - name: Apply integration patch
         shell: bash
         run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          path = Path('scripts/apply-social-media-appeals-s7-7.py')
+          source = path.read_text()
+          old = '''replace_once(
+              "src/repositories/index.ts",
+              "export { SocialMediaAssetRepository } from './social-media-asset-repository.js';",
+              "export { SocialMediaAppealRepository } from './social-media-appeal-repository.js';\\nexport type { CreateSocialMediaAppealRowInput } from './social-media-appeal-repository.js';\\nexport { SocialMediaAssetRepository } from './social-media-asset-repository.js';",
+          )'''
+          new = '''replace_once(
+              "src/repositories/index.ts",
+              "export { SocialMediaModerationRepository } from './social-media-moderation-repository.js';",
+              "export { SocialMediaAppealRepository } from './social-media-appeal-repository.js';\\nexport type { CreateSocialMediaAppealRowInput } from './social-media-appeal-repository.js';\\nexport { SocialMediaModerationRepository } from './social-media-moderation-repository.js';",
+          )'''
+          if source.count(old) != 1:
+              raise SystemExit('repository index patch-script anchor mismatch')
+          path.write_text(source.replace(old, new))
+          PY
           python scripts/apply-social-media-appeals-s7-7.py
           python - <<'PY'
           from pathlib import Path
