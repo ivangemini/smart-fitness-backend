@@ -6,7 +6,6 @@ import { DeterministicMemoryObjectStorageProvider } from '../src/modules/object-
 import {
   createSocialMediaReviewEvidenceService,
   createSocialMediaReviewService,
-  SocialMediaReviewEvidenceServiceError,
 } from '../src/services/social-media-review/index.js';
 import { SocialMediaUploadFixture } from './helpers/social-media-upload-fixture.js';
 
@@ -156,7 +155,7 @@ runTests('Social media review evidence export', () => {
         expectedStateVersion: missing.stateVersion,
         operatorId: 'reviewer.evidence',
       }),
-    ).rejects.toMatchObject<Partial<SocialMediaReviewEvidenceServiceError>>({
+    ).rejects.toMatchObject({
       code: 'SOCIAL_MEDIA_REVIEW_EVIDENCE_MISSING',
     });
 
@@ -175,7 +174,7 @@ runTests('Social media review evidence export', () => {
         expectedStateVersion: mismatched.stateVersion,
         operatorId: 'reviewer.evidence',
       }),
-    ).rejects.toMatchObject<Partial<SocialMediaReviewEvidenceServiceError>>({
+    ).rejects.toMatchObject({
       code: 'SOCIAL_MEDIA_REVIEW_EVIDENCE_INTEGRITY_FAILED',
     });
   });
@@ -207,7 +206,7 @@ runTests('Social media review evidence export', () => {
         expectedStateVersion: asset.stateVersion,
         operatorId: 'reviewer.evidence',
       }),
-    ).rejects.toMatchObject<Partial<SocialMediaReviewEvidenceServiceError>>({
+    ).rejects.toMatchObject({
       code: 'SOCIAL_MEDIA_REVIEW_EVIDENCE_CONFLICT',
     });
     const count = await fixture.pool.query<{ count: string }>(
