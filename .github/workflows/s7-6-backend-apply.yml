@@ -1,0 +1,193 @@
+name: Apply Social S7.6 backend slice
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/s7-6-backend-apply.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.head_ref == 'agent/social-workout-post-image-s7-6'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: smart_fitness_ci
+          POSTGRES_USER: smart_fitness
+          POSTGRES_PASSWORD: smart_fitness_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U smart_fitness -d smart_fitness_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/social-workout-post-image-s7-6
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply bounded source integration
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          service_path = Path('src/services/social-workout-post/social-workout-post-service.ts')
+          service = service_path.read_text()
+          import_anchor = """import {
+            deleteAttachedWorkoutPostMedia,
+          """
+          cursor_import = """import {
+            decodeSocialWorkoutPostCursor,
+            encodeSocialWorkoutPostCursor,
+            type SocialWorkoutPostCursor,
+          } from './social-workout-post-cursor.js';
+          """
+          if service.count(import_anchor) != 1:
+              raise SystemExit('service import anchor mismatch')
+          service = service.replace(import_anchor, cursor_import + import_anchor)
+
+          old_cursor = """const encodeCursor = (row: SocialWorkoutPostRow): string =>
+            Buffer.from(
+              JSON.stringify({ createdAt: row.createdAt.toISOString(), id: row.id }),
+              'utf8',
+            ).toString('base64url');
+
+          const decodeCursor = (
+            value: string | undefined,
+          ): { createdAt: Date; id: string } | undefined => {
+            if (!value) return undefined;
+            try {
+              const parsed = JSON.parse(
+                Buffer.from(value, 'base64url').toString('utf8'),
+              ) as { createdAt?: unknown; id?: unknown };
+              if (typeof parsed.createdAt !== 'string' || typeof parsed.id !== 'string') {
+                throw new Error('invalid cursor');
+              }
+              const createdAt = new Date(parsed.createdAt);
+              if (Number.isNaN(createdAt.getTime())) throw new Error('invalid cursor');
+              return { createdAt, id: parsed.id };
+            } catch {
+              throw new SocialWorkoutPostServiceError(
+                'SOCIAL_WORKOUT_POST_INVALID_CURSOR',
+              );
+            }
+          };
+          """
+          new_cursor = """const requireCursor = (
+            value: string | undefined,
+          ): SocialWorkoutPostCursor | undefined => {
+            const cursor = decodeSocialWorkoutPostCursor(value);
+            if (cursor === null) {
+              throw new SocialWorkoutPostServiceError(
+                'SOCIAL_WORKOUT_POST_INVALID_CURSOR',
+              );
+            }
+            return cursor;
+          };
+          """
+          if service.count(old_cursor) != 1:
+              raise SystemExit('inline cursor block mismatch')
+          service = service.replace(old_cursor, new_cursor)
+          if service.count('decodeCursor(input.cursor)') != 2:
+              raise SystemExit('cursor call count mismatch')
+          service = service.replace('decodeCursor(input.cursor)', 'requireCursor(input.cursor)')
+          if service.count('encodeCursor(') != 2:
+              raise SystemExit('cursor encode count mismatch')
+          service = service.replace('encodeCursor(', 'encodeSocialWorkoutPostCursor(')
+          service_path.write_text(service)
+
+          test_path = Path('tests/social-workout-posts.test.ts')
+          test = test_path.read_text()
+          old_dto = """type PostDto = {
+            schemaVersion: 1;
+            id: string;
+            author: { username: string; displayName: string };
+            caption: string | null;
+            workout: Record<string, unknown>;
+            createdAt: string;
+          };
+          """
+          new_dto = """type PostDto = {
+            schemaVersion: 2;
+            id: string;
+            author: { username: string; displayName: string };
+            caption: string | null;
+            workout: Record<string, unknown>;
+            image: unknown | null;
+            createdAt: string;
+          };
+          """
+          if test.count(old_dto) != 1:
+              raise SystemExit('existing PostDto target mismatch')
+          test_path.write_text(test.replace(old_dto, new_dto))
+
+          ci_path = Path('.github/workflows/ci.yml')
+          ci = ci_path.read_text()
+          migration_anchor = '          tests/social-profile-managed-avatar-migration.test.ts\n'
+          migration_line = '          tests/social-workout-post-media-migration.test.ts\n'
+          if ci.count(migration_anchor) != 1 or migration_line in ci:
+              raise SystemExit('migration CI anchor mismatch')
+          ci = ci.replace(migration_anchor, migration_anchor + migration_line)
+          api_anchor = '          tests/social-managed-avatar-profile.test.ts\n'
+          api_line = '          tests/social-workout-post-media.test.ts\n'
+          if ci.count(api_anchor) != 1 or api_line in ci:
+              raise SystemExit('API CI anchor mismatch')
+          ci_path.write_text(ci.replace(api_anchor, api_anchor + api_line))
+          PY
+      - name: Format S7.6 files
+        run: >-
+          npx prettier --write
+          .github/workflows/ci.yml
+          src/schema/social-workout-posts.ts
+          src/repositories/social-media-asset-repository.ts
+          src/repositories/social-workout-post-repository.ts
+          src/routes/social/workout-post-routes.ts
+          src/routes/social/workout-post-schemas.ts
+          src/services/social-workout-post/index.ts
+          src/services/social-workout-post/social-workout-post-cursor.ts
+          src/services/social-workout-post/social-workout-post-media.ts
+          src/services/social-workout-post/social-workout-post-service.ts
+          src/db/migrations/meta/_journal.json
+          tests/social-workout-post-media-migration.test.ts
+          tests/social-workout-post-media.test.ts
+          tests/social-workout-posts.test.ts
+      - name: Validate focused slice
+        env:
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+        shell: bash
+        run: |
+          npm run lint
+          npm run format:check
+          npm run build
+          npm run db:migrate
+          npm run db:migrate
+          npx vitest run \
+            tests/social-workout-post-media-migration.test.ts \
+            tests/social-workout-post-media.test.ts \
+            tests/social-workout-posts.test.ts \
+            tests/social-following-feed.test.ts \
+            --maxWorkers=1 --no-file-parallelism
+          test "$(wc -l < src/services/social-workout-post/social-workout-post-service.ts)" -le 500
+      - name: Publish validated source commit
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -- .github/workflows/s7-6-backend-apply.yml
+          git add -- .github/workflows/ci.yml src tests
+          git diff --cached --check
+          git commit -m 'feat: bind managed images to workout posts'
+          git push origin HEAD:agent/social-workout-post-image-s7-6
