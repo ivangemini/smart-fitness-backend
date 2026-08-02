@@ -1,10 +1,12 @@
-import type { S3CompatibleQueryEntry } from './contracts.js';
+import {
+  S3_COMPATIBLE_MAX_LIST_BODY_BYTES,
+  type S3CompatibleQueryEntry,
+} from './contracts.js';
 
 export const S3_LIST_OBJECTS_MAX_KEYS = 64 as const;
 const MAX_CONTINUATION_TOKEN_LENGTH = 4096;
 const MAX_XML_TEXT_LENGTH = 8192;
 const XML_ENTITY_PATTERN = /&(#x[0-9a-fA-F]+|#[0-9]+|amp|lt|gt|quot|apos);/gu;
-const UNKNOWN_XML_ENTITY_PATTERN = /&[^;\s]{1,32};/u;
 
 export type S3ListObjectsV2Page = {
   keys: string[];
@@ -23,6 +25,9 @@ const fail = (): never => {
 };
 
 const decodeUtf8 = (body: Buffer): string => {
+  if (body.length < 1 || body.length > S3_COMPATIBLE_MAX_LIST_BODY_BYTES) {
+    return fail();
+  }
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(body);
   } catch {
@@ -32,7 +37,8 @@ const decodeUtf8 = (body: Buffer): string => {
 
 const decodeXmlText = (value: string): string => {
   if (value.length > MAX_XML_TEXT_LENGTH) return fail();
-  const decoded = value.replace(XML_ENTITY_PATTERN, (_match, entity: string) => {
+  if (value.replace(XML_ENTITY_PATTERN, '').includes('&')) return fail();
+  return value.replace(XML_ENTITY_PATTERN, (_match, entity: string) => {
     switch (entity) {
       case 'amp':
         return '&';
@@ -60,8 +66,6 @@ const decodeXmlText = (value: string): string => {
       }
     }
   });
-  if (UNKNOWN_XML_ENTITY_PATTERN.test(decoded)) return fail();
-  return decoded;
 };
 
 const tagValues = (xml: string, tag: string): string[] => {
