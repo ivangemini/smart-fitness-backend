@@ -106,7 +106,7 @@ export class SocialMediaReviewRepository extends BaseRepository {
         .set({
           state: 'rejected',
           stateVersion: expectedStateVersion + 1,
-          stateReasonCode: 'manual_review_rejected',
+          stateReasonCode: 'moderation_rejected',
           manualReviewDecision: 'reject',
           manualReviewedAt: now,
           retentionUntil: now,
