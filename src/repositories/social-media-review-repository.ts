@@ -1,5 +1,10 @@
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, or } from 'drizzle-orm';
 
+import { getSocialMediaRejectedRetentionUntil } from '../modules/social-media/retention.js';
+import {
+  socialMediaAppeals,
+  type SocialMediaAppealRow,
+} from '../schema/social-media-appeals.js';
 import {
   socialMediaAssets,
   type SocialMediaAssetRow,
@@ -21,6 +26,16 @@ export type CreateSocialMediaReviewActionInput = {
   now: Date;
 };
 
+const reviewCandidate = () =>
+  and(
+    eq(socialMediaAssets.state, 'review_required'),
+    isNull(socialMediaAssets.manualReviewDecision),
+    or(
+      eq(socialMediaAssets.mediaModerationDecision, 'review_required'),
+      isNotNull(socialMediaAssets.appealPendingAt),
+    ),
+  );
+
 export class SocialMediaReviewRepository extends BaseRepository {
   async listReviewRequired(limit: number): Promise<SocialMediaAssetRow[]> {
     return this.execute(
@@ -28,13 +43,7 @@ export class SocialMediaReviewRepository extends BaseRepository {
         this.db
           .select()
           .from(socialMediaAssets)
-          .where(
-            and(
-              eq(socialMediaAssets.state, 'review_required'),
-              eq(socialMediaAssets.mediaModerationDecision, 'review_required'),
-              isNull(socialMediaAssets.manualReviewDecision),
-            ),
-          )
+          .where(reviewCandidate())
           .orderBy(
             asc(socialMediaAssets.reviewRequiredAt),
             asc(socialMediaAssets.id),
@@ -51,17 +60,28 @@ export class SocialMediaReviewRepository extends BaseRepository {
       const [row] = await this.db
         .select()
         .from(socialMediaAssets)
+        .where(and(eq(socialMediaAssets.id, assetId), reviewCandidate()))
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to load Social media review candidate');
+  }
+
+  async getPendingAppeal(
+    assetId: string,
+  ): Promise<SocialMediaAppealRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(socialMediaAppeals)
         .where(
           and(
-            eq(socialMediaAssets.id, assetId),
-            eq(socialMediaAssets.state, 'review_required'),
-            eq(socialMediaAssets.mediaModerationDecision, 'review_required'),
-            isNull(socialMediaAssets.manualReviewDecision),
+            eq(socialMediaAppeals.assetId, assetId),
+            eq(socialMediaAppeals.status, 'pending'),
           ),
         )
         .limit(1);
       return row ?? null;
-    }, 'Failed to load Social media review candidate');
+    }, 'Failed to load pending Social media appeal');
   }
 
   async approveIfCurrent(
@@ -78,6 +98,8 @@ export class SocialMediaReviewRepository extends BaseRepository {
           stateReasonCode: null,
           manualReviewDecision: 'allow',
           manualReviewedAt: now,
+          appealPendingAt: null,
+          retentionUntil: null,
           updatedAt: now,
           lastTransitionAt: now,
         })
@@ -86,8 +108,11 @@ export class SocialMediaReviewRepository extends BaseRepository {
             eq(socialMediaAssets.id, assetId),
             eq(socialMediaAssets.state, 'review_required'),
             eq(socialMediaAssets.stateVersion, expectedStateVersion),
-            eq(socialMediaAssets.mediaModerationDecision, 'review_required'),
             isNull(socialMediaAssets.manualReviewDecision),
+            or(
+              eq(socialMediaAssets.mediaModerationDecision, 'review_required'),
+              isNotNull(socialMediaAssets.appealPendingAt),
+            ),
             isNull(socialMediaAssets.publicDescriptor),
             isNull(socialMediaAssets.processingToken),
           ),
@@ -111,7 +136,8 @@ export class SocialMediaReviewRepository extends BaseRepository {
           stateReasonCode: 'moderation_rejected',
           manualReviewDecision: 'reject',
           manualReviewedAt: now,
-          retentionUntil: null,
+          appealPendingAt: null,
+          retentionUntil: getSocialMediaRejectedRetentionUntil(now),
           updatedAt: now,
           lastTransitionAt: now,
           rejectedAt: now,
@@ -121,8 +147,11 @@ export class SocialMediaReviewRepository extends BaseRepository {
             eq(socialMediaAssets.id, assetId),
             eq(socialMediaAssets.state, 'review_required'),
             eq(socialMediaAssets.stateVersion, expectedStateVersion),
-            eq(socialMediaAssets.mediaModerationDecision, 'review_required'),
             isNull(socialMediaAssets.manualReviewDecision),
+            or(
+              eq(socialMediaAssets.mediaModerationDecision, 'review_required'),
+              isNotNull(socialMediaAssets.appealPendingAt),
+            ),
             isNull(socialMediaAssets.publicDescriptor),
             isNull(socialMediaAssets.processingToken),
           ),
@@ -130,6 +159,26 @@ export class SocialMediaReviewRepository extends BaseRepository {
         .returning();
       return row ?? null;
     }, 'Failed to reject Social media review candidate');
+  }
+
+  async resolvePendingAppeal(
+    assetId: string,
+    status: 'approved' | 'rejected',
+    now: Date,
+  ): Promise<SocialMediaAppealRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .update(socialMediaAppeals)
+        .set({ status, updatedAt: now, resolvedAt: now })
+        .where(
+          and(
+            eq(socialMediaAppeals.assetId, assetId),
+            eq(socialMediaAppeals.status, 'pending'),
+          ),
+        )
+        .returning();
+      return row ?? null;
+    }, 'Failed to resolve pending Social media appeal');
   }
 
   async createAction(input: CreateSocialMediaReviewActionInput): Promise<void> {

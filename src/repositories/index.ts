@@ -65,6 +65,9 @@ export type {
 } from './recovery-check-in-repository.js';
 export { SessionRepository } from './session-repository.js';
 export { SocialGraphRepository } from './social-graph-repository.js';
+export { SocialMediaAppealRepository } from './social-media-appeal-repository.js';
+export type { CreateSocialMediaAppealRowInput } from './social-media-appeal-repository.js';
+export { SocialMediaAssetRepository } from './social-media-asset-repository.js';
 export { SocialMediaModerationRepository } from './social-media-moderation-repository.js';
 export { SocialMediaReviewRepository } from './social-media-review-repository.js';
 export type { CreateSocialMediaReviewActionInput } from './social-media-review-repository.js';

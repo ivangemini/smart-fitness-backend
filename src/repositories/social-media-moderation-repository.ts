@@ -11,6 +11,7 @@ import type {
   MediaModerationReasonCode,
 } from '../modules/media-moderation/contracts.js';
 import type { NormalizedSocialMediaMaster } from '../modules/social-media/normalization-contracts.js';
+import { getSocialMediaRejectedRetentionUntil } from '../modules/social-media/retention.js';
 import {
   socialMediaAssets,
   type SocialMediaAssetRow,
@@ -169,7 +170,12 @@ export class SocialMediaModerationRepository extends BaseRepository {
           ...(input.decision === 'review_required'
             ? { reviewRequiredAt: input.now }
             : {}),
-          ...(input.decision === 'reject' ? { rejectedAt: input.now } : {}),
+          ...(input.decision === 'reject'
+            ? {
+                rejectedAt: input.now,
+                retentionUntil: getSocialMediaRejectedRetentionUntil(input.now),
+              }
+            : {}),
         })
         .where(
           and(

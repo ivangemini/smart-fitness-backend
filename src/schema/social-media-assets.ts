@@ -12,25 +12,10 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import type {
-  ModerationDecision,
-  ModerationReasonCode,
-} from '../modules/content-moderation/contracts.js';
-import type {
-  MediaFitnessContext,
-  MediaModerationCategorySignal,
-  MediaModerationDecision,
-  MediaModerationFailureCode,
-  MediaModerationReasonCode,
-  MediaRiskContext,
-} from '../modules/media-moderation/contracts.js';
-import type {
-  SocialMediaAssetType,
-  SocialMediaPublicDescriptor,
-  SocialMediaState,
-  SocialMediaStateReasonCode,
-} from '../modules/social-media/contracts.js';
-import type { SocialMediaUploadType } from '../modules/social-media/upload-contracts.js';
+import type * as Content from '../modules/content-moderation/contracts.js';
+import type * as Media from '../modules/media-moderation/contracts.js';
+import type * as Social from '../modules/social-media/contracts.js';
+import type * as Upload from '../modules/social-media/upload-contracts.js';
 import { createUuid } from './common.js';
 import { users } from './users.js';
 
@@ -42,10 +27,10 @@ export const socialMediaAssets = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     assetType: varchar('asset_type', { length: 32 })
-      .$type<SocialMediaAssetType>()
+      .$type<Social.SocialMediaAssetType>()
       .notNull(),
     state: varchar('state', { length: 32 })
-      .$type<SocialMediaState>()
+      .$type<Social.SocialMediaState>()
       .notNull()
       .default('upload_pending'),
     lifecycleVersion: integer('lifecycle_version').notNull().default(1),
@@ -54,7 +39,7 @@ export const socialMediaAssets = pgTable(
     requestHash: varchar('request_hash', { length: 64 }).notNull(),
     stateReasonCode: varchar('state_reason_code', {
       length: 64,
-    }).$type<SocialMediaStateReasonCode | null>(),
+    }).$type<Social.SocialMediaStateReasonCode | null>(),
     quarantineObjectKey: varchar('quarantine_object_key', { length: 512 }),
     uploadExpiresAt: timestamp('upload_expires_at', {
       withTimezone: true,
@@ -62,13 +47,13 @@ export const socialMediaAssets = pgTable(
     }),
     declaredMediaType: varchar('declared_media_type', {
       length: 32,
-    }).$type<SocialMediaUploadType | null>(),
+    }).$type<Upload.SocialMediaUploadType | null>(),
     declaredByteSize: integer('declared_byte_size'),
     uploadAttemptCount: integer('upload_attempt_count').notNull().default(0),
     validationVersion: integer('validation_version'),
     validatedMediaType: varchar('validated_media_type', {
       length: 32,
-    }).$type<SocialMediaUploadType | null>(),
+    }).$type<Upload.SocialMediaUploadType | null>(),
     validatedByteSize: integer('validated_byte_size'),
     sourceWidth: integer('source_width'),
     sourceHeight: integer('source_height'),
@@ -105,42 +90,46 @@ export const socialMediaAssets = pgTable(
       length: 160,
     }),
     mediaClassifierSignals: jsonb('media_classifier_signals')
-      .$type<MediaModerationCategorySignal[]>()
+      .$type<Media.MediaModerationCategorySignal[]>()
       .notNull()
       .default([]),
     mediaFitnessContexts: jsonb('media_fitness_contexts')
-      .$type<MediaFitnessContext[]>()
+      .$type<Media.MediaFitnessContext[]>()
       .notNull()
       .default([]),
     mediaRiskContexts: jsonb('media_risk_contexts')
-      .$type<MediaRiskContext[]>()
+      .$type<Media.MediaRiskContext[]>()
       .notNull()
       .default([]),
     ocrTextHash: varchar('ocr_text_hash', { length: 64 }),
     ocrTextLength: integer('ocr_text_length'),
     ocrModerationDecision: varchar('ocr_moderation_decision', {
       length: 32,
-    }).$type<ModerationDecision | null>(),
+    }).$type<Content.ModerationDecision | null>(),
     ocrModerationReasonCodes: jsonb('ocr_moderation_reason_codes')
-      .$type<ModerationReasonCode[]>()
+      .$type<Content.ModerationReasonCode[]>()
       .notNull()
       .default([]),
     mediaModerationDecision: varchar('media_moderation_decision', {
       length: 32,
-    }).$type<MediaModerationDecision | null>(),
+    }).$type<Media.MediaModerationDecision | null>(),
     mediaModerationReasonCodes: jsonb('media_moderation_reason_codes')
-      .$type<MediaModerationReasonCode[]>()
+      .$type<Media.MediaModerationReasonCode[]>()
       .notNull()
       .default([]),
     mediaModerationFailureCode: varchar('media_moderation_failure_code', {
       length: 64,
-    }).$type<MediaModerationFailureCode | null>(),
+    }).$type<Media.MediaModerationFailureCode | null>(),
     mediaModerationAttempts: integer('media_moderation_attempts'),
     mediaModerationLatencyMs: integer('media_moderation_latency_ms'),
     manualReviewDecision: varchar('manual_review_decision', {
       length: 32,
     }).$type<'allow' | 'reject' | null>(),
     manualReviewedAt: timestamp('manual_reviewed_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
+    appealPendingAt: timestamp('appeal_pending_at', {
       withTimezone: true,
       mode: 'date',
     }),
@@ -151,7 +140,7 @@ export const socialMediaAssets = pgTable(
     }),
     publicDescriptor: jsonb(
       'public_descriptor',
-    ).$type<SocialMediaPublicDescriptor | null>(),
+    ).$type<Social.SocialMediaPublicDescriptor | null>(),
     deliveryVersion: integer('delivery_version'),
     deliveryStartedAt: timestamp('delivery_started_at', {
       withTimezone: true,
@@ -365,11 +354,15 @@ export const socialMediaAssets = pgTable(
     ),
     check(
       'social_media_assets_media_moderation_state_check',
-      sql`${table.mediaModerationDecision} is null or ${table.state} = 'deleted' or (${table.mediaModerationDecision} = 'allow' and ${table.manualReviewDecision} is null and ${table.state} in ('quarantined', 'processing', 'approved')) or (${table.mediaModerationDecision} = 'review_required' and ((${table.manualReviewDecision} is null and ${table.state} = 'review_required') or (${table.manualReviewDecision} = 'allow' and ${table.state} in ('quarantined', 'processing', 'approved')) or (${table.manualReviewDecision} = 'reject' and ${table.state} = 'rejected'))) or (${table.mediaModerationDecision} = 'reject' and ${table.manualReviewDecision} is null and ${table.state} = 'rejected')`,
+      sql`${table.mediaModerationDecision} is null or ${table.state} = 'deleted' or (${table.mediaModerationDecision} = 'allow' and ${table.manualReviewDecision} is null and ${table.appealPendingAt} is null and ${table.state} in ('quarantined', 'processing', 'approved')) or (${table.mediaModerationDecision} = 'review_required' and ((${table.manualReviewDecision} is null and ${table.state} = 'review_required') or (${table.manualReviewDecision} is not distinct from 'allow' and ${table.appealPendingAt} is null and ${table.state} in ('quarantined', 'processing', 'approved')) or (${table.manualReviewDecision} is not distinct from 'reject' and ${table.appealPendingAt} is null and ${table.state} = 'rejected'))) or (${table.mediaModerationDecision} = 'reject' and ((${table.manualReviewDecision} is null and ${table.appealPendingAt} is null and ${table.state} = 'rejected') or (${table.manualReviewDecision} is null and ${table.appealPendingAt} is not null and ${table.state} = 'review_required') or (${table.manualReviewDecision} is not distinct from 'allow' and ${table.appealPendingAt} is null and ${table.state} in ('quarantined', 'processing', 'approved')) or (${table.manualReviewDecision} is not distinct from 'reject' and ${table.appealPendingAt} is null and ${table.state} = 'rejected')))`,
     ),
     check(
       'social_media_assets_manual_review_check',
-      sql`(${table.manualReviewDecision} is null and ${table.manualReviewedAt} is null) or (${table.manualReviewDecision} in ('allow', 'reject') and ${table.manualReviewedAt} is not null and ${table.mediaModerationDecision} = 'review_required' and ${table.reviewRequiredAt} is not null and ${table.manualReviewedAt} >= ${table.reviewRequiredAt})`,
+      sql`(${table.manualReviewDecision} is null and ${table.manualReviewedAt} is null) or (${table.manualReviewDecision} in ('allow', 'reject') and ${table.manualReviewedAt} is not null and ${table.reviewRequiredAt} is not null and ${table.manualReviewedAt} >= ${table.reviewRequiredAt})`,
+    ),
+    check(
+      'social_media_assets_appeal_pending_check',
+      sql`${table.appealPendingAt} is null or (${table.state} = 'review_required' and ${table.manualReviewDecision} is null and ${table.manualReviewedAt} is null and ${table.publicDescriptor} is null and ${table.normalizedMasterObjectKey} is not null and ${table.originCleanupAt} is null and ${table.retentionUntil} is null and ${table.reviewRequiredAt} is not null and ${table.appealPendingAt} = ${table.reviewRequiredAt})`,
     ),
     check(
       'social_media_assets_media_moderation_failure_check',
@@ -422,7 +415,7 @@ export const socialMediaAssets = pgTable(
       'social_media_assets_descriptor_check',
       sql`(
         ${table.state} = 'approved'
-        and (${table.mediaModerationDecision} = 'allow' or ${table.manualReviewDecision} = 'allow')
+        and (${table.mediaModerationDecision} = 'allow' or ${table.manualReviewDecision} is not distinct from 'allow')
         and ${table.deliveryVersion} = 1
         and ${table.deliveryGeneratedAt} is not null
         and ${table.publicDescriptor} is not null
@@ -458,7 +451,7 @@ export const socialMediaAssets = pgTable(
       ) or (
         ${table.deliveryVersion} = 1
         and ${table.deliveryStartedAt} is not null
-        and (${table.mediaModerationDecision} = 'allow' or ${table.manualReviewDecision} = 'allow')
+        and (${table.mediaModerationDecision} = 'allow' or ${table.manualReviewDecision} is not distinct from 'allow')
         and (
           ${table.deliveryGeneratedAt} is null
           or ${table.deliveryGeneratedAt} >= ${table.deliveryStartedAt}

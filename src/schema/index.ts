@@ -14,6 +14,7 @@ export * from './social-reports.js';
 export * from './social-moderation-actions.js';
 export * from './social-moderation-restrictions.js';
 export * from './social-content-moderation-runs.js';
+export * from './social-media-appeals.js';
 export * from './social-media-assets.js';
 export * from './social-media-review-actions.js';
 export * from './fitness/index.js';
@@ -47,6 +48,7 @@ import {
   socialFollowRequests,
   socialFollows,
 } from './social-graph.js';
+import { socialMediaAppeals } from './social-media-appeals.js';
 import { socialMediaAssets } from './social-media-assets.js';
 import { socialMediaReviewActions } from './social-media-review-actions.js';
 import { socialModerationActions } from './social-moderation-actions.js';
@@ -87,6 +89,7 @@ export const schema = {
   socialModerationRestrictions,
   socialModerationRestrictionActions,
   socialContentModerationRuns,
+  socialMediaAppeals,
   socialMediaAssets,
   socialMediaReviewActions,
   workoutTemplates,

@@ -93,6 +93,7 @@ class InMemoryUploadStore implements SocialMediaUploadStore {
       mediaModerationLatencyMs: null,
       manualReviewDecision: null,
       manualReviewedAt: null,
+      appealPendingAt: null,
       processingToken: null,
       processingLeaseExpiresAt: null,
       publicDescriptor: null,

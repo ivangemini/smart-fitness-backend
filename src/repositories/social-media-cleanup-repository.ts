@@ -5,6 +5,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lte,
   ne,
   or,
   sql,
@@ -22,12 +23,13 @@ const UNCONDITIONAL_ORIGIN_CLEANUP_STATES = [
   'deleted',
 ] as const;
 
-const originCleanupEligibility = () =>
+const originCleanupEligibility = (now: Date) =>
   or(
     inArray(socialMediaAssets.state, [...UNCONDITIONAL_ORIGIN_CLEANUP_STATES]),
     and(
       eq(socialMediaAssets.state, 'rejected'),
-      isNull(socialMediaAssets.manualReviewDecision),
+      isNull(socialMediaAssets.appealPendingAt),
+      lte(socialMediaAssets.retentionUntil, now),
     ),
   );
 
@@ -100,7 +102,7 @@ export class SocialMediaCleanupRepository extends BaseRepository {
           and(
             eq(socialMediaAssets.id, assetId),
             eq(socialMediaAssets.userId, userId),
-            originCleanupEligibility(),
+            originCleanupEligibility(now),
             isNotNull(socialMediaAssets.normalizedAt),
           ),
         )
@@ -135,6 +137,7 @@ export class SocialMediaCleanupRepository extends BaseRepository {
   }
 
   async listTerminalCleanupCandidates(
+    now: Date,
     limit: number,
   ): Promise<SocialMediaAssetRow[]> {
     return this.execute(
@@ -145,7 +148,7 @@ export class SocialMediaCleanupRepository extends BaseRepository {
           .where(
             or(
               and(
-                originCleanupEligibility(),
+                originCleanupEligibility(now),
                 isNull(socialMediaAssets.originCleanupAt),
                 isNotNull(socialMediaAssets.normalizedAt),
               ),

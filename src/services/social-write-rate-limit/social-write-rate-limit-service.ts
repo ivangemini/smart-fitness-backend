@@ -10,6 +10,7 @@ export const SOCIAL_WRITE_RATE_LIMIT_ACTIONS = [
   'report_create',
   'media_upload_create',
   'media_upload_complete',
+  'media_appeal_create',
 ] as const;
 
 export type SocialWriteRateLimitAction =
@@ -55,6 +56,9 @@ const POLICIES: Record<
   media_upload_complete: [
     { policyKey: 'media_upload_complete_10m', limit: 10, windowSeconds: 600 },
     { policyKey: 'media_upload_complete_day', limit: 40, windowSeconds: 86400 },
+  ],
+  media_appeal_create: [
+    { policyKey: 'media_appeal_create_day', limit: 5, windowSeconds: 86400 },
   ],
 };
 

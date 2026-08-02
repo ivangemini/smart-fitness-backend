@@ -7,11 +7,20 @@ import {
   createRepositoryLayer,
   type SocialMediaReviewRepository,
 } from '../../repositories/index.js';
+import type { SocialMediaAppealRow } from '../../schema/social-media-appeals.js';
 import type { SocialMediaAssetRow } from '../../schema/social-media-assets.js';
 import type {
   SocialMediaReviewAction,
   SocialMediaReviewReasonCode,
 } from '../../schema/social-media-review-actions.js';
+
+export type SocialMediaReviewAppealDto = {
+  schemaVersion: 1;
+  appealId: string;
+  reasonCode: SocialMediaAppealRow['reasonCode'];
+  statement: string | null;
+  submittedAt: string;
+};
 
 export type SocialMediaReviewQueueItemDto = {
   schemaVersion: 1;
@@ -28,6 +37,7 @@ export type SocialMediaReviewQueueItemDto = {
   ocrModerationDecision: SocialMediaAssetRow['ocrModerationDecision'];
   ocrModerationReasonCodes: SocialMediaAssetRow['ocrModerationReasonCodes'];
   mediaModerationReasonCodes: SocialMediaAssetRow['mediaModerationReasonCodes'];
+  appeal: SocialMediaReviewAppealDto | null;
   reviewRequiredAt: string;
   createdAt: string;
 };
@@ -57,8 +67,10 @@ export type SocialMediaReviewStore = Pick<
   SocialMediaReviewRepository,
   | 'listReviewRequired'
   | 'getReviewRequired'
+  | 'getPendingAppeal'
   | 'approveIfCurrent'
   | 'rejectIfCurrent'
+  | 'resolvePendingAppeal'
   | 'createAction'
 >;
 
@@ -80,11 +92,15 @@ const invalidInput = (): never => {
   throw new SocialMediaReviewServiceError('SOCIAL_MEDIA_REVIEW_INVALID_INPUT');
 };
 
-const toDto = (row: SocialMediaAssetRow): SocialMediaReviewQueueItemDto => {
+const toDto = (
+  row: SocialMediaAssetRow,
+  appeal: SocialMediaAppealRow | null,
+): SocialMediaReviewQueueItemDto => {
   if (
     row.normalizedWidth === null ||
     row.normalizedHeight === null ||
-    row.reviewRequiredAt === null
+    row.reviewRequiredAt === null ||
+    (row.appealPendingAt !== null && appeal === null)
   ) {
     throw new SocialMediaReviewServiceError(
       'SOCIAL_MEDIA_REVIEW_INVALID_INPUT',
@@ -105,6 +121,15 @@ const toDto = (row: SocialMediaAssetRow): SocialMediaReviewQueueItemDto => {
     ocrModerationDecision: row.ocrModerationDecision,
     ocrModerationReasonCodes: row.ocrModerationReasonCodes,
     mediaModerationReasonCodes: row.mediaModerationReasonCodes,
+    appeal: appeal
+      ? {
+          schemaVersion: 1,
+          appealId: appeal.id,
+          reasonCode: appeal.reasonCode,
+          statement: appeal.statement,
+          submittedAt: appeal.createdAt.toISOString(),
+        }
+      : null,
     reviewRequiredAt: row.reviewRequiredAt.toISOString(),
     createdAt: row.createdAt.toISOString(),
   };
@@ -135,7 +160,12 @@ export class SocialMediaReviewService {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
       return invalidInput();
     }
-    return (await this.store.listReviewRequired(limit)).map(toDto);
+    const rows = await this.store.listReviewRequired(limit);
+    return Promise.all(
+      rows.map(async (row) =>
+        toDto(row, await this.store.getPendingAppeal(row.id)),
+      ),
+    );
   }
 
   async decide(
@@ -161,6 +191,10 @@ export class SocialMediaReviewService {
       if (current.stateVersion !== input.expectedStateVersion) {
         throw new SocialMediaReviewServiceError('SOCIAL_MEDIA_REVIEW_CONFLICT');
       }
+      const appeal = await store.getPendingAppeal(input.assetId);
+      if (current.appealPendingAt !== null && appeal === null) {
+        throw new SocialMediaReviewServiceError('SOCIAL_MEDIA_REVIEW_CONFLICT');
+      }
       const now = this.now();
       const updated =
         input.action === 'approve'
@@ -177,6 +211,18 @@ export class SocialMediaReviewService {
       if (!updated) {
         throw new SocialMediaReviewServiceError('SOCIAL_MEDIA_REVIEW_CONFLICT');
       }
+      if (appeal) {
+        const resolved = await store.resolvePendingAppeal(
+          input.assetId,
+          input.action === 'approve' ? 'approved' : 'rejected',
+          now,
+        );
+        if (!resolved) {
+          throw new SocialMediaReviewServiceError(
+            'SOCIAL_MEDIA_REVIEW_CONFLICT',
+          );
+        }
+      }
       await store.createAction({
         assetId: input.assetId,
         operatorId: input.operatorId,
@@ -186,7 +232,7 @@ export class SocialMediaReviewService {
         toStateVersion: updated.stateVersion,
         now,
       });
-      return toDto(updated);
+      return toDto(updated, null);
     });
   }
 }
