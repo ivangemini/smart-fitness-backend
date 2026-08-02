@@ -43,6 +43,7 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
+          import re
 
           service_path = Path('src/services/social-workout-post/social-workout-post-service.ts')
           service = service_path.read_text()
@@ -136,16 +137,7 @@ jobs:
 
           media_test_path = Path('tests/social-workout-post-media.test.ts')
           media_test = media_test_path.read_text()
-          old_non_approved = """    const processing = await insertMedia(owner.user.id, {
-              state: 'processing',
-              stateVersion: 3,
-            });
-            const nonApproved = await createPost(app, owner.accessToken, workoutId, {
-              assetId: processing.assetId,
-              expectedStateVersion: processing.stateVersion,
-            });
-          """
-          new_non_approved = """    const pendingAssetId = randomUUID();
+          replacement = """    const pendingAssetId = randomUUID();
             await fixture.pool.query(
               `insert into social_media_assets
                (id, user_id, asset_type, state, state_version, idempotency_key,
@@ -163,9 +155,20 @@ jobs:
               expectedStateVersion: 1,
             });
           """
-          if media_test.count(old_non_approved) != 1:
+          pattern = re.compile(
+              r"    const processing = await insertMedia\(owner\.user\.id, \{\n"
+              r"\s+state: 'processing',\n"
+              r"\s+stateVersion: 3,\n"
+              r"\s+\}\);\n"
+              r"\s+const nonApproved = await createPost\(app, owner\.accessToken, workoutId, \{\n"
+              r"\s+assetId: processing\.assetId,\n"
+              r"\s+expectedStateVersion: processing\.stateVersion,\n"
+              r"\s+\}\);\n"
+          )
+          media_test, count = pattern.subn(replacement, media_test, count=1)
+          if count != 1:
               raise SystemExit('non-approved fixture target mismatch')
-          media_test_path.write_text(media_test.replace(old_non_approved, new_non_approved))
+          media_test_path.write_text(media_test)
 
           ci_path = Path('.github/workflows/ci.yml')
           ci = ci_path.read_text()
