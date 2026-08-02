@@ -354,7 +354,7 @@ export const socialMediaAssets = pgTable(
     ),
     check(
       'social_media_assets_media_moderation_state_check',
-      sql`${table.mediaModerationDecision} is null or ${table.state} = 'deleted' or (${table.mediaModerationDecision} = 'allow' and ${table.manualReviewDecision} is null and ${table.appealPendingAt} is null and ${table.state} in ('quarantined', 'processing', 'approved')) or (${table.mediaModerationDecision} = 'review_required' and ((${table.manualReviewDecision} is null and ${table.state} = 'review_required') or (${table.manualReviewDecision} = 'allow' and ${table.appealPendingAt} is null and ${table.state} in ('quarantined', 'processing', 'approved')) or (${table.manualReviewDecision} = 'reject' and ${table.appealPendingAt} is null and ${table.state} = 'rejected'))) or (${table.mediaModerationDecision} = 'reject' and ((${table.manualReviewDecision} is null and ${table.appealPendingAt} is null and ${table.state} = 'rejected') or (${table.manualReviewDecision} is null and ${table.appealPendingAt} is not null and ${table.state} = 'review_required') or (${table.manualReviewDecision} = 'allow' and ${table.appealPendingAt} is null and ${table.state} in ('quarantined', 'processing', 'approved')) or (${table.manualReviewDecision} = 'reject' and ${table.appealPendingAt} is null and ${table.state} = 'rejected')))`,
+      sql`${table.mediaModerationDecision} is null or ${table.state} = 'deleted' or (${table.mediaModerationDecision} = 'allow' and ${table.manualReviewDecision} is null and ${table.appealPendingAt} is null and ${table.state} in ('quarantined', 'processing', 'approved')) or (${table.mediaModerationDecision} = 'review_required' and ((${table.manualReviewDecision} is null and ${table.state} = 'review_required') or (${table.manualReviewDecision} is not distinct from 'allow' and ${table.appealPendingAt} is null and ${table.state} in ('quarantined', 'processing', 'approved')) or (${table.manualReviewDecision} is not distinct from 'reject' and ${table.appealPendingAt} is null and ${table.state} = 'rejected'))) or (${table.mediaModerationDecision} = 'reject' and ((${table.manualReviewDecision} is null and ${table.appealPendingAt} is null and ${table.state} = 'rejected') or (${table.manualReviewDecision} is null and ${table.appealPendingAt} is not null and ${table.state} = 'review_required') or (${table.manualReviewDecision} is not distinct from 'allow' and ${table.appealPendingAt} is null and ${table.state} in ('quarantined', 'processing', 'approved')) or (${table.manualReviewDecision} is not distinct from 'reject' and ${table.appealPendingAt} is null and ${table.state} = 'rejected')))`,
     ),
     check(
       'social_media_assets_manual_review_check',
@@ -415,7 +415,7 @@ export const socialMediaAssets = pgTable(
       'social_media_assets_descriptor_check',
       sql`(
         ${table.state} = 'approved'
-        and (${table.mediaModerationDecision} = 'allow' or ${table.manualReviewDecision} = 'allow')
+        and (${table.mediaModerationDecision} = 'allow' or ${table.manualReviewDecision} is not distinct from 'allow')
         and ${table.deliveryVersion} = 1
         and ${table.deliveryGeneratedAt} is not null
         and ${table.publicDescriptor} is not null
@@ -451,7 +451,7 @@ export const socialMediaAssets = pgTable(
       ) or (
         ${table.deliveryVersion} = 1
         and ${table.deliveryStartedAt} is not null
-        and (${table.mediaModerationDecision} = 'allow' or ${table.manualReviewDecision} = 'allow')
+        and (${table.mediaModerationDecision} = 'allow' or ${table.manualReviewDecision} is not distinct from 'allow')
         and (
           ${table.deliveryGeneratedAt} is null
           or ${table.deliveryGeneratedAt} >= ${table.deliveryStartedAt}

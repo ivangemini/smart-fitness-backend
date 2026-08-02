@@ -94,12 +94,12 @@ ALTER TABLE "social_media_assets"
           and "state" = 'review_required'
         )
         or (
-          "manual_review_decision" = 'allow'
+          "manual_review_decision" is not distinct from 'allow'
           and "appeal_pending_at" is null
           and "state" in ('quarantined', 'processing', 'approved')
         )
         or (
-          "manual_review_decision" = 'reject'
+          "manual_review_decision" is not distinct from 'reject'
           and "appeal_pending_at" is null
           and "state" = 'rejected'
         )
@@ -119,12 +119,12 @@ ALTER TABLE "social_media_assets"
           and "state" = 'review_required'
         )
         or (
-          "manual_review_decision" = 'allow'
+          "manual_review_decision" is not distinct from 'allow'
           and "appeal_pending_at" is null
           and "state" in ('quarantined', 'processing', 'approved')
         )
         or (
-          "manual_review_decision" = 'reject'
+          "manual_review_decision" is not distinct from 'reject'
           and "appeal_pending_at" is null
           and "state" = 'rejected'
         )
