@@ -115,31 +115,14 @@ jobs:
               raise SystemExit('cursor encode count mismatch')
           service = service.replace('encodeCursor(', 'encodeSocialWorkoutPostCursor(')
 
-          old_delete = """    async deleteOwn(userId, postId) {
-            await repositories.runInTransaction(async (transaction) => {
-              const post = await transaction.socialWorkoutPosts.getOwnedById(
-                postId,
-                userId,
-              );
-              if (!post) {
-                throw new SocialWorkoutPostServiceError(
-                  'SOCIAL_WORKOUT_POST_NOT_FOUND',
-                );
-              }
-              const now = new Date();
-              await deleteAttachedWorkoutPostMedia(transaction, post, now);
-              const deleted = await transaction.socialWorkoutPosts.softDeleteOwned(
-                postId,
-                userId,
-              );
-              if (!deleted) {
-                throw new SocialWorkoutPostServiceError(
-                  'SOCIAL_WORKOUT_POST_NOT_FOUND',
-                );
-              }
-            });
-          },
-          """
+          delete_pattern = re.compile(
+              r"    async deleteOwn\(userId, postId\) \{\n"
+              r"      await repositories\.runInTransaction\(async \(transaction\) => \{\n"
+              r".*?"
+              r"      \}\);\n"
+              r"    \},\n",
+              re.S,
+          )
           new_delete = """    async deleteOwn(userId, postId) {
             const deleted = await deleteOwnedWorkoutPost(
               repositories,
@@ -153,9 +136,10 @@ jobs:
             }
           },
           """
-          if service.count(old_delete) != 1:
+          service, delete_count = delete_pattern.subn(new_delete, service, count=1)
+          if delete_count != 1:
               raise SystemExit('delete orchestration target mismatch')
-          service_path.write_text(service.replace(old_delete, new_delete))
+          service_path.write_text(service)
 
           media_helper_path = Path('src/services/social-workout-post/social-workout-post-media.ts')
           media_helper = media_helper_path.read_text()
