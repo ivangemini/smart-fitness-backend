@@ -208,8 +208,18 @@ export const runSocialMediaReviewCli = async (
       command.output,
       evidence.body,
     );
-    const { body: _body, ...metadata } = evidence;
-    return { evidence: { ...metadata, output: command.output } };
+    return {
+      evidence: {
+        schemaVersion: evidence.schemaVersion,
+        assetId: evidence.assetId,
+        stateVersion: evidence.stateVersion,
+        contentType: evidence.contentType,
+        contentLength: evidence.contentLength,
+        sha256: evidence.sha256,
+        exportedAt: evidence.exportedAt,
+        output: command.output,
+      },
+    };
   } finally {
     await pool.end();
   }
