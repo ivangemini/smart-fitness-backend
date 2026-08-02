@@ -62,9 +62,7 @@ export type SocialMediaModerationProcessDependencies = {
   runtime?: WorkerRuntimeDependencies;
 };
 
-type SocialMediaModerationProcessErrorKind =
-  | 'invalid_arguments'
-  | 'not_ready';
+type SocialMediaModerationProcessErrorKind = 'invalid_arguments' | 'not_ready';
 
 export class SocialMediaModerationProcessError extends Error {
   constructor(readonly kind: SocialMediaModerationProcessErrorKind) {
@@ -228,10 +226,10 @@ export const runSocialMediaModerationProcess = async (
   try {
     const summary = await runWorkerLoop(
       ({ limit, signal }) =>
-        runWorkerClaimBatch(
-          () => resources.runOne(command.operation),
-          { limit, signal },
-        ),
+        runWorkerClaimBatch(() => resources.runOne(command.operation), {
+          limit,
+          signal,
+        }),
       {
         mode: command.mode,
         batchSize: command.batchSize,

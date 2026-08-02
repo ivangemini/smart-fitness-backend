@@ -181,23 +181,31 @@ describe('social media moderation process CLI', () => {
     const close = vi.fn(async () => undefined);
 
     await expect(
-      runSocialMediaModerationProcess([], {}, {
-        createResources: async () =>
-          resources(async () => {
-            throw new Error('OCR plaintext must not be emitted');
-          }, close),
-      }),
+      runSocialMediaModerationProcess(
+        [],
+        {},
+        {
+          createResources: async () =>
+            resources(async () => {
+              throw new Error('OCR plaintext must not be emitted');
+            }, close),
+        },
+      ),
     ).rejects.toThrow('OCR plaintext');
     expect(close).toHaveBeenCalledTimes(1);
   });
 
   it('preserves a privacy-safe not-ready failure kind', async () => {
     await expect(
-      runSocialMediaModerationProcess([], {}, {
-        createResources: async () => {
-          throw new SocialMediaModerationProcessError('not_ready');
+      runSocialMediaModerationProcess(
+        [],
+        {},
+        {
+          createResources: async () => {
+            throw new SocialMediaModerationProcessError('not_ready');
+          },
         },
-      }),
+      ),
     ).rejects.toMatchObject({ kind: 'not_ready' });
   });
 });
