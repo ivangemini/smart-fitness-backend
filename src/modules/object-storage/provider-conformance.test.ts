@@ -174,7 +174,7 @@ class DeterministicS3Transport implements S3CompatibleHttpTransport {
   private response(
     status: number,
     headers: Readonly<Record<string, string>> = {},
-    body = Buffer.alloc(0),
+    body: Uint8Array = new Uint8Array(),
   ): S3CompatibleHttpResponse {
     return { status, headers, body: Buffer.from(body) };
   }
