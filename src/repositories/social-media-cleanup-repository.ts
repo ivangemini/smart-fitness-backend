@@ -84,12 +84,16 @@ export class SocialMediaCleanupRepository extends BaseRepository {
     return this.execute(async () => {
       const [row] = await this.db
         .update(socialMediaAssets)
-        .set({ originCleanupAt: now, updatedAt: now })
+        .set({
+          originCleanupAt: sql<Date>`greatest(${now}, ${socialMediaAssets.normalizedAt})`,
+          updatedAt: sql<Date>`greatest(${socialMediaAssets.updatedAt}, ${now}, ${socialMediaAssets.normalizedAt})`,
+        })
         .where(
           and(
             eq(socialMediaAssets.id, assetId),
             eq(socialMediaAssets.userId, userId),
             inArray(socialMediaAssets.state, [...ORIGIN_CLEANUP_STATES]),
+            isNotNull(socialMediaAssets.normalizedAt),
           ),
         )
         .returning();
@@ -105,7 +109,10 @@ export class SocialMediaCleanupRepository extends BaseRepository {
     return this.execute(async () => {
       const [row] = await this.db
         .update(socialMediaAssets)
-        .set({ deliveryCleanupAt: now, updatedAt: now })
+        .set({
+          deliveryCleanupAt: sql<Date>`greatest(${now}, ${socialMediaAssets.deliveryStartedAt})`,
+          updatedAt: sql<Date>`greatest(${socialMediaAssets.updatedAt}, ${now}, ${socialMediaAssets.deliveryStartedAt})`,
+        })
         .where(
           and(
             eq(socialMediaAssets.id, assetId),
