@@ -9,7 +9,10 @@ import type {
   UpdateCoachAgentRunInput,
   UpdateCoachRunInput,
 } from '../../repositories/index.js';
-import type { CoachAgentRunRow, CoachRunRow } from '../../schema/coach/index.js';
+import type {
+  CoachAgentRunRow,
+  CoachRunRow,
+} from '../../schema/coach/index.js';
 import { createStrengthCoachOrchestrator } from './strength-coach-orchestrator.js';
 
 const userId = '11111111-1111-4111-8111-111111111111';
@@ -21,44 +24,54 @@ const createHarness = (setCount: number) => {
   let run: CoachRunRow | null = null;
   const agentRuns: CoachAgentRunRow[] = [];
 
-  const createRun = vi.fn(async (input: CreateCoachRunInput): Promise<CoachRunRow> => {
-    run = {
-      id: runId,
-      userId: input.userId,
-      domain: input.domain,
-      requestType: input.requestType,
-      status: 'queued',
-      idempotencyKey: input.idempotencyKey ?? null,
-      requestData: input.requestData,
-      contextSnapshot: null,
-      result: null,
-      error: null,
-      policyVersions: input.policyVersions,
-      requestedAt: input.requestedAt ?? baseTime,
-      startedAt: null,
-      completedAt: null,
-      createdAt: input.requestedAt ?? baseTime,
-      updatedAt: input.requestedAt ?? baseTime,
-    };
-    return run;
-  });
+  const createRun = vi.fn(
+    async (input: CreateCoachRunInput): Promise<CoachRunRow> => {
+      run = {
+        id: runId,
+        userId: input.userId,
+        domain: input.domain,
+        requestType: input.requestType,
+        status: 'queued',
+        idempotencyKey: input.idempotencyKey ?? null,
+        requestData: input.requestData,
+        contextSnapshot: null,
+        result: null,
+        error: null,
+        policyVersions: input.policyVersions,
+        requestedAt: input.requestedAt ?? baseTime,
+        startedAt: null,
+        completedAt: null,
+        createdAt: input.requestedAt ?? baseTime,
+        updatedAt: input.requestedAt ?? baseTime,
+      };
+      return run;
+    },
+  );
 
-  const updateRun = vi.fn(async (input: UpdateCoachRunInput): Promise<CoachRunRow> => {
-    if (!run) {
-      throw new Error('Run was not created');
-    }
-    run = {
-      ...run,
-      status: input.status,
-      ...(input.contextSnapshot === undefined ? {} : { contextSnapshot: input.contextSnapshot }),
-      ...(input.result === undefined ? {} : { result: input.result }),
-      ...(input.error === undefined ? {} : { error: input.error }),
-      ...(input.startedAt === undefined ? {} : { startedAt: input.startedAt }),
-      ...(input.completedAt === undefined ? {} : { completedAt: input.completedAt }),
-      updatedAt: input.updatedAt ?? baseTime,
-    };
-    return run;
-  });
+  const updateRun = vi.fn(
+    async (input: UpdateCoachRunInput): Promise<CoachRunRow> => {
+      if (!run) {
+        throw new Error('Run was not created');
+      }
+      run = {
+        ...run,
+        status: input.status,
+        ...(input.contextSnapshot === undefined
+          ? {}
+          : { contextSnapshot: input.contextSnapshot }),
+        ...(input.result === undefined ? {} : { result: input.result }),
+        ...(input.error === undefined ? {} : { error: input.error }),
+        ...(input.startedAt === undefined
+          ? {}
+          : { startedAt: input.startedAt }),
+        ...(input.completedAt === undefined
+          ? {}
+          : { completedAt: input.completedAt }),
+        updatedAt: input.updatedAt ?? baseTime,
+      };
+      return run;
+    },
+  );
 
   const createAgentRun = vi.fn(
     async (input: CreateCoachAgentRunInput): Promise<CoachAgentRunRow> => {
@@ -95,8 +108,12 @@ const createHarness = (setCount: number) => {
         status: input.status,
         ...(input.output === undefined ? {} : { output: input.output }),
         ...(input.error === undefined ? {} : { error: input.error }),
-        ...(input.startedAt === undefined ? {} : { startedAt: input.startedAt }),
-        ...(input.completedAt === undefined ? {} : { completedAt: input.completedAt }),
+        ...(input.startedAt === undefined
+          ? {}
+          : { startedAt: input.startedAt }),
+        ...(input.completedAt === undefined
+          ? {}
+          : { completedAt: input.completedAt }),
         updatedAt: input.updatedAt ?? baseTime,
       };
       agentRuns[index] = updated;
@@ -105,7 +122,14 @@ const createHarness = (setCount: number) => {
   );
 
   const getWithAgents = vi.fn(async (): Promise<CoachRunWithAgents | null> =>
-    run ? { run, agentRuns: [...agentRuns].sort((left, right) => left.sequence - right.sequence) } : null,
+    run
+      ? {
+          run,
+          agentRuns: [...agentRuns].sort(
+            (left, right) => left.sequence - right.sequence,
+          ),
+        }
+      : null,
   );
 
   const repositories = {
@@ -150,7 +174,13 @@ const createHarness = (setCount: number) => {
     },
   } as unknown as RepositoryLayer;
 
-  return { repositories, createRun, updateRun, createAgentRun, getState: () => ({ run, agentRuns }) };
+  return {
+    repositories,
+    createRun,
+    updateRun,
+    createAgentRun,
+    getState: () => ({ run, agentRuns }),
+  };
 };
 
 describe('strength coach orchestrator', () => {
@@ -173,7 +203,9 @@ describe('strength coach orchestrator', () => {
       'mock-strength-proposal',
       'strength-guardrail',
     ]);
-    expect(result.agentRuns.every((agentRun) => agentRun.status === 'completed')).toBe(true);
+    expect(
+      result.agentRuns.every((agentRun) => agentRun.status === 'completed'),
+    ).toBe(true);
     expect(result.run.result).toEqual(
       expect.objectContaining({ kind: 'strength-next-workout-proposal' }),
     );
@@ -193,12 +225,16 @@ describe('strength coach orchestrator', () => {
       now: () => baseTime,
     });
 
-    const result = await orchestrator.startRun(userId, { requestType: 'session_review' });
+    const result = await orchestrator.startRun(userId, {
+      requestType: 'session_review',
+    });
 
     expect(result.run.status).toBe('rejected');
     expect(result.agentRuns).toHaveLength(1);
     expect(result.agentRuns[0]?.agentName).toBe('strength-data-completeness');
-    expect(result.run.result).toEqual(expect.objectContaining({ kind: 'strength-run-rejected' }));
+    expect(result.run.result).toEqual(
+      expect.objectContaining({ kind: 'strength-run-rejected' }),
+    );
     expect(harness.updateRun).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'rejected' }),
     );

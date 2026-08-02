@@ -29,7 +29,11 @@ const requireUserId = (request: FastifyRequest): string => {
 const rethrowReportError = (error: unknown): never => {
   if (error instanceof SocialReportServiceError) {
     if (error.code === 'SOCIAL_REPORT_SELF_NOT_ALLOWED') {
-      throw new AppError(400, error.code, 'A social target cannot report itself');
+      throw new AppError(
+        400,
+        error.code,
+        'A social target cannot report itself',
+      );
     }
     throw new AppError(404, error.code, 'Social report target was not found');
   }

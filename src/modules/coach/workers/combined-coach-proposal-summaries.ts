@@ -28,11 +28,7 @@ const readNonnegative = (value: unknown, field: string): number => {
   return value;
 };
 
-const readInteger = (
-  value: unknown,
-  field: string,
-  minimum = 0,
-): number => {
+const readInteger = (value: unknown, field: string, minimum = 0): number => {
   const parsed = readNonnegative(value, field);
   if (!Number.isSafeInteger(parsed) || parsed < minimum) {
     throw new Error(`Invalid combined proposal field: ${field}`);
@@ -147,10 +143,7 @@ export const summarizeCombinedStrength = (
           value.exerciseName,
           `strength.sets.${index}.exerciseName`,
         ),
-        weight: readNonnegative(
-          value.weight,
-          `strength.sets.${index}.weight`,
-        ),
+        weight: readNonnegative(value.weight, `strength.sets.${index}.weight`),
         reps: readInteger(value.reps, `strength.sets.${index}.reps`, 1),
         targetRpe,
         adjustment,
@@ -205,11 +198,7 @@ const readTargets = (
 export const summarizeCombinedNutrition = (
   child: CoachRunWithAgents,
 ): CombinedNutritionProposalSummary => {
-  const result = assertChild(
-    child,
-    'nutrition',
-    'nutrition_target_proposal',
-  );
+  const result = assertChild(child, 'nutrition', 'nutrition_target_proposal');
   if (result.kind === 'nutrition-run-rejected') {
     return {
       runId: child.run.id,

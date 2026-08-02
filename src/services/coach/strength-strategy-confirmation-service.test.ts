@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { Database } from '../../db/client.js';
 import type { RepositoryLayer } from '../../repositories/index.js';
-import type { CoachAgentRunRow, CoachRunRow } from '../../schema/coach/index.js';
+import type {
+  CoachAgentRunRow,
+  CoachRunRow,
+} from '../../schema/coach/index.js';
 import type { SyncOperationRow } from '../../schema/sync/sync-operations.js';
 import type { SyncService } from '../sync/index.js';
 import { createStrengthStrategyConfirmationService } from './strength-strategy-confirmation-service.js';
@@ -138,26 +141,32 @@ const createHarness = (
 ) => {
   let run = makeRun();
   const getWithAgents = vi.fn(async () => ({ run, agentRuns: [agentRun] }));
-  const updateRun = vi.fn(async (input: { result?: Record<string, unknown> | null; updatedAt?: Date }) => {
-    run = {
-      ...run,
-      ...(input.result === undefined ? {} : { result: input.result }),
-      updatedAt: input.updatedAt ?? run.updatedAt,
-    };
-    return run;
-  });
-  const getCompletedSessionById = vi.fn(async (requestedUserId: string, requestedSessionId: string) =>
-    requestedUserId === userId && requestedSessionId === sessionId
-      ? {
-          id: sessionId,
-          revision: currentSourceRevision,
-          startedAt: new Date('2026-07-23T10:00:00.000Z'),
-          endedAt: new Date('2026-07-23T11:00:00.000Z'),
-          durationMinutes: 60,
-          notes: null,
-          sessionData: { workoutTitle: 'Upper body' },
-        }
-      : null,
+  const updateRun = vi.fn(
+    async (input: {
+      result?: Record<string, unknown> | null;
+      updatedAt?: Date;
+    }) => {
+      run = {
+        ...run,
+        ...(input.result === undefined ? {} : { result: input.result }),
+        updatedAt: input.updatedAt ?? run.updatedAt,
+      };
+      return run;
+    },
+  );
+  const getCompletedSessionById = vi.fn(
+    async (requestedUserId: string, requestedSessionId: string) =>
+      requestedUserId === userId && requestedSessionId === sessionId
+        ? {
+            id: sessionId,
+            revision: currentSourceRevision,
+            startedAt: new Date('2026-07-23T10:00:00.000Z'),
+            endedAt: new Date('2026-07-23T11:00:00.000Z'),
+            durationMinutes: 60,
+            notes: null,
+            sessionData: { workoutTitle: 'Upper body' },
+          }
+        : null,
   );
   const repositories = {
     coachRuns: { getWithAgents, updateRun },
@@ -209,32 +218,34 @@ const matchingRecoveryPayload = (): Record<string, unknown> => ({
 describe('Strength Strategy confirmation service', () => {
   it('creates a revisioned template and records source-to-entity provenance', async () => {
     const harness = createHarness();
-    const push = vi.fn(async (_userId: string, request: Parameters<SyncService['push']>[1]) => {
-      const operation = request.operations[0]!;
-      return {
-        revision: 11,
-        appliedOperations: [
-          {
-            id: 'operation-id',
-            idempotencyKey: operation.idempotencyKey,
-            entityType: operation.entityType,
-            entityId: operation.entityId,
-            operationType: operation.operationType,
-            status: 'applied',
-            baseRevision: operation.baseRevision,
-            revision: 11,
-            payload: operation.payload,
-            error: null,
-            appliedAt: timestamp.toISOString(),
-            createdAt: timestamp.toISOString(),
-            updatedAt: timestamp.toISOString(),
-          },
-        ],
-        conflicts: [],
-        duplicateIdempotencyKeys: [],
-        serverTimestamp: timestamp.toISOString(),
-      };
-    });
+    const push = vi.fn(
+      async (_userId: string, request: Parameters<SyncService['push']>[1]) => {
+        const operation = request.operations[0]!;
+        return {
+          revision: 11,
+          appliedOperations: [
+            {
+              id: 'operation-id',
+              idempotencyKey: operation.idempotencyKey,
+              entityType: operation.entityType,
+              entityId: operation.entityId,
+              operationType: operation.operationType,
+              status: 'applied',
+              baseRevision: operation.baseRevision,
+              revision: 11,
+              payload: operation.payload,
+              error: null,
+              appliedAt: timestamp.toISOString(),
+              createdAt: timestamp.toISOString(),
+              updatedAt: timestamp.toISOString(),
+            },
+          ],
+          conflicts: [],
+          duplicateIdempotencyKeys: [],
+          serverTimestamp: timestamp.toISOString(),
+        };
+      },
+    );
     const service = createStrengthStrategyConfirmationService({} as Database, {
       repositories: harness.repositories,
       syncService: { push } as unknown as SyncService,
@@ -312,7 +323,12 @@ describe('Strength Strategy confirmation service', () => {
     });
 
     await expect(
-      service.confirm({ runId, userId, deviceId, idempotencyKey: 'confirm-stale' }),
+      service.confirm({
+        runId,
+        userId,
+        deviceId,
+        idempotencyKey: 'confirm-stale',
+      }),
     ).rejects.toMatchObject({
       code: 'COACH_SOURCE_SESSION_STALE',
       details: { proposalRevision: 7, currentRevision: 8 },
@@ -322,8 +338,12 @@ describe('Strength Strategy confirmation service', () => {
 
   it('rejects a persisted proposal that no longer passes deterministic validation', async () => {
     const harness = createHarness();
-    const invalidRun = await harness.repositories.coachRuns.getWithAgents(runId, userId);
-    if (!invalidRun || !invalidRun.run.result) throw new Error('Missing run fixture');
+    const invalidRun = await harness.repositories.coachRuns.getWithAgents(
+      runId,
+      userId,
+    );
+    if (!invalidRun || !invalidRun.run.result)
+      throw new Error('Missing run fixture');
     const persistedProposal = invalidRun.run.result.proposal as typeof proposal;
     persistedProposal.sets[0] = { ...persistedProposal.sets[0]!, weight: 100 };
     const service = createStrengthStrategyConfirmationService({} as Database, {
@@ -391,7 +411,9 @@ describe('Strength Strategy confirmation service', () => {
 
     await expect(
       service.confirm({ runId, userId, deviceId, idempotencyKey: 'confirm-4' }),
-    ).rejects.toMatchObject({ code: 'COACH_CONFIRMATION_IDEMPOTENCY_CONFLICT' });
+    ).rejects.toMatchObject({
+      code: 'COACH_CONFIRMATION_IDEMPOTENCY_CONFLICT',
+    });
     expect(push).not.toHaveBeenCalled();
   });
 });

@@ -158,12 +158,8 @@ export const socialMediaPublicDescriptorSchema = z
       const variant = descriptor.variants[name];
       if (!variant) continue;
       const url = new URL(variant.url);
-      const expectedSuffix = `/${descriptor.assetId}/${name}/${variant.contentHash}.jpg`;
-      if (
-        url.protocol !== 'https:' ||
-        !url.pathname.includes('/public/social-media/v1/') ||
-        !url.pathname.endsWith(expectedSuffix)
-      ) {
+      const expectedPath = `/public/social-media/v1/${descriptor.assetId}/${name}/${variant.contentHash}.jpg`;
+      if (url.protocol !== 'https:' || url.pathname !== expectedPath) {
         context.addIssue({
           code: 'custom',
           message: 'Media variant URL is not an immutable managed URL',

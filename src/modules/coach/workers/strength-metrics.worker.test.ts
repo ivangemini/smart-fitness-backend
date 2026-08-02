@@ -12,7 +12,9 @@ describe('strength metrics worker', () => {
     expect(calculateEstimatedOneRepMax(100, 1)).toBe(100);
     expect(calculateEstimatedOneRepMax(100, 5)).toBe(116.67);
     expect(calculateEstimatedOneRepMax(0, 10)).toBeNull();
-    expect(calculateEstimatedOneRepMax(100, ESTIMATED_ONE_REP_MAX_MAX_REPS + 1)).toBeNull();
+    expect(
+      calculateEstimatedOneRepMax(100, ESTIMATED_ONE_REP_MAX_MAX_REPS + 1),
+    ).toBeNull();
   });
 
   it('aggregates completed volume, reps, e1RM and RPE by exercise', () => {

@@ -280,7 +280,9 @@ runDbTests('database migration integration', () => {
       ),
     ).rejects.toMatchObject({ code: '23514' });
 
-    await pool.query('delete from social_workout_posts where id = $1;', [postId]);
+    await pool.query('delete from social_workout_posts where id = $1;', [
+      postId,
+    ]);
     const dependentCounts = await pool.query<{
       reactions: string;
       comments: string;

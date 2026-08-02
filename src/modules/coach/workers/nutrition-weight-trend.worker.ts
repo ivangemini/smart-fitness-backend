@@ -56,7 +56,12 @@ const convertToKg = (
   if (unit === 'kg' || unit === 'kilogram' || unit === 'kilograms') {
     return { weightKg: measurement.value, unit };
   }
-  if (unit === 'lb' || unit === 'lbs' || unit === 'pound' || unit === 'pounds') {
+  if (
+    unit === 'lb' ||
+    unit === 'lbs' ||
+    unit === 'pound' ||
+    unit === 'pounds'
+  ) {
     return { weightKg: measurement.value * 0.45359237, unit };
   }
   return null;
@@ -67,10 +72,10 @@ const calculateSlopePerDay = (
 ): number => {
   const meanX =
     points.reduce((sum, point) => sum + point.offsetDays, 0) / points.length;
-  const meanY = points.reduce((sum, point) => sum + point.weightKg, 0) / points.length;
+  const meanY =
+    points.reduce((sum, point) => sum + point.weightKg, 0) / points.length;
   const numerator = points.reduce(
-    (sum, point) =>
-      sum + (point.offsetDays - meanX) * (point.weightKg - meanY),
+    (sum, point) => sum + (point.offsetDays - meanX) * (point.weightKg - meanY),
     0,
   );
   const denominator = points.reduce(

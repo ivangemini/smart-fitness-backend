@@ -2,12 +2,10 @@ import type { CoachRunWithAgents } from '../../../repositories/index.js';
 
 export const COMBINED_COACH_REVIEW_POLICY_VERSION = 'combined-coach-review-v1';
 
-export type CombinedCoachStatus = 'ready' | 'modify' | 'needs_input' | 'blocked';
+export type CombinedCoachStatus =
+  'ready' | 'modify' | 'needs_input' | 'blocked';
 export type CombinedCoachIssueSeverity =
-  | 'input_required'
-  | 'warning'
-  | 'modify'
-  | 'hard_block';
+  'input_required' | 'warning' | 'modify' | 'hard_block';
 
 export type CombinedCoachIssue = {
   code: string;
@@ -107,7 +105,9 @@ const assertChild = (
   return child.run.result;
 };
 
-const summarizeStrength = (child: CoachRunWithAgents): CombinedStrengthSummary => {
+const summarizeStrength = (
+  child: CoachRunWithAgents,
+): CombinedStrengthSummary => {
   const result = assertChild(child, 'strength', 'session_review');
   if (child.run.status === 'rejected') {
     if (result.kind !== 'strength-run-rejected') {
@@ -127,8 +127,14 @@ const summarizeStrength = (child: CoachRunWithAgents): CombinedStrengthSummary =
     throw new Error('Invalid completed strength result');
   }
   const metrics = result.metrics;
-  const completedSets = readFiniteNonnegative(metrics.completedSets, 'strength.completedSets');
-  const totalReps = readFiniteNonnegative(metrics.totalReps, 'strength.totalReps');
+  const completedSets = readFiniteNonnegative(
+    metrics.completedSets,
+    'strength.completedSets',
+  );
+  const totalReps = readFiniteNonnegative(
+    metrics.totalReps,
+    'strength.totalReps',
+  );
   if (!Number.isInteger(completedSets) || !Number.isInteger(totalReps)) {
     throw new Error('Invalid combined review integer strength metrics');
   }
@@ -137,18 +143,26 @@ const summarizeStrength = (child: CoachRunWithAgents): CombinedStrengthSummary =
     status: 'ready',
     completedSets,
     totalReps,
-    totalTonnage: readFiniteNonnegative(metrics.totalTonnage, 'strength.totalTonnage'),
+    totalTonnage: readFiniteNonnegative(
+      metrics.totalTonnage,
+      'strength.totalTonnage',
+    ),
     averageActualRpe: readNullableFinite(
       metrics.averageActualRpe,
       'strength.averageActualRpe',
       6,
       10,
     ),
-    primarySessionId: readString(result.primarySessionId, 'strength.primarySessionId'),
+    primarySessionId: readString(
+      result.primarySessionId,
+      'strength.primarySessionId',
+    ),
   };
 };
 
-const summarizeNutrition = (child: CoachRunWithAgents): CombinedNutritionSummary => {
+const summarizeNutrition = (
+  child: CoachRunWithAgents,
+): CombinedNutritionSummary => {
   const result = assertChild(child, 'nutrition', 'nutrition_review');
   if (child.run.status === 'rejected') {
     if (result.kind !== 'nutrition-run-rejected') {
@@ -176,7 +190,10 @@ const summarizeNutrition = (child: CoachRunWithAgents): CombinedNutritionSummary
     throw new Error('Invalid completed nutrition result');
   }
   const completeness = result.metrics.dataCompleteness;
-  const trackedDays = readFiniteNonnegative(completeness.trackedDays, 'nutrition.trackedDays');
+  const trackedDays = readFiniteNonnegative(
+    completeness.trackedDays,
+    'nutrition.trackedDays',
+  );
   const coveragePercent = readFiniteNonnegative(
     completeness.coveragePercent,
     'nutrition.coveragePercent',
@@ -204,18 +221,28 @@ const summarizeNutrition = (child: CoachRunWithAgents): CombinedNutritionSummary
     averageCaloriesPerTrackedDay:
       perTrackedDay === null
         ? null
-        : readFiniteNonnegative(perTrackedDay.calories, 'nutrition.averageCalories'),
+        : readFiniteNonnegative(
+            perTrackedDay.calories,
+            'nutrition.averageCalories',
+          ),
     averageProteinPerTrackedDay:
       perTrackedDay === null
         ? null
-        : readFiniteNonnegative(perTrackedDay.protein, 'nutrition.averageProtein'),
+        : readFiniteNonnegative(
+            perTrackedDay.protein,
+            'nutrition.averageProtein',
+          ),
     targetAvailable: result.targetAvailable,
     agentReadiness: readinessStatus,
   };
 };
 
 const summarizeSafety = (child: CoachRunWithAgents): CombinedSafetySummary => {
-  const result = assertChild(child, 'safety_recovery', 'safety_recovery_review');
+  const result = assertChild(
+    child,
+    'safety_recovery',
+    'safety_recovery_review',
+  );
   const expectedKind =
     child.run.status === 'rejected'
       ? 'safety-recovery-run-rejected'
@@ -233,7 +260,10 @@ const summarizeSafety = (child: CoachRunWithAgents): CombinedSafetySummary => {
   ) {
     throw new Error('Invalid safety recovery status');
   }
-  if (!Array.isArray(readiness.restrictions) || !Array.isArray(readiness.issues)) {
+  if (
+    !Array.isArray(readiness.restrictions) ||
+    !Array.isArray(readiness.issues)
+  ) {
     throw new Error('Invalid safety recovery collections');
   }
   const multiplier = readFiniteNonnegative(
@@ -284,7 +314,8 @@ export const evaluateCombinedCoachReview = (input: {
       code: 'COMBINED_STRENGTH_INPUT_REQUIRED',
       severity: 'input_required',
       domain: 'strength',
-      message: 'A completed workout with sufficient normalized sets is required.',
+      message:
+        'A completed workout with sufficient normalized sets is required.',
     });
   }
   if (nutrition.status === 'needs_input') {
@@ -292,7 +323,8 @@ export const evaluateCombinedCoachReview = (input: {
       code: 'COMBINED_NUTRITION_INPUT_REQUIRED',
       severity: 'input_required',
       domain: 'nutrition',
-      message: 'Nutrition history and profile inputs are not ready for a combined review.',
+      message:
+        'Nutrition history and profile inputs are not ready for a combined review.',
     });
   }
   if (
@@ -304,7 +336,8 @@ export const evaluateCombinedCoachReview = (input: {
       code: 'COMBINED_NUTRITION_COVERAGE_PARTIAL',
       severity: 'warning',
       domain: 'nutrition',
-      message: 'Nutrition history is usable but does not cover every calendar day.',
+      message:
+        'Nutrition history is usable but does not cover every calendar day.',
     });
   }
   if (safety.status === 'needs_input') {
@@ -312,21 +345,24 @@ export const evaluateCombinedCoachReview = (input: {
       code: 'COMBINED_RECOVERY_INPUT_REQUIRED',
       severity: 'input_required',
       domain: 'safety_recovery',
-      message: 'A recent recovery check-in with sufficient signals is required.',
+      message:
+        'A recent recovery check-in with sufficient signals is required.',
     });
   } else if (safety.status === 'blocked') {
     issues.push({
       code: 'COMBINED_TRAINING_BLOCKED',
       severity: 'hard_block',
       domain: 'safety_recovery',
-      message: 'An explicit self-reported limitation currently pauses training.',
+      message:
+        'An explicit self-reported limitation currently pauses training.',
     });
   } else if (safety.status === 'modify') {
     issues.push({
       code: 'COMBINED_TRAINING_MODIFICATION_REQUIRED',
       severity: 'modify',
       domain: 'safety_recovery',
-      message: 'The deterministic recovery policy requires load or movement modification.',
+      message:
+        'The deterministic recovery policy requires load or movement modification.',
     });
   }
 

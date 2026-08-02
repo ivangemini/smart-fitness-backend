@@ -140,10 +140,13 @@ describe('workout template sync dispatcher', () => {
       deletedAt: appliedAt,
     });
 
-    repositories.workoutTemplates.getById = vi.fn(async () => ({
-      id: templateId,
-      userId: '99999999-9999-4999-8999-999999999999',
-    } as never));
+    repositories.workoutTemplates.getById = vi.fn(
+      async () =>
+        ({
+          id: templateId,
+          userId: '99999999-9999-4999-8999-999999999999',
+        }) as never,
+    );
     await expect(
       applyDispatchedSyncEntityOperation(
         repositories,

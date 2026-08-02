@@ -58,7 +58,9 @@ const proposalResult = (changed = true) => {
   };
 };
 
-const recoveredOperation = (payloadOverrides: Record<string, unknown> = {}) => ({
+const recoveredOperation = (
+  payloadOverrides: Record<string, unknown> = {},
+) => ({
   id: '55555555-5555-4555-8555-555555555555',
   userId,
   deviceId,
@@ -86,11 +88,13 @@ const recoveredOperation = (payloadOverrides: Record<string, unknown> = {}) => (
   updatedBy: userId,
 });
 
-const createHarness = (options: {
-  changed?: boolean;
-  currentRevision?: bigint;
-  existingOperation?: Record<string, unknown> | null;
-} = {}) => {
+const createHarness = (
+  options: {
+    changed?: boolean;
+    currentRevision?: bigint;
+    existingOperation?: Record<string, unknown> | null;
+  } = {},
+) => {
   let run: CoachRunRow = {
     id: runId,
     userId,
@@ -113,18 +117,21 @@ const createHarness = (options: {
     run,
     agentRuns: [],
   }));
-  const updateRun = vi.fn(async (input: UpdateCoachRunInput): Promise<CoachRunRow> => {
-    run = {
-      ...run,
-      status: input.status,
-      ...(input.result === undefined ? {} : { result: input.result }),
-      updatedAt: input.updatedAt ?? now,
-    };
-    return run;
-  });
-  const currentTargets = (options.changed ?? true)
-    ? { calories: 2200, proteinGrams: 170, carbsGrams: 250, fatGrams: 70 }
-    : { calories: 2200, proteinGrams: 170, carbsGrams: 222, fatGrams: 70 };
+  const updateRun = vi.fn(
+    async (input: UpdateCoachRunInput): Promise<CoachRunRow> => {
+      run = {
+        ...run,
+        status: input.status,
+        ...(input.result === undefined ? {} : { result: input.result }),
+        updatedAt: input.updatedAt ?? now,
+      };
+      return run;
+    },
+  );
+  const currentTargets =
+    (options.changed ?? true)
+      ? { calories: 2200, proteinGrams: 170, carbsGrams: 250, fatGrams: 70 }
+      : { calories: 2200, proteinGrams: 170, carbsGrams: 222, fatGrams: 70 };
   const getById = vi.fn(async () => ({
     id: targetId,
     userId,
@@ -144,7 +151,9 @@ const createHarness = (options: {
     coachRuns: { getWithAgents, updateRun },
     nutritionTargets: { getById },
     sync: {
-      findOperationByIdempotencyKey: vi.fn(async () => options.existingOperation ?? null),
+      findOperationByIdempotencyKey: vi.fn(
+        async () => options.existingOperation ?? null,
+      ),
       getLatestRevisionValue: vi.fn(async () => 20),
     },
   } as unknown as RepositoryLayer;
@@ -226,7 +235,12 @@ describe('nutrition target confirmation service', () => {
     const harness = createHarness({ currentRevision: 12n });
 
     await expect(
-      harness.service.confirm({ runId, userId, deviceId, idempotencyKey: 'confirm-1' }),
+      harness.service.confirm({
+        runId,
+        userId,
+        deviceId,
+        idempotencyKey: 'confirm-1',
+      }),
     ).rejects.toMatchObject({ code: 'COACH_TARGET_STALE' });
     expect(harness.push).not.toHaveBeenCalled();
   });
@@ -270,8 +284,15 @@ describe('nutrition target confirmation service', () => {
     });
 
     await expect(
-      harness.service.confirm({ runId, userId, deviceId, idempotencyKey: 'confirm-1' }),
-    ).rejects.toMatchObject({ code: 'COACH_CONFIRMATION_IDEMPOTENCY_CONFLICT' });
+      harness.service.confirm({
+        runId,
+        userId,
+        deviceId,
+        idempotencyKey: 'confirm-1',
+      }),
+    ).rejects.toMatchObject({
+      code: 'COACH_CONFIRMATION_IDEMPOTENCY_CONFLICT',
+    });
     expect(harness.getById).not.toHaveBeenCalled();
     expect(harness.push).not.toHaveBeenCalled();
   });

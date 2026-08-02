@@ -15,7 +15,7 @@ const variant = (assetId: string, name: string, size: number) => {
     height: size,
     mimeType: 'image/jpeg',
     contentHash,
-    url: `https://media.test.invalid/public/social-media/v1/${randomUUID()}/${assetId}/${name}/${contentHash}.jpg`,
+    url: `https://media.test.invalid/public/social-media/v1/${assetId}/${name}/${contentHash}.jpg`,
   };
 };
 

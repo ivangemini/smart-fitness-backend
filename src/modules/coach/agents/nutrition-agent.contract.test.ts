@@ -44,7 +44,8 @@ const output = {
   caveatCodes: ['target_requires_confirmation'] as const,
   dataQuality: 'strong' as const,
   confidence: 0.86,
-  userSummary: 'Keep the current calorie target and reassess after two weeks of consistent tracking.',
+  userSummary:
+    'Keep the current calorie target and reassess after two weeks of consistent tracking.',
 };
 
 describe('nutrition agent contract', () => {

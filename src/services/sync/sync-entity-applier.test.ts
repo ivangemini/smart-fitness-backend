@@ -48,7 +48,10 @@ const makeWorkoutOperation = (
 
 const makeRepositories = () => {
   const upsertWorkoutSession = vi.fn(async () => ({ id: sessionId, userId }));
-  const softDeleteWorkoutSession = vi.fn(async () => ({ id: sessionId, userId }));
+  const softDeleteWorkoutSession = vi.fn(async () => ({
+    id: sessionId,
+    userId,
+  }));
 
   const repositories = {
     workoutSessions: {

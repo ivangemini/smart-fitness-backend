@@ -6,7 +6,8 @@ const testConfig = {
   NODE_ENV: 'test' as const,
   PORT: 3000,
   HOST: '127.0.0.1',
-  DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/smart_fitness_backend_test',
+  DATABASE_URL:
+    'postgresql://postgres:postgres@localhost:5432/smart_fitness_backend_test',
   LOG_LEVEL: 'silent' as const,
   APP_VERSION: '1.0.0-test',
 };

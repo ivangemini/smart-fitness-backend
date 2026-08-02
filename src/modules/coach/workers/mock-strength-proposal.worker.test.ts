@@ -74,12 +74,19 @@ describe('mock strength proposal worker', () => {
   it('adjusts load deterministically from recorded RPE and rounds to 0.5 kg', () => {
     const result = createMockStrengthProposal(context);
 
-    expect(result.sets.map((set) => ({ adjustment: set.adjustment, weight: set.weight }))).toEqual([
+    expect(
+      result.sets.map((set) => ({
+        adjustment: set.adjustment,
+        weight: set.weight,
+      })),
+    ).toEqual([
       { adjustment: 'increase', weight: 82 },
       { adjustment: 'maintain', weight: 80 },
       { adjustment: 'decrease', weight: 78 },
     ]);
     expect(result.sets.every((set) => set.targetRpe === 8)).toBe(true);
-    expect(result.summary).toBe('1 increased, 1 maintained, 1 reduced based on recorded RPE.');
+    expect(result.summary).toBe(
+      '1 increased, 1 maintained, 1 reduced based on recorded RPE.',
+    );
   });
 });

@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Database } from '../../db/client.js';
-import type { CoachRunWithAgents, RepositoryLayer } from '../../repositories/index.js';
+import type {
+  CoachRunWithAgents,
+  RepositoryLayer,
+} from '../../repositories/index.js';
 import type { CoachRunRow } from '../../schema/coach/index.js';
 import type { SyncOperationRow } from '../../schema/sync/sync-operations.js';
 import type { SyncService } from '../sync/index.js';
@@ -109,7 +112,10 @@ const createHarness = (existingOperation: SyncOperationRow | null = null) => {
   let run = makeRun();
   const getWithAgents = vi.fn(async () => run);
   const updateRun = vi.fn(
-    async (input: { result?: Record<string, unknown> | null; updatedAt?: Date }) => {
+    async (input: {
+      result?: Record<string, unknown> | null;
+      updatedAt?: Date;
+    }) => {
       run = {
         ...run,
         run: {

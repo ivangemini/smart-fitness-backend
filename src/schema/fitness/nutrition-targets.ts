@@ -1,7 +1,11 @@
 import { pgTable, index, integer, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import { users } from '../users.js';
-import { createSyncColumns, createSyncIndexes, createUserIndex } from '../common.js';
+import {
+  createSyncColumns,
+  createSyncIndexes,
+  createUserIndex,
+} from '../common.js';
 
 export const nutritionTargets = pgTable(
   'nutrition_targets',
@@ -10,8 +14,14 @@ export const nutritionTargets = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    effectiveFrom: timestamp('effective_from', { withTimezone: true, mode: 'date' }).notNull(),
-    effectiveTo: timestamp('effective_to', { withTimezone: true, mode: 'date' }),
+    effectiveFrom: timestamp('effective_from', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
+    effectiveTo: timestamp('effective_to', {
+      withTimezone: true,
+      mode: 'date',
+    }),
     calories: integer('calories').notNull(),
     proteinGrams: integer('protein_grams').notNull(),
     carbsGrams: integer('carbs_grams').notNull(),

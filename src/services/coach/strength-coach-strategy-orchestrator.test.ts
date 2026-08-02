@@ -10,7 +10,10 @@ import type {
   UpdateCoachAgentRunInput,
   UpdateCoachRunInput,
 } from '../../repositories/index.js';
-import type { CoachAgentRunRow, CoachRunRow } from '../../schema/coach/index.js';
+import type {
+  CoachAgentRunRow,
+  CoachRunRow,
+} from '../../schema/coach/index.js';
 import { createStrengthCoachOrchestrator } from './strength-coach-orchestrator.js';
 
 const userId = '11111111-1111-4111-8111-111111111111';
@@ -55,7 +58,8 @@ const validProposal = {
   caveatCodes: ['requires_confirmation', 'limitations_not_available'],
   dataQuality: 'sufficient',
   confidence: 0.84,
-  userSummary: 'Progress one set and maintain the remaining work within policy.',
+  userSummary:
+    'Progress one set and maintain the remaining work within policy.',
 } as const;
 
 const invalidProposal = {
@@ -72,42 +76,52 @@ const createHarness = () => {
   let run: CoachRunRow | null = null;
   let agentRuns: CoachAgentRunRow[] = [];
 
-  const createRun = vi.fn(async (input: CreateCoachRunInput): Promise<CoachRunRow> => {
-    run = {
-      id: runId,
-      userId: input.userId,
-      domain: input.domain,
-      requestType: input.requestType,
-      status: 'queued',
-      idempotencyKey: input.idempotencyKey ?? null,
-      requestData: input.requestData,
-      contextSnapshot: null,
-      result: null,
-      error: null,
-      policyVersions: input.policyVersions,
-      requestedAt: input.requestedAt ?? now,
-      startedAt: null,
-      completedAt: null,
-      createdAt: input.requestedAt ?? now,
-      updatedAt: input.requestedAt ?? now,
-    };
-    return run;
-  });
+  const createRun = vi.fn(
+    async (input: CreateCoachRunInput): Promise<CoachRunRow> => {
+      run = {
+        id: runId,
+        userId: input.userId,
+        domain: input.domain,
+        requestType: input.requestType,
+        status: 'queued',
+        idempotencyKey: input.idempotencyKey ?? null,
+        requestData: input.requestData,
+        contextSnapshot: null,
+        result: null,
+        error: null,
+        policyVersions: input.policyVersions,
+        requestedAt: input.requestedAt ?? now,
+        startedAt: null,
+        completedAt: null,
+        createdAt: input.requestedAt ?? now,
+        updatedAt: input.requestedAt ?? now,
+      };
+      return run;
+    },
+  );
 
-  const updateRun = vi.fn(async (input: UpdateCoachRunInput): Promise<CoachRunRow> => {
-    if (!run) throw new Error('Run was not created');
-    run = {
-      ...run,
-      status: input.status,
-      ...(input.contextSnapshot === undefined ? {} : { contextSnapshot: input.contextSnapshot }),
-      ...(input.result === undefined ? {} : { result: input.result }),
-      ...(input.error === undefined ? {} : { error: input.error }),
-      ...(input.startedAt === undefined ? {} : { startedAt: input.startedAt }),
-      ...(input.completedAt === undefined ? {} : { completedAt: input.completedAt }),
-      updatedAt: input.updatedAt ?? now,
-    };
-    return run;
-  });
+  const updateRun = vi.fn(
+    async (input: UpdateCoachRunInput): Promise<CoachRunRow> => {
+      if (!run) throw new Error('Run was not created');
+      run = {
+        ...run,
+        status: input.status,
+        ...(input.contextSnapshot === undefined
+          ? {}
+          : { contextSnapshot: input.contextSnapshot }),
+        ...(input.result === undefined ? {} : { result: input.result }),
+        ...(input.error === undefined ? {} : { error: input.error }),
+        ...(input.startedAt === undefined
+          ? {}
+          : { startedAt: input.startedAt }),
+        ...(input.completedAt === undefined
+          ? {}
+          : { completedAt: input.completedAt }),
+        updatedAt: input.updatedAt ?? now,
+      };
+      return run;
+    },
+  );
 
   const createAgentRun = vi.fn(
     async (input: CreateCoachAgentRunInput): Promise<CoachAgentRunRow> => {
@@ -141,7 +155,9 @@ const createHarness = () => {
         status: input.status,
         ...(input.output === undefined ? {} : { output: input.output }),
         ...(input.error === undefined ? {} : { error: input.error }),
-        ...(input.completedAt === undefined ? {} : { completedAt: input.completedAt }),
+        ...(input.completedAt === undefined
+          ? {}
+          : { completedAt: input.completedAt }),
         updatedAt: input.updatedAt ?? now,
       };
       agentRuns = agentRuns.map((agentRun) =>
@@ -155,7 +171,9 @@ const createHarness = () => {
     run
       ? {
           run,
-          agentRuns: [...agentRuns].sort((left, right) => left.sequence - right.sequence),
+          agentRuns: [...agentRuns].sort(
+            (left, right) => left.sequence - right.sequence,
+          ),
         }
       : null,
   );

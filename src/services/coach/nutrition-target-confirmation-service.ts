@@ -158,7 +158,10 @@ const toSafeRevision = (value: bigint): number => {
   return revision;
 };
 
-const targetsEqual = (left: NutritionTargets, right: NutritionTargets): boolean =>
+const targetsEqual = (
+  left: NutritionTargets,
+  right: NutritionTargets,
+): boolean =>
   left.calories === right.calories &&
   left.protein === right.protein &&
   left.carbs === right.carbs &&
@@ -186,7 +189,9 @@ const strategyTargets = (proposal: NutritionAgentOutput): NutritionTargets => ({
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const parsePersistedResult = (runWithAgents: CoachRunWithAgents): PersistedProposalResult => {
+const parsePersistedResult = (
+  runWithAgents: CoachRunWithAgents,
+): PersistedProposalResult => {
   const { run } = runWithAgents;
   if (run.requestType === 'nutrition_target_proposal') {
     return persistedTargetResultSchema.parse(run.result);
@@ -201,9 +206,12 @@ const parsePersistedResult = (runWithAgents: CoachRunWithAgents): PersistedPropo
   );
 };
 
-const getStrategyAgentContext = (runWithAgents: CoachRunWithAgents): NutritionAgentContext => {
+const getStrategyAgentContext = (
+  runWithAgents: CoachRunWithAgents,
+): NutritionAgentContext => {
   const agentRun = runWithAgents.agentRuns.find(
-    (item) => item.agentName === NUTRITION_AGENT_NAME && item.status === 'completed',
+    (item) =>
+      item.agentName === NUTRITION_AGENT_NAME && item.status === 'completed',
   );
   if (!agentRun) {
     throw new AppError(
@@ -265,7 +273,10 @@ const resolveConfirmableProposal = (
     carbs: contextSnapshot.target.carbs,
     fats: contextSnapshot.target.fats,
   };
-  if (!agentContext.currentTarget || !targetsEqual(agentContext.currentTarget, currentTargets)) {
+  if (
+    !agentContext.currentTarget ||
+    !targetsEqual(agentContext.currentTarget, currentTargets)
+  ) {
     throw new AppError(
       409,
       'COACH_STRATEGY_CONTEXT_MISMATCH',
@@ -287,7 +298,10 @@ const resolveConfirmableProposal = (
     }),
     changed: !targetsEqual(currentTargets, proposedTargets),
     revalidate: () => {
-      const guardrail = validateNutritionStrategyProposal(agentContext, result.proposal);
+      const guardrail = validateNutritionStrategyProposal(
+        agentContext,
+        result.proposal,
+      );
       if (guardrail.status !== 'valid') {
         throw new AppError(
           409,
@@ -341,7 +355,10 @@ export const createNutritionTargetConfirmationService = (
   const syncService = options.syncService ?? createSyncService(db);
   const now = options.now ?? (() => new Date());
 
-  const loadRun = async (userId: string, runId: string): Promise<CoachRunWithAgents> => {
+  const loadRun = async (
+    userId: string,
+    runId: string,
+  ): Promise<CoachRunWithAgents> => {
     const run = await repositories.coachRuns.getWithAgents(runId, userId);
     if (!run) {
       throw new AppError(404, 'COACH_RUN_NOT_FOUND', 'Coach run was not found');
@@ -373,7 +390,9 @@ export const createNutritionTargetConfirmationService = (
     return loadRun(runWithAgents.run.userId, runWithAgents.run.id);
   };
 
-  const confirm = async (input: ConfirmNutritionTargetInput): Promise<CoachRunWithAgents> => {
+  const confirm = async (
+    input: ConfirmNutritionTargetInput,
+  ): Promise<CoachRunWithAgents> => {
     const runWithAgents = await loadRun(input.userId, input.runId);
     const { run } = runWithAgents;
     if (
@@ -393,11 +412,15 @@ export const createNutritionTargetConfirmationService = (
     if (result.applied) return runWithAgents;
 
     const proposal = resolveConfirmableProposal(runWithAgents, result);
-    const confirmationKey = createConfirmationKey(input.runId, input.idempotencyKey);
-    const existingOperation = await repositories.sync.findOperationByIdempotencyKey(
-      input.userId,
-      confirmationKey,
+    const confirmationKey = createConfirmationKey(
+      input.runId,
+      input.idempotencyKey,
     );
+    const existingOperation =
+      await repositories.sync.findOperationByIdempotencyKey(
+        input.userId,
+        confirmationKey,
+      );
     if (existingOperation) {
       if (!recoveredOperationMatches(existingOperation, proposal)) {
         throw new AppError(
@@ -415,8 +438,14 @@ export const createNutritionTargetConfirmationService = (
       );
     }
 
-    const currentTarget = await repositories.nutritionTargets.getById(proposal.targetId);
-    if (!currentTarget || currentTarget.userId !== input.userId || currentTarget.deletedAt) {
+    const currentTarget = await repositories.nutritionTargets.getById(
+      proposal.targetId,
+    );
+    if (
+      !currentTarget ||
+      currentTarget.userId !== input.userId ||
+      currentTarget.deletedAt
+    ) {
       throw new AppError(
         409,
         'COACH_TARGET_UNAVAILABLE',
@@ -453,7 +482,9 @@ export const createNutritionTargetConfirmationService = (
     }
 
     const timestamp = now();
-    const serverRevision = await repositories.sync.getLatestRevisionValue(input.userId);
+    const serverRevision = await repositories.sync.getLatestRevisionValue(
+      input.userId,
+    );
     const syncResult = await syncService.push(input.userId, {
       deviceId: input.deviceId,
       clientRevision: serverRevision,
@@ -481,7 +512,11 @@ export const createNutritionTargetConfirmationService = (
     const operation = syncResult.appliedOperations.find(
       (item) => item.idempotencyKey === confirmationKey,
     );
-    if (!operation || operation.status !== 'applied' || operation.appliedAt === null) {
+    if (
+      !operation ||
+      operation.status !== 'applied' ||
+      operation.appliedAt === null
+    ) {
       throw new AppError(
         409,
         'COACH_CONFIRMATION_SYNC_CONFLICT',

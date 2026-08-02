@@ -129,9 +129,7 @@ export const socialReports = pgTable(
     targetSnapshot: jsonb('target_snapshot')
       .$type<SocialReportTargetSnapshotV1>()
       .notNull()
-      .default(
-        sql`'{"schemaVersion":1,"targetType":"unavailable"}'::jsonb`,
-      ),
+      .default(sql`'{"schemaVersion":1,"targetType":"unavailable"}'::jsonb`),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),

@@ -16,10 +16,7 @@ import {
   postIsNotModerationRestricted,
   profileIsNotModerationRestricted,
 } from './social-moderation-visibility.js';
-import {
-  socialBlocks,
-  socialFollows,
-} from '../schema/social-graph.js';
+import { socialBlocks, socialFollows } from '../schema/social-graph.js';
 import {
   socialProfiles,
   type SocialProfileRow,
@@ -73,10 +70,7 @@ export class SocialWorkoutCommentRepository extends BaseRepository {
               this.db,
               socialWorkoutComments.postId,
             ),
-            commentIsNotModerationRestricted(
-              this.db,
-              socialWorkoutComments.id,
-            ),
+            commentIsNotModerationRestricted(this.db, socialWorkoutComments.id),
           ),
         )
         .limit(1);
@@ -111,7 +105,9 @@ export class SocialWorkoutCommentRepository extends BaseRepository {
         input.idempotencyKey,
       );
       if (!replayed) {
-        throw new Error('Social workout comment insert returned no visible row');
+        throw new Error(
+          'Social workout comment insert returned no visible row',
+        );
       }
       return replayed;
     }, 'Failed to create social workout comment');
@@ -127,16 +123,10 @@ export class SocialWorkoutCommentRepository extends BaseRepository {
       const conditions = [
         eq(socialWorkoutComments.postId, postId),
         isNull(socialWorkoutPosts.deletedAt),
-        profileIsNotModerationRestricted(
-          this.db,
-          socialWorkoutComments.userId,
-        ),
+        profileIsNotModerationRestricted(this.db, socialWorkoutComments.userId),
         profileIsNotModerationRestricted(this.db, socialWorkoutPosts.userId),
         postIsNotModerationRestricted(this.db, socialWorkoutPosts.id),
-        commentIsNotModerationRestricted(
-          this.db,
-          socialWorkoutComments.id,
-        ),
+        commentIsNotModerationRestricted(this.db, socialWorkoutComments.id),
         or(
           eq(socialWorkoutComments.userId, viewerUserId),
           eq(socialProfiles.visibility, 'public'),
@@ -163,16 +153,10 @@ export class SocialWorkoutCommentRepository extends BaseRepository {
               or(
                 and(
                   eq(socialBlocks.blockerUserId, viewerUserId),
-                  eq(
-                    socialBlocks.blockedUserId,
-                    socialWorkoutComments.userId,
-                  ),
+                  eq(socialBlocks.blockedUserId, socialWorkoutComments.userId),
                 ),
                 and(
-                  eq(
-                    socialBlocks.blockerUserId,
-                    socialWorkoutComments.userId,
-                  ),
+                  eq(socialBlocks.blockerUserId, socialWorkoutComments.userId),
                   eq(socialBlocks.blockedUserId, viewerUserId),
                 ),
               ),

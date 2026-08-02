@@ -56,8 +56,18 @@ describe('Combined Nutrition reconciliation', () => {
         input({
           nutrition: {
             status: 'ready',
-            currentTargets: { calories: 2400, protein: 160, carbs: 280, fats: 70 },
-            proposedTargets: { calories: 2500, protein: 165, carbs: 300, fats: 70 },
+            currentTargets: {
+              calories: 2400,
+              protein: 160,
+              carbs: 280,
+              fats: 70,
+            },
+            proposedTargets: {
+              calories: 2500,
+              protein: 165,
+              carbs: 300,
+              fats: 70,
+            },
             changed: true,
           },
           effectiveStrength: {

@@ -39,7 +39,9 @@ describe('production CORS behavior', () => {
     });
 
     expect(response.statusCode).toBe(204);
-    expect(response.headers['access-control-allow-origin']).toBe('https://app.example.com');
+    expect(response.headers['access-control-allow-origin']).toBe(
+      'https://app.example.com',
+    );
     expect(response.headers['access-control-allow-credentials']).toBe('true');
   });
 

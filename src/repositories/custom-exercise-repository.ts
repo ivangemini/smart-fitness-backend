@@ -7,7 +7,8 @@ import {
 } from '../schema/fitness/custom-exercises.js';
 
 export type CustomExerciseDifficulty = 'beginner' | 'intermediate' | 'advanced';
-export type CustomExerciseType = 'compound' | 'isolation' | 'cardio' | 'mobility' | 'skill';
+export type CustomExerciseType =
+  'compound' | 'isolation' | 'cardio' | 'mobility' | 'skill';
 
 export type CustomExerciseSnapshot = {
   schemaVersion: 1;
@@ -108,7 +109,9 @@ export class CustomExerciseRepository extends BaseRepository {
     }, 'Failed to upsert custom exercise');
   }
 
-  async softDelete(input: DeleteCustomExerciseInput): Promise<CustomExerciseRow | null> {
+  async softDelete(
+    input: DeleteCustomExerciseInput,
+  ): Promise<CustomExerciseRow | null> {
     return this.execute(async () => {
       const [updated] = await this.db
         .update(customExercises)

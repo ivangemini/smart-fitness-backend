@@ -1,4 +1,12 @@
-import { boolean, integer, jsonb, pgTable, text, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  uniqueIndex,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 import { createSyncColumns, createSyncIndexes } from '../common.js';
 
@@ -19,7 +27,10 @@ export const exerciseCatalog = pgTable(
     isCustom: boolean('is_custom').notNull().default(false),
     metadata: jsonb('metadata').$type<Record<string, unknown>>(),
   },
-  (table) => [uniqueIndex('exercise_catalog_name_unique').on(table.name), ...createSyncIndexes('exercise_catalog', table)],
+  (table) => [
+    uniqueIndex('exercise_catalog_name_unique').on(table.name),
+    ...createSyncIndexes('exercise_catalog', table),
+  ],
 );
 
 export type ExerciseCatalogRow = typeof exerciseCatalog.$inferSelect;

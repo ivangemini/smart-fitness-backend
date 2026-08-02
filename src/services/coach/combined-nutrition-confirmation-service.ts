@@ -288,7 +288,11 @@ export const createCombinedNutritionConfirmationService = (
       });
     }
 
-    const review = evaluateCombinedCoachProposal({ strength, nutrition, safety });
+    const review = evaluateCombinedCoachProposal({
+      strength,
+      nutrition,
+      safety,
+    });
     assertConfirmableReview(review);
     const confirmedNutrition = await nutritionConfirmationService.confirm({
       runId: nutrition.run.id,

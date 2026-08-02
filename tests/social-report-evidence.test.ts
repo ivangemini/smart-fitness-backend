@@ -106,7 +106,7 @@ runTests('social report evidence', () => {
         height: size,
         mimeType: 'image/jpeg',
         contentHash,
-        url: `https://media.test.invalid/public/social-media/v1/${session.user.id}/${assetId}/${name}/${contentHash}.jpg`,
+        url: `https://media.test.invalid/public/social-media/v1/${assetId}/${name}/${contentHash}.jpg`,
       };
     };
     const descriptor = {

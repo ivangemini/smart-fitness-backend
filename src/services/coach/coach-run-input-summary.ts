@@ -5,10 +5,7 @@ import type {
 
 export const COACH_RUN_INPUT_SUMMARY_SCHEMA_VERSION = 1 as const;
 
-export type CoachInputDomain =
-  | 'nutrition'
-  | 'strength'
-  | 'safety_recovery';
+export type CoachInputDomain = 'nutrition' | 'strength' | 'safety_recovery';
 
 export type NutritionInputCoverage = {
   domain: 'nutrition';
@@ -48,9 +45,7 @@ export type SafetyRecoveryInputCoverage = {
 };
 
 export type CoachInputCoverage =
-  | NutritionInputCoverage
-  | StrengthInputCoverage
-  | SafetyRecoveryInputCoverage;
+  NutritionInputCoverage | StrengthInputCoverage | SafetyRecoveryInputCoverage;
 
 export type CoachRunInputSummary = {
   schemaVersion: typeof COACH_RUN_INPUT_SUMMARY_SCHEMA_VERSION;

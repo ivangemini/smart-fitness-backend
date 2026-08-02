@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { CoachRunWithAgents, RepositoryLayer } from '../../repositories/index.js';
-import type { CoachAgentRunRow, CoachRunRow } from '../../schema/coach/index.js';
+import type {
+  CoachRunWithAgents,
+  RepositoryLayer,
+} from '../../repositories/index.js';
+import type {
+  CoachAgentRunRow,
+  CoachRunRow,
+} from '../../schema/coach/index.js';
 import {
   evaluateNutritionSourceTrust,
   evaluateStandaloneStrengthSourceTrust,
@@ -139,12 +145,14 @@ const strengthRun = (applied = false): CoachRunWithAgents => {
   });
 };
 
-const nutritionRepositories = (input: {
-  revision?: bigint;
-  calories?: number;
-  owner?: string;
-  missing?: boolean;
-} = {}) => {
+const nutritionRepositories = (
+  input: {
+    revision?: bigint;
+    calories?: number;
+    owner?: string;
+    missing?: boolean;
+  } = {},
+) => {
   const getById = vi.fn(async () =>
     input.missing
       ? null

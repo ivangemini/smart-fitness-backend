@@ -136,9 +136,7 @@ export const assertModerationHash = (
 ): void => {
   const actual = preprocessModerationText(surface, text).contentHash;
   if (actual !== expectedHash) {
-    throw new ContentModerationError(
-      'SOCIAL_CONTENT_MODERATION_STALE_RESULT',
-    );
+    throw new ContentModerationError('SOCIAL_CONTENT_MODERATION_STALE_RESULT');
   }
 };
 
@@ -198,7 +196,10 @@ export class ContentModerationOrchestrator {
         'SOCIAL_CONTENT_MODERATION_IDEMPOTENCY_KEY_REUSE',
       );
     }
-    const preprocessed = preprocessModerationText(request.surface, request.text);
+    const preprocessed = preprocessModerationText(
+      request.surface,
+      request.text,
+    );
 
     if (!this.options.enforcementEnabled) {
       return {

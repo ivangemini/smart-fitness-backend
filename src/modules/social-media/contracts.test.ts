@@ -6,7 +6,6 @@ import { socialMediaPublicDescriptorSchema } from './contracts.js';
 
 const descriptor = () => {
   const assetId = randomUUID();
-  const ownerId = randomUUID();
   const makeVariant = (name: string, size: number) => {
     const contentHash = 'a'.repeat(64);
     return {
@@ -14,7 +13,7 @@ const descriptor = () => {
       height: size,
       mimeType: 'image/jpeg' as const,
       contentHash,
-      url: `https://media.test.invalid/public/social-media/v1/${ownerId}/${assetId}/${name}/${contentHash}.jpg`,
+      url: `https://media.test.invalid/public/social-media/v1/${assetId}/${name}/${contentHash}.jpg`,
     };
   };
   return {
@@ -49,7 +48,7 @@ describe('socialMediaPublicDescriptorSchema', () => {
     for (const url of [
       'https://example.com/avatar.jpg',
       'http://media.test.invalid/public/social-media/v1/x.jpg',
-      `https://media.test.invalid/public/social-media/v1/${randomUUID()}/${randomUUID()}/avatar_64/${'a'.repeat(64)}.jpg`,
+      `https://media.test.invalid/public/social-media/v1/${randomUUID()}/avatar_64/${'a'.repeat(64)}.jpg`,
     ]) {
       const input = descriptor();
       input.variants.avatar_64.url = url;

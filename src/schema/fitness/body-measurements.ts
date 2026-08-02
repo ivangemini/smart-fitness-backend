@@ -1,7 +1,19 @@
-import { pgTable, index, numeric, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  index,
+  numeric,
+  text,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 import { users } from '../users.js';
-import { createSyncColumns, createSyncIndexes, createUserIndex } from '../common.js';
+import {
+  createSyncColumns,
+  createSyncIndexes,
+  createUserIndex,
+} from '../common.js';
 
 export const bodyMeasurements = pgTable(
   'body_measurements',
@@ -10,10 +22,17 @@ export const bodyMeasurements = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    measuredAt: timestamp('measured_at', { withTimezone: true, mode: 'date' }).notNull(),
+    measuredAt: timestamp('measured_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
     measurementType: varchar('measurement_type', { length: 64 }).notNull(),
     bodyPart: varchar('body_part', { length: 64 }),
-    value: numeric('value', { precision: 8, scale: 3, mode: 'number' }).notNull(),
+    value: numeric('value', {
+      precision: 8,
+      scale: 3,
+      mode: 'number',
+    }).notNull(),
     unit: varchar('unit', { length: 32 }).notNull(),
     notes: text('notes'),
   },

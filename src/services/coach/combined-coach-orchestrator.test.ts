@@ -141,7 +141,9 @@ const createHarness = (existingRun: CoachRunRow | null = null) => {
           : { contextSnapshot: input.contextSnapshot }),
         ...(input.result === undefined ? {} : { result: input.result }),
         ...(input.error === undefined ? {} : { error: input.error }),
-        ...(input.startedAt === undefined ? {} : { startedAt: input.startedAt }),
+        ...(input.startedAt === undefined
+          ? {}
+          : { startedAt: input.startedAt }),
         ...(input.completedAt === undefined
           ? {}
           : { completedAt: input.completedAt }),
@@ -222,11 +224,13 @@ const createHarness = (existingRun: CoachRunRow | null = null) => {
   };
 };
 
-const childOrchestrators = (input: {
-  strength?: CoachRunWithAgents;
-  nutrition?: CoachRunWithAgents;
-  safety?: CoachRunWithAgents;
-} = {}) => {
+const childOrchestrators = (
+  input: {
+    strength?: CoachRunWithAgents;
+    nutrition?: CoachRunWithAgents;
+    safety?: CoachRunWithAgents;
+  } = {},
+) => {
   const strengthStart = vi.fn(async () => input.strength ?? strengthReady);
   const nutritionStart = vi.fn(async () => input.nutrition ?? nutritionReady);
   const safetyStart = vi.fn(async () => input.safety ?? safetyReady);
@@ -234,12 +238,18 @@ const childOrchestrators = (input: {
     strengthStart,
     nutritionStart,
     safetyStart,
-    strength: { startRun: strengthStart, getRun: vi.fn() } as unknown as StrengthCoachOrchestrator,
+    strength: {
+      startRun: strengthStart,
+      getRun: vi.fn(),
+    } as unknown as StrengthCoachOrchestrator,
     nutrition: {
       startRun: nutritionStart,
       getRun: vi.fn(),
     } as unknown as NutritionCoachOrchestrator,
-    safety: { startRun: safetyStart, getRun: vi.fn() } as unknown as SafetyRecoveryOrchestrator,
+    safety: {
+      startRun: safetyStart,
+      getRun: vi.fn(),
+    } as unknown as SafetyRecoveryOrchestrator,
   };
 };
 

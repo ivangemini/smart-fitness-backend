@@ -17,11 +17,17 @@ import {
   NutritionTargetProposalRejectedError,
 } from '../../modules/coach/workers/nutrition-target-proposal.worker.js';
 import { NUTRITION_TARGET_GUARDRAIL_POLICY_VERSION } from '../../modules/coach/workers/nutrition-target-guardrail.worker.js';
-import type { CoachRunError, CoachRunStatus } from '../../schema/coach/index.js';
+import type {
+  CoachRunError,
+  CoachRunStatus,
+} from '../../schema/coach/index.js';
 
 const NUTRITION_CONTEXT_POLICY_VERSION = `nutrition-context-v${NUTRITION_CONTEXT_SCHEMA_VERSION}`;
 
-export const createNutritionCoachPolicyVersions = (): Record<string, string> => ({
+export const createNutritionCoachPolicyVersions = (): Record<
+  string,
+  string
+> => ({
   context: NUTRITION_CONTEXT_POLICY_VERSION,
   math: NUTRITION_MATH_POLICY_VERSION,
   readiness: NUTRITION_AGENT_READINESS_POLICY_VERSION,

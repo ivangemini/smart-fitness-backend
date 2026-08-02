@@ -4,12 +4,12 @@ import type {
 } from './contracts.js';
 
 export interface ContentModerationProvider {
-  moderateText(input: TextModerationInput): Promise<TextModerationProviderResult>;
+  moderateText(
+    input: TextModerationInput,
+  ): Promise<TextModerationProviderResult>;
 }
 
-export class UnavailableContentModerationProvider
-  implements ContentModerationProvider
-{
+export class UnavailableContentModerationProvider implements ContentModerationProvider {
   async moderateText(): Promise<TextModerationProviderResult> {
     return {
       status: 'unavailable',

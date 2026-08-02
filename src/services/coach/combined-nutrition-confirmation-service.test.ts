@@ -21,9 +21,7 @@ const targetId = '99999999-9999-4999-8999-999999999999';
 const limitationId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const timestamp = new Date('2026-07-24T12:00:00.000Z');
 
-type ParentPolicy =
-  | 'combined-coach-proposal-v2'
-  | 'combined-coach-proposal-v3';
+type ParentPolicy = 'combined-coach-proposal-v2' | 'combined-coach-proposal-v3';
 
 const makeRun = (input: {
   id: string;
@@ -174,12 +172,14 @@ const parentRun = (
     },
   });
 
-const createHarness = (input: {
-  parentPolicy?: ParentPolicy;
-  nutritionApplied?: boolean;
-  proposedCalories?: number;
-  safetyBlocked?: boolean;
-} = {}) => {
+const createHarness = (
+  input: {
+    parentPolicy?: ParentPolicy;
+    nutritionApplied?: boolean;
+    proposedCalories?: number;
+    safetyBlocked?: boolean;
+  } = {},
+) => {
   let parent = parentRun(input.parentPolicy);
   const nutrition = nutritionChild(
     input.nutritionApplied,
@@ -237,7 +237,9 @@ const createService = (
   confirm,
   service: createCombinedNutritionConfirmationService({} as Database, {
     repositories: harness.repositories,
-    nutritionConfirmationService: { confirm } as NutritionTargetConfirmationService,
+    nutritionConfirmationService: {
+      confirm,
+    } as NutritionTargetConfirmationService,
     now: () => timestamp,
   }),
 });

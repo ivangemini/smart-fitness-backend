@@ -101,7 +101,10 @@ describe('fitness profile sync dispatcher', () => {
     expect(() =>
       validateDispatchedSyncEntityOperation(
         makeOperation({
-          payload: { ...(makeOperation().payload ?? {}), dateOfBirth: '2000-02-30' },
+          payload: {
+            ...(makeOperation().payload ?? {}),
+            dateOfBirth: '2000-02-30',
+          },
         }),
       ),
     ).toThrow('Invalid dateOfBirth');
@@ -117,7 +120,10 @@ describe('fitness profile sync dispatcher', () => {
     expect(() =>
       validateDispatchedSyncEntityOperation(
         makeOperation({
-          payload: { ...(makeOperation().payload ?? {}), trainingDaysPerWeek: 8 },
+          payload: {
+            ...(makeOperation().payload ?? {}),
+            trainingDaysPerWeek: 8,
+          },
         }),
       ),
     ).toThrow();

@@ -1,13 +1,4 @@
-import {
-  and,
-  desc,
-  eq,
-  isNull,
-  lt,
-  notExists,
-  or,
-  sql,
-} from 'drizzle-orm';
+import { and, desc, eq, isNull, lt, notExists, or, sql } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
 import {
@@ -78,10 +69,7 @@ export class SocialNotificationRepository extends BaseRepository {
         ),
         or(
           isNull(socialNotifications.postId),
-          postIsNotModerationRestricted(
-            this.db,
-            socialNotifications.postId,
-          ),
+          postIsNotModerationRestricted(this.db, socialNotifications.postId),
         )!,
         or(
           isNull(socialNotifications.commentId),
@@ -98,10 +86,16 @@ export class SocialNotificationRepository extends BaseRepository {
               or(
                 and(
                   eq(socialBlocks.blockerUserId, userId),
-                  eq(socialBlocks.blockedUserId, socialNotifications.actorUserId),
+                  eq(
+                    socialBlocks.blockedUserId,
+                    socialNotifications.actorUserId,
+                  ),
                 ),
                 and(
-                  eq(socialBlocks.blockerUserId, socialNotifications.actorUserId),
+                  eq(
+                    socialBlocks.blockerUserId,
+                    socialNotifications.actorUserId,
+                  ),
                   eq(socialBlocks.blockedUserId, userId),
                 ),
               ),
@@ -195,10 +189,7 @@ export class SocialNotificationRepository extends BaseRepository {
     }, 'Failed to mark social notification read');
   }
 
-  async deleteByDedupeKey(
-    userId: string,
-    dedupeKey: string,
-  ): Promise<void> {
+  async deleteByDedupeKey(userId: string, dedupeKey: string): Promise<void> {
     return this.execute(async () => {
       await this.db
         .delete(socialNotifications)

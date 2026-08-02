@@ -82,8 +82,11 @@ runTests('social notifications', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
-    await pool.query('drop schema if exists public cascade; create schema public;');
+    if (!rows[0]?.exists)
+      await adminPool.query(`create database ${databaseName};`);
+    await pool.query(
+      'drop schema if exists public cascade; create schema public;',
+    );
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },
@@ -151,10 +154,7 @@ runTests('social notifications', () => {
     return session;
   };
 
-  const listNotifications = (
-    user: UserSession,
-    query = '',
-  ) =>
+  const listNotifications = (user: UserSession, query = '') =>
     app().inject({
       method: 'GET',
       url: `/v1/social/notifications${query}`,
@@ -208,8 +208,12 @@ runTests('social notifications', () => {
       visibility: 'private',
     });
 
-    expect((await follow(requester, 'notify_private_target')).statusCode).toBe(200);
-    expect((await follow(requester, 'notify_private_target')).statusCode).toBe(200);
+    expect((await follow(requester, 'notify_private_target')).statusCode).toBe(
+      200,
+    );
+    expect((await follow(requester, 'notify_private_target')).statusCode).toBe(
+      200,
+    );
 
     const page = (await listNotifications(target)).json() as NotificationPage;
     expect(page.items).toHaveLength(1);
@@ -230,7 +234,9 @@ runTests('social notifications', () => {
       headers: auth(requester.accessToken),
     });
     expect(cancel.statusCode).toBe(200);
-    expect((await listNotifications(target)).json()).toMatchObject({ items: [] });
+    expect((await listNotifications(target)).json()).toMatchObject({
+      items: [],
+    });
   });
 
   it('removes the request event and creates an accepted-follow notification', async () => {
@@ -246,10 +252,13 @@ runTests('social notifications', () => {
       headers: auth(target.accessToken),
     });
     expect(approve.statusCode).toBe(200);
-    expect((await listNotifications(target)).json()).toMatchObject({ items: [] });
+    expect((await listNotifications(target)).json()).toMatchObject({
+      items: [],
+    });
 
-    const requesterPage =
-      (await listNotifications(requester)).json() as NotificationPage;
+    const requesterPage = (
+      await listNotifications(requester)
+    ).json() as NotificationPage;
     expect(requesterPage.items).toHaveLength(1);
     expect(requesterPage.items[0]).toMatchObject({
       type: 'follow_accepted',
@@ -288,14 +297,18 @@ runTests('social notifications', () => {
       headers: auth(reactor.accessToken),
     });
     expect(removed.statusCode).toBe(200);
-    expect((await listNotifications(author)).json()).toMatchObject({ items: [] });
+    expect((await listNotifications(author)).json()).toMatchObject({
+      items: [],
+    });
 
     await app().inject({
       method: 'PUT',
       url: `/v1/social/workout-posts/${postId}/reaction`,
       headers: auth(author.accessToken),
     });
-    expect((await listNotifications(author)).json()).toMatchObject({ items: [] });
+    expect((await listNotifications(author)).json()).toMatchObject({
+      items: [],
+    });
   });
 
   it('creates one comment notification and cascades it when the comment is deleted', async () => {
@@ -336,7 +349,9 @@ runTests('social notifications', () => {
       headers: auth(commenter.accessToken),
     });
     expect(deleted.statusCode).toBe(200);
-    expect((await listNotifications(author)).json()).toMatchObject({ items: [] });
+    expect((await listNotifications(author)).json()).toMatchObject({
+      items: [],
+    });
 
     const self = await app().inject({
       method: 'POST',
@@ -348,7 +363,9 @@ runTests('social notifications', () => {
       },
     });
     expect(self.statusCode).toBe(200);
-    expect((await listNotifications(author)).json()).toMatchObject({ items: [] });
+    expect((await listNotifications(author)).json()).toMatchObject({
+      items: [],
+    });
   });
 
   it('lists newest first with opaque pagination and rejects invalid cursors', async () => {
@@ -426,8 +443,9 @@ runTests('social notifications', () => {
       headers: auth(target.accessToken),
     });
     expect(first.statusCode).toBe(200);
-    const firstNotification = (first.json() as { notification: NotificationDto })
-      .notification;
+    const firstNotification = (
+      first.json() as { notification: NotificationDto }
+    ).notification;
     expect(firstNotification.readAt).toEqual(expect.any(String));
 
     const replay = await app().inject({
@@ -435,8 +453,9 @@ runTests('social notifications', () => {
       url: `/v1/social/notifications/${notificationId}/read`,
       headers: auth(target.accessToken),
     });
-    const replayNotification =
-      (replay.json() as { notification: NotificationDto }).notification;
+    const replayNotification = (
+      replay.json() as { notification: NotificationDto }
+    ).notification;
     expect(replay.statusCode).toBe(200);
     expect(replayNotification.readAt).toBe(firstNotification.readAt);
   });
@@ -457,8 +476,12 @@ runTests('social notifications', () => {
       headers: auth(target.accessToken),
     });
     expect(blocked.statusCode).toBe(200);
-    expect((await listNotifications(target)).json()).toMatchObject({ items: [] });
-    expect((await listNotifications(requester)).json()).toMatchObject({ items: [] });
+    expect((await listNotifications(target)).json()).toMatchObject({
+      items: [],
+    });
+    expect((await listNotifications(requester)).json()).toMatchObject({
+      items: [],
+    });
 
     const { rows } = await pool!.query<{ count: string }>(
       `select count(*)::text as count from social_notifications

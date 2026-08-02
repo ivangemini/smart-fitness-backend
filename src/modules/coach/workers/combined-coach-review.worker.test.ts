@@ -85,7 +85,10 @@ const safety = (
     id: '55555555-5555-4555-8555-555555555555',
     domain: 'safety_recovery',
     requestType: 'safety_recovery_review',
-    status: status === 'needs_input' || status === 'blocked' ? 'rejected' : 'completed',
+    status:
+      status === 'needs_input' || status === 'blocked'
+        ? 'rejected'
+        : 'completed',
     result: {
       kind:
         status === 'needs_input' || status === 'blocked'
@@ -100,11 +103,13 @@ const safety = (
     },
   });
 
-const evaluate = (input: {
-  strength?: CoachRunWithAgents;
-  nutrition?: CoachRunWithAgents;
-  safety?: CoachRunWithAgents;
-} = {}): CombinedCoachReview =>
+const evaluate = (
+  input: {
+    strength?: CoachRunWithAgents;
+    nutrition?: CoachRunWithAgents;
+    safety?: CoachRunWithAgents;
+  } = {},
+): CombinedCoachReview =>
   evaluateCombinedCoachReview({
     strength: input.strength ?? strengthReady(),
     nutrition: input.nutrition ?? nutritionReady(),
@@ -192,7 +197,8 @@ describe('Combined Coach review worker', () => {
 
   it('returns needs_input for incomplete Nutrition or recovery context', () => {
     const nutritionNeedsInput = nutritionReady();
-    if (!nutritionNeedsInput.run.result) throw new Error('Missing nutrition fixture');
+    if (!nutritionNeedsInput.run.result)
+      throw new Error('Missing nutrition fixture');
     nutritionNeedsInput.run.result.agentReadiness = { status: 'needs_input' };
 
     expect(
@@ -226,7 +232,8 @@ describe('Combined Coach review worker', () => {
 
   it('fails closed on malformed child output or an invalid load multiplier', () => {
     const malformedStrength = strengthReady();
-    if (!malformedStrength.run.result) throw new Error('Missing strength fixture');
+    if (!malformedStrength.run.result)
+      throw new Error('Missing strength fixture');
     malformedStrength.run.result.metrics = { completedSets: '8' };
     expect(() => evaluate({ strength: malformedStrength })).toThrow(
       'Invalid combined review field: strength.completedSets',

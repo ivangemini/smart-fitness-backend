@@ -118,7 +118,9 @@ const requireTargetExists = async (
     return;
   }
   if (target.targetType === 'workout_post' && target.postId) {
-    if (!(await repositories.socialReports.getWorkoutPostTarget(target.postId))) {
+    if (
+      !(await repositories.socialReports.getWorkoutPostTarget(target.postId))
+    ) {
       throw new SocialModerationRestrictionServiceError(
         'SOCIAL_MODERATION_RESTRICTION_TARGET_NOT_FOUND',
       );

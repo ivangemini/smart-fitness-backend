@@ -24,10 +24,7 @@ const requireUserId = (request: FastifyRequest): string => {
   return request.auth.user.id;
 };
 
-const rethrowRateLimitError = (
-  error: unknown,
-  reply: FastifyReply,
-): never => {
+const rethrowRateLimitError = (error: unknown, reply: FastifyReply): never => {
   if (error instanceof SocialWriteRateLimitServiceError) {
     reply.header('Retry-After', String(error.retryAfterSeconds));
     throw new AppError(429, error.code, 'Too many social write requests', {
@@ -37,9 +34,8 @@ const rethrowRateLimitError = (
   throw error;
 };
 
-export const createSocialWriteRateLimitPreHandler = (
-  action: SocialWriteRateLimitAction,
-): preHandlerHookHandler =>
+export const createSocialWriteRateLimitPreHandler =
+  (action: SocialWriteRateLimitAction): preHandlerHookHandler =>
   async (request, reply) => {
     const userId = requireUserId(request);
     try {

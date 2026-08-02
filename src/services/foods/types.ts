@@ -1,4 +1,5 @@
-export type FoodProviderName = 'local' | 'fatsecret' | 'openfoodfacts' | 'custom';
+export type FoodProviderName =
+  'local' | 'fatsecret' | 'openfoodfacts' | 'custom';
 export type FoodSourceProviderName = FoodProviderName | 'cache';
 
 export type FoodNutrients = {

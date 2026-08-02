@@ -66,8 +66,11 @@ runTests('social workout comments', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
-    await pool.query('drop schema if exists public cascade; create schema public;');
+    if (!rows[0]?.exists)
+      await adminPool.query(`create database ${databaseName};`);
+    await pool.query(
+      'drop schema if exists public cascade; create schema public;',
+    );
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },
@@ -163,11 +166,7 @@ runTests('social workout comments', () => {
       payload: { body, idempotencyKey },
     });
 
-  const listComments = (
-    user: UserSession,
-    postId: string,
-    query = '',
-  ) =>
+  const listComments = (user: UserSession, postId: string, query = '') =>
     app().inject({
       method: 'GET',
       url: `/v1/social/workout-posts/${postId}/comments${query}`,
@@ -195,7 +194,12 @@ runTests('social workout comments', () => {
     });
 
     const key = `comment-idempotency-${randomUUID()}`;
-    const first = await createComment(viewer, postId, '  Strong session  ', key);
+    const first = await createComment(
+      viewer,
+      postId,
+      '  Strong session  ',
+      key,
+    );
     const replay = await createComment(viewer, postId, 'Strong session', key);
     expect(first.statusCode).toBe(200);
     expect(replay.statusCode).toBe(200);
@@ -236,7 +240,10 @@ runTests('social workout comments', () => {
     expect(firstPageResponse.statusCode).toBe(200);
     const firstPage = firstPageResponse.json() as CommentPage;
     expect(firstPage.schemaVersion).toBe(1);
-    expect(firstPage.items.map((item) => item.body)).toEqual(['First', 'Second']);
+    expect(firstPage.items.map((item) => item.body)).toEqual([
+      'First',
+      'Second',
+    ]);
     expect(firstPage.nextCursor).toEqual(expect.any(String));
 
     const secondPageResponse = await listComments(
@@ -285,7 +292,9 @@ runTests('social workout comments', () => {
       headers: auth(commenter.accessToken),
     });
     expect(selfDeleted.statusCode).toBe(200);
-    expect((await listComments(author, postId)).json()).toMatchObject({ items: [] });
+    expect((await listComments(author, postId)).json()).toMatchObject({
+      items: [],
+    });
   });
 
   it('enforces post access, commenter privacy, and block cleanup', async () => {
@@ -319,7 +328,11 @@ runTests('social workout comments', () => {
     });
     const observer = await createUser('comment_visibility_observer');
     const publicPostId = await createPost(publicAuthor);
-    await createComment(privateCommenter, publicPostId, 'Private author comment');
+    await createComment(
+      privateCommenter,
+      publicPostId,
+      'Private author comment',
+    );
     expect((await listComments(observer, publicPostId)).json()).toMatchObject({
       items: [],
     });
@@ -335,7 +348,8 @@ runTests('social workout comments', () => {
       headers: auth(privateCommenter.accessToken),
     });
     expect(
-      ((await listComments(observer, publicPostId)).json() as CommentPage).items,
+      ((await listComments(observer, publicPostId)).json() as CommentPage)
+        .items,
     ).toHaveLength(1);
 
     const blocked = await app().inject({
@@ -344,7 +358,9 @@ runTests('social workout comments', () => {
       headers: auth(publicAuthor.accessToken),
     });
     expect(blocked.statusCode).toBe(200);
-    expect((await listComments(publicAuthor, publicPostId)).json()).toMatchObject({
+    expect(
+      (await listComments(publicAuthor, publicPostId)).json(),
+    ).toMatchObject({
       items: [],
     });
     const { rows } = await pool!.query<{ count: string }>(

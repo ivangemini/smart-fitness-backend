@@ -96,7 +96,8 @@ const validOutput: StrengthAgentOutput = {
   caveatCodes: ['requires_confirmation', 'limitations_not_available'],
   dataQuality: 'sufficient',
   confidence: 0.83,
-  userSummary: 'Progress one set and maintain the second within deterministic limits.',
+  userSummary:
+    'Progress one set and maintain the second within deterministic limits.',
 };
 
 describe('strength strategy guardrail', () => {
@@ -174,7 +175,10 @@ describe('strength strategy guardrail', () => {
     expect(result.status).toBe('modify');
     expect(result.issues).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ code: 'SOURCE_SET_MISSING', actual: secondSetId }),
+        expect.objectContaining({
+          code: 'SOURCE_SET_MISSING',
+          actual: secondSetId,
+        }),
       ]),
     );
   });

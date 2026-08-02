@@ -65,7 +65,8 @@ export class BodyMeasurementRepository extends BaseRepository {
           })
           .returning();
 
-        if (!created) throw new Error('Body measurement insert returned no row');
+        if (!created)
+          throw new Error('Body measurement insert returned no row');
         return created;
       }
 

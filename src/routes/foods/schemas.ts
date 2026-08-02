@@ -17,7 +17,10 @@ export const foodBarcodeParamsSchema = z.object({
 });
 
 export const foodCustomBarcodeParamsSchema = z.object({
-  barcode: z.string().trim().regex(/^\d{12,13}$/, 'Barcode must be 12 or 13 digits'),
+  barcode: z
+    .string()
+    .trim()
+    .regex(/^\d{12,13}$/, 'Barcode must be 12 or 13 digits'),
 });
 
 export const foodCustomBarcodeRequestSchema = z.object({
@@ -31,8 +34,19 @@ export const foodCustomBarcodeRequestSchema = z.object({
   imageUrl: z.string().url().optional(),
 });
 
-const foodProviderSchema = z.enum(['cache', 'local', 'fatsecret', 'openfoodfacts', 'custom']);
-const foodOriginalProviderSchema = z.enum(['local', 'fatsecret', 'openfoodfacts', 'custom']);
+const foodProviderSchema = z.enum([
+  'cache',
+  'local',
+  'fatsecret',
+  'openfoodfacts',
+  'custom',
+]);
+const foodOriginalProviderSchema = z.enum([
+  'local',
+  'fatsecret',
+  'openfoodfacts',
+  'custom',
+]);
 
 const foodNutrientsSchema = z.object({
   calories: z.number(),
@@ -87,4 +101,6 @@ export const foodAutocompleteResponseSchema = z.object({
 });
 
 export type FoodSearchQuery = z.infer<typeof foodSearchQuerySchema>;
-export type FoodCustomBarcodeRequest = z.infer<typeof foodCustomBarcodeRequestSchema>;
+export type FoodCustomBarcodeRequest = z.infer<
+  typeof foodCustomBarcodeRequestSchema
+>;

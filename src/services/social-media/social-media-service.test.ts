@@ -203,7 +203,7 @@ const createDescriptor = (
             height,
             mimeType: 'image/jpeg' as const,
             contentHash,
-            url: `https://media.example.test/public/social-media/v1/${ownerId}/${assetId}/${name}/${contentHash}.jpg`,
+            url: `https://media.example.test/public/social-media/v1/${assetId}/${name}/${contentHash}.jpg`,
           },
         ];
       }),

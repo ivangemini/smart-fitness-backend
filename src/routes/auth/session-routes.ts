@@ -30,9 +30,9 @@ const requireRequestAuth = (request: {
 export const registerSessionRoutes = (app: FastifyInstance): void => {
   app.get('/v1/auth/sessions', { preHandler: requireAuth }, async (request) => {
     const auth = requireRequestAuth(request);
-    const records = await createRepositoryLayer(getDb(request.server)).sessions.listActiveForUser(
-      auth.user.id,
-    );
+    const records = await createRepositoryLayer(
+      getDb(request.server),
+    ).sessions.listActiveForUser(auth.user.id);
 
     return {
       sessions: records.map((record) => ({

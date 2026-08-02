@@ -136,8 +136,8 @@ const installRepositories = ({
     },
   };
 
-  layer.runInTransaction = vi.fn(async (operation: (repositories: unknown) => unknown) =>
-    operation(layer),
+  layer.runInTransaction = vi.fn(
+    async (operation: (repositories: unknown) => unknown) => operation(layer),
   );
   createRepositoryLayerMock.mockReturnValue(layer);
   return { findOperationByIdempotencyKey, lockUserRevision };
@@ -183,7 +183,11 @@ describe('sync revision conflict policy', () => {
       }),
     );
     expect(createOperation).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'applied', baseRevision: 4, revision: 11 }),
+      expect.objectContaining({
+        status: 'applied',
+        baseRevision: 4,
+        revision: 11,
+      }),
     );
     expect(createConflict).not.toHaveBeenCalled();
     expect(result.conflicts).toEqual([]);
@@ -252,13 +256,18 @@ describe('sync revision conflict policy', () => {
       existingOperation,
     });
 
-    const result = await createSyncService({} as Database).push(userId, pushInput);
+    const result = await createSyncService({} as Database).push(
+      userId,
+      pushInput,
+    );
 
     expect(lockUserRevision).not.toHaveBeenCalled();
     expect(upsertWeight).not.toHaveBeenCalled();
     expect(createOperation).not.toHaveBeenCalled();
     expect(result.duplicateIdempotencyKeys).toEqual([operationIdempotencyKey]);
-    expect(result.appliedOperations[0]?.idempotencyKey).toBe(operationIdempotencyKey);
+    expect(result.appliedOperations[0]?.idempotencyKey).toBe(
+      operationIdempotencyKey,
+    );
   });
 
   it('rejects reuse of an idempotency key for different content', async () => {
@@ -271,12 +280,17 @@ describe('sync revision conflict policy', () => {
       createConflict,
       upsertWeight,
       latestRevision: 4n,
-      existingOperation: makeOperationRow({ payload: { id: entityId, weight: 69 } }),
+      existingOperation: makeOperationRow({
+        payload: { id: entityId, weight: 69 },
+      }),
     });
 
     await expect(
       createSyncService({} as Database).push(userId, pushInput),
-    ).rejects.toMatchObject({ code: 'SYNC_IDEMPOTENCY_KEY_REUSE', statusCode: 409 });
+    ).rejects.toMatchObject({
+      code: 'SYNC_IDEMPOTENCY_KEY_REUSE',
+      statusCode: 409,
+    });
     expect(upsertWeight).not.toHaveBeenCalled();
   });
 
@@ -294,7 +308,10 @@ describe('sync revision conflict policy', () => {
       replayAfterLock: replay,
     });
 
-    const result = await createSyncService({} as Database).push(userId, pushInput);
+    const result = await createSyncService({} as Database).push(
+      userId,
+      pushInput,
+    );
 
     expect(lockUserRevision).toHaveBeenCalledWith(userId);
     expect(upsertWeight).not.toHaveBeenCalled();

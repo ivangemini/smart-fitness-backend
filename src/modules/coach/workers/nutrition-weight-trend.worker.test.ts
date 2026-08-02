@@ -64,7 +64,11 @@ describe('nutrition weight trend worker', () => {
       makeContext([
         { value: 154.324, unit: 'lb', measuredAt: '2026-07-01T07:00:00.000Z' },
         { value: 153.221, unit: 'lbs', measuredAt: '2026-07-08T07:00:00.000Z' },
-        { value: 152.119, unit: 'pounds', measuredAt: '2026-07-15T07:00:00.000Z' },
+        {
+          value: 152.119,
+          unit: 'pounds',
+          measuredAt: '2026-07-15T07:00:00.000Z',
+        },
       ]),
     );
 
@@ -96,8 +100,16 @@ describe('nutrition weight trend worker', () => {
       calculateNutritionWeightTrend(
         makeContext([
           { value: 11, unit: 'stone', measuredAt: '2026-07-01T07:00:00.000Z' },
-          { value: 10.9, unit: 'stone', measuredAt: '2026-07-08T07:00:00.000Z' },
-          { value: 10.8, unit: 'stone', measuredAt: '2026-07-15T07:00:00.000Z' },
+          {
+            value: 10.9,
+            unit: 'stone',
+            measuredAt: '2026-07-08T07:00:00.000Z',
+          },
+          {
+            value: 10.8,
+            unit: 'stone',
+            measuredAt: '2026-07-15T07:00:00.000Z',
+          },
         ]),
       ),
     ).toMatchObject({

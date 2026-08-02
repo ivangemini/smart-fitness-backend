@@ -94,7 +94,8 @@ const getStrategyAgentContext = (
   runWithAgents: CoachRunWithAgents,
 ): StrengthAgentContext => {
   const agentRun = runWithAgents.agentRuns.find(
-    (item) => item.agentName === STRENGTH_AGENT_NAME && item.status === 'completed',
+    (item) =>
+      item.agentName === STRENGTH_AGENT_NAME && item.status === 'completed',
   );
   if (!agentRun) {
     throw new AppError(
@@ -302,7 +303,10 @@ export const createStrengthStrategyConfirmationService = (
     if (result.applied) return runWithAgents;
 
     const context = getStrategyAgentContext(runWithAgents);
-    const guardrail = validateStrengthStrategyProposal(context, result.proposal);
+    const guardrail = validateStrengthStrategyProposal(
+      context,
+      result.proposal,
+    );
     if (guardrail.status !== 'valid') {
       throw new AppError(
         409,
@@ -314,12 +318,20 @@ export const createStrengthStrategyConfirmationService = (
 
     const templateId = createTemplateId(run.id);
     const confirmationKey = createConfirmationKey(run.id, input.idempotencyKey);
-    const existingOperation = await repositories.sync.findOperationByIdempotencyKey(
-      input.userId,
-      confirmationKey,
-    );
+    const existingOperation =
+      await repositories.sync.findOperationByIdempotencyKey(
+        input.userId,
+        confirmationKey,
+      );
     if (existingOperation) {
-      if (!recoveredOperationMatches(existingOperation, templateId, run.id, result.proposal)) {
+      if (
+        !recoveredOperationMatches(
+          existingOperation,
+          templateId,
+          run.id,
+          result.proposal,
+        )
+      ) {
         throw new AppError(
           409,
           'COACH_CONFIRMATION_IDEMPOTENCY_CONFLICT',
@@ -350,7 +362,8 @@ export const createStrengthStrategyConfirmationService = (
       context,
       proposalSourceSessionId: result.proposal.sourceSessionId,
     });
-    const existingTemplate = await repositories.workoutTemplates.getById(templateId);
+    const existingTemplate =
+      await repositories.workoutTemplates.getById(templateId);
     if (existingTemplate) {
       throw new AppError(
         409,
@@ -369,7 +382,9 @@ export const createStrengthStrategyConfirmationService = (
       deviceId: input.deviceId,
       timestamp,
     });
-    const serverRevision = await repositories.sync.getLatestRevisionValue(input.userId);
+    const serverRevision = await repositories.sync.getLatestRevisionValue(
+      input.userId,
+    );
     const syncResult = await syncService.push(input.userId, {
       deviceId: input.deviceId,
       clientRevision: serverRevision,
@@ -387,7 +402,11 @@ export const createStrengthStrategyConfirmationService = (
     const operation = syncResult.appliedOperations.find(
       (item) => item.idempotencyKey === confirmationKey,
     );
-    if (!operation || operation.status !== 'applied' || operation.appliedAt === null) {
+    if (
+      !operation ||
+      operation.status !== 'applied' ||
+      operation.appliedAt === null
+    ) {
       throw new AppError(
         409,
         'COACH_CONFIRMATION_SYNC_CONFLICT',

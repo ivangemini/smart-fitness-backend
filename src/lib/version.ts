@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 
 const packageJsonUrl = new URL('../../package.json', import.meta.url);
-const packageJson = JSON.parse(readFileSync(packageJsonUrl, 'utf8')) as { version: string };
+const packageJson = JSON.parse(readFileSync(packageJsonUrl, 'utf8')) as {
+  version: string;
+};
 
 export const APP_VERSION = packageJson.version;

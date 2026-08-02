@@ -72,13 +72,15 @@ const strengthProposal = (
     },
   });
 
-const nutritionProposal = (input: {
-  changed?: boolean;
-  guardrailStatus?: 'valid' | 'modify' | 'blocked';
-  applied?: boolean;
-  currentCalories?: number;
-  proposedCalories?: number;
-} = {}): CoachRunWithAgents => {
+const nutritionProposal = (
+  input: {
+    changed?: boolean;
+    guardrailStatus?: 'valid' | 'modify' | 'blocked';
+    applied?: boolean;
+    currentCalories?: number;
+    proposedCalories?: number;
+  } = {},
+): CoachRunWithAgents => {
   const changed = input.changed ?? true;
   const guardrailStatus = input.guardrailStatus ?? 'valid';
   const applied = input.applied ?? false;
@@ -128,11 +130,13 @@ type SafetyRestrictionFixture = {
   maximumLoadMultiplier: number;
 };
 
-const safety = (input: {
-  status?: 'ready' | 'modify' | 'needs_input' | 'blocked';
-  multiplier?: number;
-  restrictions?: SafetyRestrictionFixture[];
-} = {}): CoachRunWithAgents => {
+const safety = (
+  input: {
+    status?: 'ready' | 'modify' | 'needs_input' | 'blocked';
+    multiplier?: number;
+    restrictions?: SafetyRestrictionFixture[];
+  } = {},
+): CoachRunWithAgents => {
   const status = input.status ?? 'ready';
   const multiplier = input.multiplier ?? 1;
   const restrictions = input.restrictions ?? [];
@@ -160,11 +164,13 @@ const safety = (input: {
   });
 };
 
-const evaluate = (input: {
-  strength?: CoachRunWithAgents;
-  nutrition?: CoachRunWithAgents;
-  safety?: CoachRunWithAgents;
-} = {}): CombinedCoachProposalReview =>
+const evaluate = (
+  input: {
+    strength?: CoachRunWithAgents;
+    nutrition?: CoachRunWithAgents;
+    safety?: CoachRunWithAgents;
+  } = {},
+): CombinedCoachProposalReview =>
   evaluateCombinedCoachProposal({
     strength: input.strength ?? strengthProposal(),
     nutrition: input.nutrition ?? nutritionProposal(),
@@ -224,10 +230,7 @@ describe('Combined Coach proposal guardrail', () => {
         restrictions: [],
         restrictionCount: 0,
       },
-      pendingActions: [
-        'review_strength_proposal',
-        'confirm_nutrition_target',
-      ],
+      pendingActions: ['review_strength_proposal', 'confirm_nutrition_target'],
       issues: [],
       requiresExplicitConfirmation: true,
       automaticApplication: false,

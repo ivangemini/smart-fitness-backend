@@ -19,12 +19,17 @@ export type FoodCacheWriteOptions = {
   imageUrl?: string;
 };
 
-const asRecordArray = (value: unknown): Record<string, unknown>[] | undefined => {
+const asRecordArray = (
+  value: unknown,
+): Record<string, unknown>[] | undefined => {
   if (!Array.isArray(value)) {
     return undefined;
   }
 
-  return value.filter((entry): entry is Record<string, unknown> => typeof entry === 'object' && entry !== null && !Array.isArray(entry));
+  return value.filter(
+    (entry): entry is Record<string, unknown> =>
+      typeof entry === 'object' && entry !== null && !Array.isArray(entry),
+  );
 };
 
 type FoodCacheRow = typeof foodCache.$inferSelect;
@@ -33,7 +38,12 @@ const mapRowToFoodItem = (row: FoodCacheRow): FoodItem => {
   const source = {
     provider: 'cache',
     sourceId: row.barcode,
-    ...(row.sourceProvider ? { originalProvider: row.sourceProvider as FoodItem['source']['originalProvider'] } : {}),
+    ...(row.sourceProvider
+      ? {
+          originalProvider:
+            row.sourceProvider as FoodItem['source']['originalProvider'],
+        }
+      : {}),
     ...(row.sourceId ? { originalSourceId: row.sourceId } : {}),
   } as FoodItem['source'];
 
@@ -44,11 +54,25 @@ const mapRowToFoodItem = (row: FoodCacheRow): FoodItem => {
     name: row.name,
     ...(row.brand ? { brand: row.brand } : {}),
     servingBase: row.servingBase as FoodItem['servingBase'],
-    ...(row.nutrientsPer100g ? { nutrientsPer100g: row.nutrientsPer100g as NonNullable<FoodItem['nutrientsPer100g']> } : {}),
-    ...(row.nutrientsPer100ml ? { nutrientsPer100ml: row.nutrientsPer100ml as NonNullable<FoodItem['nutrientsPer100ml']> } : {}),
+    ...(row.nutrientsPer100g
+      ? {
+          nutrientsPer100g: row.nutrientsPer100g as NonNullable<
+            FoodItem['nutrientsPer100g']
+          >,
+        }
+      : {}),
+    ...(row.nutrientsPer100ml
+      ? {
+          nutrientsPer100ml: row.nutrientsPer100ml as NonNullable<
+            FoodItem['nutrientsPer100ml']
+          >,
+        }
+      : {}),
     servings: asRecordArray(row.servings) ?? [],
     verified: row.verified,
-    ...(row.attribution ? { attribution: row.attribution as NonNullable<FoodItem['attribution']> } : {}),
+    ...(row.attribution
+      ? { attribution: row.attribution as NonNullable<FoodItem['attribution']> }
+      : {}),
   } as FoodItem;
 };
 
@@ -61,7 +85,11 @@ export class FoodCacheRepository {
     }
 
     try {
-      const [row] = await this.config.db.select().from(foodCache).where(eq(foodCache.barcode, barcode)).limit(1);
+      const [row] = await this.config.db
+        .select()
+        .from(foodCache)
+        .where(eq(foodCache.barcode, barcode))
+        .limit(1);
       if (!row) {
         return null;
       }
@@ -69,7 +97,12 @@ export class FoodCacheRepository {
       const source = {
         provider: 'cache',
         sourceId: row.barcode,
-        ...(row.sourceProvider ? { originalProvider: row.sourceProvider as FoodItem['source']['originalProvider'] } : {}),
+        ...(row.sourceProvider
+          ? {
+              originalProvider:
+                row.sourceProvider as FoodItem['source']['originalProvider'],
+            }
+          : {}),
         ...(row.sourceId ? { originalSourceId: row.sourceId } : {}),
       } as FoodItem['source'];
 
@@ -80,16 +113,39 @@ export class FoodCacheRepository {
         name: row.name,
         ...(row.brand ? { brand: row.brand } : {}),
         servingBase: row.servingBase as FoodItem['servingBase'],
-        ...(row.nutrientsPer100g ? { nutrientsPer100g: row.nutrientsPer100g as NonNullable<FoodItem['nutrientsPer100g']> } : {}),
-        ...(row.nutrientsPer100ml ? { nutrientsPer100ml: row.nutrientsPer100ml as NonNullable<FoodItem['nutrientsPer100ml']> } : {}),
+        ...(row.nutrientsPer100g
+          ? {
+              nutrientsPer100g: row.nutrientsPer100g as NonNullable<
+                FoodItem['nutrientsPer100g']
+              >,
+            }
+          : {}),
+        ...(row.nutrientsPer100ml
+          ? {
+              nutrientsPer100ml: row.nutrientsPer100ml as NonNullable<
+                FoodItem['nutrientsPer100ml']
+              >,
+            }
+          : {}),
         servings: asRecordArray(row.servings) ?? [],
         verified: row.verified,
-        ...(row.attribution ? { attribution: row.attribution as NonNullable<FoodItem['attribution']> } : {}),
+        ...(row.attribution
+          ? {
+              attribution: row.attribution as NonNullable<
+                FoodItem['attribution']
+              >,
+            }
+          : {}),
       } as FoodItem;
     } catch (error) {
-      throw new AppError(500, 'FOOD_CACHE_READ_FAILED', 'Food cache read failed', {
-        cause: error instanceof Error ? error.name : 'unknown',
-      });
+      throw new AppError(
+        500,
+        'FOOD_CACHE_READ_FAILED',
+        'Food cache read failed',
+        {
+          cause: error instanceof Error ? error.name : 'unknown',
+        },
+      );
     }
   }
 
@@ -109,37 +165,53 @@ export class FoodCacheRepository {
       const rows = await this.config.db
         .select()
         .from(foodCache)
-        .where(sql`lower(${foodCache.name}) like ${pattern} or lower(coalesce(${foodCache.brand}, '')) like ${pattern} or lower(${foodCache.barcode}) like ${pattern} or lower(coalesce(${foodCache.sourceId}, '')) like ${pattern}`)
+        .where(
+          sql`lower(${foodCache.name}) like ${pattern} or lower(coalesce(${foodCache.brand}, '')) like ${pattern} or lower(${foodCache.barcode}) like ${pattern} or lower(coalesce(${foodCache.sourceId}, '')) like ${pattern}`,
+        )
         .limit(20);
 
       return rows.map(mapRowToFoodItem);
     } catch (error) {
-      throw new AppError(500, 'FOOD_CACHE_READ_FAILED', 'Food cache read failed', {
-        cause: error instanceof Error ? error.name : 'unknown',
-      });
+      throw new AppError(
+        500,
+        'FOOD_CACHE_READ_FAILED',
+        'Food cache read failed',
+        {
+          cause: error instanceof Error ? error.name : 'unknown',
+        },
+      );
     }
   }
 
-  async upsert(food: FoodItem, options: FoodCacheWriteOptions = {}): Promise<void> {
+  async upsert(
+    food: FoodItem,
+    options: FoodCacheWriteOptions = {},
+  ): Promise<void> {
     if (!this.config.enabled || !food.barcode) {
       return;
     }
 
-    const attribution = toSafeJson(food.attribution) as Record<string, unknown> | undefined;
-    const nutrientsPer100g = toSafeJson(food.nutrientsPer100g) as Record<string, unknown> | undefined;
-    const nutrientsPer100ml = toSafeJson(food.nutrientsPer100ml) as Record<string, unknown> | undefined;
+    const attribution = toSafeJson(food.attribution) as
+      Record<string, unknown> | undefined;
+    const nutrientsPer100g = toSafeJson(food.nutrientsPer100g) as
+      Record<string, unknown> | undefined;
+    const nutrientsPer100ml = toSafeJson(food.nutrientsPer100ml) as
+      Record<string, unknown> | undefined;
     const servings = asRecordArray(toSafeJson(food.servings));
-    const rawPayload = toSafeJson(options.rawPayload) as Record<string, unknown> | undefined;
+    const rawPayload = toSafeJson(options.rawPayload) as
+      Record<string, unknown> | undefined;
 
     if (!servings) {
       return;
     }
 
-    const sourceProvider = food.source.originalProvider ?? (food.source.provider === 'cache' ? 'local' : food.source.provider);
+    const sourceProvider =
+      food.source.originalProvider ??
+      (food.source.provider === 'cache' ? 'local' : food.source.provider);
     const sourceId = food.source.originalSourceId ?? food.source.sourceId;
     const id = randomUUID();
 
-    const values = ({
+    const values = {
       id,
       barcode: food.barcode,
       barcodeType: food.barcode.length === 12 ? 'upc12' : 'ean13',
@@ -157,9 +229,9 @@ export class FoodCacheRepository {
       ...(options.imageUrl ? { imageUrl: options.imageUrl } : {}),
       confidence: options.confidence ?? 'high',
       updatedAt: new Date(),
-    } as unknown) as typeof foodCache.$inferInsert;
+    } as unknown as typeof foodCache.$inferInsert;
 
-    const set = ({
+    const set = {
       barcodeType: food.barcode.length === 12 ? 'upc12' : 'ean13',
       sourceProvider,
       sourceId,
@@ -175,7 +247,7 @@ export class FoodCacheRepository {
       imageUrl: options.imageUrl ?? null,
       confidence: options.confidence ?? 'high',
       updatedAt: new Date(),
-    } as unknown) as Partial<typeof foodCache.$inferInsert>;
+    } as unknown as Partial<typeof foodCache.$inferInsert>;
 
     try {
       await this.config.db.insert(foodCache).values(values).onConflictDoUpdate({
@@ -183,9 +255,14 @@ export class FoodCacheRepository {
         set,
       });
     } catch (error) {
-      throw new AppError(500, 'FOOD_CACHE_WRITE_FAILED', 'Food cache write failed', {
-        cause: error instanceof Error ? error.name : 'unknown',
-      });
+      throw new AppError(
+        500,
+        'FOOD_CACHE_WRITE_FAILED',
+        'Food cache write failed',
+        {
+          cause: error instanceof Error ? error.name : 'unknown',
+        },
+      );
     }
   }
 }

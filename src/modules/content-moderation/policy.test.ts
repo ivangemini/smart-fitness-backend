@@ -133,14 +133,18 @@ describe('deterministic content moderation policy', () => {
       policyVersion: 'social-text-v1',
       categories: [signal({ category: 'harassment' })],
     };
-    expect(textModerationProviderOutputSchema.safeParse(valid).success).toBe(true);
+    expect(textModerationProviderOutputSchema.safeParse(valid).success).toBe(
+      true,
+    );
     expect(
       textModerationProviderOutputSchema.safeParse({ ...valid, hidden: true })
         .success,
     ).toBe(false);
     expect(
-      textModerationProviderOutputSchema.safeParse({ ...valid, schemaVersion: 2 })
-        .success,
+      textModerationProviderOutputSchema.safeParse({
+        ...valid,
+        schemaVersion: 2,
+      }).success,
     ).toBe(false);
     expect(
       textModerationProviderOutputSchema.safeParse({

@@ -12,7 +12,9 @@ const userId = '11111111-1111-4111-8111-111111111111';
 const deviceId = '22222222-2222-4222-8222-222222222222';
 const entityId = '33333333-3333-4333-8333-333333333333';
 
-const operation = (overrides: Partial<SyncOperationInput> = {}): SyncOperationInput => ({
+const operation = (
+  overrides: Partial<SyncOperationInput> = {},
+): SyncOperationInput => ({
   entityType: 'customExercises',
   entityId,
   operationType: 'upsert',
@@ -49,9 +51,11 @@ const operation = (overrides: Partial<SyncOperationInput> = {}): SyncOperationIn
 });
 
 const createRepositories = (existingUserId: string | null = null) => {
-  const getById = vi.fn().mockResolvedValue(
-    existingUserId ? { id: entityId, userId: existingUserId } : null,
-  );
+  const getById = vi
+    .fn()
+    .mockResolvedValue(
+      existingUserId ? { id: entityId, userId: existingUserId } : null,
+    );
   const upsert = vi.fn().mockResolvedValue({ id: entityId, userId });
   const softDelete = vi.fn().mockResolvedValue({ id: entityId, userId });
   const repositories = {

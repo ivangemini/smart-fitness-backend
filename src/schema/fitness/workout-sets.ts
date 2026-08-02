@@ -34,13 +34,19 @@ export const workoutSets = pgTable(
     completed: boolean('completed').notNull().default(true),
     targetRpe: doublePrecision('target_rpe'),
     actualRpe: doublePrecision('actual_rpe'),
-    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [
     index('workout_sets_user_id_idx').on(table.userId),
     index('workout_sets_session_id_idx').on(table.workoutSessionId),
-    index('workout_sets_session_exercise_id_idx').on(table.workoutSessionExerciseId),
+    index('workout_sets_session_exercise_id_idx').on(
+      table.workoutSessionExerciseId,
+    ),
     index('workout_sets_exercise_id_idx').on(table.exerciseId),
     index('workout_sets_actual_rpe_idx').on(table.actualRpe),
   ],

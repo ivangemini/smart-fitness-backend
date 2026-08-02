@@ -9,7 +9,8 @@ import { syncPullBodySchema, syncPushBodySchema } from './schemas.js';
 
 type RequestWithDb = { db: Database };
 
-const getDb = (server: unknown): Database => ((server as unknown) as RequestWithDb).db;
+const getDb = (server: unknown): Database =>
+  (server as unknown as RequestWithDb).db;
 
 export const registerSyncRoutes = (app: FastifyInstance): void => {
   app.post('/v1/sync/push', { preHandler: requireAuth }, async (request) => {
@@ -30,7 +31,9 @@ export const registerSyncRoutes = (app: FastifyInstance): void => {
           operationType: operation.operationType,
           baseRevision: operation.baseRevision,
           idempotencyKey: operation.idempotencyKey,
-          ...(operation.payload === undefined ? {} : { payload: operation.payload }),
+          ...(operation.payload === undefined
+            ? {}
+            : { payload: operation.payload }),
         })),
       });
     } catch (error) {

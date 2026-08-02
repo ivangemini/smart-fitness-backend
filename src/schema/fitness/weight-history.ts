@@ -1,7 +1,19 @@
-import { pgTable, index, numeric, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  index,
+  numeric,
+  text,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 import { users } from '../users.js';
-import { createSyncColumns, createSyncIndexes, createUserIndex } from '../common.js';
+import {
+  createSyncColumns,
+  createSyncIndexes,
+  createUserIndex,
+} from '../common.js';
 
 export const weightHistory = pgTable(
   'weight_history',
@@ -10,8 +22,15 @@ export const weightHistory = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    measuredAt: timestamp('measured_at', { withTimezone: true, mode: 'date' }).notNull(),
-    value: numeric('value', { precision: 8, scale: 3, mode: 'number' }).notNull(),
+    measuredAt: timestamp('measured_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
+    value: numeric('value', {
+      precision: 8,
+      scale: 3,
+      mode: 'number',
+    }).notNull(),
     unit: varchar('unit', { length: 16 }).notNull(),
     source: varchar('source', { length: 64 }),
     notes: text('notes'),

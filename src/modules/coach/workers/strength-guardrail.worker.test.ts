@@ -74,10 +74,9 @@ describe('strength guardrail worker', () => {
   });
 
   it('returns a warning without forcing modification when no volume baseline exists', () => {
-    const result = validateStrengthProposal(
-      0,
-      [{ exerciseId: 'bench-press', weight: 60, reps: 8, targetRpe: 7 }],
-    );
+    const result = validateStrengthProposal(0, [
+      { exerciseId: 'bench-press', weight: 60, reps: 8, targetRpe: 7 },
+    ]);
 
     expect(result.status).toBe('valid');
     expect(result.volumeChangePercent).toBeNull();

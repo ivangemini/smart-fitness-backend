@@ -1,7 +1,10 @@
 import { and, eq } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
-import { weightHistory, type WeightHistoryRow } from '../schema/fitness/weight-history.js';
+import {
+  weightHistory,
+  type WeightHistoryRow,
+} from '../schema/fitness/weight-history.js';
 
 export type UpsertWeightHistoryInput = {
   id: string;
@@ -79,7 +82,12 @@ export class WeightHistoryRepository extends BaseRepository {
           updatedAt,
           deletedAt: null,
         })
-        .where(and(eq(weightHistory.id, input.id), eq(weightHistory.userId, input.userId)))
+        .where(
+          and(
+            eq(weightHistory.id, input.id),
+            eq(weightHistory.userId, input.userId),
+          ),
+        )
         .returning();
 
       if (!updated) {
@@ -89,7 +97,9 @@ export class WeightHistoryRepository extends BaseRepository {
     }, 'Failed to upsert weight history entry');
   }
 
-  async softDelete(input: DeleteWeightHistoryInput): Promise<WeightHistoryRow | null> {
+  async softDelete(
+    input: DeleteWeightHistoryInput,
+  ): Promise<WeightHistoryRow | null> {
     return this.execute(async () => {
       const [updated] = await this.db
         .update(weightHistory)
@@ -100,7 +110,12 @@ export class WeightHistoryRepository extends BaseRepository {
           deviceId: input.deviceId ?? null,
           revision: BigInt(input.revision),
         })
-        .where(and(eq(weightHistory.id, input.id), eq(weightHistory.userId, input.userId)))
+        .where(
+          and(
+            eq(weightHistory.id, input.id),
+            eq(weightHistory.userId, input.userId),
+          ),
+        )
         .returning();
       return updated ?? null;
     }, 'Failed to delete weight history entry');

@@ -30,12 +30,16 @@ export type SyncService = {
 
 const forbiddenOwnershipKeys = ['userId', 'ownerId', 'accountId'] as const;
 
-const toIsoString = (value: Date | string | null | undefined): string | null => {
+const toIsoString = (
+  value: Date | string | null | undefined,
+): string | null => {
   if (value === null || value === undefined) {
     return null;
   }
 
-  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+  return value instanceof Date
+    ? value.toISOString()
+    : new Date(value).toISOString();
 };
 
 const toOperationDto = (row: SyncOperationRow): SyncOperationDto => ({
@@ -79,7 +83,9 @@ const hasForbiddenOwnershipField = (
   payload: Record<string, unknown> | undefined,
 ): boolean =>
   !!payload &&
-  forbiddenOwnershipKeys.some((key) => Object.prototype.hasOwnProperty.call(payload, key));
+  forbiddenOwnershipKeys.some((key) =>
+    Object.prototype.hasOwnProperty.call(payload, key),
+  );
 
 const assertDeviceOwnership = (
   device: DeviceRow | null,
@@ -87,7 +93,9 @@ const assertDeviceOwnership = (
   deviceId: string,
 ): DeviceRow => {
   if (!device) {
-    throw new AppError(404, 'SYNC_DEVICE_NOT_FOUND', 'Device not found', { deviceId });
+    throw new AppError(404, 'SYNC_DEVICE_NOT_FOUND', 'Device not found', {
+      deviceId,
+    });
   }
 
   if (device.userId !== userId) {
@@ -150,9 +158,16 @@ export const createSyncService = (db: Database): SyncService => {
   const resolver = new CloudConflictResolver();
 
   return {
-    push: async (userId: string, input: SyncPushInput): Promise<SyncPushResult> => {
+    push: async (
+      userId: string,
+      input: SyncPushInput,
+    ): Promise<SyncPushResult> => {
       if (input.operations.length === 0) {
-        throw new AppError(400, 'SYNC_EMPTY_BATCH', 'Sync batch must not be empty');
+        throw new AppError(
+          400,
+          'SYNC_EMPTY_BATCH',
+          'Sync batch must not be empty',
+        );
       }
 
       dedupeKeys(input.operations);
@@ -162,7 +177,9 @@ export const createSyncService = (db: Database): SyncService => {
         userId,
         input.deviceId,
       );
-      const serverRevision = Number(await repositories.sync.getServerRevision(userId));
+      const serverRevision = Number(
+        await repositories.sync.getServerRevision(userId),
+      );
       if (input.clientRevision > serverRevision) {
         throw new AppError(
           409,
@@ -204,112 +221,121 @@ export const createSyncService = (db: Database): SyncService => {
           continue;
         }
 
-        const transactionResult = await repositories.runInTransaction(async (txRepositories) => {
-          await txRepositories.sync.lockUserRevision(userId);
+        const transactionResult = await repositories.runInTransaction(
+          async (txRepositories) => {
+            await txRepositories.sync.lockUserRevision(userId);
 
-          const replay = await txRepositories.sync.findOperationByIdempotencyKey(
-            userId,
-            operation.idempotencyKey,
-          );
-          if (replay) {
-            assertEquivalentSyncReplay(replay, operation);
-            return { row: replay, conflict: null, duplicate: true };
-          }
+            const replay =
+              await txRepositories.sync.findOperationByIdempotencyKey(
+                userId,
+                operation.idempotencyKey,
+              );
+            if (replay) {
+              assertEquivalentSyncReplay(replay, operation);
+              return { row: replay, conflict: null, duplicate: true };
+            }
 
-          const currentServerRevision = Number(
-            await txRepositories.sync.getServerRevision(userId),
-          );
-          validateNewOperation(operation, currentServerRevision);
-          const revision = currentServerRevision + 1;
-          const latestEntityOperation =
-            await txRepositories.sync.getLatestAppliedOperationForEntity(
-              userId,
-              operation.entityType,
-              operation.entityId,
+            const currentServerRevision = Number(
+              await txRepositories.sync.getServerRevision(userId),
             );
-          const latestEntityRevision = latestEntityOperation
-            ? Number(latestEntityOperation.revision)
-            : 0;
-          const staleRevision = operation.baseRevision !== latestEntityRevision;
-          const appliedAt = new Date();
-          const status = staleRevision ? 'conflict' : 'applied';
-          const error = staleRevision
-            ? {
-                code: 'SYNC_REVISION_MISMATCH',
-                message: 'Entity base revision does not match the latest server revision',
-                clientRevision: input.clientRevision,
-                serverRevision: currentServerRevision,
-                baseRevision: operation.baseRevision,
-                remoteRevision: latestEntityRevision,
-              }
-            : null;
+            validateNewOperation(operation, currentServerRevision);
+            const revision = currentServerRevision + 1;
+            const latestEntityOperation =
+              await txRepositories.sync.getLatestAppliedOperationForEntity(
+                userId,
+                operation.entityType,
+                operation.entityId,
+              );
+            const latestEntityRevision = latestEntityOperation
+              ? Number(latestEntityOperation.revision)
+              : 0;
+            const staleRevision =
+              operation.baseRevision !== latestEntityRevision;
+            const appliedAt = new Date();
+            const status = staleRevision ? 'conflict' : 'applied';
+            const error = staleRevision
+              ? {
+                  code: 'SYNC_REVISION_MISMATCH',
+                  message:
+                    'Entity base revision does not match the latest server revision',
+                  clientRevision: input.clientRevision,
+                  serverRevision: currentServerRevision,
+                  baseRevision: operation.baseRevision,
+                  remoteRevision: latestEntityRevision,
+                }
+              : null;
 
-          if (!staleRevision) {
-            await applyRoutedSyncEntityOperation(
-              txRepositories,
-              userId,
-              device.id,
-              revision,
-              operation,
-              appliedAt,
-            );
-          }
+            if (!staleRevision) {
+              await applyRoutedSyncEntityOperation(
+                txRepositories,
+                userId,
+                device.id,
+                revision,
+                operation,
+                appliedAt,
+              );
+            }
 
-          const row = await txRepositories.sync.createOperation({
-            userId,
-            deviceId: device.id,
-            entityType: operation.entityType,
-            entityId: operation.entityId,
-            operationType: operation.operationType,
-            status,
-            baseRevision: operation.baseRevision,
-            revision,
-            payload: operation.payload ?? null,
-            error,
-            idempotencyKey: operation.idempotencyKey,
-            appliedAt: staleRevision ? null : appliedAt,
-          });
-
-          if (!staleRevision) {
-            return { row, conflict: null, duplicate: false };
-          }
-
-          const conflictDraft = resolver.createConflictRecord(
-            {
+            const row = await txRepositories.sync.createOperation({
               userId,
               deviceId: device.id,
               entityType: operation.entityType,
               entityId: operation.entityId,
+              operationType: operation.operationType,
+              status,
+              baseRevision: operation.baseRevision,
+              revision,
+              payload: operation.payload ?? null,
+              error,
+              idempotencyKey: operation.idempotencyKey,
+              appliedAt: staleRevision ? null : appliedAt,
+            });
+
+            if (!staleRevision) {
+              return { row, conflict: null, duplicate: false };
+            }
+
+            const conflictDraft = resolver.createConflictRecord(
+              {
+                userId,
+                deviceId: device.id,
+                entityType: operation.entityType,
+                entityId: operation.entityId,
+                baseRevision: operation.baseRevision,
+                localRevision: operation.baseRevision,
+                remoteRevision: latestEntityRevision,
+                localPayload: operation.payload ?? null,
+                remotePayload: latestEntityOperation?.payload ?? null,
+                reason:
+                  'Entity base revision does not match the latest server revision',
+              },
+              revision,
+            );
+            const conflict = await txRepositories.sync.createConflict({
+              userId,
+              deviceId: device.id,
+              entityType: operation.entityType,
+              entityId: operation.entityId,
+              conflictType: conflictDraft.conflictType,
+              status: conflictDraft.status,
               baseRevision: operation.baseRevision,
               localRevision: operation.baseRevision,
               remoteRevision: latestEntityRevision,
               localPayload: operation.payload ?? null,
               remotePayload: latestEntityOperation?.payload ?? null,
-              reason: 'Entity base revision does not match the latest server revision',
-            },
-            revision,
-          );
-          const conflict = await txRepositories.sync.createConflict({
-            userId,
-            deviceId: device.id,
-            entityType: operation.entityType,
-            entityId: operation.entityId,
-            conflictType: conflictDraft.conflictType,
-            status: conflictDraft.status,
-            baseRevision: operation.baseRevision,
-            localRevision: operation.baseRevision,
-            remoteRevision: latestEntityRevision,
-            localPayload: operation.payload ?? null,
-            remotePayload: latestEntityOperation?.payload ?? null,
-            resolutionStrategy: conflictDraft.resolutionStrategy,
-            reason: conflictDraft.reason,
-            revision,
-          });
+              resolutionStrategy: conflictDraft.resolutionStrategy,
+              reason: conflictDraft.reason,
+              revision,
+            });
 
-          return { row, conflict, duplicate: false };
-        });
+            return { row, conflict, duplicate: false };
+          },
+        );
 
-        nextRevision = Math.max(nextRevision, Number(transactionResult.row.revision));
+        nextRevision = Math.max(
+          nextRevision,
+          Number(transactionResult.row.revision),
+        );
         if (transactionResult.duplicate) {
           duplicateIdempotencyKeys.push(operation.idempotencyKey);
         }
@@ -328,13 +354,18 @@ export const createSyncService = (db: Database): SyncService => {
       };
     },
 
-    pull: async (userId: string, input: SyncPullInput): Promise<SyncPullResult> => {
+    pull: async (
+      userId: string,
+      input: SyncPullInput,
+    ): Promise<SyncPullResult> => {
       const device = assertDeviceOwnership(
         await repositories.devices.getById(input.deviceId),
         userId,
         input.deviceId,
       );
-      const serverRevision = Number(await repositories.sync.getServerRevision(userId));
+      const serverRevision = Number(
+        await repositories.sync.getServerRevision(userId),
+      );
       if (input.clientRevision > serverRevision) {
         throw new AppError(
           409,
@@ -345,22 +376,37 @@ export const createSyncService = (db: Database): SyncService => {
       }
 
       const changedEntities = (
-        await repositories.sync.listOperationsSinceRevision(userId, input.clientRevision)
+        await repositories.sync.listOperationsSinceRevision(
+          userId,
+          input.clientRevision,
+        )
       )
         .filter((row) => row.status === 'applied')
         .map(toOperationDto);
       const deletedEntities = changedEntities
         .filter((row) => row.operationType === 'delete')
-        .map(({ id, entityType, entityId, revision, idempotencyKey, appliedAt }) => ({
-          id,
-          entityType,
-          entityId,
-          revision,
-          idempotencyKey,
-          appliedAt,
-        }));
+        .map(
+          ({
+            id,
+            entityType,
+            entityId,
+            revision,
+            idempotencyKey,
+            appliedAt,
+          }) => ({
+            id,
+            entityType,
+            entityId,
+            revision,
+            idempotencyKey,
+            appliedAt,
+          }),
+        );
       const pullConflicts = (
-        await repositories.sync.listConflictsSinceRevision(userId, input.clientRevision)
+        await repositories.sync.listConflictsSinceRevision(
+          userId,
+          input.clientRevision,
+        )
       ).map(toConflictDto);
 
       return {
@@ -374,7 +420,8 @@ export const createSyncService = (db: Database): SyncService => {
           lastSuccessfulSync: toIsoString(
             await repositories.sync.getLastSuccessfulSync(userId),
           ),
-          pendingConflicts: await repositories.sync.countPendingConflicts(userId),
+          pendingConflicts:
+            await repositories.sync.countPendingConflicts(userId),
         },
         serverTimestamp: new Date().toISOString(),
       };

@@ -13,7 +13,10 @@ import type {
   RecoveryCheckInRow,
   UserLimitationRow,
 } from '../../schema/fitness/index.js';
-import type { CoachAgentRunRow, CoachRunRow } from '../../schema/coach/index.js';
+import type {
+  CoachAgentRunRow,
+  CoachRunRow,
+} from '../../schema/coach/index.js';
 import { createSafetyRecoveryOrchestrator } from './safety-recovery-orchestrator.js';
 
 const userId = '11111111-1111-4111-8111-111111111111';
@@ -62,53 +65,61 @@ const pauseLimitation: UserLimitationRow = {
   ...syncFields,
 };
 
-const createHarness = (input: {
-  limitations?: UserLimitationRow[];
-  checkIns?: RecoveryCheckInRow[];
-} = {}) => {
+const createHarness = (
+  input: {
+    limitations?: UserLimitationRow[];
+    checkIns?: RecoveryCheckInRow[];
+  } = {},
+) => {
   let run: CoachRunRow | null = null;
   let agentRuns: CoachAgentRunRow[] = [];
 
-  const createRun = vi.fn(async (value: CreateCoachRunInput): Promise<CoachRunRow> => {
-    run = {
-      id: runId,
-      userId: value.userId,
-      domain: value.domain,
-      requestType: value.requestType,
-      status: 'queued',
-      idempotencyKey: value.idempotencyKey ?? null,
-      requestData: value.requestData,
-      contextSnapshot: null,
-      result: null,
-      error: null,
-      policyVersions: value.policyVersions,
-      requestedAt: value.requestedAt ?? now,
-      startedAt: null,
-      completedAt: null,
-      createdAt: value.requestedAt ?? now,
-      updatedAt: value.requestedAt ?? now,
-    };
-    return run;
-  });
+  const createRun = vi.fn(
+    async (value: CreateCoachRunInput): Promise<CoachRunRow> => {
+      run = {
+        id: runId,
+        userId: value.userId,
+        domain: value.domain,
+        requestType: value.requestType,
+        status: 'queued',
+        idempotencyKey: value.idempotencyKey ?? null,
+        requestData: value.requestData,
+        contextSnapshot: null,
+        result: null,
+        error: null,
+        policyVersions: value.policyVersions,
+        requestedAt: value.requestedAt ?? now,
+        startedAt: null,
+        completedAt: null,
+        createdAt: value.requestedAt ?? now,
+        updatedAt: value.requestedAt ?? now,
+      };
+      return run;
+    },
+  );
 
-  const updateRun = vi.fn(async (value: UpdateCoachRunInput): Promise<CoachRunRow> => {
-    if (!run) throw new Error('Run was not created');
-    run = {
-      ...run,
-      status: value.status,
-      ...(value.contextSnapshot === undefined
-        ? {}
-        : { contextSnapshot: value.contextSnapshot }),
-      ...(value.result === undefined ? {} : { result: value.result }),
-      ...(value.error === undefined ? {} : { error: value.error }),
-      ...(value.startedAt === undefined ? {} : { startedAt: value.startedAt }),
-      ...(value.completedAt === undefined
-        ? {}
-        : { completedAt: value.completedAt }),
-      updatedAt: value.updatedAt ?? now,
-    };
-    return run;
-  });
+  const updateRun = vi.fn(
+    async (value: UpdateCoachRunInput): Promise<CoachRunRow> => {
+      if (!run) throw new Error('Run was not created');
+      run = {
+        ...run,
+        status: value.status,
+        ...(value.contextSnapshot === undefined
+          ? {}
+          : { contextSnapshot: value.contextSnapshot }),
+        ...(value.result === undefined ? {} : { result: value.result }),
+        ...(value.error === undefined ? {} : { error: value.error }),
+        ...(value.startedAt === undefined
+          ? {}
+          : { startedAt: value.startedAt }),
+        ...(value.completedAt === undefined
+          ? {}
+          : { completedAt: value.completedAt }),
+        updatedAt: value.updatedAt ?? now,
+      };
+      return run;
+    },
+  );
 
   const createAgentRun = vi.fn(
     async (value: CreateCoachAgentRunInput): Promise<CoachAgentRunRow> => {

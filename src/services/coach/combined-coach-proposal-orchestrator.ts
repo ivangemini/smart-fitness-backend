@@ -9,7 +9,10 @@ import {
   type CoachRunWithAgents,
   type RepositoryLayer,
 } from '../../repositories/index.js';
-import type { CoachRunError, CoachRunStatus } from '../../schema/coach/index.js';
+import type {
+  CoachRunError,
+  CoachRunStatus,
+} from '../../schema/coach/index.js';
 import {
   createNutritionCoachOrchestrator,
   type NutritionCoachOrchestrator,
@@ -143,9 +146,7 @@ export const createCombinedCoachProposalOrchestrator = (
       userId,
       domain: 'combined',
       requestType: 'combined_proposal_review',
-      ...(input.idempotencyKey
-        ? { idempotencyKey: input.idempotencyKey }
-        : {}),
+      ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
       requestData,
       policyVersions: {
         finalGuardrail: COMBINED_COACH_PROPOSAL_POLICY_VERSION,

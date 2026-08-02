@@ -63,13 +63,19 @@ export type BuildStrengthContextInput = {
 
 type StrengthContextReader = Pick<
   StrengthContextRepository,
-  'getCompletedSessionById' | 'getLatestWeight' | 'listRecentCompletedSessions' | 'listSetsForSessions'
+  | 'getCompletedSessionById'
+  | 'getLatestWeight'
+  | 'listRecentCompletedSessions'
+  | 'listSetsForSessions'
 >;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const readSessionText = (sessionData: Record<string, unknown> | null, key: string): string | null => {
+const readSessionText = (
+  sessionData: Record<string, unknown> | null,
+  key: string,
+): string | null => {
   if (!isRecord(sessionData)) {
     return null;
   }
@@ -94,7 +100,11 @@ const normalizeHistoryLimit = (value: number | undefined): number => {
     return DEFAULT_STRENGTH_HISTORY_LIMIT;
   }
   if (!Number.isInteger(value) || value < 1 || value > 20) {
-    throw new AppError(400, 'COACH_INVALID_HISTORY_LIMIT', 'historyLimit must be an integer between 1 and 20');
+    throw new AppError(
+      400,
+      'COACH_INVALID_HISTORY_LIMIT',
+      'historyLimit must be an integer between 1 and 20',
+    );
   }
   return value;
 };
@@ -106,7 +116,10 @@ const mergeRequestedSession = (
   if (!requested) {
     return recent;
   }
-  return [requested, ...recent.filter((session) => session.id !== requested.id)];
+  return [
+    requested,
+    ...recent.filter((session) => session.id !== requested.id),
+  ];
 };
 
 const mapSession = (
@@ -116,7 +129,10 @@ const mapSession = (
   const finishedAt = session.endedAt ?? session.startedAt;
   const durationMinutes =
     session.durationMinutes ??
-    Math.max(0, Math.floor((finishedAt.getTime() - session.startedAt.getTime()) / 60_000));
+    Math.max(
+      0,
+      Math.floor((finishedAt.getTime() - session.startedAt.getTime()) / 60_000),
+    );
 
   return {
     id: session.id,
@@ -165,16 +181,25 @@ export const buildStrengthCoachContext = async (
   ]);
 
   if (input.requestedSessionId && !requestedSession) {
-    throw new AppError(404, 'COACH_WORKOUT_SESSION_NOT_FOUND', 'Completed workout session was not found');
+    throw new AppError(
+      404,
+      'COACH_WORKOUT_SESSION_NOT_FOUND',
+      'Completed workout session was not found',
+    );
   }
 
-  const sessionRecords = mergeRequestedSession(recentSessions, requestedSession);
+  const sessionRecords = mergeRequestedSession(
+    recentSessions,
+    requestedSession,
+  );
   const sets = await reader.listSetsForSessions(
     input.userId,
     sessionRecords.map((session) => session.id),
   );
   const sessions = sessionRecords.map((session) => mapSession(session, sets));
-  const completedSets = sessions.flatMap((session) => session.sets).filter((set) => set.completed);
+  const completedSets = sessions
+    .flatMap((session) => session.sets)
+    .filter((set) => set.completed);
   const distinctExercises = new Set(completedSets.map((set) => set.exerciseId));
   const chronological = [...sessions].sort(
     (left, right) => Date.parse(left.startedAt) - Date.parse(right.startedAt),

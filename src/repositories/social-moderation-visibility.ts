@@ -1,9 +1,4 @@
-import {
-  and,
-  eq,
-  notExists,
-  type SQL,
-} from 'drizzle-orm';
+import { and, eq, notExists, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import type { RepositoryDb } from '../db/repository.js';

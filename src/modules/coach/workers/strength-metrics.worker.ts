@@ -118,7 +118,10 @@ export const calculateStrengthMetrics = (
     }
 
     const tonnage = set.weight * set.reps;
-    const estimatedOneRepMax = calculateEstimatedOneRepMax(set.weight, set.reps);
+    const estimatedOneRepMax = calculateEstimatedOneRepMax(
+      set.weight,
+      set.reps,
+    );
     const current = exerciseMetrics.get(set.exerciseId) ?? {
       completedSets: 0,
       totalReps: 0,

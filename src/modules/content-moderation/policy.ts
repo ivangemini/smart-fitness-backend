@@ -90,7 +90,9 @@ export const decideTextModeration = (
     input.providerSignals,
   );
 
-  if (input.preprocessingSignals.some((signal) => signal.strength === 'reject')) {
+  if (
+    input.preprocessingSignals.some((signal) => signal.strength === 'reject')
+  ) {
     return { decision: 'reject', reasonCodes: reasons };
   }
 
@@ -132,7 +134,9 @@ export const decideTextModeration = (
     }
   }
 
-  if (input.preprocessingSignals.some((signal) => signal.strength === 'review')) {
+  if (
+    input.preprocessingSignals.some((signal) => signal.strength === 'review')
+  ) {
     return { decision: 'review_required', reasonCodes: reasons };
   }
 

@@ -58,7 +58,9 @@ const buildPrescription = (review: CombinedCoachProposalReview) => {
       weight: set.effectiveWeight,
       reps: set.reps,
       targetRpe: set.targetRpe,
-      adjustment: set.safetyAdjusted ? ('decrease' as const) : source.adjustment,
+      adjustment: set.safetyAdjusted
+        ? ('decrease' as const)
+        : source.adjustment,
     };
   });
 };

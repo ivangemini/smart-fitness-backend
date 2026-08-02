@@ -1,7 +1,21 @@
-import { boolean, index, integer, jsonb, pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 import { users } from '../users.js';
-import { createSyncColumns, createSyncIndexes, createUserIndex } from '../common.js';
+import {
+  createSyncColumns,
+  createSyncIndexes,
+  createUserIndex,
+} from '../common.js';
 
 export const trainingPrograms = pgTable(
   'training_programs',

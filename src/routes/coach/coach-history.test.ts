@@ -17,7 +17,11 @@ describe('Coach run history query', () => {
   it('rejects unbounded, unknown, and unsupported values', () => {
     expect(() => coachRunHistoryQuerySchema.parse({ limit: 0 })).toThrow();
     expect(() => coachRunHistoryQuerySchema.parse({ limit: 101 })).toThrow();
-    expect(() => coachRunHistoryQuerySchema.parse({ domain: 'medical' })).toThrow();
-    expect(() => coachRunHistoryQuerySchema.parse({ status: 'deleted' })).toThrow();
+    expect(() =>
+      coachRunHistoryQuerySchema.parse({ domain: 'medical' }),
+    ).toThrow();
+    expect(() =>
+      coachRunHistoryQuerySchema.parse({ status: 'deleted' }),
+    ).toThrow();
   });
 });

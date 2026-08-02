@@ -44,19 +44,27 @@ export class DeviceRepository extends BaseRepository {
           target: [devices.userId, devices.deviceName, devices.platform],
           set: {
             appVersion: assertNonEmptyString(input.appVersion, 'appVersion'),
-          lastSeenAt: new Date(),
-          deletedAt: null,
-          updatedAt: new Date(),
-          revision: sql`${devices.revision} + 1`,
+            lastSeenAt: new Date(),
+            deletedAt: null,
+            updatedAt: new Date(),
+            revision: sql`${devices.revision} + 1`,
           },
         })
         .returning();
 
-      return this.requireRow(row, new ValidationRepositoryError('Failed to register device', { userId: input.userId }));
+      return this.requireRow(
+        row,
+        new ValidationRepositoryError('Failed to register device', {
+          userId: input.userId,
+        }),
+      );
     }, 'Failed to register device');
   }
 
-  async updateLastSeen(deviceId: string, input: UpdateLastSeenInput = {}): Promise<DeviceRow> {
+  async updateLastSeen(
+    deviceId: string,
+    input: UpdateLastSeenInput = {},
+  ): Promise<DeviceRow> {
     return this.execute(async () => {
       const expectedRevision = this.asBigInt(input.expectedRevision);
       const current = await this.getById(deviceId, { includeDeleted: true });
@@ -64,7 +72,10 @@ export class DeviceRepository extends BaseRepository {
         throw new NotFoundRepositoryError('Device not found', { deviceId });
       }
 
-      if (expectedRevision !== undefined && current.revision !== expectedRevision) {
+      if (
+        expectedRevision !== undefined &&
+        current.revision !== expectedRevision
+      ) {
         throw new ConflictRepositoryError('Device revision conflict', {
           deviceId,
           expectedRevision: expectedRevision.toString(),
@@ -87,7 +98,11 @@ export class DeviceRepository extends BaseRepository {
         conditions.push(eq(devices.revision, expectedRevision));
       }
 
-      const [row] = await this.db.update(devices).set(patch).where(and(...conditions)).returning();
+      const [row] = await this.db
+        .update(devices)
+        .set(patch)
+        .where(and(...conditions))
+        .returning();
       return this.requireRow(
         row,
         expectedRevision !== undefined
@@ -100,7 +115,10 @@ export class DeviceRepository extends BaseRepository {
     }, 'Failed to update device last seen');
   }
 
-  async revoke(deviceId: string, input: RevokeDeviceInput = {}): Promise<DeviceRow> {
+  async revoke(
+    deviceId: string,
+    input: RevokeDeviceInput = {},
+  ): Promise<DeviceRow> {
     return this.execute(async () => {
       const expectedRevision = this.asBigInt(input.expectedRevision);
       const current = await this.getById(deviceId, { includeDeleted: true });
@@ -112,7 +130,10 @@ export class DeviceRepository extends BaseRepository {
         return current;
       }
 
-      if (expectedRevision !== undefined && current.revision !== expectedRevision) {
+      if (
+        expectedRevision !== undefined &&
+        current.revision !== expectedRevision
+      ) {
         throw new ConflictRepositoryError('Device revision conflict', {
           deviceId,
           expectedRevision: expectedRevision.toString(),
@@ -147,9 +168,16 @@ export class DeviceRepository extends BaseRepository {
     }, 'Failed to revoke device');
   }
 
-  async getById(deviceId: string, options: { includeDeleted?: boolean } = {}): Promise<DeviceRow | null> {
+  async getById(
+    deviceId: string,
+    options: { includeDeleted?: boolean } = {},
+  ): Promise<DeviceRow | null> {
     return this.execute(async () => {
-      const [row] = await this.db.select().from(devices).where(eq(devices.id, deviceId)).limit(1);
+      const [row] = await this.db
+        .select()
+        .from(devices)
+        .where(eq(devices.id, deviceId))
+        .limit(1);
       if (!row) {
         return null;
       }
@@ -162,7 +190,10 @@ export class DeviceRepository extends BaseRepository {
     }, 'Failed to load device by id');
   }
 
-  async listUserDevices(userId: string, options: PaginationInput = {}): Promise<PaginationResult<DeviceRow>> {
+  async listUserDevices(
+    userId: string,
+    options: PaginationInput = {},
+  ): Promise<PaginationResult<DeviceRow>> {
     return this.execute(async () => {
       const { limit, offset } = this.normalizePagination(options);
       const filter = and(eq(devices.userId, userId), isNull(devices.deletedAt));

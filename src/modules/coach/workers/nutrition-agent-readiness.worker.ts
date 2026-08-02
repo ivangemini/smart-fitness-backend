@@ -1,7 +1,8 @@
 import type { NutritionCoachContext } from '../context/nutrition-context-builder.js';
 import type { NutritionMathMetrics } from './nutrition-math.worker.js';
 
-export const NUTRITION_AGENT_READINESS_POLICY_VERSION = 'nutrition-agent-readiness-v1';
+export const NUTRITION_AGENT_READINESS_POLICY_VERSION =
+  'nutrition-agent-readiness-v1';
 
 export type NutritionAgentReadinessIssue = {
   code: string;
@@ -32,13 +33,23 @@ export type NutritionAgentReadiness =
 
 const CALCULATION_SEXES = new Set(['male', 'female']);
 const GOALS = new Set(['maintain', 'fat_loss', 'muscle_gain', 'recomposition']);
-const ACTIVITY_LEVELS = new Set(['sedentary', 'light', 'moderate', 'high', 'very_high']);
+const ACTIVITY_LEVELS = new Set([
+  'sedentary',
+  'light',
+  'moderate',
+  'high',
+  'very_high',
+]);
 const SUPPORTED_WEIGHT_UNITS = new Set(['kg', 'lb', 'lbs']);
 
 const calculateAge = (dateOfBirth: string, asOfDate: string): number | null => {
   const birth = new Date(`${dateOfBirth}T00:00:00.000Z`);
   const asOf = new Date(`${asOfDate}T00:00:00.000Z`);
-  if (!Number.isFinite(birth.getTime()) || !Number.isFinite(asOf.getTime()) || birth > asOf) {
+  if (
+    !Number.isFinite(birth.getTime()) ||
+    !Number.isFinite(asOf.getTime()) ||
+    birth > asOf
+  ) {
     return null;
   }
 
@@ -64,10 +75,13 @@ export const evaluateNutritionAgentReadiness = (
     missingFields.push('fitnessProfile');
   } else {
     if (!profile.dateOfBirth) missingFields.push('fitnessProfile.dateOfBirth');
-    if (!profile.calculationSex) missingFields.push('fitnessProfile.calculationSex');
-    if (profile.heightCm === null) missingFields.push('fitnessProfile.heightCm');
+    if (!profile.calculationSex)
+      missingFields.push('fitnessProfile.calculationSex');
+    if (profile.heightCm === null)
+      missingFields.push('fitnessProfile.heightCm');
     if (!profile.goal) missingFields.push('fitnessProfile.goal');
-    if (!profile.activityLevel) missingFields.push('fitnessProfile.activityLevel');
+    if (!profile.activityLevel)
+      missingFields.push('fitnessProfile.activityLevel');
     if (
       (profile.goal === 'fat_loss' || profile.goal === 'muscle_gain') &&
       profile.targetWeeklyWeightChangeKg === null
@@ -95,7 +109,10 @@ export const evaluateNutritionAgentReadiness = (
   const issues: NutritionAgentReadinessIssue[] = [];
   const completeProfile = profile!;
   const latestWeight = context.latestWeight!;
-  const ageYears = calculateAge(completeProfile.dateOfBirth!, context.period.endDate);
+  const ageYears = calculateAge(
+    completeProfile.dateOfBirth!,
+    context.period.endDate,
+  );
 
   if (ageYears === null || ageYears < 18 || ageYears > 100) {
     issues.push({
@@ -108,7 +125,8 @@ export const evaluateNutritionAgentReadiness = (
     issues.push({
       code: 'NUTRITION_AGENT_CALCULATION_SEX_INVALID',
       field: 'fitnessProfile.calculationSex',
-      message: 'Calculation sex is not supported by the configured BMR formula.',
+      message:
+        'Calculation sex is not supported by the configured BMR formula.',
     });
   }
   if (

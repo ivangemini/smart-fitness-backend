@@ -92,13 +92,18 @@ const testConfig = {
   APP_VERSION: '1.0.0-test',
 };
 
-const readJson = <T>(response: Awaited<ReturnType<ReturnType<typeof createApp>['inject']>>) =>
-  response.json() as Promise<T>;
+const readJson = <T>(
+  response: Awaited<ReturnType<ReturnType<typeof createApp>['inject']>>,
+) => response.json() as Promise<T>;
 
 runProfileTests('user profile api', () => {
   const apps: Array<ReturnType<typeof createApp>> = [];
-  const adminPool = adminDatabaseUrl ? new Pool({ connectionString: adminDatabaseUrl.toString() }) : null;
-  const profilePool = profileDatabaseUrl ? new Pool({ connectionString: profileDatabaseUrl.toString() }) : null;
+  const adminPool = adminDatabaseUrl
+    ? new Pool({ connectionString: adminDatabaseUrl.toString() })
+    : null;
+  const profilePool = profileDatabaseUrl
+    ? new Pool({ connectionString: profileDatabaseUrl.toString() })
+    : null;
 
   let currentEmail = '';
 
@@ -116,7 +121,9 @@ runProfileTests('user profile api', () => {
       await adminPool.query(`create database ${profileDatabaseName};`);
     }
 
-    await profilePool.query('drop schema if exists public cascade; create schema public;');
+    await profilePool.query(
+      'drop schema if exists public cascade; create schema public;',
+    );
 
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
@@ -136,7 +143,9 @@ runProfileTests('user profile api', () => {
       return;
     }
 
-    await profilePool.query('truncate sessions, devices, users restart identity cascade;');
+    await profilePool.query(
+      'truncate sessions, devices, users restart identity cascade;',
+    );
   });
 
   afterAll(async () => {
@@ -159,7 +168,8 @@ runProfileTests('user profile api', () => {
     return instance;
   };
 
-  const authHeader = (token?: string) => (token ? { authorization: `Bearer ${token}` } : undefined);
+  const authHeader = (token?: string) =>
+    token ? { authorization: `Bearer ${token}` } : undefined;
 
   const payload = (overrides: Partial<TestPayload> = {}): TestPayload => ({
     email: currentEmail,
@@ -188,7 +198,10 @@ runProfileTests('user profile api', () => {
       headers: authHeader(token),
     });
 
-  const patchProfile = async (token: string | undefined, body: Record<string, unknown>) =>
+  const patchProfile = async (
+    token: string | undefined,
+    body: Record<string, unknown>,
+  ) =>
     app().inject({
       method: 'PATCH',
       url: '/v1/user',
@@ -221,7 +234,9 @@ runProfileTests('user profile api', () => {
 
   it('updates displayName on PATCH /v1/user', async () => {
     const { body } = await register();
-    const response = await patchProfile(body.accessToken, { displayName: 'New Alice' });
+    const response = await patchProfile(body.accessToken, {
+      displayName: 'New Alice',
+    });
     const profile = await readJson<ProfileEnvelope>(response);
 
     expect(response.statusCode).toBe(200);
@@ -230,7 +245,9 @@ runProfileTests('user profile api', () => {
 
   it('updates avatarUrl on PATCH /v1/user', async () => {
     const { body } = await register();
-    const response = await patchProfile(body.accessToken, { avatarUrl: 'https://example.com/new.png' });
+    const response = await patchProfile(body.accessToken, {
+      avatarUrl: 'https://example.com/new.png',
+    });
     const profile = await readJson<ProfileEnvelope>(response);
 
     expect(response.statusCode).toBe(200);
@@ -252,7 +269,9 @@ runProfileTests('user profile api', () => {
 
   it('allows clearing displayName with null', async () => {
     const { body } = await register();
-    const response = await patchProfile(body.accessToken, { displayName: null });
+    const response = await patchProfile(body.accessToken, {
+      displayName: null,
+    });
     const profile = await readJson<ProfileEnvelope>(response);
 
     expect(response.statusCode).toBe(200);
@@ -291,14 +310,18 @@ runProfileTests('user profile api', () => {
 
   it('rejects invalid avatarUrl value', async () => {
     const { body } = await register();
-    const response = await patchProfile(body.accessToken, { avatarUrl: 'not-a-url' });
+    const response = await patchProfile(body.accessToken, {
+      avatarUrl: 'not-a-url',
+    });
 
     expect(response.statusCode).toBe(400);
   });
 
   it('rejects empty displayName', async () => {
     const { body } = await register();
-    const response = await patchProfile(body.accessToken, { displayName: '   ' });
+    const response = await patchProfile(body.accessToken, {
+      displayName: '   ',
+    });
 
     expect(response.statusCode).toBe(400);
   });
@@ -339,7 +362,9 @@ runProfileTests('user profile api', () => {
       accountId: userB.body.user.id,
     });
     const updatedA = await readJson<ProfileEnvelope>(response);
-    const readB = await getProfile(userB.body.accessToken).then((r) => readJson<ProfileEnvelope>(r));
+    const readB = await getProfile(userB.body.accessToken).then((r) =>
+      readJson<ProfileEnvelope>(r),
+    );
 
     expect(response.statusCode).toBe(200);
     expect(updatedA.user.displayName).toBe('Hijacked');
@@ -375,7 +400,9 @@ runProfileTests('user profile api', () => {
 
   it('keeps the profile response envelope stable on PATCH', async () => {
     const { body } = await register();
-    const response = await patchProfile(body.accessToken, { displayName: 'Envelope Check' });
+    const response = await patchProfile(body.accessToken, {
+      displayName: 'Envelope Check',
+    });
     const profile = await readJson<ProfileEnvelope>(response);
 
     expect(Object.keys(profile)).toEqual(['user']);
@@ -404,7 +431,9 @@ runProfileTests('user profile api', () => {
 
   it('preserves avatarUrl when only displayName changes', async () => {
     const { body } = await register();
-    const response = await patchProfile(body.accessToken, { displayName: 'Partial Only' });
+    const response = await patchProfile(body.accessToken, {
+      displayName: 'Partial Only',
+    });
     const profile = await readJson<ProfileEnvelope>(response);
 
     expect(response.statusCode).toBe(200);
@@ -414,7 +443,9 @@ runProfileTests('user profile api', () => {
 
   it('preserves displayName when only avatarUrl changes', async () => {
     const { body } = await register();
-    const response = await patchProfile(body.accessToken, { avatarUrl: 'https://example.com/only-avatar.png' });
+    const response = await patchProfile(body.accessToken, {
+      avatarUrl: 'https://example.com/only-avatar.png',
+    });
     const profile = await readJson<ProfileEnvelope>(response);
 
     expect(response.statusCode).toBe(200);
@@ -424,7 +455,9 @@ runProfileTests('user profile api', () => {
 
   it('rejects PATCH /v1/user when every field is stripped away', async () => {
     const { body } = await register();
-    const response = await patchProfile(body.accessToken, { unknownField: 'value' });
+    const response = await patchProfile(body.accessToken, {
+      unknownField: 'value',
+    });
 
     expect(response.statusCode).toBe(400);
   });

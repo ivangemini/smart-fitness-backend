@@ -123,9 +123,7 @@ export class SocialModerationRepository extends BaseRepository {
     }, 'Failed to update social moderation report status');
   }
 
-  async createAction(
-    input: CreateSocialModerationActionInput,
-  ): Promise<void> {
+  async createAction(input: CreateSocialModerationActionInput): Promise<void> {
     return this.execute(async () => {
       await this.db.insert(socialModerationActions).values(input);
     }, 'Failed to append social moderation action');

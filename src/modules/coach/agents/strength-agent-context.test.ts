@@ -13,7 +13,11 @@ const context: StrengthCoachContext = {
   userId: '33333333-3333-4333-8333-333333333333',
   requestedSessionId: null,
   primarySessionId: sessionId,
-  latestWeight: { value: 70, unit: 'kg', measuredAt: '2026-07-22T08:00:00.000Z' },
+  latestWeight: {
+    value: 70,
+    unit: 'kg',
+    measuredAt: '2026-07-22T08:00:00.000Z',
+  },
   history: {
     requestedLimit: 8,
     sessionCount: 2,
@@ -72,7 +76,9 @@ const metrics: StrengthMetrics = {
 
 describe('strength agent context', () => {
   it('builds a purpose-specific immutable source snapshot and deterministic policy', () => {
-    expect(buildStrengthAgentContext({ context, primaryMetrics: metrics })).toEqual({
+    expect(
+      buildStrengthAgentContext({ context, primaryMetrics: metrics }),
+    ).toEqual({
       schemaVersion: 1,
       sourceSession: {
         id: sessionId,

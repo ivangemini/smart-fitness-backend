@@ -1,4 +1,10 @@
-import type { FoodItem, FoodNutrients, FoodProviderName, FoodSourceProviderName, FoodServing } from './types.js';
+import type {
+  FoodItem,
+  FoodNutrients,
+  FoodProviderName,
+  FoodSourceProviderName,
+  FoodServing,
+} from './types.js';
 
 export type NormalizedFoodSource = {
   provider: FoodProviderName;
@@ -26,7 +32,8 @@ export type NormalizedFoodProduct = {
 
 export type BarcodeKind = 'upc12' | 'ean13';
 
-export const normalizeBarcode = (input: string): string => input.replace(/\s+/g, '').trim();
+export const normalizeBarcode = (input: string): string =>
+  input.replace(/\s+/g, '').trim();
 
 export const detectBarcodeKind = (barcode: string): BarcodeKind | null => {
   if (/^\d{12}$/.test(barcode)) {
@@ -40,7 +47,8 @@ export const detectBarcodeKind = (barcode: string): BarcodeKind | null => {
   return null;
 };
 
-export const isSupportedBarcode = (barcode: string): boolean => detectBarcodeKind(barcode) !== null;
+export const isSupportedBarcode = (barcode: string): boolean =>
+  detectBarcodeKind(barcode) !== null;
 
 export const isEuEanPrefix = (barcode: string): boolean => {
   if (!/^\d{13}$/.test(barcode)) {
@@ -75,13 +83,15 @@ export const isUsCanadaPrefix = (barcode: string): boolean => {
   return prefix2 >= 0 && prefix2 <= 13;
 };
 
-export const foodNutrientsComplete = (nutrients: FoodNutrients | undefined): nutrients is FoodNutrients =>
+export const foodNutrientsComplete = (
+  nutrients: FoodNutrients | undefined,
+): nutrients is FoodNutrients =>
   Boolean(
     nutrients &&
-      Number.isFinite(nutrients.calories) &&
-      Number.isFinite(nutrients.protein) &&
-      Number.isFinite(nutrients.carbs) &&
-      Number.isFinite(nutrients.fat),
+    Number.isFinite(nutrients.calories) &&
+    Number.isFinite(nutrients.protein) &&
+    Number.isFinite(nutrients.carbs) &&
+    Number.isFinite(nutrients.fat),
   );
 
 export const buildFoodItem = (product: NormalizedFoodProduct): FoodItem => ({
@@ -89,15 +99,23 @@ export const buildFoodItem = (product: NormalizedFoodProduct): FoodItem => ({
   source: {
     provider: product.source.provider as FoodSourceProviderName,
     sourceId: product.source.sourceId,
-    ...(product.source.originalProvider ? { originalProvider: product.source.originalProvider } : {}),
-    ...(product.source.originalSourceId ? { originalSourceId: product.source.originalSourceId } : {}),
+    ...(product.source.originalProvider
+      ? { originalProvider: product.source.originalProvider }
+      : {}),
+    ...(product.source.originalSourceId
+      ? { originalSourceId: product.source.originalSourceId }
+      : {}),
   },
   ...(product.barcode ? { barcode: product.barcode } : {}),
   name: product.name,
   ...(product.brand ? { brand: product.brand } : {}),
   servingBase: product.servingBase,
-  ...(product.nutrientsPer100g ? { nutrientsPer100g: product.nutrientsPer100g } : {}),
-  ...(product.nutrientsPer100ml ? { nutrientsPer100ml: product.nutrientsPer100ml } : {}),
+  ...(product.nutrientsPer100g
+    ? { nutrientsPer100g: product.nutrientsPer100g }
+    : {}),
+  ...(product.nutrientsPer100ml
+    ? { nutrientsPer100ml: product.nutrientsPer100ml }
+    : {}),
   servings: product.servings,
   verified: product.verified,
   ...(product.attribution ? { attribution: product.attribution } : {}),
@@ -124,7 +142,10 @@ export const pickBarcodeSearchOrder = (barcode: string): FoodProviderName[] => {
   return ['local'];
 };
 
-export const toSafeJson = (value: unknown, maxBytes = 48_000): unknown | undefined => {
+export const toSafeJson = (
+  value: unknown,
+  maxBytes = 48_000,
+): unknown | undefined => {
   if (value === undefined || value === null) {
     return undefined;
   }

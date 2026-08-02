@@ -18,7 +18,8 @@ export const startServer = async (): Promise<void> => {
 };
 
 const isDirectExecution =
-  process.argv[1]?.endsWith('server.js') || process.argv[1]?.endsWith('server.ts');
+  process.argv[1]?.endsWith('server.js') ||
+  process.argv[1]?.endsWith('server.ts');
 
 if (isDirectExecution) {
   void startServer();

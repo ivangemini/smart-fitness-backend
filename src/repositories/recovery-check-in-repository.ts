@@ -98,7 +98,8 @@ export class RecoveryCheckInRepository extends BaseRepository {
             createdAt: input.createdAt ?? updatedAt,
           })
           .returning();
-        if (!created) throw new Error('Recovery check-in insert returned no row');
+        if (!created)
+          throw new Error('Recovery check-in insert returned no row');
         return created;
       }
 
@@ -117,7 +118,9 @@ export class RecoveryCheckInRepository extends BaseRepository {
     }, 'Failed to upsert recovery check-in');
   }
 
-  async softDelete(input: DeleteRecoveryCheckInInput): Promise<RecoveryCheckInRow | null> {
+  async softDelete(
+    input: DeleteRecoveryCheckInInput,
+  ): Promise<RecoveryCheckInRow | null> {
     return this.execute(async () => {
       const [updated] = await this.db
         .update(recoveryCheckIns)

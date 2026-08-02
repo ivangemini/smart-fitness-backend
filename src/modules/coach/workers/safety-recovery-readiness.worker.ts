@@ -10,16 +10,10 @@ export const SAFETY_RECOVERY_FRESH_CHECK_IN_HOURS = 72;
 export const SAFETY_RECOVERY_LOAD_MULTIPLIERS = [1, 0.85, 0.7, 0.5] as const;
 
 export type SafetyRecoveryStatus =
-  | 'ready'
-  | 'needs_input'
-  | 'modify'
-  | 'blocked';
+  'ready' | 'needs_input' | 'modify' | 'blocked';
 
 export type SafetyRecoveryIssueSeverity =
-  | 'input_required'
-  | 'warning'
-  | 'modify'
-  | 'hard_block';
+  'input_required' | 'warning' | 'modify' | 'hard_block';
 
 export type SafetyRecoveryIssue = {
   code:
@@ -165,7 +159,9 @@ export const evaluateSafetyRecoveryReadiness = (
   const generatedAt = new Date(context.generatedAt).getTime();
   const latestAt = latest ? new Date(latest.recordedAt).getTime() : null;
   const latestCheckInAgeHours =
-    latestAt === null ? null : round(Math.max(0, generatedAt - latestAt) / 3_600_000);
+    latestAt === null
+      ? null
+      : round(Math.max(0, generatedAt - latestAt) / 3_600_000);
   const signalCount = latest ? countSignals(latest) : 0;
 
   if (
@@ -176,7 +172,8 @@ export const evaluateSafetyRecoveryReadiness = (
       code: 'RECOVERY_CHECK_IN_STALE',
       severity: 'input_required',
       path: 'recoveryCheckIns.0.recordedAt',
-      message: 'The latest recovery check-in is too old for a current recommendation.',
+      message:
+        'The latest recovery check-in is too old for a current recommendation.',
       actual: latestCheckInAgeHours,
       limit: SAFETY_RECOVERY_FRESH_CHECK_IN_HOURS,
     });
@@ -187,7 +184,8 @@ export const evaluateSafetyRecoveryReadiness = (
       code: 'RECOVERY_SIGNAL_COVERAGE_LOW',
       severity: 'input_required',
       path: 'recoveryCheckIns.0',
-      message: 'At least two recovery signals are required for deterministic readiness.',
+      message:
+        'At least two recovery signals are required for deterministic readiness.',
       actual: signalCount,
       limit: 2,
     });
@@ -204,11 +202,15 @@ export const evaluateSafetyRecoveryReadiness = (
         code: 'RECOVERY_SLEEP_CRITICAL',
         severity: 'modify',
         path: 'recoveryCheckIns.0.sleepDurationHours',
-        message: 'Very short self-reported sleep requires a substantial load reduction.',
+        message:
+          'Very short self-reported sleep requires a substantial load reduction.',
         actual: latest.sleepDurationHours,
         limit: 4,
       });
-    } else if (latest.sleepDurationHours !== null && latest.sleepDurationHours < 6) {
+    } else if (
+      latest.sleepDurationHours !== null &&
+      latest.sleepDurationHours < 6
+    ) {
       highSignalCount += 1;
       issues.push({
         code: 'RECOVERY_SLEEP_LOW',
@@ -226,7 +228,8 @@ export const evaluateSafetyRecoveryReadiness = (
         code: 'RECOVERY_FATIGUE_HIGH',
         severity: 'modify',
         path: 'recoveryCheckIns.0.fatigue',
-        message: 'Maximum self-reported fatigue requires a substantial load reduction.',
+        message:
+          'Maximum self-reported fatigue requires a substantial load reduction.',
         actual: latest.fatigue,
         limit: 4,
       });
@@ -299,7 +302,8 @@ export const evaluateSafetyRecoveryReadiness = (
         code: 'RECOVERY_READINESS_LOW',
         severity: 'modify',
         path: 'recoveryCheckIns.0.readiness',
-        message: 'Minimum self-reported readiness requires a substantial load reduction.',
+        message:
+          'Minimum self-reported readiness requires a substantial load reduction.',
         actual: latest.readiness,
         limit: 2,
       });
@@ -345,7 +349,9 @@ export const evaluateSafetyRecoveryReadiness = (
   );
 
   const hasHardBlock = issues.some((issue) => issue.severity === 'hard_block');
-  const needsInput = issues.some((issue) => issue.severity === 'input_required');
+  const needsInput = issues.some(
+    (issue) => issue.severity === 'input_required',
+  );
   const needsModification =
     recommendedLoadMultiplier < 1 ||
     issues.some((issue) => issue.severity === 'modify');

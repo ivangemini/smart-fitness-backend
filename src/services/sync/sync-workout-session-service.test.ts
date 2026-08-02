@@ -55,7 +55,10 @@ const input = {
   ],
 };
 
-const makeOperationRow = (status: 'applied' | 'conflict', revision: number) => ({
+const makeOperationRow = (
+  status: 'applied' | 'conflict',
+  revision: number,
+) => ({
   id: '55555555-5555-4555-8555-555555555555',
   userId,
   deviceId,
@@ -77,8 +80,9 @@ const makeOperationRow = (status: 'applied' | 'conflict', revision: number) => (
 
 const installLayer = (latestEntityRevision: number) => {
   const upsertWorkoutSession = vi.fn(async () => ({ id: sessionId, userId }));
-  const createOperation = vi.fn(async (operation: { status: 'applied' | 'conflict'; revision: number }) =>
-    makeOperationRow(operation.status, operation.revision),
+  const createOperation = vi.fn(
+    async (operation: { status: 'applied' | 'conflict'; revision: number }) =>
+      makeOperationRow(operation.status, operation.revision),
   );
   const createConflict = vi.fn(async () => ({
     id: '66666666-6666-4666-8666-666666666666',
@@ -132,8 +136,8 @@ const installLayer = (latestEntityRevision: number) => {
     },
   };
 
-  layer.runInTransaction = vi.fn(async (operation: (repositories: unknown) => unknown) =>
-    operation(layer),
+  layer.runInTransaction = vi.fn(
+    async (operation: (repositories: unknown) => unknown) => operation(layer),
   );
   createRepositoryLayerMock.mockReturnValue(layer);
 
@@ -146,23 +150,32 @@ describe('workout session sync service', () => {
   });
 
   it('materializes and logs a new workout session in the transaction path', async () => {
-    const { upsertWorkoutSession, createOperation, createConflict } = installLayer(0);
+    const { upsertWorkoutSession, createOperation, createConflict } =
+      installLayer(0);
     const service = createSyncService({} as Database);
 
     const result = await service.push(userId, input);
 
     expect(upsertWorkoutSession).toHaveBeenCalledWith(
-      expect.objectContaining({ id: sessionId, revision: 11, durationMinutes: 60 }),
+      expect.objectContaining({
+        id: sessionId,
+        revision: 11,
+        durationMinutes: 60,
+      }),
     );
     expect(createOperation).toHaveBeenCalledWith(
-      expect.objectContaining({ entityType: 'workoutSessions', status: 'applied' }),
+      expect.objectContaining({
+        entityType: 'workoutSessions',
+        status: 'applied',
+      }),
     );
     expect(createConflict).not.toHaveBeenCalled();
     expect(result.appliedOperations[0]?.status).toBe('applied');
   });
 
   it('records a conflict without materializing a stale workout session', async () => {
-    const { upsertWorkoutSession, createOperation, createConflict } = installLayer(8);
+    const { upsertWorkoutSession, createOperation, createConflict } =
+      installLayer(8);
     const service = createSyncService({} as Database);
 
     const result = await service.push(userId, input);

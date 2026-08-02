@@ -6,7 +6,10 @@ import type {
   RepositoryLayer,
   UpdateCoachRunInput,
 } from '../../repositories/index.js';
-import type { CoachAgentRunRow, CoachRunRow } from '../../schema/coach/index.js';
+import type {
+  CoachAgentRunRow,
+  CoachRunRow,
+} from '../../schema/coach/index.js';
 import type { SyncService } from '../sync/index.js';
 import { createNutritionTargetConfirmationService } from './nutrition-target-confirmation-service.js';
 
@@ -33,7 +36,8 @@ const strategyProposal = {
   caveatCodes: ['target_requires_confirmation'],
   dataQuality: 'sufficient',
   confidence: 0.82,
-  userSummary: 'Keep calories stable while preserving deterministic protein and fat ranges.',
+  userSummary:
+    'Keep calories stable while preserving deterministic protein and fat ranges.',
 };
 
 const agentContext = {
@@ -89,15 +93,17 @@ const strategyResult = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const contextSnapshot = (target: Record<string, unknown> | null = {
-  id: targetId,
-  revision: 11,
-  effectiveFrom: '2026-07-01T00:00:00.000Z',
-  effectiveTo: null,
-  ...currentTargets,
-  fiber: 30,
-  waterMl: 3_000,
-}) => ({
+const contextSnapshot = (
+  target: Record<string, unknown> | null = {
+    id: targetId,
+    revision: 11,
+    effectiveFrom: '2026-07-01T00:00:00.000Z',
+    effectiveTo: null,
+    ...currentTargets,
+    fiber: 30,
+    waterMl: 3_000,
+  },
+) => ({
   schemaVersion: 2,
   generatedAt: now.toISOString(),
   userId,
@@ -133,7 +139,9 @@ const makeAgentRun = (
   updatedAt: now,
 });
 
-const recoveredOperation = (payloadOverrides: Record<string, unknown> = {}) => ({
+const recoveredOperation = (
+  payloadOverrides: Record<string, unknown> = {},
+) => ({
   id: '66666666-6666-4666-8666-666666666666',
   userId,
   deviceId,
@@ -161,14 +169,16 @@ const recoveredOperation = (payloadOverrides: Record<string, unknown> = {}) => (
   updatedBy: userId,
 });
 
-const createHarness = (options: {
-  currentRevision?: bigint;
-  existingOperation?: Record<string, unknown> | null;
-  targetSnapshot?: Record<string, unknown> | null;
-  proposal?: Record<string, unknown>;
-  agentInput?: Record<string, unknown>;
-  alreadyApplied?: boolean;
-} = {}) => {
+const createHarness = (
+  options: {
+    currentRevision?: bigint;
+    existingOperation?: Record<string, unknown> | null;
+    targetSnapshot?: Record<string, unknown> | null;
+    proposal?: Record<string, unknown>;
+    agentInput?: Record<string, unknown>;
+    alreadyApplied?: boolean;
+  } = {},
+) => {
   let run: CoachRunRow = {
     id: runId,
     userId,
@@ -178,9 +188,7 @@ const createHarness = (options: {
     idempotencyKey: null,
     requestData: {},
     contextSnapshot: contextSnapshot(
-      options.targetSnapshot === undefined
-        ? undefined
-        : options.targetSnapshot,
+      options.targetSnapshot === undefined ? undefined : options.targetSnapshot,
     ),
     result: strategyResult({
       ...(options.proposal ? { proposal: options.proposal } : {}),
@@ -206,15 +214,17 @@ const createHarness = (options: {
     run,
     agentRuns,
   }));
-  const updateRun = vi.fn(async (input: UpdateCoachRunInput): Promise<CoachRunRow> => {
-    run = {
-      ...run,
-      status: input.status,
-      ...(input.result === undefined ? {} : { result: input.result }),
-      updatedAt: input.updatedAt ?? now,
-    };
-    return run;
-  });
+  const updateRun = vi.fn(
+    async (input: UpdateCoachRunInput): Promise<CoachRunRow> => {
+      run = {
+        ...run,
+        status: input.status,
+        ...(input.result === undefined ? {} : { result: input.result }),
+        updatedAt: input.updatedAt ?? now,
+      };
+      return run;
+    },
+  );
   const getById = vi.fn(async () => ({
     id: targetId,
     userId,
@@ -416,7 +426,9 @@ describe('nutrition strategy confirmation service', () => {
       idempotencyKey: 'confirm-strategy',
     });
 
-    expect(result.run.result).toEqual(expect.objectContaining({ applied: true }));
+    expect(result.run.result).toEqual(
+      expect.objectContaining({ applied: true }),
+    );
     expect(harness.getById).not.toHaveBeenCalled();
     expect(harness.push).not.toHaveBeenCalled();
   });

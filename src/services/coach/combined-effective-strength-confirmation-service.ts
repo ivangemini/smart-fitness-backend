@@ -91,10 +91,8 @@ const toSafeRevision = (value: bigint): number => {
 const createTemplateId = (runId: string): string =>
   createStableUuid(`coach-combined-effective-strength-template:${runId}`);
 
-const createConfirmationKey = (
-  runId: string,
-  idempotencyKey: string,
-): string => `coach-combined-strength-confirm:${runId}:${idempotencyKey}`;
+const createConfirmationKey = (runId: string, idempotencyKey: string): string =>
+  `coach-combined-strength-confirm:${runId}:${idempotencyKey}`;
 
 const readParentContract = (runWithAgents: CoachRunWithAgents) => {
   const { run } = runWithAgents;
@@ -228,7 +226,11 @@ export const createCombinedEffectiveStrengthConfirmationService = (
       loadRun(input.userId, contract.childRunIds.nutrition),
       loadRun(input.userId, contract.childRunIds.safety),
     ]);
-    const review = evaluateCombinedCoachProposal({ strength, nutrition, safety });
+    const review = evaluateCombinedCoachProposal({
+      strength,
+      nutrition,
+      safety,
+    });
     assertConfirmableReview(review);
     const sourceSessionId = review.effectiveStrength.sourceSessionId;
     if (!sourceSessionId) {
@@ -265,12 +267,11 @@ export const createCombinedEffectiveStrengthConfirmationService = (
         );
       }
       const appliedRevision = toSafeRevision(existingOperation.revision);
-      const sourceSessionRevision =
-        readRecoveredCombinedStrengthSourceRevision(
-          existingOperation,
-          strength,
-          sourceSessionId,
-        );
+      const sourceSessionRevision = readRecoveredCombinedStrengthSourceRevision(
+        existingOperation,
+        strength,
+        sourceSessionId,
+      );
       const changeSummary = buildCombinedStrengthAppliedChangeSummary({
         strength,
         review,
@@ -331,8 +332,9 @@ export const createCombinedEffectiveStrengthConfirmationService = (
       deviceId: input.deviceId,
       timestamp,
     });
-    const serverRevision =
-      await repositories.sync.getLatestRevisionValue(input.userId);
+    const serverRevision = await repositories.sync.getLatestRevisionValue(
+      input.userId,
+    );
     const syncResult = await syncService.push(input.userId, {
       deviceId: input.deviceId,
       clientRevision: serverRevision,
@@ -350,7 +352,11 @@ export const createCombinedEffectiveStrengthConfirmationService = (
     const operation = syncResult.appliedOperations.find(
       (item) => item.idempotencyKey === confirmationKey,
     );
-    if (!operation || operation.status !== 'applied' || operation.appliedAt === null) {
+    if (
+      !operation ||
+      operation.status !== 'applied' ||
+      operation.appliedAt === null
+    ) {
       throw new AppError(
         409,
         'COACH_CONFIRMATION_SYNC_CONFLICT',

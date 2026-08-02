@@ -120,7 +120,11 @@ describe('nutrition context builder', () => {
       targetWeightKg: 68,
       targetWeeklyWeightChangeKg: -0.4,
     });
-    expect(context.target).toMatchObject({ revision: 7, calories: 2400, protein: 180 });
+    expect(context.target).toMatchObject({
+      revision: 7,
+      calories: 2400,
+      protein: 180,
+    });
     expect(context.latestWeight).toEqual({
       value: 70,
       unit: 'kg',

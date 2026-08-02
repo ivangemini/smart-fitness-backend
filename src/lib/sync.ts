@@ -68,7 +68,17 @@ export type SyncPushResult = {
 export type SyncPullResult = {
   revision: number;
   changedEntities: SyncOperationDto[];
-  deletedEntities: Array<Pick<SyncOperationDto, 'id' | 'entityType' | 'entityId' | 'revision' | 'idempotencyKey' | 'appliedAt'>>;
+  deletedEntities: Array<
+    Pick<
+      SyncOperationDto,
+      | 'id'
+      | 'entityType'
+      | 'entityId'
+      | 'revision'
+      | 'idempotencyKey'
+      | 'appliedAt'
+    >
+  >;
   conflicts: ConflictRecord[];
   metadata: {
     deviceId: string;
@@ -86,7 +96,9 @@ export type SyncStatusResult = {
   serverTimestamp: string;
 };
 
-export const toSyncRevision = (value: number | bigint | null | undefined): number | null => {
+export const toSyncRevision = (
+  value: number | bigint | null | undefined,
+): number | null => {
   if (value === null || value === undefined) {
     return null;
   }

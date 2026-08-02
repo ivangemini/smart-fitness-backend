@@ -119,7 +119,9 @@ export class UserLimitationRepository extends BaseRepository {
     }, 'Failed to upsert user limitation');
   }
 
-  async softDelete(input: DeleteUserLimitationInput): Promise<UserLimitationRow | null> {
+  async softDelete(
+    input: DeleteUserLimitationInput,
+  ): Promise<UserLimitationRow | null> {
     return this.execute(async () => {
       const [updated] = await this.db
         .update(userLimitations)

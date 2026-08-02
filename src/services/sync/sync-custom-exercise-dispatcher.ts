@@ -18,7 +18,9 @@ const customExercisePayloadSchema = z
     secondaryMuscles: stringListSchema(30, 120).default([]),
     equipment: stringListSchema(30, 160).default([]),
     movementPattern: stringListSchema(30, 120).default([]),
-    difficulty: z.enum(['beginner', 'intermediate', 'advanced']).default('intermediate'),
+    difficulty: z
+      .enum(['beginner', 'intermediate', 'advanced'])
+      .default('intermediate'),
     exerciseType: z
       .enum(['compound', 'isolation', 'cardio', 'mobility', 'skill'])
       .default('compound'),
@@ -82,7 +84,9 @@ export const applyCustomExerciseOperation = async (
   appliedAt: Date,
 ): Promise<void> => {
   validateCustomExerciseOperation(operation);
-  const existing = await repositories.customExercises.getById(operation.entityId);
+  const existing = await repositories.customExercises.getById(
+    operation.entityId,
+  );
   if (existing && existing.userId !== userId) {
     throw new AppError(
       403,
@@ -102,7 +106,8 @@ export const applyCustomExerciseOperation = async (
     return;
   }
 
-  const { payload, createdAt, updatedAt } = parseCustomExercisePayload(operation);
+  const { payload, createdAt, updatedAt } =
+    parseCustomExercisePayload(operation);
   await repositories.customExercises.upsert({
     id: operation.entityId,
     userId,

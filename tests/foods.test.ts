@@ -1,13 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../src/app/createApp.js';
-import { FatSecretProvider, FoodRepository, FoodService, OpenFoodFactsProvider, type FoodItem } from '../src/services/foods/index.js';
+import {
+  FatSecretProvider,
+  FoodRepository,
+  FoodService,
+  OpenFoodFactsProvider,
+  type FoodItem,
+} from '../src/services/foods/index.js';
 
 const testConfig = {
   NODE_ENV: 'test' as const,
   PORT: 3000,
   HOST: '127.0.0.1',
-  DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/smart_fitness_backend_test',
+  DATABASE_URL:
+    'postgresql://postgres:postgres@localhost:5432/smart_fitness_backend_test',
   LOG_LEVEL: 'silent' as const,
   APP_VERSION: '1.0.0-test',
   FOOD_CACHE_ENABLED: false,
@@ -32,8 +39,13 @@ describe('foods API', () => {
     const app = createApp({ config: testConfig });
     apps.push(app);
 
-    const response = await app.inject({ method: 'GET', url: '/foods/search?q=oats' });
-    const body = response.json() as { foods: Array<{ id: string; source: { provider: string }; name: string }> };
+    const response = await app.inject({
+      method: 'GET',
+      url: '/foods/search?q=oats',
+    });
+    const body = response.json() as {
+      foods: Array<{ id: string; source: { provider: string }; name: string }>;
+    };
 
     expect(response.statusCode).toBe(200);
     expect(body.foods).toHaveLength(1);
@@ -48,8 +60,13 @@ describe('foods API', () => {
     const app = createApp({ config: testConfig });
     apps.push(app);
 
-    const response = await app.inject({ method: 'GET', url: '/foods/barcode/does-not-exist' });
-    const body = response.json() as { error: { code: string; message: string } };
+    const response = await app.inject({
+      method: 'GET',
+      url: '/foods/barcode/does-not-exist',
+    });
+    const body = response.json() as {
+      error: { code: string; message: string };
+    };
 
     expect(response.statusCode).toBe(400);
     expect(body.error).toEqual({
@@ -69,12 +86,19 @@ describe('foods API', () => {
     });
     apps.push(app);
 
-    const response = await app.inject({ method: 'GET', url: '/foods/search?q=chicken' });
-    const body = response.json() as { foods: Array<{ source: { provider: string } }> };
+    const response = await app.inject({
+      method: 'GET',
+      url: '/foods/search?q=chicken',
+    });
+    const body = response.json() as {
+      foods: Array<{ source: { provider: string } }>;
+    };
 
     expect(response.statusCode).toBe(200);
     expect(body.foods.length).toBeGreaterThan(0);
-    expect(body.foods.every((food) => food.source.provider === 'local')).toBe(true);
+    expect(body.foods.every((food) => food.source.provider === 'local')).toBe(
+      true,
+    );
   });
 
   it('does not attempt a token request without FatSecret credentials', async () => {
@@ -87,12 +111,16 @@ describe('foods API', () => {
         FATSECRET_CLIENT_SECRET: undefined,
         FATSECRET_SCOPE: 'basic',
         FATSECRET_TOKEN_URL: 'https://oauth.fatsecret.test/connect/token',
-        FATSECRET_API_BASE_URL: 'https://platform.fatsecret.test/rest/server.api',
+        FATSECRET_API_BASE_URL:
+          'https://platform.fatsecret.test/rest/server.api',
       },
     });
     apps.push(app);
 
-    const response = await app.inject({ method: 'GET', url: '/foods/search?q=chicken' });
+    const response = await app.inject({
+      method: 'GET',
+      url: '/foods/search?q=chicken',
+    });
 
     expect(response.statusCode).toBe(200);
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -104,10 +132,17 @@ describe('foods API', () => {
     const fetchSpy = vi.fn<typeof fetch>(async (input) => {
       const url = String(input);
       if (url.includes('/connect/token')) {
-        return new Response(JSON.stringify({ access_token: accessToken, expires_in: 3600, token_type: 'Bearer' }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
+        return new Response(
+          JSON.stringify({
+            access_token: accessToken,
+            expires_in: 3600,
+            token_type: 'Bearer',
+          }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        );
       }
 
       return new Response(
@@ -117,8 +152,10 @@ describe('foods API', () => {
               {
                 food_id: '123',
                 food_name: 'Chicken Breast',
-                food_description: 'Per 100g - Calories: 165kcal | Fat: 3.60g | Carbs: 0.00g | Protein: 31.00g',
-                food_url: 'https://www.fatsecret.com/calories-nutrition/generic/chicken-breast',
+                food_description:
+                  'Per 100g - Calories: 165kcal | Fat: 3.60g | Carbs: 0.00g | Protein: 31.00g',
+                food_url:
+                  'https://www.fatsecret.com/calories-nutrition/generic/chicken-breast',
               },
             ],
           },
@@ -134,12 +171,16 @@ describe('foods API', () => {
         FATSECRET_CLIENT_SECRET: secret,
         FATSECRET_SCOPE: 'basic',
         FATSECRET_TOKEN_URL: 'https://oauth.fatsecret.test/connect/token',
-        FATSECRET_API_BASE_URL: 'https://platform.fatsecret.test/rest/server.api',
+        FATSECRET_API_BASE_URL:
+          'https://platform.fatsecret.test/rest/server.api',
       },
     });
     apps.push(app);
 
-    const response = await app.inject({ method: 'GET', url: '/foods/search?q=chicken' });
+    const response = await app.inject({
+      method: 'GET',
+      url: '/foods/search?q=chicken',
+    });
     const rawBody = response.body;
 
     expect(response.statusCode).toBe(200);
@@ -161,8 +202,10 @@ describe('foods API', () => {
                 food_id: '456',
                 food_name: 'Greek Yogurt',
                 brand_name: 'Example Brand',
-                food_description: 'Per 100g - Calories: 59kcal | Fat: 0.40g | Carbs: 3.60g | Protein: 10.00g',
-                food_url: 'https://www.fatsecret.com/calories-nutrition/example/greek-yogurt',
+                food_description:
+                  'Per 100g - Calories: 59kcal | Fat: 0.40g | Carbs: 3.60g | Protein: 10.00g',
+                food_url:
+                  'https://www.fatsecret.com/calories-nutrition/example/greek-yogurt',
               },
             },
           }),
@@ -199,10 +242,17 @@ describe('foods API', () => {
     const fetchSpy = vi.fn<typeof fetch>(async (input) => {
       const url = String(input);
       if (url.includes('/connect/token')) {
-        return new Response(JSON.stringify({ access_token: 'barcode-token', expires_in: 3600, token_type: 'Bearer' }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
+        return new Response(
+          JSON.stringify({
+            access_token: 'barcode-token',
+            expires_in: 3600,
+            token_type: 'Bearer',
+          }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        );
       }
 
       return new Response(
@@ -212,8 +262,10 @@ describe('foods API', () => {
             food_name: 'Premier Chicken Breast',
             brand_name: 'FatSecret',
             barcode: '0123456789012',
-            food_description: 'Per 100g - Calories: 165kcal | Fat: 3.60g | Carbs: 0.00g | Protein: 31.00g',
-            food_url: 'https://www.fatsecret.com/calories-nutrition/generic/chicken-breast',
+            food_description:
+              'Per 100g - Calories: 165kcal | Fat: 3.60g | Carbs: 0.00g | Protein: 31.00g',
+            food_url:
+              'https://www.fatsecret.com/calories-nutrition/generic/chicken-breast',
           },
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
@@ -228,13 +280,22 @@ describe('foods API', () => {
         FATSECRET_CLIENT_SECRET: 'test-client-secret',
         FATSECRET_SCOPE: 'basic',
         FATSECRET_TOKEN_URL: 'https://oauth.fatsecret.test/connect/token',
-        FATSECRET_API_BASE_URL: 'https://platform.fatsecret.test/rest/server.api',
+        FATSECRET_API_BASE_URL:
+          'https://platform.fatsecret.test/rest/server.api',
       },
     });
     apps.push(app);
 
-    const response = await app.inject({ method: 'GET', url: '/foods/barcode/0123456789012' });
-    const body = response.json() as { id: string; source: { provider: string }; barcode?: string; attribution?: { provider: string; text: string; url?: string } };
+    const response = await app.inject({
+      method: 'GET',
+      url: '/foods/barcode/0123456789012',
+    });
+    const body = response.json() as {
+      id: string;
+      source: { provider: string };
+      barcode?: string;
+      attribution?: { provider: string; text: string; url?: string };
+    };
 
     expect(response.statusCode).toBe(200);
     expect(body).toMatchObject({
@@ -253,16 +314,28 @@ describe('foods API', () => {
     const fetchSpy = vi.fn<typeof fetch>(async (input) => {
       const url = String(input);
       if (url.includes('/connect/token')) {
-        return new Response(JSON.stringify({ access_token: 'barcode-token', expires_in: 3600, token_type: 'Bearer' }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
+        return new Response(
+          JSON.stringify({
+            access_token: 'barcode-token',
+            expires_in: 3600,
+            token_type: 'Bearer',
+          }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        );
       }
 
-      return new Response(JSON.stringify({ error: { code: 211, message: 'No food matches the barcode' } }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return new Response(
+        JSON.stringify({
+          error: { code: 211, message: 'No food matches the barcode' },
+        }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      );
     });
     vi.stubGlobal('fetch', fetchSpy);
 
@@ -273,13 +346,19 @@ describe('foods API', () => {
         FATSECRET_CLIENT_SECRET: 'test-client-secret',
         FATSECRET_SCOPE: 'basic',
         FATSECRET_TOKEN_URL: 'https://oauth.fatsecret.test/connect/token',
-        FATSECRET_API_BASE_URL: 'https://platform.fatsecret.test/rest/server.api',
+        FATSECRET_API_BASE_URL:
+          'https://platform.fatsecret.test/rest/server.api',
       },
     });
     apps.push(app);
 
-    const response = await app.inject({ method: 'GET', url: '/foods/barcode/9999999999999' });
-    const body = response.json() as { error: { code: string; message: string } };
+    const response = await app.inject({
+      method: 'GET',
+      url: '/foods/barcode/9999999999999',
+    });
+    const body = response.json() as {
+      error: { code: string; message: string };
+    };
 
     expect(response.statusCode).toBe(404);
     expect(body.error).toEqual({
@@ -292,15 +371,83 @@ describe('foods API', () => {
     const fetchSpy = vi.fn<typeof fetch>(async (input) => {
       const url = String(input);
       if (url.includes('/connect/token')) {
-        return new Response(JSON.stringify({ access_token: 'autocomplete-token', expires_in: 3600, token_type: 'Bearer' }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
+        return new Response(
+          JSON.stringify({
+            access_token: 'autocomplete-token',
+            expires_in: 3600,
+            token_type: 'Bearer',
+          }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        );
       }
 
-      return new Response(JSON.stringify({ suggestions: { suggestion: ['chicken', 'chicken breast', 'chicken salad'] } }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
+      return new Response(
+        JSON.stringify({
+          suggestions: {
+            suggestion: ['chicken', 'chicken breast', 'chicken salad'],
+          },
+        }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      );
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const app = createApp({
+      config: {
+        ...testConfig,
+        FATSECRET_CLIENT_ID: 'test-client-id',
+        FATSECRET_CLIENT_SECRET: 'test-client-secret',
+        FATSECRET_SCOPE: 'basic',
+        FATSECRET_TOKEN_URL: 'https://oauth.fatsecret.test/connect/token',
+        FATSECRET_API_BASE_URL:
+          'https://platform.fatsecret.test/rest/server.api',
+      },
+    });
+    apps.push(app);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/foods/autocomplete?q=chi',
+    });
+    const body = response.json() as { suggestions: string[] };
+
+    expect(response.statusCode).toBe(200);
+    expect(body).toEqual({
+      suggestions: [
+        'Chicken breast',
+        'chicken',
+        'chicken breast',
+        'chicken salad',
+      ],
+    });
+  });
+
+  it('falls back to local autocomplete when FatSecret fails', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.includes('/connect/token')) {
+        return new Response(
+          JSON.stringify({
+            access_token: 'autocomplete-token',
+            expires_in: 3600,
+            token_type: 'Bearer',
+          }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        );
+      }
+
+      return new Response('upstream failure', {
+        status: 500,
+        headers: { 'Content-Type': 'text/plain' },
       });
     });
     vi.stubGlobal('fetch', fetchSpy);
@@ -312,45 +459,16 @@ describe('foods API', () => {
         FATSECRET_CLIENT_SECRET: 'test-client-secret',
         FATSECRET_SCOPE: 'basic',
         FATSECRET_TOKEN_URL: 'https://oauth.fatsecret.test/connect/token',
-        FATSECRET_API_BASE_URL: 'https://platform.fatsecret.test/rest/server.api',
+        FATSECRET_API_BASE_URL:
+          'https://platform.fatsecret.test/rest/server.api',
       },
     });
     apps.push(app);
 
-    const response = await app.inject({ method: 'GET', url: '/foods/autocomplete?q=chi' });
-    const body = response.json() as { suggestions: string[] };
-
-    expect(response.statusCode).toBe(200);
-    expect(body).toEqual({ suggestions: ['Chicken breast', 'chicken', 'chicken breast', 'chicken salad'] });
-  });
-
-  it('falls back to local autocomplete when FatSecret fails', async () => {
-    const fetchSpy = vi.fn<typeof fetch>(async (input) => {
-      const url = String(input);
-      if (url.includes('/connect/token')) {
-        return new Response(JSON.stringify({ access_token: 'autocomplete-token', expires_in: 3600, token_type: 'Bearer' }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
-
-      return new Response('upstream failure', { status: 500, headers: { 'Content-Type': 'text/plain' } });
+    const response = await app.inject({
+      method: 'GET',
+      url: '/foods/autocomplete?q=oat',
     });
-    vi.stubGlobal('fetch', fetchSpy);
-
-    const app = createApp({
-      config: {
-        ...testConfig,
-        FATSECRET_CLIENT_ID: 'test-client-id',
-        FATSECRET_CLIENT_SECRET: 'test-client-secret',
-        FATSECRET_SCOPE: 'basic',
-        FATSECRET_TOKEN_URL: 'https://oauth.fatsecret.test/connect/token',
-        FATSECRET_API_BASE_URL: 'https://platform.fatsecret.test/rest/server.api',
-      },
-    });
-    apps.push(app);
-
-    const response = await app.inject({ method: 'GET', url: '/foods/autocomplete?q=oat' });
     const body = response.json() as { suggestions: string[] };
 
     expect(response.statusCode).toBe(200);
@@ -361,7 +479,10 @@ describe('foods API', () => {
     const app = createApp({ config: testConfig });
     apps.push(app);
 
-    const response = await app.inject({ method: 'GET', url: '/foods/local:oats' });
+    const response = await app.inject({
+      method: 'GET',
+      url: '/foods/local:oats',
+    });
     const body = response.json() as Record<string, unknown>;
 
     expect(response.statusCode).toBe(200);
@@ -389,9 +510,12 @@ describe('foods API', () => {
   });
 });
 
-
 describe('food provider cascade and normalization', () => {
-  const makeFoodItem = (provider: 'fatsecret' | 'openfoodfacts' | 'local' | 'custom', sourceId: string, barcode: string): FoodItem => ({
+  const makeFoodItem = (
+    provider: 'fatsecret' | 'openfoodfacts' | 'local' | 'custom',
+    sourceId: string,
+    barcode: string,
+  ): FoodItem => ({
     id: `${provider}:${sourceId}`,
     source: {
       provider,
@@ -406,7 +530,9 @@ describe('food provider cascade and normalization', () => {
       carbs: 20,
       fat: 5,
     },
-    servings: [{ id: '100g', label: '100 g', quantity: 100, unit: 'g', grams: 100 }],
+    servings: [
+      { id: '100g', label: '100 g', quantity: 100, unit: 'g', grams: 100 },
+    ],
     verified: provider === 'local',
     ...(provider === 'custom'
       ? {}
@@ -418,18 +544,23 @@ describe('food provider cascade and normalization', () => {
         }),
   });
 
-  const createService = (overrides: {
-    cacheHit?: ReturnType<typeof makeFoodItem> | null;
-    cacheSearchResults?: ReturnType<typeof makeFoodItem>[];
-    localSearchResults?: ReturnType<typeof makeFoodItem>[];
-    fatsecretSearchResults?: ReturnType<typeof makeFoodItem>[];
-    openFoodFactsSearchResults?: ReturnType<typeof makeFoodItem>[];
-    fatsecretResult?: ReturnType<typeof makeFoodItem> | null | Promise<ReturnType<typeof makeFoodItem> | null>;
-    openFoodFactsResult?: ReturnType<typeof makeFoodItem> | null;
-    cacheUpsert?: ReturnType<typeof vi.fn>;
-    timeoutMs?: number;
-    cacheEnabled?: boolean;
-  } = {}) => {
+  const createService = (
+    overrides: {
+      cacheHit?: ReturnType<typeof makeFoodItem> | null;
+      cacheSearchResults?: ReturnType<typeof makeFoodItem>[];
+      localSearchResults?: ReturnType<typeof makeFoodItem>[];
+      fatsecretSearchResults?: ReturnType<typeof makeFoodItem>[];
+      openFoodFactsSearchResults?: ReturnType<typeof makeFoodItem>[];
+      fatsecretResult?:
+        | ReturnType<typeof makeFoodItem>
+        | null
+        | Promise<ReturnType<typeof makeFoodItem> | null>;
+      openFoodFactsResult?: ReturnType<typeof makeFoodItem> | null;
+      cacheUpsert?: ReturnType<typeof vi.fn>;
+      timeoutMs?: number;
+      cacheEnabled?: boolean;
+    } = {},
+  ) => {
     const cacheRepo = {
       findByBarcode: vi.fn(async () => overrides.cacheHit ?? null),
       search: vi.fn(async () => overrides.cacheSearchResults ?? []),
@@ -489,7 +620,13 @@ describe('food provider cascade and normalization', () => {
         originalSourceId: '123',
       } as ReturnType<typeof makeFoodItem>['source'],
     };
-    const { service, cacheRepo, fatsecretProvider, openFoodFactsProvider, localProvider } = createService({
+    const {
+      service,
+      cacheRepo,
+      fatsecretProvider,
+      openFoodFactsProvider,
+      localProvider,
+    } = createService({
       cacheHit: cached,
       cacheEnabled: true,
     });
@@ -497,7 +634,11 @@ describe('food provider cascade and normalization', () => {
     const result = await service.getByBarcode('0123456789012');
 
     expect(result).toMatchObject({
-      source: { provider: 'cache', originalProvider: 'fatsecret', originalSourceId: '123' },
+      source: {
+        provider: 'cache',
+        originalProvider: 'fatsecret',
+        originalSourceId: '123',
+      },
       barcode: '0123456789012',
       name: 'fatsecret food',
     });
@@ -516,35 +657,52 @@ describe('food provider cascade and normalization', () => {
 
     const result = await service.getByBarcode('0123456789012');
 
-    expect(result).toMatchObject({ source: { provider: 'fatsecret' }, barcode: '0123456789012' });
+    expect(result).toMatchObject({
+      source: { provider: 'fatsecret' },
+      barcode: '0123456789012',
+    });
     expect(fatsecretProvider.getByBarcode).toHaveBeenCalledTimes(1);
-    expect(cacheRepo.upsert).toHaveBeenCalledWith(fatsecretItem, { confidence: 'medium' });
+    expect(cacheRepo.upsert).toHaveBeenCalledWith(fatsecretItem, {
+      confidence: 'medium',
+    });
   });
 
   it('falls back from FatSecret timeout to Open Food Facts', async () => {
     const offItem = makeFoodItem('openfoodfacts', 'off-1', '0123456789012');
-    const { service, fatsecretProvider, openFoodFactsProvider } = createService({
-      fatsecretResult: new Promise<ReturnType<typeof makeFoodItem> | null>(() => {}),
-      openFoodFactsResult: offItem,
-      timeoutMs: 1,
-    });
+    const { service, fatsecretProvider, openFoodFactsProvider } = createService(
+      {
+        fatsecretResult: new Promise<ReturnType<typeof makeFoodItem> | null>(
+          () => {},
+        ),
+        openFoodFactsResult: offItem,
+        timeoutMs: 1,
+      },
+    );
 
     const result = await service.getByBarcode('0123456789012');
 
-    expect(result).toMatchObject({ source: { provider: 'openfoodfacts' }, barcode: '0123456789012' });
+    expect(result).toMatchObject({
+      source: { provider: 'openfoodfacts' },
+      barcode: '0123456789012',
+    });
     expect(fatsecretProvider.getByBarcode).toHaveBeenCalledTimes(1);
     expect(openFoodFactsProvider.getByBarcode).toHaveBeenCalledTimes(1);
   });
 
   it('routes EAN-13 481 prefixes to Open Food Facts first', async () => {
     const offItem = makeFoodItem('openfoodfacts', 'off-2', '4811234567890');
-    const { service, fatsecretProvider, openFoodFactsProvider } = createService({
-      openFoodFactsResult: offItem,
-    });
+    const { service, fatsecretProvider, openFoodFactsProvider } = createService(
+      {
+        openFoodFactsResult: offItem,
+      },
+    );
 
     const result = await service.getByBarcode('4811234567890');
 
-    expect(result).toMatchObject({ source: { provider: 'openfoodfacts' }, barcode: '4811234567890' });
+    expect(result).toMatchObject({
+      source: { provider: 'openfoodfacts' },
+      barcode: '4811234567890',
+    });
     expect(openFoodFactsProvider.getByBarcode).toHaveBeenCalledTimes(1);
     expect(fatsecretProvider.getByBarcode).not.toHaveBeenCalled();
   });
@@ -556,7 +714,10 @@ describe('food provider cascade and normalization', () => {
 
   it('rejects invalid barcodes', async () => {
     const { service } = createService();
-    await expect(service.getByBarcode('abc123')).rejects.toMatchObject({ statusCode: 400, code: 'INVALID_BARCODE' });
+    await expect(service.getByBarcode('abc123')).rejects.toMatchObject({
+      statusCode: 400,
+      code: 'INVALID_BARCODE',
+    });
   });
 
   it('saves a custom barcode product and serves it from cache on later scans', async () => {
@@ -595,8 +756,13 @@ describe('food provider cascade and normalization', () => {
         originalSourceId: '4603934000250',
       },
     };
-    const { service: cacheService } = createService({ cacheHit: cached as never, cacheEnabled: true });
-    await expect(cacheService.getByBarcode('4603934000250')).resolves.toMatchObject({
+    const { service: cacheService } = createService({
+      cacheHit: cached as never,
+      cacheEnabled: true,
+    });
+    await expect(
+      cacheService.getByBarcode('4603934000250'),
+    ).resolves.toMatchObject({
       source: { provider: 'cache', originalProvider: 'custom' },
       name: 'Custom Cola',
     });
@@ -668,11 +834,15 @@ describe('food provider cascade and normalization', () => {
 
   it('routes Cyrillic search queries to Open Food Facts first', async () => {
     const offItem = makeFoodItem('openfoodfacts', 'off-cyr-1', '4603934000250');
-    const { service, openFoodFactsProvider, fatsecretProvider } = createService({
-      openFoodFactsSearchResults: [offItem],
-      fatsecretSearchResults: [makeFoodItem('fatsecret', 'fat-1', '9999999999999')],
-      cacheEnabled: true,
-    });
+    const { service, openFoodFactsProvider, fatsecretProvider } = createService(
+      {
+        openFoodFactsSearchResults: [offItem],
+        fatsecretSearchResults: [
+          makeFoodItem('fatsecret', 'fat-1', '9999999999999'),
+        ],
+        cacheEnabled: true,
+      },
+    );
 
     const results = await service.search('гречка');
 
@@ -686,47 +856,68 @@ describe('food provider cascade and normalization', () => {
 
   it('falls back from Cyrillic OFF search to FatSecret when OFF is empty', async () => {
     const fatItem = makeFoodItem('fatsecret', 'fat-cyr-1', '9999999999999');
-    const { service, openFoodFactsProvider, fatsecretProvider } = createService({
-      openFoodFactsSearchResults: [],
-      fatsecretSearchResults: [fatItem],
-      cacheEnabled: true,
-    });
+    const { service, openFoodFactsProvider, fatsecretProvider } = createService(
+      {
+        openFoodFactsSearchResults: [],
+        fatsecretSearchResults: [fatItem],
+        cacheEnabled: true,
+      },
+    );
 
     const results = await service.search('гречка');
 
     expect(results).toHaveLength(1);
-    expect(results[0]).toMatchObject({ source: { provider: 'fatsecret' }, name: fatItem.name });
+    expect(results[0]).toMatchObject({
+      source: { provider: 'fatsecret' },
+      name: fatItem.name,
+    });
     expect(openFoodFactsProvider.search).toHaveBeenCalledTimes(1);
     expect(fatsecretProvider.search).toHaveBeenCalledTimes(1);
   });
 
   it('keeps FatSecret primary for Latin search queries', async () => {
     const fatItem = makeFoodItem('fatsecret', 'fat-latin-1', '1111111111111');
-    const { service, fatsecretProvider, openFoodFactsProvider } = createService({
-      fatsecretSearchResults: [fatItem],
-      openFoodFactsSearchResults: [makeFoodItem('openfoodfacts', 'off-latin-1', '2222222222222')],
-      cacheEnabled: true,
-    });
+    const { service, fatsecretProvider, openFoodFactsProvider } = createService(
+      {
+        fatsecretSearchResults: [fatItem],
+        openFoodFactsSearchResults: [
+          makeFoodItem('openfoodfacts', 'off-latin-1', '2222222222222'),
+        ],
+        cacheEnabled: true,
+      },
+    );
 
     const results = await service.search('buckwheat');
 
-    expect(results[0]).toMatchObject({ source: { provider: 'fatsecret' }, name: fatItem.name });
+    expect(results[0]).toMatchObject({
+      source: { provider: 'fatsecret' },
+      name: fatItem.name,
+    });
     expect(fatsecretProvider.search).toHaveBeenCalledTimes(1);
     expect(openFoodFactsProvider.search).not.toHaveBeenCalled();
   });
 
   it('falls back from FatSecret search to Open Food Facts when FatSecret is empty', async () => {
-    const offItem = makeFoodItem('openfoodfacts', 'off-latin-fallback', '3333333333333');
-    const { service, fatsecretProvider, openFoodFactsProvider } = createService({
-      fatsecretSearchResults: [],
-      openFoodFactsSearchResults: [offItem],
-      cacheEnabled: true,
-    });
+    const offItem = makeFoodItem(
+      'openfoodfacts',
+      'off-latin-fallback',
+      '3333333333333',
+    );
+    const { service, fatsecretProvider, openFoodFactsProvider } = createService(
+      {
+        fatsecretSearchResults: [],
+        openFoodFactsSearchResults: [offItem],
+        cacheEnabled: true,
+      },
+    );
 
     const results = await service.search('buckwheat');
 
     expect(results).toHaveLength(1);
-    expect(results[0]).toMatchObject({ source: { provider: 'openfoodfacts' }, name: offItem.name });
+    expect(results[0]).toMatchObject({
+      source: { provider: 'openfoodfacts' },
+      name: offItem.name,
+    });
     expect(fatsecretProvider.search).toHaveBeenCalledTimes(1);
     expect(openFoodFactsProvider.search).toHaveBeenCalledTimes(1);
   });
@@ -745,7 +936,10 @@ describe('food provider cascade and normalization', () => {
       logger,
       fetchImpl: async (input, init) => {
         requestedUrl = String(input);
-        requestedUserAgent = new Headers(init?.headers as HeadersInit | undefined).get('user-agent') ?? '';
+        requestedUserAgent =
+          new Headers(init?.headers as HeadersInit | undefined).get(
+            'user-agent',
+          ) ?? '';
         return new Response(
           JSON.stringify({
             status: 1,
@@ -956,16 +1150,28 @@ describe('food provider cascade and normalization', () => {
       fetchImpl: async (input) => {
         const url = String(input);
         if (url.includes('/connect/token')) {
-          return new Response(JSON.stringify({ access_token: 'test-token', expires_in: 3600, token_type: 'Bearer' }), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-          });
+          return new Response(
+            JSON.stringify({
+              access_token: 'test-token',
+              expires_in: 3600,
+              token_type: 'Bearer',
+            }),
+            {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            },
+          );
         }
 
-        return new Response(JSON.stringify({ error: { code: 211, message: 'No food matches the barcode' } }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
+        return new Response(
+          JSON.stringify({
+            error: { code: 211, message: 'No food matches the barcode' },
+          }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        );
       },
     });
 
@@ -989,7 +1195,11 @@ const createInMemoryFoodCacheDb = () => {
   return {
     insert: () => ({
       values: (values: Record<string, unknown>) => ({
-        onConflictDoUpdate: async ({ set }: { set: Record<string, unknown> }) => {
+        onConflictDoUpdate: async ({
+          set,
+        }: {
+          set: Record<string, unknown>;
+        }) => {
           storedRow = { ...values, ...set };
         },
       }),
@@ -997,7 +1207,8 @@ const createInMemoryFoodCacheDb = () => {
     select: () => ({
       from: () => ({
         where: () => ({
-          limit: async (limit: number) => (limit > 0 && storedRow ? [storedRow] : []),
+          limit: async (limit: number) =>
+            limit > 0 && storedRow ? [storedRow] : [],
         }),
       }),
     }),
@@ -1027,12 +1238,21 @@ describe('custom barcode product endpoint', () => {
       });
 
       const created = createResponse.json() as {
-        source: { provider: string; sourceId: string; originalProvider?: string };
+        source: {
+          provider: string;
+          sourceId: string;
+          originalProvider?: string;
+        };
         barcode: string;
         name: string;
         brand?: string;
         servingBase: string;
-        nutrientsPer100g?: { calories: number; protein: number; fat: number; carbs: number };
+        nutrientsPer100g?: {
+          calories: number;
+          protein: number;
+          fat: number;
+          carbs: number;
+        };
         attribution?: unknown;
       };
 
@@ -1042,7 +1262,11 @@ describe('custom barcode product endpoint', () => {
         name: 'Custom Protein Bar',
         brand: 'Peptonio',
         servingBase: '100g',
-        source: { provider: 'custom', sourceId: '1234567890123', originalProvider: 'custom' },
+        source: {
+          provider: 'custom',
+          sourceId: '1234567890123',
+          originalProvider: 'custom',
+        },
         nutrientsPer100g: {
           calories: 250,
           protein: 20,
@@ -1052,7 +1276,10 @@ describe('custom barcode product endpoint', () => {
       });
       expect(created.attribution).toBeUndefined();
 
-      const cachedResponse = await app.inject({ method: 'GET', url: '/foods/barcode/1234567890123' });
+      const cachedResponse = await app.inject({
+        method: 'GET',
+        url: '/foods/barcode/1234567890123',
+      });
       const cached = cachedResponse.json() as {
         source: { provider: string; originalProvider?: string };
         barcode: string;
@@ -1094,7 +1321,12 @@ describe('custom barcode product endpoint', () => {
         barcode: string;
         servingBase: string;
         source: { provider: string; originalProvider?: string };
-        nutrientsPer100ml?: { calories: number; protein: number; fat: number; carbs: number };
+        nutrientsPer100ml?: {
+          calories: number;
+          protein: number;
+          fat: number;
+          carbs: number;
+        };
       };
 
       expect(response.statusCode).toBe(200);
@@ -1115,7 +1347,9 @@ describe('custom barcode product endpoint', () => {
   });
 
   it('validates barcode and macro payloads', async () => {
-    const app = createApp({ config: { ...testConfig, FOOD_CACHE_ENABLED: true } });
+    const app = createApp({
+      config: { ...testConfig, FOOD_CACHE_ENABLED: true },
+    });
 
     try {
       const response = await app.inject({
@@ -1137,7 +1371,9 @@ describe('custom barcode product endpoint', () => {
   });
 
   it('rejects empty custom product names', async () => {
-    const app = createApp({ config: { ...testConfig, FOOD_CACHE_ENABLED: true } });
+    const app = createApp({
+      config: { ...testConfig, FOOD_CACHE_ENABLED: true },
+    });
 
     try {
       const response = await app.inject({
@@ -1159,7 +1395,9 @@ describe('custom barcode product endpoint', () => {
   });
 
   it('rejects invalid macro values', async () => {
-    const app = createApp({ config: { ...testConfig, FOOD_CACHE_ENABLED: true } });
+    const app = createApp({
+      config: { ...testConfig, FOOD_CACHE_ENABLED: true },
+    });
 
     try {
       const response = await app.inject({

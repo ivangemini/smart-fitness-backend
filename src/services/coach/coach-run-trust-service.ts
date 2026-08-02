@@ -22,9 +22,7 @@ export const COACH_RUN_TRUST_SCHEMA_VERSION = 1 as const;
 
 export type CoachRunTrustState = {
   schemaVersion: typeof COACH_RUN_TRUST_SCHEMA_VERSION;
-  overallState:
-    | 'not_applicable'
-    | CoachTrustApplicationState;
+  overallState: 'not_applicable' | CoachTrustApplicationState;
   applications: CoachTrustApplication[];
 };
 
@@ -204,8 +202,9 @@ const deriveCombinedTrust = async (input: {
 
   if (evaluateStrength) {
     const effective = result.review.effectiveStrength;
-    const sourceSessionId =
-      isRecord(effective) ? readString(effective.sourceSessionId) : null;
+    const sourceSessionId = isRecord(effective)
+      ? readString(effective.sourceSessionId)
+      : null;
     derived.push(
       strengthRun && sourceSessionId
         ? await evaluateCombinedStrengthSourceTrust({

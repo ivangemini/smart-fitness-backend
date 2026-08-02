@@ -13,7 +13,10 @@ import {
   evaluateSafetyRecoveryReadiness,
   SAFETY_RECOVERY_READINESS_POLICY_VERSION,
 } from '../../modules/coach/workers/safety-recovery-readiness.worker.js';
-import type { CoachRunError, CoachRunStatus } from '../../schema/coach/index.js';
+import type {
+  CoachRunError,
+  CoachRunStatus,
+} from '../../schema/coach/index.js';
 
 export type StartSafetyRecoveryRunInput = {
   lookbackDays?: number;
@@ -28,8 +31,7 @@ export type SafetyRecoveryOrchestrator = {
   getRun(userId: string, runId: string): Promise<CoachRunWithAgents>;
 };
 
-const SAFETY_RECOVERY_CONTEXT_POLICY_VERSION =
-  `safety-recovery-context-v${SAFETY_RECOVERY_CONTEXT_SCHEMA_VERSION}`;
+const SAFETY_RECOVERY_CONTEXT_POLICY_VERSION = `safety-recovery-context-v${SAFETY_RECOVERY_CONTEXT_SCHEMA_VERSION}`;
 
 const toJsonRecord = (value: unknown): Record<string, unknown> => {
   if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
@@ -116,9 +118,7 @@ export const createSafetyRecoveryOrchestrator = (
       userId,
       domain: 'safety_recovery',
       requestType: 'safety_recovery_review',
-      ...(input.idempotencyKey
-        ? { idempotencyKey: input.idempotencyKey }
-        : {}),
+      ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
       requestData,
       policyVersions,
       requestedAt,

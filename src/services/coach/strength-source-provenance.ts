@@ -68,10 +68,11 @@ export const resolveCurrentStrengthSourceRevision = async (input: {
     );
   }
 
-  const session = await input.repositories.strengthContext.getCompletedSessionById(
-    input.userId,
-    input.context.sourceSession.id,
-  );
+  const session =
+    await input.repositories.strengthContext.getCompletedSessionById(
+      input.userId,
+      input.context.sourceSession.id,
+    );
   if (!session) {
     throw new AppError(
       409,
@@ -115,7 +116,10 @@ export const readRecoveredStrengthSourceRevision = (
   if (context.sourceSession.revision !== undefined) {
     return context.sourceSession.revision;
   }
-  if (!isRecord(operation.payload) || !isRecord(operation.payload.coachMetadata)) {
+  if (
+    !isRecord(operation.payload) ||
+    !isRecord(operation.payload.coachMetadata)
+  ) {
     return undefined;
   }
   const value = operation.payload.coachMetadata.sourceSessionRevision;

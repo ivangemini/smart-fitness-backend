@@ -47,17 +47,12 @@ const assertUuid = (value: string, label: string): void => {
   }
 };
 
-export const buildManagedMediaAssetPrefix = (
-  ownerId: string,
-  assetId: string,
-): string => {
-  assertUuid(ownerId, 'Owner ID');
+export const buildManagedMediaAssetPrefix = (assetId: string): string => {
   assertUuid(assetId, 'Asset ID');
-  return `${MANAGED_MEDIA_PUBLIC_KEY_PREFIX}${ownerId}/${assetId}/`;
+  return `${MANAGED_MEDIA_PUBLIC_KEY_PREFIX}${assetId}/`;
 };
 
 export const buildManagedMediaVariantObjectKey = (input: {
-  ownerId: string;
   assetId: string;
   variantName: string;
   contentHash: string;
@@ -68,7 +63,7 @@ export const buildManagedMediaVariantObjectKey = (input: {
   if (!SHA256_PATTERN.test(input.contentHash)) {
     throw new Error('Managed media content hash is invalid');
   }
-  return `${buildManagedMediaAssetPrefix(input.ownerId, input.assetId)}${input.variantName}/${input.contentHash}.jpg`;
+  return `${buildManagedMediaAssetPrefix(input.assetId)}${input.variantName}/${input.contentHash}.jpg`;
 };
 
 export const assertManagedMediaAssetPrefix = (prefix: string): void => {

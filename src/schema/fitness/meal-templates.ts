@@ -1,6 +1,18 @@
-import { index, integer, jsonb, pgTable, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
-import { createSyncColumns, createSyncIndexes, createUserIndex } from '../common.js';
+import {
+  createSyncColumns,
+  createSyncIndexes,
+  createUserIndex,
+} from '../common.js';
 import { users } from '../users.js';
 
 export const mealTemplates = pgTable(
@@ -12,7 +24,9 @@ export const mealTemplates = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     name: varchar('name', { length: 160 }).notNull(),
     itemCount: integer('item_count').notNull(),
-    templateData: jsonb('template_data').$type<Record<string, unknown>>().notNull(),
+    templateData: jsonb('template_data')
+      .$type<Record<string, unknown>>()
+      .notNull(),
   },
   (table) => [
     uniqueIndex('meal_templates_user_id_id_unique').on(table.userId, table.id),

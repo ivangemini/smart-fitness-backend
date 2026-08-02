@@ -67,7 +67,9 @@ runSocialTests('social profile foundation', () => {
     if (!rows[0]?.exists) {
       await adminPool.query(`create database ${databaseName};`);
     }
-    await pool.query('drop schema if exists public cascade; create schema public;');
+    await pool.query(
+      'drop schema if exists public cascade; create schema public;',
+    );
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },

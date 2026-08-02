@@ -13,26 +13,15 @@ import { createSyncColumns, createSyncIndexes } from '../common.js';
 import { users } from '../users.js';
 
 export type UserLimitationKind =
-  | 'injury'
-  | 'pain'
-  | 'mobility'
-  | 'medical_restriction'
-  | 'other';
+  'injury' | 'pain' | 'mobility' | 'medical_restriction' | 'other';
 
 export type UserLimitationSide =
-  | 'left'
-  | 'right'
-  | 'bilateral'
-  | 'midline'
-  | 'not_applicable';
+  'left' | 'right' | 'bilateral' | 'midline' | 'not_applicable';
 
 export type UserLimitationSeverity = 'mild' | 'moderate' | 'severe';
 export type UserLimitationStatus = 'active' | 'resolved';
 export type UserLimitationTrainingImpact =
-  | 'monitor'
-  | 'reduce_load'
-  | 'avoid_movement'
-  | 'pause_training';
+  'monitor' | 'reduce_load' | 'avoid_movement' | 'pause_training';
 
 export const userLimitations = pgTable(
   'user_limitations',
@@ -47,17 +36,25 @@ export const userLimitations = pgTable(
     severity: varchar('severity', { length: 16 })
       .$type<UserLimitationSeverity>()
       .notNull(),
-    status: varchar('status', { length: 16 }).$type<UserLimitationStatus>().notNull(),
+    status: varchar('status', { length: 16 })
+      .$type<UserLimitationStatus>()
+      .notNull(),
     trainingImpact: varchar('training_impact', { length: 32 })
       .$type<UserLimitationTrainingImpact>()
       .notNull(),
-    movementPatterns: jsonb('movement_patterns').$type<string[]>().notNull().default([]),
+    movementPatterns: jsonb('movement_patterns')
+      .$type<string[]>()
+      .notNull()
+      .default([]),
     onsetDate: date('onset_date', { mode: 'date' }),
     resolvedDate: date('resolved_date', { mode: 'date' }),
     notes: text('notes'),
   },
   (table) => [
-    uniqueIndex('user_limitations_user_id_id_unique').on(table.userId, table.id),
+    uniqueIndex('user_limitations_user_id_id_unique').on(
+      table.userId,
+      table.id,
+    ),
     index('user_limitations_user_status_idx').on(table.userId, table.status),
     index('user_limitations_training_impact_idx').on(table.trainingImpact),
     index('user_limitations_body_region_idx').on(table.bodyRegion),

@@ -62,7 +62,10 @@ export type StartNutritionCoachRunInput = {
 };
 
 export type NutritionCoachOrchestrator = {
-  startRun(userId: string, input: StartNutritionCoachRunInput): Promise<CoachRunWithAgents>;
+  startRun(
+    userId: string,
+    input: StartNutritionCoachRunInput,
+  ): Promise<CoachRunWithAgents>;
   getRun(userId: string, runId: string): Promise<CoachRunWithAgents>;
 };
 
@@ -78,7 +81,10 @@ export const createNutritionCoachOrchestrator = (
   const now = options.now ?? (() => new Date());
   const modelClient = options.modelClient;
 
-  const getRun = async (userId: string, runId: string): Promise<CoachRunWithAgents> => {
+  const getRun = async (
+    userId: string,
+    runId: string,
+  ): Promise<CoachRunWithAgents> => {
     const run = await repositories.coachRuns.getWithAgents(runId, userId);
     if (!run) {
       throw new AppError(404, 'COACH_RUN_NOT_FOUND', 'Coach run was not found');
@@ -103,7 +109,9 @@ export const createNutritionCoachOrchestrator = (
     const policyVersions = createNutritionCoachPolicyVersions();
     const requestData = {
       requestType: input.requestType,
-      ...(input.lookbackDays === undefined ? {} : { lookbackDays: input.lookbackDays }),
+      ...(input.lookbackDays === undefined
+        ? {}
+        : { lookbackDays: input.lookbackDays }),
     };
     let run = await repositories.coachRuns.createRun({
       userId,
@@ -188,7 +196,9 @@ export const createNutritionCoachOrchestrator = (
         repositories.nutritionContext,
         {
           userId,
-          ...(input.lookbackDays === undefined ? {} : { lookbackDays: input.lookbackDays }),
+          ...(input.lookbackDays === undefined
+            ? {}
+            : { lookbackDays: input.lookbackDays }),
         },
         now(),
       );
@@ -247,12 +257,14 @@ export const createNutritionCoachOrchestrator = (
                 ageYears: agentReadiness.ageYears,
                 goal: context.fitnessProfile?.goal ?? null,
                 activityLevel: context.fitnessProfile?.activityLevel ?? null,
-                latestWeightMeasuredAt: context.latestWeight?.measuredAt ?? null,
+                latestWeightMeasuredAt:
+                  context.latestWeight?.measuredAt ?? null,
               },
               {
                 name: 'nutrition-energy',
                 policyVersion: NUTRITION_ENERGY_POLICY_VERSION,
-                execute: () => calculateNutritionEnergyMetrics(context, agentReadiness),
+                execute: () =>
+                  calculateNutritionEnergyMetrics(context, agentReadiness),
               },
             )
           : null;
@@ -323,7 +335,9 @@ export const createNutritionCoachOrchestrator = (
                 definition: createNutritionAgentDefinition(agentContext),
               }),
             classifyError: (error) =>
-              error instanceof StructuredSubagentRejectedError ? 'rejected' : 'failed',
+              error instanceof StructuredSubagentRejectedError
+                ? 'rejected'
+                : 'failed',
           });
         } catch (error) {
           if (!(error instanceof StructuredSubagentRejectedError)) {
@@ -349,13 +363,17 @@ export const createNutritionCoachOrchestrator = (
           {
             calorieTarget: strategyAgentResult.output.calorieTarget,
             macros: strategyAgentResult.output.macros,
-            adjustmentCadenceDays: strategyAgentResult.output.adjustmentCadenceDays,
+            adjustmentCadenceDays:
+              strategyAgentResult.output.adjustmentCadenceDays,
           },
           {
             name: 'nutrition-strategy-guardrail',
             policyVersion: NUTRITION_STRATEGY_GUARDRAIL_POLICY_VERSION,
             execute: () =>
-              validateNutritionStrategyProposal(agentContext, strategyAgentResult.output),
+              validateNutritionStrategyProposal(
+                agentContext,
+                strategyAgentResult.output,
+              ),
           },
         );
         const finalStatus: CoachRunStatus =
@@ -374,7 +392,9 @@ export const createNutritionCoachOrchestrator = (
               model: strategyAgentResult.model,
               attempts: strategyAgentResult.attempts,
               latencyMs: strategyAgentResult.latencyMs,
-              ...(strategyAgentResult.usage ? { usage: strategyAgentResult.usage } : {}),
+              ...(strategyAgentResult.usage
+                ? { usage: strategyAgentResult.usage }
+                : {}),
             },
             requiresConfirmation: true,
             applied: false,
@@ -412,7 +432,9 @@ export const createNutritionCoachOrchestrator = (
             policyVersion: NUTRITION_TARGET_PROPOSAL_POLICY_VERSION,
             execute: () => createNutritionTargetProposal(currentTargets),
             classifyError: (error) =>
-              error instanceof NutritionTargetProposalRejectedError ? 'rejected' : 'failed',
+              error instanceof NutritionTargetProposalRejectedError
+                ? 'rejected'
+                : 'failed',
           },
         );
       } catch (error) {
