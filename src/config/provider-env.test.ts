@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { ZodError } from 'zod';
-
 import { loadEnv } from './env.js';
 
 const baseProductionEnv = (): NodeJS.ProcessEnv => ({
@@ -24,14 +22,11 @@ const completeManagedMediaEnv = (): NodeJS.ProcessEnv => ({
   IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL: 'https://media.example.test',
   IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID: 'configured-access-key',
   IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY: 'configured-secret-key',
-  MEDIA_CLASSIFIER_PROVIDER: 'external_http',
-  MEDIA_CLASSIFIER_ENDPOINT_URL: 'https://classifier.example.test',
-  MEDIA_CLASSIFIER_API_KEY: 'configured-classifier-key',
-  MEDIA_CLASSIFIER_MODEL: 'classifier-model',
-  MEDIA_OCR_PROVIDER: 'external_http',
-  MEDIA_OCR_ENDPOINT_URL: 'https://ocr.example.test',
-  MEDIA_OCR_API_KEY: 'configured-ocr-key',
-  MEDIA_OCR_MODEL: 'ocr-model',
+  MEDIA_CLASSIFIER_PROVIDER: 'amazon_rekognition',
+  MEDIA_OCR_PROVIDER: 'amazon_rekognition',
+  AMAZON_REKOGNITION_REGION: 'eu-west-1',
+  AMAZON_REKOGNITION_ACCESS_KEY_ID: 'AKIDEXAMPLE',
+  AMAZON_REKOGNITION_SECRET_ACCESS_KEY: 'configured-rekognition-secret',
 });
 
 describe('provider environment validation', () => {
@@ -82,33 +77,45 @@ describe('provider environment validation', () => {
     ).toThrow(/required for the enabled capability/u);
   });
 
-  it('recognizes storage and delivery support while rejecting remaining gaps', () => {
-    try {
+  it('accepts complete selected provider configuration when explicitly enabled', () => {
+    const env = loadEnv({
+      ...baseProductionEnv(),
+      ...completeManagedMediaEnv(),
+      SOCIAL_MEDIA_UPLOADS_ENABLED: 'true',
+    });
+
+    expect(env.MEDIA_CLASSIFIER_PROVIDER).toBe('amazon_rekognition');
+    expect(env.MEDIA_OCR_PROVIDER).toBe('amazon_rekognition');
+    expect(env.SOCIAL_MEDIA_UPLOADS_ENABLED).toBe(true);
+  });
+
+  it('rejects incomplete enabled Rekognition configuration', () => {
+    expect(() =>
       loadEnv({
         ...baseProductionEnv(),
         ...completeManagedMediaEnv(),
         SOCIAL_MEDIA_UPLOADS_ENABLED: 'true',
-      });
-      throw new Error('Expected production provider validation to fail');
-    } catch (error) {
-      expect(error).toBeInstanceOf(ZodError);
-      if (!(error instanceof ZodError)) throw error;
-      const unavailablePaths = error.issues
-        .filter((issue) =>
-          issue.message.includes('not available in this source version'),
-        )
-        .map((issue) => String(issue.path[0]));
+        AMAZON_REKOGNITION_SECRET_ACCESS_KEY: '',
+      }),
+    ).toThrow(/required for the enabled capability/u);
+  });
 
-      expect(unavailablePaths).not.toContain('PRIVATE_OBJECT_STORAGE_PROVIDER');
-      expect(unavailablePaths).not.toContain(
-        'IMMUTABLE_MEDIA_DELIVERY_PROVIDER',
-      );
-      expect(unavailablePaths).toEqual(
-        expect.arrayContaining([
-          'MEDIA_CLASSIFIER_PROVIDER',
-          'MEDIA_OCR_PROVIDER',
-        ]),
-      );
-    }
+  it('rejects unsupported regions and reflective credential shapes', () => {
+    expect(() =>
+      loadEnv({
+        ...baseProductionEnv(),
+        ...completeManagedMediaEnv(),
+        SOCIAL_MEDIA_UPLOADS_ENABLED: 'true',
+        AMAZON_REKOGNITION_REGION: 'not-a-real-region',
+      }),
+    ).toThrow();
+    expect(() =>
+      loadEnv({
+        ...baseProductionEnv(),
+        ...completeManagedMediaEnv(),
+        SOCIAL_MEDIA_UPLOADS_ENABLED: 'true',
+        AMAZON_REKOGNITION_SECRET_ACCESS_KEY: 'unsafe\nsecret',
+      }),
+    ).toThrow(/invalid/u);
   });
 });

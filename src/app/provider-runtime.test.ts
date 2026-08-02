@@ -45,7 +45,7 @@ const passwordResetDelivery: PasswordResetDelivery = {
   async send() {},
 };
 
-const configuredExternalSettings: Partial<AppConfig> = {
+const configuredProviderSettings: Partial<AppConfig> = {
   NODE_ENV: 'production',
   PRIVATE_OBJECT_STORAGE_PROVIDER: 's3_compatible',
   PRIVATE_OBJECT_STORAGE_ENDPOINT_URL: 'https://storage.example.test',
@@ -60,14 +60,11 @@ const configuredExternalSettings: Partial<AppConfig> = {
   IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL: 'https://media.example.test',
   IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID: 'delivery-access',
   IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY: 'delivery-secret',
-  MEDIA_CLASSIFIER_PROVIDER: 'external_http',
-  MEDIA_CLASSIFIER_ENDPOINT_URL: 'https://classifier.example.test',
-  MEDIA_CLASSIFIER_API_KEY: 'classifier-secret',
-  MEDIA_CLASSIFIER_MODEL: 'classifier-model',
-  MEDIA_OCR_PROVIDER: 'external_http',
-  MEDIA_OCR_ENDPOINT_URL: 'https://ocr.example.test',
-  MEDIA_OCR_API_KEY: 'ocr-secret',
-  MEDIA_OCR_MODEL: 'ocr-model',
+  MEDIA_CLASSIFIER_PROVIDER: 'amazon_rekognition',
+  MEDIA_OCR_PROVIDER: 'amazon_rekognition',
+  AMAZON_REKOGNITION_REGION: 'eu-west-1',
+  AMAZON_REKOGNITION_ACCESS_KEY_ID: 'AKIDEXAMPLE',
+  AMAZON_REKOGNITION_SECRET_ACCESS_KEY: 'rekognition-secret',
   PASSWORD_RESET_DELIVERY_PROVIDER: 'external_http',
   PASSWORD_RESET_DELIVERY_ENDPOINT_URL: 'https://mail.example.test',
   PASSWORD_RESET_DELIVERY_API_KEY: 'mail-secret',
@@ -97,7 +94,7 @@ describe('provider composition runtime', () => {
   });
 
   it('composes configured S3 storage and delivery without activating products', () => {
-    const runtime = createProviderRuntime(configuredExternalSettings);
+    const runtime = createProviderRuntime(configuredProviderSettings);
     const summary = JSON.stringify(runtime.configurationSummary);
 
     expect(runtime.objectStorageProvider).toBeInstanceOf(
@@ -124,10 +121,25 @@ describe('provider composition runtime', () => {
       enabled: false,
       state: 'disabled',
     });
+    expect(runtime.configurationSummary.mediaClassifier).toMatchObject({
+      configured: true,
+      ready: true,
+      enabled: false,
+      state: 'disabled',
+    });
+    expect(runtime.configurationSummary.ocr).toMatchObject({
+      configured: true,
+      ready: true,
+      enabled: false,
+      state: 'disabled',
+    });
     expect(runtime.capabilities.immutableMediaDelivery.ready).toBe(true);
-    expect(runtime.capabilities.managedAvatars.ready).toBe(false);
+    expect(runtime.capabilities.managedAvatars.ready).toBe(true);
     expect(summary).not.toContain('private-secret');
     expect(summary).not.toContain('delivery-secret');
+    expect(summary).not.toContain('rekognition-secret');
+    expect(summary).not.toContain('AKIDEXAMPLE');
+    expect(summary).not.toContain('eu-west-1');
     expect(summary).not.toContain('storage.example.test');
     expect(summary).not.toContain('media.example.test');
     expect(summary).not.toContain('no-reply@example.test');
@@ -146,6 +158,10 @@ describe('provider composition runtime', () => {
       IMMUTABLE_MEDIA_DELIVERY_BUCKET: 'public-media-test',
       IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID: 'delivery-access',
       IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY: 'delivery-secret',
+      MEDIA_CLASSIFIER_PROVIDER: 'amazon_rekognition',
+      MEDIA_OCR_PROVIDER: 'amazon_rekognition',
+      AMAZON_REKOGNITION_REGION: 'eu-west-1',
+      AMAZON_REKOGNITION_ACCESS_KEY_ID: 'AKIDEXAMPLE',
     });
 
     expect(runtime.objectStorageProvider).toBeUndefined();
@@ -155,6 +171,14 @@ describe('provider composition runtime', () => {
       ready: false,
     });
     expect(runtime.configurationSummary.immutableMediaDelivery).toMatchObject({
+      configured: false,
+      ready: false,
+    });
+    expect(runtime.configurationSummary.mediaClassifier).toMatchObject({
+      configured: false,
+      ready: false,
+    });
+    expect(runtime.configurationSummary.ocr).toMatchObject({
       configured: false,
       ready: false,
     });
