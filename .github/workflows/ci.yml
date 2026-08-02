@@ -44,16 +44,37 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
 
-          fixes = {
-              'src/services/social-media-moderation/provider-runner.ts': '  MEDIA_OCR_PARSER_VERSION,\n',
-              'src/services/social-media-moderation/social-media-moderation-worker.ts': '  type MediaModerationFailureCode,\n',
+          replacements = {
+              'src/services/social-media-moderation/provider-runner.ts': [
+                  ('  MEDIA_OCR_PARSER_VERSION,\n', ''),
+              ],
+              'src/services/social-media-moderation/social-media-moderation-worker.ts': [
+                  ('  type MediaModerationFailureCode,\n', ''),
+              ],
+              'src/modules/social-media/image-normalizer.test.ts': [
+                  (".withMetadata({ orientation: 6, comment: 'device metadata' })", '.withMetadata({ orientation: 6 })'),
+              ],
+              'src/modules/social-media/image-normalizer.ts': [
+                  ("import sharp from 'sharp';", "import sharp, { type Sharp } from 'sharp';"),
+                  ('): Promise<sharp.Sharp> => {', '): Promise<Sharp> => {'),
+              ],
+              'src/repositories/social-media-moderation-repository.ts': [
+                  ('    if (!row.processingToken) return null;\n    return this.execute(async () => {', '    const processingToken = row.processingToken;\n    if (!processingToken) return null;\n    return this.execute(async () => {'),
+                  ('            eq(socialMediaAssets.processingToken, row.processingToken),', '            eq(socialMediaAssets.processingToken, processingToken),'),
+              ],
+              'src/services/social-media-moderation/provider-runner.test.ts': [
+                  ("import { describe, expect, it, vi } from 'vitest';\n\n", "import { describe, expect, it, vi } from 'vitest';\n\nimport type { MediaClassifierProviderResult } from '../../modules/media-moderation/contracts.js';\n"),
+                  ('        classifyImage: vi.fn(() => new Promise(() => undefined)),', '        classifyImage: vi.fn(\n          () => new Promise<MediaClassifierProviderResult>(() => undefined),\n        ),'),
+              ],
           }
-          for filename, unused_import in fixes.items():
+          for filename, file_replacements in replacements.items():
               path = Path(filename)
               content = path.read_text()
-              if content.count(unused_import) != 1:
-                  raise SystemExit(f'Expected one unused import in {filename}')
-              path.write_text(content.replace(unused_import, '', 1))
+              for old, new in file_replacements:
+                  if content.count(old) != 1:
+                      raise SystemExit(f'Expected one match in {filename}: {old!r}')
+                  content = content.replace(old, new, 1)
+              path.write_text(content)
           PY
           git diff --check
 
