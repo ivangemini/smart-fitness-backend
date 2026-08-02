@@ -23,31 +23,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Apply owner-opaque public key contract
+      - name: Apply owner-opaque public media contract
         run: python .github/scripts/s7-5-public-key-privacy-fix.py
-      - name: Format, remove transport files, and commit
+      - name: Format and publish product commit
         shell: bash
         run: |
-          npx prettier --write \
-            src/modules/media-delivery/contracts.ts \
-            src/modules/media-delivery/memory-provider.test.ts \
-            src/modules/social-media/contracts.ts \
-            src/modules/social-media/contracts.test.ts \
-            src/modules/social-media/state-machine.test.ts \
-            src/services/social-media-cleanup/social-media-cleanup-service.ts \
-            src/services/social-media-delivery/social-media-delivery-worker.ts \
-            src/services/social-media/social-media-service.test.ts \
-            tests/social-managed-avatar-profile.test.ts \
-            tests/social-media-approved-delivery-migration.test.ts \
-            tests/social-media-delivery-worker.test.ts \
-            tests/social-report-evidence.test.ts
+          npx prettier --write src tests
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git rm -- \
-            .github/scripts/s7-5-public-key-privacy-fix.py \
-            .github/workflows/s7-5-public-key-audit.yml \
-            .github/workflows/s7-5-public-key-privacy-fix.yml
+          git rm -- .github/scripts/s7-5-public-key-privacy-fix.py .github/workflows/s7-5-public-key-audit.yml .github/workflows/s7-5-public-key-privacy-fix.yml
           git add -- src tests
           git diff --cached --check
-          git commit -m "fix: keep owner IDs out of public media URLs"
+          git commit -m "fix: keep public media URLs owner-opaque"
           git push origin HEAD:agent/social-managed-avatar-binding-s7-5
