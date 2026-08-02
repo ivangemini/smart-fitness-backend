@@ -1,5 +1,5 @@
-import { request as httpsRequest } from 'node:https';
 import type { IncomingHttpHeaders } from 'node:http';
+import { request as httpsRequest } from 'node:https';
 
 import {
   S3CompatibleTransportError,
@@ -97,6 +97,7 @@ export class NodeS3CompatibleHttpTransport implements S3CompatibleHttpTransport 
             return;
           }
           if (
+            input.method !== 'HEAD' &&
             declaredLength !== null &&
             declaredLength > input.maxResponseBytes
           ) {
@@ -120,7 +121,11 @@ export class NodeS3CompatibleHttpTransport implements S3CompatibleHttpTransport 
           });
           response.on('end', () => {
             if (settled) return;
-            if (declaredLength !== null && declaredLength !== totalBytes) {
+            if (
+              input.method !== 'HEAD' &&
+              declaredLength !== null &&
+              declaredLength !== totalBytes
+            ) {
               fail(new S3CompatibleTransportError('invalid_response'));
               return;
             }
