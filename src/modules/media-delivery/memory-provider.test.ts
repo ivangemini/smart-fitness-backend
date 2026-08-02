@@ -13,19 +13,16 @@ import { DeterministicMemoryMediaDeliveryProvider } from './memory-provider.js';
 describe('DeterministicMemoryMediaDeliveryProvider', () => {
   it('stores immutable content-hashed objects and deletes only the asset prefix', async () => {
     const provider = new DeterministicMemoryMediaDeliveryProvider();
-    const ownerId = randomUUID();
     const assetId = randomUUID();
     const otherAssetId = randomUUID();
     const body = Buffer.from('jpeg-variant');
     const contentHash = hashManagedMediaBody(body);
     const objectKey = buildManagedMediaVariantObjectKey({
-      ownerId,
       assetId,
       variantName: 'avatar_64',
       contentHash,
     });
     const otherKey = buildManagedMediaVariantObjectKey({
-      ownerId,
       assetId: otherAssetId,
       variantName: 'avatar_64',
       contentHash,
@@ -56,7 +53,7 @@ describe('DeterministicMemoryMediaDeliveryProvider', () => {
     });
     expect(
       await provider.deleteImmutableObjectsByPrefix(
-        buildManagedMediaAssetPrefix(ownerId, assetId),
+        buildManagedMediaAssetPrefix(assetId),
       ),
     ).toBe(1);
     expect(provider.hasImmutableObject(objectKey)).toBe(false);
@@ -69,7 +66,6 @@ describe('DeterministicMemoryMediaDeliveryProvider', () => {
     ).toThrow('must use HTTPS');
     const provider = new DeterministicMemoryMediaDeliveryProvider();
     const objectKey = buildManagedMediaVariantObjectKey({
-      ownerId: randomUUID(),
       assetId: randomUUID(),
       variantName: 'avatar_64',
       contentHash: 'a'.repeat(64),

@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -58,8 +58,12 @@ runTests('social report evidence', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
-    await pool.query('drop schema if exists public cascade; create schema public;');
+    if (!rows[0]?.exists) {
+      await adminPool.query(`create database ${databaseName};`);
+    }
+    await pool.query(
+      'drop schema if exists public cascade; create schema public;',
+    );
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },
@@ -91,12 +95,86 @@ runTests('social report evidence', () => {
   };
   const auth = (token: string) => ({ authorization: `Bearer ${token}` });
 
+  const bindManagedAvatar = async (session: UserSession): Promise<string> => {
+    const assetId = randomUUID();
+    const variant = (name: string, size: number) => {
+      const contentHash = createHash('sha256')
+        .update(`${session.user.id}:${assetId}:${name}`)
+        .digest('hex');
+      return {
+        width: size,
+        height: size,
+        mimeType: 'image/jpeg',
+        contentHash,
+        url: `https://media.test.invalid/public/social-media/v1/${assetId}/${name}/${contentHash}.jpg`,
+      };
+    };
+    const descriptor = {
+      schemaVersion: 1,
+      assetId,
+      assetType: 'avatar',
+      width: 512,
+      height: 512,
+      aspectRatio: 1,
+      placeholder: { type: 'average_color', value: '#123456' },
+      variants: {
+        avatar_64: variant('avatar_64', 64),
+        avatar_128: variant('avatar_128', 128),
+        avatar_256: variant('avatar_256', 256),
+        avatar_512: variant('avatar_512', 512),
+      },
+    };
+    const masterHash = createHash('sha256')
+      .update(`master:${assetId}`)
+      .digest('hex');
+    await pool!.query(
+      `insert into social_media_assets
+       (id, user_id, asset_type, state, state_version, idempotency_key,
+        request_hash, normalization_version, normalized_master_object_key,
+        normalized_media_type, normalized_byte_size, normalized_width,
+        normalized_height, normalized_pixel_count, normalized_sha256,
+        normalized_at, media_moderation_schema_version,
+        media_moderation_policy_version, media_classifier_parser_version,
+        media_ocr_parser_version, media_moderation_decision,
+        media_moderation_attempts, media_moderation_latency_ms, moderated_at,
+        delivery_version, delivery_started_at, delivery_generated_at,
+        public_descriptor, approved_at)
+       values ($1, $2, 'avatar', 'approved', 6, $3, $4, 1, $5,
+        'image/jpeg', 1024, 512, 512, 262144, $6,
+        now() - interval '3 minutes', 1, 'social-image-v1', 1, 1,
+        'allow', 1, 10, now() - interval '2 minutes', 1,
+        now() - interval '90 seconds', now() - interval '60 seconds',
+        $7::jsonb, now());`,
+      [
+        assetId,
+        session.user.id,
+        `report-evidence-avatar-${randomUUID()}`,
+        createHash('sha256').update(assetId).digest('hex'),
+        `private/moderation/v1/${session.user.id}/${assetId}/${masterHash}.jpg`,
+        masterHash,
+        JSON.stringify(descriptor),
+      ],
+    );
+    const binding = await app().inject({
+      method: 'PUT',
+      url: '/v1/social/profile/avatar',
+      headers: auth(session.accessToken),
+      payload: {
+        schemaVersion: 1,
+        assetId,
+        expectedStateVersion: 6,
+      },
+    });
+    expect(binding.statusCode).toBe(200);
+    return descriptor.variants.avatar_256.url;
+  };
+
   const createUser = async (
     username: string,
     options: {
       displayName?: string;
       bio?: string;
-      avatarUrl?: string;
+      managedAvatar?: boolean;
     } = {},
   ): Promise<UserSession> => {
     const register = await app().inject({
@@ -121,11 +199,11 @@ runTests('social report evidence', () => {
         username,
         displayName: options.displayName ?? username,
         bio: options.bio ?? null,
-        avatarUrl: options.avatarUrl ?? null,
         visibility: 'public',
       },
     });
     expect(profile.statusCode).toBe(200);
+    if (options.managedAvatar) await bindManagedAvatar(session);
     return session;
   };
 
@@ -181,7 +259,7 @@ runTests('social report evidence', () => {
     const author = await createUser('evidence_author', {
       displayName: 'Evidence Author',
       bio: 'Public bio',
-      avatarUrl: 'https://example.com/avatar.png',
+      managedAvatar: true,
     });
     const commenter = await createUser('evidence_commenter', {
       displayName: 'Evidence Commenter',
@@ -218,7 +296,9 @@ runTests('social report evidence', () => {
               username: 'evidence_author',
               displayName: 'Evidence Author',
               bio: 'Public bio',
-              avatarUrl: 'https://example.com/avatar.png',
+              avatarUrl: expect.stringMatching(
+                /^https:\/\/media\.test\.invalid\/public\/social-media\/v1\//,
+              ),
               visibility: 'public',
               createdAt: expect.any(String),
               updatedAt: expect.any(String),
@@ -314,7 +394,9 @@ runTests('social report evidence', () => {
       'other',
     );
     expect(duplicate.statusCode).toBe(200);
-    await pool!.query('delete from social_workout_posts where id = $1;', [postId]);
+    await pool!.query('delete from social_workout_posts where id = $1;', [
+      postId,
+    ]);
 
     const after = await pool!.query<{ target_snapshot: unknown }>(
       `select target_snapshot from social_reports
@@ -348,11 +430,7 @@ runTests('social report evidence', () => {
   it('enforces evidence version, type, shape, and size constraints', async () => {
     const reporter = await createUser('constraint_evidence_reporter');
     const target = await createUser('constraint_evidence_target');
-    const insert = (
-      snapshotVersion: number,
-      snapshot: unknown,
-      key: string,
-    ) =>
+    const insert = (snapshotVersion: number, snapshot: unknown, key: string) =>
       pool!.query(
         `insert into social_reports
          (reporter_user_id, target_type, target_user_id, reason, dedupe_key,
@@ -371,7 +449,11 @@ runTests('social report evidence', () => {
       insert(2, { schemaVersion: 1, targetType: 'profile' }, 'bad-version'),
     ).rejects.toMatchObject({ code: '23514' });
     await expect(
-      insert(1, { schemaVersion: 2, targetType: 'profile' }, 'bad-json-version'),
+      insert(
+        1,
+        { schemaVersion: 2, targetType: 'profile' },
+        'bad-json-version',
+      ),
     ).rejects.toMatchObject({ code: '23514' });
     await expect(
       insert(1, { schemaVersion: 1, targetType: 'workout_post' }, 'bad-type'),

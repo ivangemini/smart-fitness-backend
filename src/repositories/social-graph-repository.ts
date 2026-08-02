@@ -41,6 +41,7 @@ type SocialGraphListProjection = {
   displayName: string;
   bio: string | null;
   avatarUrl: string | null;
+  avatarMediaAssetId: string | null;
   visibility: SocialProfileRow['visibility'];
   profileCreatedAt: Date;
   profileUpdatedAt: Date;
@@ -53,6 +54,7 @@ const profileSelection = {
   displayName: socialProfiles.displayName,
   bio: socialProfiles.bio,
   avatarUrl: socialProfiles.avatarUrl,
+  avatarMediaAssetId: socialProfiles.avatarMediaAssetId,
   visibility: socialProfiles.visibility,
   profileCreatedAt: socialProfiles.createdAt,
   profileUpdatedAt: socialProfiles.updatedAt,
@@ -68,6 +70,7 @@ const toListRow = (row: SocialGraphListProjection): SocialGraphListRow => ({
     displayName: row.displayName,
     bio: row.bio,
     avatarUrl: row.avatarUrl,
+    avatarMediaAssetId: row.avatarMediaAssetId,
     visibility: row.visibility,
     createdAt: row.profileCreatedAt,
     updatedAt: row.profileUpdatedAt,
@@ -328,49 +331,40 @@ export class SocialGraphRepository extends BaseRepository {
     followerUserId: string,
     followedUserId: string,
   ): Promise<void> {
-    await this.execute(
-      async () => {
-        await this.db
-          .insert(socialFollows)
-          .values({ followerUserId, followedUserId })
-          .onConflictDoNothing();
-      },
-      'Failed to create social follow',
-    );
+    await this.execute(async () => {
+      await this.db
+        .insert(socialFollows)
+        .values({ followerUserId, followedUserId })
+        .onConflictDoNothing();
+    }, 'Failed to create social follow');
   }
 
   async deleteFollow(
     followerUserId: string,
     followedUserId: string,
   ): Promise<void> {
-    await this.execute(
-      async () => {
-        await this.db
-          .delete(socialFollows)
-          .where(
-            and(
-              eq(socialFollows.followerUserId, followerUserId),
-              eq(socialFollows.followedUserId, followedUserId),
-            ),
-          );
-      },
-      'Failed to delete social follow',
-    );
+    await this.execute(async () => {
+      await this.db
+        .delete(socialFollows)
+        .where(
+          and(
+            eq(socialFollows.followerUserId, followerUserId),
+            eq(socialFollows.followedUserId, followedUserId),
+          ),
+        );
+    }, 'Failed to delete social follow');
   }
 
   async createFollowRequest(
     requesterUserId: string,
     targetUserId: string,
   ): Promise<void> {
-    await this.execute(
-      async () => {
-        await this.db
-          .insert(socialFollowRequests)
-          .values({ requesterUserId, targetUserId })
-          .onConflictDoNothing();
-      },
-      'Failed to create social follow request',
-    );
+    await this.execute(async () => {
+      await this.db
+        .insert(socialFollowRequests)
+        .values({ requesterUserId, targetUserId })
+        .onConflictDoNothing();
+    }, 'Failed to create social follow request');
   }
 
   async deleteFollowRequest(
@@ -395,34 +389,28 @@ export class SocialGraphRepository extends BaseRepository {
     blockerUserId: string,
     blockedUserId: string,
   ): Promise<void> {
-    await this.execute(
-      async () => {
-        await this.db
-          .insert(socialBlocks)
-          .values({ blockerUserId, blockedUserId })
-          .onConflictDoNothing();
-      },
-      'Failed to create social block',
-    );
+    await this.execute(async () => {
+      await this.db
+        .insert(socialBlocks)
+        .values({ blockerUserId, blockedUserId })
+        .onConflictDoNothing();
+    }, 'Failed to create social block');
   }
 
   async deleteBlock(
     blockerUserId: string,
     blockedUserId: string,
   ): Promise<void> {
-    await this.execute(
-      async () => {
-        await this.db
-          .delete(socialBlocks)
-          .where(
-            and(
-              eq(socialBlocks.blockerUserId, blockerUserId),
-              eq(socialBlocks.blockedUserId, blockedUserId),
-            ),
-          );
-      },
-      'Failed to delete social block',
-    );
+    await this.execute(async () => {
+      await this.db
+        .delete(socialBlocks)
+        .where(
+          and(
+            eq(socialBlocks.blockerUserId, blockerUserId),
+            eq(socialBlocks.blockedUserId, blockedUserId),
+          ),
+        );
+    }, 'Failed to delete social block');
   }
 
   async clearConnectionsBetween(

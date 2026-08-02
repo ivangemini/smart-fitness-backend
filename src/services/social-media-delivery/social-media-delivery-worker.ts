@@ -291,7 +291,6 @@ export class SocialMediaDeliveryWorker {
     try {
       for (const variant of generated.variants) {
         const objectKey = buildManagedMediaVariantObjectKey({
-          ownerId: row.userId,
           assetId: row.id,
           variantName: variant.name,
           contentHash: variant.contentHash,
@@ -355,7 +354,7 @@ export class SocialMediaDeliveryWorker {
   private async deleteDeliveryPrefix(row: SocialMediaAssetRow): Promise<void> {
     try {
       await this.delivery.deleteImmutableObjectsByPrefix(
-        buildManagedMediaAssetPrefix(row.userId, row.id),
+        buildManagedMediaAssetPrefix(row.id),
       );
     } catch {
       throw new SocialMediaDeliveryWorkerError(

@@ -172,7 +172,7 @@ export class SocialMediaCleanupService {
     }
     try {
       await this.delivery.deleteImmutableObjectsByPrefix(
-        buildManagedMediaAssetPrefix(row.userId, row.id),
+        buildManagedMediaAssetPrefix(row.id),
       );
     } catch {
       throw new SocialMediaCleanupError(

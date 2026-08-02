@@ -170,7 +170,6 @@ const createDescriptor = (
   assetId: string,
   assetType: 'avatar' | 'workout_post_image' = 'avatar',
 ): SocialMediaPublicDescriptor => {
-  const ownerId = randomUUID();
   const specs =
     assetType === 'avatar'
       ? ([
@@ -203,7 +202,7 @@ const createDescriptor = (
             height,
             mimeType: 'image/jpeg' as const,
             contentHash,
-            url: `https://media.example.test/public/social-media/v1/${ownerId}/${assetId}/${name}/${contentHash}.jpg`,
+            url: `https://media.example.test/public/social-media/v1/${assetId}/${name}/${contentHash}.jpg`,
           },
         ];
       }),

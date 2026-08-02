@@ -410,7 +410,6 @@ runTests('Social media approved delivery against PostgreSQL', () => {
     const contentHash = hashManagedMediaBody(partial);
     await delivery.putImmutableObject({
       objectKey: buildManagedMediaVariantObjectKey({
-        ownerId: user.user.id,
         assetId: asset.id,
         variantName: 'avatar_64',
         contentHash,

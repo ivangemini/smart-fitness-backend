@@ -11,6 +11,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { createUuid } from './common.js';
+import { socialMediaAssets } from './social-media-assets.js';
 import { users } from './users.js';
 
 export const SOCIAL_PROFILE_VISIBILITIES = ['public', 'private'] as const;
@@ -28,6 +29,10 @@ export const socialProfiles = pgTable(
     displayName: varchar('display_name', { length: 80 }).notNull(),
     bio: varchar('bio', { length: 280 }),
     avatarUrl: text('avatar_url'),
+    avatarMediaAssetId: uuid('avatar_media_asset_id').references(
+      () => socialMediaAssets.id,
+      { onDelete: 'set null' },
+    ),
     visibility: varchar('visibility', { length: 16 })
       .$type<SocialProfileVisibility>()
       .notNull()
@@ -42,6 +47,9 @@ export const socialProfiles = pgTable(
   (table) => [
     uniqueIndex('social_profiles_user_unique').on(table.userId),
     uniqueIndex('social_profiles_username_unique').on(table.username),
+    uniqueIndex('social_profiles_avatar_media_asset_unique')
+      .on(table.avatarMediaAssetId)
+      .where(sql`${table.avatarMediaAssetId} is not null`),
     index('social_profiles_visibility_idx').on(table.visibility),
     check(
       'social_profiles_username_format_check',

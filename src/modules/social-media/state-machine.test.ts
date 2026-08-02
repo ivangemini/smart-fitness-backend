@@ -42,7 +42,7 @@ const descriptor: SocialMediaPublicDescriptor = {
           height: size,
           mimeType: 'image/jpeg' as const,
           contentHash,
-          url: `https://media.example.test/public/social-media/v1/${randomUUID()}/${assetId}/${name}/${contentHash}.jpg`,
+          url: `https://media.example.test/public/social-media/v1/${assetId}/${name}/${contentHash}.jpg`,
         },
       ];
     }),

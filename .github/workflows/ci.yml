@@ -154,6 +154,7 @@ jobs:
           tests/social-media-private-quarantine-migration.test.ts
           tests/social-media-normalization-moderation-migration.test.ts
           tests/social-media-approved-delivery-migration.test.ts
+          tests/social-profile-managed-avatar-migration.test.ts
           --maxWorkers=1 --no-file-parallelism
           > migration-test.log 2>&1
 
@@ -191,6 +192,7 @@ jobs:
           tests/social-media-upload-api.test.ts
           tests/social-media-moderation-worker.test.ts
           tests/social-media-delivery-worker.test.ts
+          tests/social-managed-avatar-profile.test.ts
           --maxWorkers=1 --no-file-parallelism
           > social-api-test.log 2>&1
 
