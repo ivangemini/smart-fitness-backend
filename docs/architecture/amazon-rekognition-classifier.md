@@ -19,10 +19,10 @@ The source boundary now contains:
 - strict response and taxonomy parsing;
 - trusted region-derived standard HTTPS endpoints;
 - service-correct Signature Version 4 signing for `rekognition`;
-- one injected bounded HTTP transport call;
+- exactly one injected bounded HTTP transport call per provider invocation;
 - optional bounded circuit containment;
 - provider-specific throttling classification;
-- mapping into the existing provider-neutral media moderation result contract.
+- mapping into the existing media classifier provider result contract.
 
 It does not add credentials, provider accounts, SDK dependencies, real network
 calls, environment configuration, provider factory support, production
@@ -72,9 +72,9 @@ Bounds and invariants:
 - input must use the existing media schema, parser, and policy versions;
 - input MIME must be `image/jpeg`;
 - image bytes must be non-empty and at most `5 MiB`;
-- width, height, and attempt must be positive safe integers;
-- call-context attempt must match input attempt and remain within `1..3`;
-- call timeout must remain within the shared transport bounds;
+- width and height must be positive safe integers;
+- provider-runner attempt must remain within `1..3`;
+- configured transport timeout must remain within shared transport bounds;
 - no S3 object reference, custom moderation adapter, human loop configuration,
   or caller-selected confidence threshold is emitted;
 - the response byte budget is `256 KiB`;
@@ -166,33 +166,71 @@ A successful runtime response must also be HTTP `200` with media type
 
 Provider payloads are never returned, logged, or included in errors.
 
-## Transport and failure mapping
+## Retry ownership and timeout boundary
 
-The classifier performs exactly one transport attempt. Existing worker and
-provider-runner boundaries retain retry ownership.
+The classifier provider performs exactly one transport attempt for each
+`classifyImage(input)` invocation. It does not sleep, retry, or change the
+input attempt.
 
-Transport mapping:
+The existing `runMediaClassifier` service owns provider attempts:
 
-- caller cancellation -> `cancelled`, terminal;
-- timeout -> `timeout`, retryable;
-- network failure -> `network_error`, retryable;
-- oversized or malformed response -> `invalid_response`, terminal;
-- open circuit -> `circuit_open`, retryable with bounded retry delay;
-- HTTP `429` -> `rate_limited`, retryable;
-- generic shared retryable status -> `network_error`, retryable;
-- generic terminal status -> `provider_rejected`, terminal;
-- invalid endpoint, signing configuration, or transport request ->
-  `classifier_unavailable`, terminal.
+- it assigns attempts `1..3` within its configured bound;
+- it applies an outer bounded Promise timeout per attempt;
+- it retries only thrown operations, runner timeouts, or provider results marked
+  retryable;
+- it validates completed output through the existing strict internal schema;
+- it stops on terminal or unavailable results according to the existing runner
+  contract.
+
+The Rekognition adapter also supplies its own bounded timeout to the shared HTTP
+transport. Composition must keep the transport timeout at or below the runner
+attempt timeout so an abandoned outer timeout cannot leave a long-lived
+request.
+
+The current `MediaClassifierProvider` interface has no caller-supplied
+`AbortSignal`. Therefore this adapter does not claim caller-cancellation
+propagation. The shared transport still owns its internal timeout signal. A
+future cancellation contract requires an explicit provider-interface change,
+not an adapter-local invention.
+
+## Provider result mapping
+
+The provider returns the existing `MediaClassifierProviderResult` union.
+
+Success:
+
+- `status: completed`;
+- bounded provider identifier `amazon_rekognition`;
+- provider moderation model version;
+- bounded latency;
+- strict internal classifier output as `unknown` for runner validation.
+
+Failures:
+
+- transport timeout -> `timeout` / `classifier_timeout` / retryable;
+- network failure, open circuit, or transport cancellation ->
+  `retryable_failure` / `classifier_retry_exhausted` / retryable;
+- oversized or malformed transport response ->
+  `failed` / `classifier_invalid_result` / terminal;
+- invalid transport request, endpoint, signer, or runtime configuration ->
+  `unavailable` / `classifier_unavailable` / retryable;
+- generic retryable HTTP response ->
+  `retryable_failure` / `classifier_retry_exhausted` / retryable;
+- generic terminal HTTP response ->
+  `failed` / `classifier_non_retryable_failure` / terminal;
+- invalid HTTP-200 media type, malformed body, unknown taxonomy, or model drift
+  -> `failed` / `classifier_invalid_result` / terminal.
+
+The existing provider result has no retry-delay field. Rate-limit headers remain
+bounded by the shared HTTP transport but are not projected into media provider
+results.
 
 Rekognition documents throughput and throttling exceptions that can arrive as
 HTTP `400`. The adapter reads only bounded `__type`, `code`, or `Code` fields,
 normalizes only an exception identifier, and promotes
-`ProvisionedThroughputExceededException` and `ThrottlingException` to
-retryable `rate_limited` outcomes. This promotion occurs before circuit
-accounting. Messages and all other provider fields are ignored.
-
-Retry delays are capped to the existing media provider result maximum of five
-minutes. The adapter does not sleep or retry internally.
+`ProvisionedThroughputExceededException` and `ThrottlingException` to a
+retryable response before circuit accounting. Messages and all other provider
+fields are ignored.
 
 ## Taxonomy mapping
 
@@ -257,18 +295,19 @@ When multiple labels map to one internal category, the output retains the
 highest confidence band and highest severity. Category ordering follows the
 existing internal contract.
 
-## Metadata retention
+## Metadata and privacy boundary
 
-A successful provider result retains only:
+The adapter itself returns only:
 
-- provider name;
+- provider identifier;
 - moderation model version;
-- internal parser version;
-- moderation policy version;
 - bounded latency;
-- bounded attempt.
+- strict internal classifier output or bounded failure metadata.
 
-The runtime does not retain raw responses, error messages, image bytes,
+The existing runner and moderation worker remain responsible for validated
+parser, policy, attempt, total latency, and persistence behavior.
+
+The runtime does not retain raw responses, provider messages, image bytes,
 credentials, signed headers, endpoints, canonical requests, signatures, or OCR
 plaintext.
 
@@ -277,20 +316,20 @@ plaintext.
 Deterministic tests cover:
 
 - exact request metadata and JSON;
-- image, call-context, and version bounds;
+- image, attempt, timeout, and version bounds;
 - strict moderation model v7 parsing;
 - hierarchy, duplicate, unknown-label, and model-drift rejection;
 - deterministic internal mapping;
 - pinned endpoints and endpoint-injection rejection;
 - fixed-vector Rekognition SigV4 signing;
 - temporary security-token signing;
-- one-call transport composition;
-- success metadata;
-- provider-specific HTTP `400` throttling promotion;
-- shared retryable and terminal statuses;
-- rate-limit bounding;
-- cancellation, timeout, network, oversize, malformed-response, and
-  circuit-open mapping;
+- exactly one transport call per provider invocation;
+- success result and latency;
+- provider-specific HTTP `400` throttling promotion before circuit accounting;
+- shared retryable, rate-limited, and terminal statuses;
+- timeout, network, oversize, malformed-response, and circuit-open mapping;
+- invalid attempt and runtime configuration rejection;
+- runner-owned retry followed by successful strict output validation;
 - credential and raw-provider-detail non-disclosure.
 
 Tests inject transport, clocks, and circuit state. They make no network calls
@@ -300,7 +339,7 @@ and require no real credentials.
 
 Before classifier source readiness can change:
 
-1. review the runtime adapter and full CI evidence;
+1. obtain exact-head review and full CI evidence for this runtime adapter;
 2. select and implement the OCR provider contract and runtime boundary;
 3. add both providers only in the backend composition root;
 4. add environment-schema support without committing credentials;
