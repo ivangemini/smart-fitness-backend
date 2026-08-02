@@ -58,9 +58,7 @@ export type SocialMediaDeliveryProcessDependencies = {
   runtime?: WorkerRuntimeDependencies;
 };
 
-type SocialMediaDeliveryProcessErrorKind =
-  | 'invalid_arguments'
-  | 'not_ready';
+type SocialMediaDeliveryProcessErrorKind = 'invalid_arguments' | 'not_ready';
 
 export class SocialMediaDeliveryProcessError extends Error {
   constructor(readonly kind: SocialMediaDeliveryProcessErrorKind) {
@@ -202,10 +200,10 @@ export const runSocialMediaDeliveryProcess = async (
   try {
     const summary = await runWorkerLoop(
       ({ limit, signal }) =>
-        runWorkerClaimBatch(
-          () => resources.runOne(command.operation),
-          { limit, signal },
-        ),
+        runWorkerClaimBatch(() => resources.runOne(command.operation), {
+          limit,
+          signal,
+        }),
       {
         mode: command.mode,
         batchSize: command.batchSize,
@@ -247,9 +245,7 @@ const main = async (): Promise<void> => {
     process.exitCode = SOCIAL_MEDIA_DELIVERY_PROCESS_EXIT_CODES.success;
   } catch (error) {
     const kind =
-      error instanceof SocialMediaDeliveryProcessError
-        ? error.kind
-        : 'failed';
+      error instanceof SocialMediaDeliveryProcessError ? error.kind : 'failed';
     writeJson(process.stderr, {
       workerSchemaVersion: SOCIAL_MEDIA_DELIVERY_PROCESS_SCHEMA_VERSION,
       worker: 'social_media_delivery',
