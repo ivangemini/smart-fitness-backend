@@ -35,6 +35,8 @@ const createDefaultRuntime = (
   config: AppConfig,
 ): MediaModerationCalibrationRuntime => {
   const providers = createProviderRuntime(config);
+  const contentModerationProvider =
+    createConfiguredContentModerationProvider(config);
   return {
     config,
     ...(providers.configurationSummary.mediaClassifier.ready
@@ -43,12 +45,7 @@ const createDefaultRuntime = (
     ...(providers.configurationSummary.ocr.ready
       ? { ocr: providers.mediaOcrProvider }
       : {}),
-    ...(createConfiguredContentModerationProvider(config)
-      ? {
-          contentModerationProvider:
-            createConfiguredContentModerationProvider(config),
-        }
-      : {}),
+    ...(contentModerationProvider ? { contentModerationProvider } : {}),
   };
 };
 
