@@ -64,7 +64,7 @@ delivery = delivery.replace(
     "import { and, asc, eq, isNull, lte, or } from 'drizzle-orm';",
 )
 old_allow = "eq(socialMediaAssets.mediaModerationDecision, 'allow')"
-if delivery.count(old_allow) != 6:
+if delivery.count(old_allow) != 5:
     raise SystemExit(f"delivery allow count mismatch: {delivery.count(old_allow)}")
 delivery = delivery.replace(
     old_allow,
