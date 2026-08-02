@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Smart Fitness managed-media cleanup periodically
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+RandomizedDelaySec=60s
+Persistent=true
+Unit=smart-fitness-media-cleanup.service
+
+[Install]
+WantedBy=timers.target
