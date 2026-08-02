@@ -54,6 +54,12 @@ const hashHex = (value: string | Buffer): string =>
 const hmac = (key: string | Buffer, value: string): Buffer =>
   createHmac('sha256', key).update(value).digest();
 
+const compareCodeUnits = (left: string, right: string): number => {
+  if (left < right) return -1;
+  if (left > right) return 1;
+  return 0;
+};
+
 const encodeByte = (value: number): string =>
   `%${value.toString(16).toUpperCase().padStart(2, '0')}`;
 
@@ -96,7 +102,7 @@ const canonicalizeHeaders = (
     normalized[normalizedName] = normalizeHeaderValue(value);
   }
   normalized.host = host;
-  const names = Object.keys(normalized).sort();
+  const names = Object.keys(normalized).sort(compareCodeUnits);
   return {
     canonical: `${names.map((name) => `${name}:${normalized[name]}`).join('\n')}\n`,
     signedNames: names.join(';'),
@@ -109,11 +115,12 @@ const canonicalizeQuery = (
 ): string =>
   entries
     .map(([name, value]) => [encodeAwsUri(name), encodeAwsUri(value)] as const)
-    .sort(([leftName, leftValue], [rightName, rightValue]) =>
-      leftName === rightName
-        ? leftValue.localeCompare(rightValue)
-        : leftName.localeCompare(rightName),
-    )
+    .sort(([leftName, leftValue], [rightName, rightValue]) => {
+      const nameOrder = compareCodeUnits(leftName, rightName);
+      return nameOrder === 0
+        ? compareCodeUnits(leftValue, rightValue)
+        : nameOrder;
+    })
     .map(([name, value]) => `${name}=${value}`)
     .join('&');
 
