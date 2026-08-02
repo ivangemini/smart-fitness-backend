@@ -22,10 +22,7 @@ export const WORKER_RETRY_OWNERS = [
 ] as const;
 export type WorkerRetryOwner = (typeof WORKER_RETRY_OWNERS)[number];
 
-export const WORKER_LEASE_MODES = [
-  'existing_bounded_lease',
-  'none',
-] as const;
+export const WORKER_LEASE_MODES = ['existing_bounded_lease', 'none'] as const;
 export type WorkerLeaseMode = (typeof WORKER_LEASE_MODES)[number];
 
 const workerOperationSchema = z
@@ -120,8 +117,7 @@ const buildOperation = (
     activationRequired: true,
     retryOwner: policy.retryOwner,
     processFailureAction: 'exit',
-    minimumRestartBackoffSeconds:
-      WORKER_MINIMUM_RESTART_BACKOFF_SECONDS,
+    minimumRestartBackoffSeconds: WORKER_MINIMUM_RESTART_BACKOFF_SECONDS,
     leaseMode: policy.leaseMode,
     heartbeatRequired: false,
   });

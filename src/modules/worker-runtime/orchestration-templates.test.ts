@@ -81,8 +81,6 @@ describe('social media worker process templates', () => {
     expect(content).toContain('social:media-moderation-worker');
     expect(content).toContain('social:media-upload-expiry-worker');
     expect(content).not.toMatch(/ports:/u);
-    expect(content).not.toMatch(
-      /(?:API_KEY|SECRET|PASSWORD|ACCESS_KEY_ID)=/u,
-    );
+    expect(content).not.toMatch(/(?:API_KEY|SECRET|PASSWORD|ACCESS_KEY_ID)=/u);
   });
 });

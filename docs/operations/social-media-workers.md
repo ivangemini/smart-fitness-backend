@@ -18,14 +18,14 @@ Provider credentials and the product feature flag do not schedule workers. Worke
 
 ## Process inventory
 
-| Process | Required readiness | Domain retry owner | Lease and heartbeat |
-| --- | --- | --- | --- |
-| Cleanup | private storage + immutable delivery | persisted cleanup claim replay | existing bounded lease; no new heartbeat |
-| Delivery process | private storage + immutable delivery | claim release and later replay | existing bounded lease; no new heartbeat |
-| Delivery recovery | private storage + immutable delivery | exact expired-claim recovery CAS | no new worker lease |
-| Moderation process | private storage + classifier + OCR | bounded provider runner, then terminal domain result | existing bounded lease; no new heartbeat |
-| Moderation recovery | private storage + classifier + OCR | exact expired-claim recovery CAS | no new worker lease |
-| Upload expiry | private storage | idempotent delete followed by exact state-version CAS | no worker lease |
+| Process             | Required readiness                   | Domain retry owner                                    | Lease and heartbeat                      |
+| ------------------- | ------------------------------------ | ----------------------------------------------------- | ---------------------------------------- |
+| Cleanup             | private storage + immutable delivery | persisted cleanup claim replay                        | existing bounded lease; no new heartbeat |
+| Delivery process    | private storage + immutable delivery | claim release and later replay                        | existing bounded lease; no new heartbeat |
+| Delivery recovery   | private storage + immutable delivery | exact expired-claim recovery CAS                      | no new worker lease                      |
+| Moderation process  | private storage + classifier + OCR   | bounded provider runner, then terminal domain result  | existing bounded lease; no new heartbeat |
+| Moderation recovery | private storage + classifier + OCR   | exact expired-claim recovery CAS                      | no new worker lease                      |
+| Upload expiry       | private storage                      | idempotent delete followed by exact state-version CAS | no worker lease                          |
 
 The current moderation lease is bounded from 30 seconds to 15 minutes and defaults to 5 minutes. Provider attempts are already bounded to at most three attempts and at most 30 seconds per provider call. Normalization and media-size limits are also bounded. This source phase therefore does not add a heartbeat that could extend stale work indefinitely. Reopen the heartbeat decision only after measured staging evidence shows a valid operation can exceed its existing lease budget.
 

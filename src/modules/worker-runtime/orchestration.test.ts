@@ -8,10 +8,7 @@ import {
   workerOrchestrationManifestSchema,
 } from './orchestration.js';
 
-const capability = (input: {
-  configured: boolean;
-  ready: boolean;
-}) =>
+const capability = (input: { configured: boolean; ready: boolean }) =>
   buildProviderCapability({
     sourceSupported: true,
     configured: input.configured,
@@ -80,12 +77,12 @@ describe('worker orchestration manifest', () => {
     expect(
       deriveWorkerReadinessState({ configured: false, ready: false }),
     ).toBe('configuration_required');
-    expect(
-      deriveWorkerReadinessState({ configured: true, ready: false }),
-    ).toBe('temporarily_unavailable');
-    expect(
-      deriveWorkerReadinessState({ configured: true, ready: true }),
-    ).toBe('ready');
+    expect(deriveWorkerReadinessState({ configured: true, ready: false })).toBe(
+      'temporarily_unavailable',
+    );
+    expect(deriveWorkerReadinessState({ configured: true, ready: true })).toBe(
+      'ready',
+    );
   });
 
   it('rejects unknown keys and inconsistent readiness', () => {
@@ -109,7 +106,9 @@ describe('worker orchestration manifest', () => {
   });
 
   it('contains no provider identity, endpoint, secret, or user data', () => {
-    const serialized = JSON.stringify(buildWorkerOrchestrationManifest(summary()));
+    const serialized = JSON.stringify(
+      buildWorkerOrchestrationManifest(summary()),
+    );
 
     expect(serialized).not.toMatch(
       /providerName|endpoint|bucket|region|secret|apiKey|userId|assetId|objectKey|email|token/u,
