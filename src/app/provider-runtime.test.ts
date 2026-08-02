@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+
+import type { AppConfig } from '../config/env.js';
+import { DeterministicMemoryMediaDeliveryProvider } from '../modules/media-delivery/index.js';
+import type {
+  MediaClassifierProvider,
+  MediaOcrProvider,
+} from '../modules/media-moderation/index.js';
+import { DeterministicMemoryObjectStorageProvider } from '../modules/object-storage/index.js';
+import type { PasswordResetDelivery } from '../services/auth/index.js';
+import { createProviderRuntime } from './provider-runtime.js';
+
+const classifierProvider: MediaClassifierProvider = {
+  async classifyImage() {
+    return {
+      status: 'completed',
+      provider: 'test',
+      model: 'test',
+      latencyMs: 0,
+      output: {},
+    };
+  },
+};
+
+const ocrProvider: MediaOcrProvider = {
+  async extractText() {
+    return {
+      status: 'completed',
+      provider: 'test',
+      model: 'test',
+      latencyMs: 0,
+      output: {},
+    };
+  },
+};
+
+const passwordResetDelivery: PasswordResetDelivery = {
+  enabled: true,
+  async send() {},
+};
+
+const configuredExternalSettings: Partial<AppConfig> = {
+  NODE_ENV: 'production',
+  PRIVATE_OBJECT_STORAGE_PROVIDER: 's3_compatible',
+  PRIVATE_OBJECT_STORAGE_ENDPOINT_URL: 'https://storage.example.test',
+  PRIVATE_OBJECT_STORAGE_REGION: 'test-region-1',
+  PRIVATE_OBJECT_STORAGE_BUCKET: 'private-media-test',
+  PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID: 'private-access',
+  PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY: 'private-secret',
+  IMMUTABLE_MEDIA_DELIVERY_PROVIDER: 's3_compatible',
+  IMMUTABLE_MEDIA_DELIVERY_ENDPOINT_URL: 'https://origin.example.test',
+  IMMUTABLE_MEDIA_DELIVERY_REGION: 'test-region-1',
+  IMMUTABLE_MEDIA_DELIVERY_BUCKET: 'public-media-test',
+  IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL: 'https://media.example.test',
+  IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID: 'delivery-access',
+  IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY: 'delivery-secret',
+  MEDIA_CLASSIFIER_PROVIDER: 'external_http',
+  MEDIA_CLASSIFIER_ENDPOINT_URL: 'https://classifier.example.test',
+  MEDIA_CLASSIFIER_API_KEY: 'classifier-secret',
+  MEDIA_CLASSIFIER_MODEL: 'classifier-model',
+  MEDIA_OCR_PROVIDER: 'external_http',
+  MEDIA_OCR_ENDPOINT_URL: 'https://ocr.example.test',
+  MEDIA_OCR_API_KEY: 'ocr-secret',
+  MEDIA_OCR_MODEL: 'ocr-model',
+  PASSWORD_RESET_DELIVERY_PROVIDER: 'external_http',
+  PASSWORD_RESET_DELIVERY_ENDPOINT_URL: 'https://mail.example.test',
+  PASSWORD_RESET_DELIVERY_API_KEY: 'mail-secret',
+  PASSWORD_RESET_FROM_ADDRESS: 'no-reply@example.test',
+  PASSWORD_RESET_APP_LINK_BASE_URL: 'https://app.example.test/reset',
+};
+
+describe('provider composition runtime', () => {
+  it('preserves safe disabled defaults without provider configuration', () => {
+    const runtime = createProviderRuntime({ NODE_ENV: 'production' });
+
+    expect(runtime.capabilities.managedAvatars).toMatchObject({
+      configured: false,
+      ready: false,
+      enabled: false,
+      state: 'disabled',
+    });
+    expect(runtime.capabilities.passwordReset).toMatchObject({
+      configured: false,
+      ready: false,
+      enabled: false,
+      state: 'disabled',
+    });
+    expect(runtime.objectStorageProvider).toBeUndefined();
+    expect(runtime.mediaDeliveryProvider).toBeUndefined();
+    expect(runtime.passwordResetDelivery.enabled).toBe(false);
+  });
+
+  it('reports configured separately from ready and enabled without leaking settings', () => {
+    const runtime = createProviderRuntime(configuredExternalSettings);
+    const summary = JSON.stringify(runtime.configurationSummary);
+
+    expect(runtime.configurationSummary.privateObjectStorage).toMatchObject({
+      configured: true,
+      ready: false,
+      enabled: false,
+      state: 'disabled',
+    });
+    expect(runtime.configurationSummary.passwordResetDelivery).toMatchObject({
+      configured: true,
+      ready: false,
+      enabled: false,
+      state: 'disabled',
+    });
+    expect(summary).not.toContain('private-secret');
+    expect(summary).not.toContain('classifier.example.test');
+    expect(summary).not.toContain('no-reply@example.test');
+  });
+
+  it('makes capabilities available only with explicit enablement and ready providers', () => {
+    const runtime = createProviderRuntime(
+      {
+        NODE_ENV: 'test',
+        SOCIAL_MEDIA_UPLOADS_ENABLED: true,
+        PASSWORD_RESET_DELIVERY_ENABLED: true,
+      },
+      {
+        objectStorageProvider:
+          new DeterministicMemoryObjectStorageProvider(),
+        mediaDeliveryProvider:
+          new DeterministicMemoryMediaDeliveryProvider(),
+        mediaClassifierProvider: classifierProvider,
+        mediaOcrProvider: ocrProvider,
+        passwordResetDelivery,
+      },
+    );
+
+    expect(runtime.capabilities.managedAvatars.state).toBe('available');
+    expect(runtime.capabilities.workoutPostImages.state).toBe('available');
+    expect(runtime.capabilities.mediaModeration.state).toBe('available');
+    expect(runtime.capabilities.immutableMediaDelivery.state).toBe('available');
+    expect(runtime.capabilities.passwordReset.state).toBe('available');
+  });
+});
