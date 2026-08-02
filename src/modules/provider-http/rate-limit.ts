@@ -35,10 +35,7 @@ const parseStandardReset = (
   return new Date(nowMs + clampDelay(seconds * 1000));
 };
 
-const parseEpochReset = (
-  value: string | null,
-  nowMs: number,
-): Date | null => {
+const parseEpochReset = (value: string | null, nowMs: number): Date | null => {
   const seconds = parseUnsignedInteger(value);
   if (seconds === null) return null;
   const timestamp = seconds * 1000;

@@ -109,9 +109,7 @@ describe('ProviderHttpCircuitBreaker', () => {
           resolveProbe = resolve;
         }),
     );
-    await expectCircuitOpen(
-      breaker.execute(async () => response('success')),
-    );
+    await expectCircuitOpen(breaker.execute(async () => response('success')));
     resolveProbe?.(response('success'));
     await expect(probe).resolves.toMatchObject({ classification: 'success' });
     expect(breaker.snapshot().state).toBe('closed');

@@ -80,15 +80,16 @@ describe('FetchProviderHttpTransport', () => {
   });
 
   it('classifies rate-limited and retryable server responses', async () => {
-    const fetchImpl = fetchStub(async () =>
-      new Response('{"error":"busy"}', {
-        status: 429,
-        headers: {
-          'content-type': 'application/json',
-          'retry-after': '3',
-          'ratelimit-remaining': '0',
-        },
-      }),
+    const fetchImpl = fetchStub(
+      async () =>
+        new Response('{"error":"busy"}', {
+          status: 429,
+          headers: {
+            'content-type': 'application/json',
+            'retry-after': '3',
+            'ratelimit-remaining': '0',
+          },
+        }),
     );
     const transport = new FetchProviderHttpTransport(fetchImpl, () => 1000);
 
@@ -105,7 +106,10 @@ describe('FetchProviderHttpTransport', () => {
   it('classifies terminal client and redirect responses without following them', async () => {
     const responses = [
       new Response('unauthorized', { status: 401 }),
-      new Response(null, { status: 302, headers: { location: 'https://other.example' } }),
+      new Response(null, {
+        status: 302,
+        headers: { location: 'https://other.example' },
+      }),
     ];
     const transport = new FetchProviderHttpTransport(
       fetchStub(async () => responses.shift() as Response),
@@ -123,11 +127,12 @@ describe('FetchProviderHttpTransport', () => {
 
   it('rejects a declared response larger than the configured bound', async () => {
     const transport = new FetchProviderHttpTransport(
-      fetchStub(async () =>
-        new Response('x', {
-          status: 200,
-          headers: { 'content-length': '6' },
-        }),
+      fetchStub(
+        async () =>
+          new Response('x', {
+            status: 200,
+            headers: { 'content-length': '6' },
+          }),
       ),
     );
 
@@ -159,11 +164,12 @@ describe('FetchProviderHttpTransport', () => {
 
   it('rejects malformed response metadata', async () => {
     const transport = new FetchProviderHttpTransport(
-      fetchStub(async () =>
-        new Response('ok', {
-          status: 200,
-          headers: { 'content-length': 'unknown' },
-        }),
+      fetchStub(
+        async () =>
+          new Response('ok', {
+            status: 200,
+            headers: { 'content-length': 'unknown' },
+          }),
       ),
     );
 
@@ -180,7 +186,8 @@ describe('FetchProviderHttpTransport', () => {
         new Promise<Response>((_resolve, reject) => {
           init?.signal?.addEventListener(
             'abort',
-            () => reject(new Error('private-api-key provider.example raw body')),
+            () =>
+              reject(new Error('private-api-key provider.example raw body')),
             { once: true },
           );
         }),
@@ -229,7 +236,9 @@ describe('FetchProviderHttpTransport', () => {
   it('maps network errors to one redacted retryable failure', async () => {
     const transport = new FetchProviderHttpTransport(
       fetchStub(async () => {
-        throw new Error('https://provider.example private-api-key response body');
+        throw new Error(
+          'https://provider.example private-api-key response body',
+        );
       }),
     );
 
