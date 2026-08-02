@@ -4,6 +4,7 @@ export type {
   AuthDeviceInput,
   AuthResult,
   AuthService,
+  AuthServiceOptions,
   DeleteAccountInput,
   LoginInput,
   RegisterInput,

@@ -1,5 +1,7 @@
 export * from './contracts.js';
+export * from './derivative-contracts.js';
 export * from './heic-decoder.js';
+export * from './image-derivative-generator.js';
 export * from './image-normalizer.js';
 export * from './image-signatures.js';
 export * from './image-validator.js';

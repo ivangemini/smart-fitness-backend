@@ -145,6 +145,23 @@ export const socialMediaAssets = pgTable(
     publicDescriptor: jsonb(
       'public_descriptor',
     ).$type<SocialMediaPublicDescriptor | null>(),
+    deliveryVersion: integer('delivery_version'),
+    deliveryStartedAt: timestamp('delivery_started_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
+    deliveryGeneratedAt: timestamp('delivery_generated_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
+    originCleanupAt: timestamp('origin_cleanup_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
+    deliveryCleanupAt: timestamp('delivery_cleanup_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
     retentionUntil: timestamp('retention_until', {
       withTimezone: true,
       mode: 'date',
@@ -341,7 +358,7 @@ export const socialMediaAssets = pgTable(
     ),
     check(
       'social_media_assets_media_moderation_state_check',
-      sql`${table.mediaModerationDecision} is null or ${table.state} = 'deleted' or (${table.mediaModerationDecision} = 'allow' and ${table.state} in ('quarantined', 'approved')) or (${table.mediaModerationDecision} = 'review_required' and ${table.state} = 'review_required') or (${table.mediaModerationDecision} = 'reject' and ${table.state} = 'rejected')`,
+      sql`${table.mediaModerationDecision} is null or ${table.state} = 'deleted' or (${table.mediaModerationDecision} = 'allow' and ${table.state} in ('quarantined', 'processing', 'approved')) or (${table.mediaModerationDecision} = 'review_required' and ${table.state} = 'review_required') or (${table.mediaModerationDecision} = 'reject' and ${table.state} = 'rejected')`,
     ),
     check(
       'social_media_assets_media_moderation_failure_check',
@@ -371,7 +388,7 @@ export const socialMediaAssets = pgTable(
         and ${table.stateReasonCode} is not null
       ) or (
         ${table.state} = 'quarantined'
-        and (${table.stateReasonCode} is null or ${table.stateReasonCode} = 'worker_lease_expired')
+        and (${table.stateReasonCode} is null or ${table.stateReasonCode} in ('worker_lease_expired', 'delivery_generation_failed'))
       ) or (
         ${table.state} not in ('quarantined', 'review_required', 'rejected', 'failed', 'deleted')
         and ${table.stateReasonCode} is null
@@ -394,11 +411,65 @@ export const socialMediaAssets = pgTable(
       'social_media_assets_descriptor_check',
       sql`(
         ${table.state} = 'approved'
+        and ${table.mediaModerationDecision} = 'allow'
+        and ${table.deliveryVersion} = 1
+        and ${table.deliveryGeneratedAt} is not null
         and ${table.publicDescriptor} is not null
         and jsonb_typeof(${table.publicDescriptor}) = 'object'
+        and (${table.publicDescriptor}->>'schemaVersion')::integer = 1
+        and ${table.publicDescriptor}->>'assetId' = ${table.id}::text
+        and ${table.publicDescriptor}->>'assetType' = ${table.assetType}
+        and jsonb_typeof(${table.publicDescriptor}->'placeholder') = 'object'
+        and jsonb_typeof(${table.publicDescriptor}->'variants') = 'object'
+        and (
+          (
+            ${table.assetType} = 'avatar'
+            and (${table.publicDescriptor}->'variants') ?& array['avatar_64', 'avatar_128', 'avatar_256', 'avatar_512']
+            and (${table.publicDescriptor}->'variants') - array['avatar_64', 'avatar_128', 'avatar_256', 'avatar_512'] = '{}'::jsonb
+          )
+          or (
+            ${table.assetType} = 'workout_post_image'
+            and (${table.publicDescriptor}->'variants') ?& array['post_320', 'post_640', 'post_1080', 'post_1440']
+            and (${table.publicDescriptor}->'variants') - array['post_320', 'post_640', 'post_1080', 'post_1440'] = '{}'::jsonb
+          )
+        )
       ) or (
         ${table.state} <> 'approved'
         and ${table.publicDescriptor} is null
+      )`,
+    ),
+    check(
+      'social_media_assets_delivery_metadata_check',
+      sql`(
+        ${table.deliveryVersion} is null
+        and ${table.deliveryStartedAt} is null
+        and ${table.deliveryGeneratedAt} is null
+      ) or (
+        ${table.deliveryVersion} = 1
+        and ${table.deliveryStartedAt} is not null
+        and ${table.mediaModerationDecision} = 'allow'
+        and (
+          ${table.deliveryGeneratedAt} is null
+          or ${table.deliveryGeneratedAt} >= ${table.deliveryStartedAt}
+        )
+      )`,
+    ),
+    check(
+      'social_media_assets_cleanup_timestamp_check',
+      sql`(
+        ${table.originCleanupAt} is null
+        or (
+          ${table.normalizedAt} is not null
+          and ${table.originCleanupAt} >= ${table.normalizedAt}
+          and ${table.state} in ('approved', 'rejected', 'failed', 'deleted')
+        )
+      ) and (
+        ${table.deliveryCleanupAt} is null
+        or (
+          ${table.state} = 'deleted'
+          and ${table.deliveryStartedAt} is not null
+          and ${table.deliveryCleanupAt} >= ${table.deliveryStartedAt}
+        )
       )`,
     ),
     check(

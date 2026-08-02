@@ -6,6 +6,7 @@ import { Pool } from 'pg';
 
 import { createApp } from '../../src/app/createApp.js';
 import { createDatabase, type Database } from '../../src/db/client.js';
+import type { ManagedMediaDeliveryProvider } from '../../src/modules/media-delivery/index.js';
 import { DeterministicMemoryObjectStorageProvider } from '../../src/modules/object-storage/index.js';
 import { SocialMediaImageValidator } from '../../src/modules/social-media/index.js';
 import type { SignedPrivateUploadDto } from '../../src/modules/social-media/upload-contracts.js';
@@ -68,6 +69,7 @@ export class SocialMediaUploadFixture {
   createApp(
     uploadsEnabled: boolean,
     storage?: DeterministicMemoryObjectStorageProvider,
+    delivery?: ManagedMediaDeliveryProvider,
   ): FastifyInstance {
     const app = createApp({
       config: {
@@ -82,6 +84,7 @@ export class SocialMediaUploadFixture {
       },
       db: this.db,
       ...(storage ? { objectStorageProvider: storage } : {}),
+      ...(delivery ? { mediaDeliveryProvider: delivery } : {}),
       socialMediaImageValidator: new SocialMediaImageValidator(),
     });
     this.apps.push(app);

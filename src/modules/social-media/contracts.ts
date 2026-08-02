@@ -40,6 +40,7 @@ export const SOCIAL_MEDIA_STATE_REASON_CODES = [
   'moderation_review_required',
   'moderation_rejected',
   'processing_failed',
+  'delivery_generation_failed',
   'user_deleted',
   'account_deleted',
   'retention_expired',
@@ -104,6 +105,12 @@ export const socialMediaPlaceholderSchema = z.discriminatedUnion('type', [
       value: z.string().min(8).max(512),
     })
     .strict(),
+  z
+    .object({
+      type: z.literal('average_color'),
+      value: z.string().regex(/^#[0-9a-f]{6}$/u),
+    })
+    .strict(),
 ]);
 export type SocialMediaPlaceholder = z.infer<
   typeof socialMediaPlaceholderSchema
@@ -133,17 +140,36 @@ export const socialMediaPublicDescriptorSchema = z
     const variantNames = Object.keys(
       descriptor.variants,
     ) as SocialMediaVariantName[];
-    const invalidVariant = variantNames.some((name) =>
+    const expectedNames: SocialMediaVariantName[] =
       descriptor.assetType === 'avatar'
-        ? !name.startsWith('avatar_')
-        : !name.startsWith('post_'),
-    );
-    if (invalidVariant) {
+        ? ['avatar_64', 'avatar_128', 'avatar_256', 'avatar_512']
+        : ['post_320', 'post_640', 'post_1080', 'post_1440'];
+    if (
+      variantNames.length !== expectedNames.length ||
+      expectedNames.some((name) => !variantNames.includes(name))
+    ) {
       context.addIssue({
         code: 'custom',
-        message: 'Media descriptor contains variants for another asset type',
+        message: 'Media descriptor does not contain the bounded variant set',
         path: ['variants'],
       });
+    }
+    for (const name of variantNames) {
+      const variant = descriptor.variants[name];
+      if (!variant) continue;
+      const url = new URL(variant.url);
+      const expectedSuffix = `/${descriptor.assetId}/${name}/${variant.contentHash}.jpg`;
+      if (
+        url.protocol !== 'https:' ||
+        !url.pathname.includes('/public/social-media/v1/') ||
+        !url.pathname.endsWith(expectedSuffix)
+      ) {
+        context.addIssue({
+          code: 'custom',
+          message: 'Media variant URL is not an immutable managed URL',
+          path: ['variants', name, 'url'],
+        });
+      }
     }
   });
 export type SocialMediaPublicDescriptor = z.infer<

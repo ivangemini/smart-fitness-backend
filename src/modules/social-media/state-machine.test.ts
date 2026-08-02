@@ -25,15 +25,28 @@ const descriptor: SocialMediaPublicDescriptor = {
   height: 512,
   aspectRatio: 1,
   placeholder: { type: 'blurhash', value: 'LEHV6nWB2yk8pyo0adR*.7kCMdnj' },
-  variants: {
-    avatar_512: {
-      width: 512,
-      height: 512,
-      mimeType: 'image/jpeg',
-      contentHash: 'a'.repeat(64),
-      url: 'https://media.example.test/assets/hash/avatar_512.jpg',
-    },
-  },
+  variants: Object.fromEntries(
+    (
+      [
+        ['avatar_64', 64],
+        ['avatar_128', 128],
+        ['avatar_256', 256],
+        ['avatar_512', 512],
+      ] as const
+    ).map(([name, size]) => {
+      const contentHash = 'a'.repeat(64);
+      return [
+        name,
+        {
+          width: size,
+          height: size,
+          mimeType: 'image/jpeg' as const,
+          contentHash,
+          url: `https://media.example.test/public/social-media/v1/${randomUUID()}/${assetId}/${name}/${contentHash}.jpg`,
+        },
+      ];
+    }),
+  ) as SocialMediaPublicDescriptor['variants'],
 };
 
 describe('Social media lifecycle state machine', () => {
@@ -44,6 +57,7 @@ describe('Social media lifecycle state machine', () => {
     ['quarantined', 'processing', null, false, false],
     ['processing', 'quarantined', null, true, false],
     ['processing', 'quarantined', 'worker_lease_expired', true, false],
+    ['processing', 'quarantined', 'delivery_generation_failed', true, false],
     [
       'processing',
       'review_required',

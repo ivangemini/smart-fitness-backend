@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 
 import type { Database } from '../../db/client.js';
+import type { ManagedMediaDeliveryProvider } from '../../modules/media-delivery/index.js';
+import type { PrivateObjectStorageProvider } from '../../modules/object-storage/index.js';
 import { AppError } from '../../lib/errors.js';
 import { requireAuth } from '../../plugins/auth.js';
 import {
@@ -9,6 +11,10 @@ import {
   type AuthResult,
   type PasswordResetDelivery,
 } from '../../services/auth/index.js';
+import {
+  createSocialMediaCleanupService,
+  SocialMediaCleanupError,
+} from '../../services/social-media-cleanup/index.js';
 import { registerUserRoutes } from '../user/index.js';
 import {
   changePasswordBodySchema,
@@ -25,6 +31,8 @@ type RequestWithDb = { db: Database };
 
 export type AuthRouteOptions = {
   passwordResetDelivery?: PasswordResetDelivery;
+  objectStorageProvider?: PrivateObjectStorageProvider;
+  mediaDeliveryProvider?: ManagedMediaDeliveryProvider;
 };
 
 const formatAuthResponse = (payload: AuthResult) => ({
@@ -149,7 +157,28 @@ export const registerAuthRoutes = (
       }
 
       const body = deleteAccountBodySchema.parse(request.body);
-      const auth = createAuthService(getDb(request.server));
+      const db = getDb(request.server);
+      const cleanup = createSocialMediaCleanupService(
+        db,
+        options.objectStorageProvider,
+        options.mediaDeliveryProvider,
+      );
+      const auth = createAuthService(db, undefined, {
+        beforeDeleteAccount: async (userId) => {
+          try {
+            await cleanup.prepareAccountDeletion(userId);
+          } catch (error) {
+            if (error instanceof SocialMediaCleanupError) {
+              throw new AppError(
+                error.code === 'SOCIAL_MEDIA_CLEANUP_STALE_STATE' ? 409 : 503,
+                error.code,
+                'Managed media cleanup blocked account deletion',
+              );
+            }
+            throw error;
+          }
+        },
+      });
       await auth.deleteAccount({
         userId: request.auth.user.id,
         password: body.password,

@@ -5,6 +5,7 @@ import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import { repositoryErrorToAppError } from '../../lib/repository-errors.js';
 import type { ContentModerationProvider } from '../../modules/content-moderation/index.js';
+import type { ManagedMediaDeliveryProvider } from '../../modules/media-delivery/index.js';
 import type { PrivateObjectStorageProvider } from '../../modules/object-storage/index.js';
 import type { SocialMediaImageValidator } from '../../modules/social-media/index.js';
 import { requireAuth } from '../../plugins/auth.js';
@@ -37,6 +38,7 @@ type AppWithConfig = FastifyInstance & { config: AppConfig };
 export type SocialRouteOptions = {
   contentModerationProvider?: ContentModerationProvider;
   objectStorageProvider?: PrivateObjectStorageProvider;
+  mediaDeliveryProvider?: ManagedMediaDeliveryProvider;
   socialMediaImageValidator?: SocialMediaImageValidator;
 };
 
@@ -363,6 +365,9 @@ export const registerSocialRoutes = (
     uploadsEnabled: config.SOCIAL_MEDIA_UPLOADS_ENABLED === true,
     ...(options.objectStorageProvider
       ? { objectStorageProvider: options.objectStorageProvider }
+      : {}),
+    ...(options.mediaDeliveryProvider
+      ? { mediaDeliveryProvider: options.mediaDeliveryProvider }
       : {}),
     ...(options.socialMediaImageValidator
       ? { imageValidator: options.socialMediaImageValidator }
