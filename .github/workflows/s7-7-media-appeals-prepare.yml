@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/s7-7-media-appeals-prepare.yml
       - scripts/apply-social-media-appeals-s7-7.py
+      - scripts/harden-social-media-appeal-fixture-patch.py
 
 permissions:
   contents: write
@@ -40,7 +41,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Apply bounded integration patches
-        run: python scripts/apply-social-media-appeals-s7-7.py
+        run: |
+          python scripts/harden-social-media-appeal-fixture-patch.py
+          python scripts/apply-social-media-appeals-s7-7.py
       - name: Format changed source
         shell: bash
         run: |
