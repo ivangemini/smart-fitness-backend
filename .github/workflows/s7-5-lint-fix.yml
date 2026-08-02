@@ -1,0 +1,44 @@
+name: Apply S7.5 lint fix
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/s7-5-lint-fix.yml
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    if: github.head_ref == 'agent/social-managed-avatar-binding-s7-5'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/social-managed-avatar-binding-s7-5
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('src/services/social-media/social-media-service.test.ts')
+          text = path.read_text()
+          target = '  const ownerId = randomUUID();\n'
+          if text.count(target) != 1:
+              raise SystemExit(f'ownerId lint target count: {text.count(target)}')
+          path.write_text(text.replace(target, ''))
+          PY
+          npx prettier --write src/services/social-media/social-media-service.test.ts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -- .github/workflows/s7-5-lint-fix.yml
+          git add -- src/services/social-media/social-media-service.test.ts
+          git diff --cached --check
+          git commit -m "fix: remove obsolete media owner fixture"
+          git push origin HEAD:agent/social-managed-avatar-binding-s7-5
