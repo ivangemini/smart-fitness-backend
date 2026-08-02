@@ -67,20 +67,4 @@ await patchFile('src/db/migrations/meta/_journal.json', (source) => {
   return `${JSON.stringify(journal, null, 2)}\n`;
 });
 
-await patchFile('.github/workflows/ci.yml', (source) => {
-  let next = replaceExact(
-    source,
-    '          tests/social-media-review-evidence-migration.test.ts\n          --maxWorkers=1',
-    '          tests/social-media-review-evidence-migration.test.ts\n          tests/social-media-retention-cleanup-migration.test.ts\n          --maxWorkers=1',
-    '.github/workflows/ci.yml',
-  );
-  return replaceExact(
-    next,
-    '          tests/social-media-review-evidence.test.ts\n          tests/social-managed-avatar-profile.test.ts',
-    '          tests/social-media-review-evidence.test.ts\n          tests/social-media-retention-cleanup.test.ts\n          tests/social-managed-avatar-profile.test.ts',
-    '.github/workflows/ci.yml',
-  );
-});
-
 await rm('scripts/finalize-social-media-retention-cleanup-s7-7.mjs');
-await rm('.github/workflows/finalize-social-media-retention-cleanup-s7-7.yml');
