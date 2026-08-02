@@ -147,7 +147,9 @@ export const parseSocialMediaReviewCliArgs = (
       output: flags.get('output'),
     });
   }
-  throw new Error('Expected `list`, `decide`, or `export` media review command');
+  throw new Error(
+    'Expected `list`, `decide`, or `export` media review command',
+  );
 };
 
 const requireDatabaseUrl = (env: NodeJS.ProcessEnv): string => {
@@ -204,10 +206,9 @@ export const runSocialMediaReviewCli = async (
       db,
       dependencies.evidenceReader,
     ).export(command);
-    await (dependencies.writeEvidenceFile ?? writeSocialMediaReviewEvidenceFile)(
-      command.output,
-      evidence.body,
-    );
+    await (
+      dependencies.writeEvidenceFile ?? writeSocialMediaReviewEvidenceFile
+    )(command.output, evidence.body);
     return {
       evidence: {
         schemaVersion: evidence.schemaVersion,

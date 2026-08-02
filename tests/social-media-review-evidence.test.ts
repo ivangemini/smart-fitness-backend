@@ -41,8 +41,7 @@ runTests('Social media review evidence export', () => {
     const stateVersion = 7;
     const body = options?.body ?? Buffer.from('bounded-review-evidence');
     const sha256 = createHash('sha256').update(body).digest('hex');
-    const objectKey =
-      `private/moderation/v1/${owner.user.id}/${assetId}/${sha256}.jpg`;
+    const objectKey = `private/moderation/v1/${owner.user.id}/${assetId}/${sha256}.jpg`;
     const now = new Date('2026-08-02T08:00:00.000Z');
     if (options?.storeObject !== false) {
       await storage.putPrivateObject({
@@ -240,7 +239,9 @@ runTests('Social media review evidence export', () => {
       ),
     ).rejects.toMatchObject({ code: '55000' });
 
-    await fixture.pool.query('delete from users where id = $1;', [asset.userId]);
+    await fixture.pool.query('delete from users where id = $1;', [
+      asset.userId,
+    ]);
     const count = await fixture.pool.query<{ count: string }>(
       `select count(*)::text as count
        from social_media_review_evidence_exports where asset_id = $1;`,

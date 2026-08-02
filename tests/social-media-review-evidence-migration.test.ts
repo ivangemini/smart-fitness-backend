@@ -6,8 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const baseDatabaseUrl = process.env.DATABASE_URL;
 const runTests = baseDatabaseUrl ? describe : describe.skip;
-const databaseName =
-  `smart_fitness_review_evidence_migration_${randomUUID().replaceAll('-', '')}`;
+const databaseName = `smart_fitness_review_evidence_migration_${randomUUID().replaceAll('-', '')}`;
 const testUrl = baseDatabaseUrl ? new URL(baseDatabaseUrl) : null;
 const adminUrl = baseDatabaseUrl ? new URL(baseDatabaseUrl) : null;
 if (testUrl) testUrl.pathname = `/${databaseName}`;
@@ -65,8 +64,7 @@ runTests('Social media review evidence export migration', () => {
     );
     expect(indexes.rows).toEqual([
       {
-        indexname:
-          'social_media_review_evidence_exports_asset_created_idx',
+        indexname: 'social_media_review_evidence_exports_asset_created_idx',
       },
     ]);
 

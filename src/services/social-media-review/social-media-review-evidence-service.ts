@@ -51,9 +51,7 @@ export class SocialMediaReviewEvidenceServiceError extends Error {
 
 export type SocialMediaReviewEvidenceStore = Pick<
   SocialMediaReviewRepository,
-  | 'getReviewRequired'
-  | 'getReviewRequiredForUpdate'
-  | 'createEvidenceExport'
+  'getReviewRequired' | 'getReviewRequiredForUpdate' | 'createEvidenceExport'
 >;
 
 export type SocialMediaReviewEvidenceReader = Pick<
@@ -179,11 +177,7 @@ export class SocialMediaReviewEvidenceService {
       const locked = await store.getReviewRequiredForUpdate(input.assetId);
       if (
         !locked ||
-        !matchesCurrentEvidence(
-          locked,
-          expected,
-          input.expectedStateVersion,
-        )
+        !matchesCurrentEvidence(locked, expected, input.expectedStateVersion)
       ) {
         throw new SocialMediaReviewEvidenceServiceError(
           'SOCIAL_MEDIA_REVIEW_EVIDENCE_CONFLICT',
