@@ -60,7 +60,12 @@ jobs:
       - name: Format changed source
         shell: bash
         run: |
-          mapfile -t files < <(git diff --name-only --diff-filter=ACMR | grep -E '\.(ts|tsx|js|mjs|json|md|yml|yaml)$' || true)
+          mapfile -t files < <(
+            {
+              git diff --name-only --diff-filter=ACMR
+              git ls-files --others --exclude-standard
+            } | sort -u | grep -E '\.(ts|tsx|js|mjs|json|md|yml|yaml)$' || true
+          )
           if ((${#files[@]})); then
             npx prettier --write "${files[@]}"
           fi
