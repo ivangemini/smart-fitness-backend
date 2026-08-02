@@ -126,12 +126,15 @@ runTests('social media normalization and moderation migration', () => {
     ];
     await pool.query(`${insert} ${values};`, params);
 
+    const publicKeyParams = [randomUUID(), ...params.slice(1)];
+    publicKeyParams[5] = 'public/media/master.jpg';
     await expect(
       pool.query(
-        `${insert} ${values
-          .replace('moderated-media-0001', 'moderated-media-0002')
-          .replace('$6', "'public/media/master.jpg'")};`,
-        [randomUUID(), ...params.slice(1)],
+        `${insert} ${values.replace(
+          'moderated-media-0001',
+          'moderated-media-0002',
+        )};`,
+        publicKeyParams,
       ),
     ).rejects.toMatchObject({ code: '23514' });
     await expect(
