@@ -85,7 +85,7 @@ runTests('social workout post media migration', () => {
       `insert into social_media_assets
        (id, user_id, asset_type, state, state_version, idempotency_key,
         request_hash)
-       values ($1, $2, 'workout_post_image', 'approved', 4, $3, $4);`,
+       values ($1, $2, 'workout_post_image', 'upload_pending', 1, $3, $4);`,
       [assetId, userId, `migration-${randomUUID()}`, 'a'.repeat(64)],
     );
 
