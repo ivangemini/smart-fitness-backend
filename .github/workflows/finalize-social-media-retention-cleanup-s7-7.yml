@@ -1,0 +1,55 @@
+name: Finalize Social S7.7 retention cleanup
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  finalize:
+    if: github.head_ref == 'agent/social-media-retention-cleanup-s7-7'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Patch repository integration
+        run: node scripts/finalize-social-media-retention-cleanup-s7-7.mjs
+
+      - name: Format changed source
+        run: >-
+          npx prettier --write
+          .github/workflows/ci.yml
+          src/db/migrations/0033_social_media_retention_cleanup.sql
+          src/db/migrations/meta/_journal.json
+          src/repositories/social-media-cleanup-operation-repository.ts
+          src/repositories/social-media-cleanup-repository.ts
+          src/schema/index.ts
+          src/schema/social-media-cleanup-operations.ts
+          src/services/social-media-cleanup/index.ts
+          src/services/social-media-cleanup/social-media-cleanup-service.ts
+          tests/helpers/expected-public-tables.ts
+          tests/schema.test.ts
+          tests/social-media-retention-cleanup-migration.test.ts
+          tests/social-media-retention-cleanup.test.ts
+
+      - name: Publish generated source
+        shell: bash
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git commit -m "feat: add managed-media retention cleanup claims"
+          git push origin HEAD:${{ github.head_ref }}
