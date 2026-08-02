@@ -14,6 +14,28 @@ CREATE INDEX IF NOT EXISTS "social_media_assets_cleanup_candidate_idx"
   ("state", "origin_cleanup_at", "delivery_cleanup_at", "id");
 --> statement-breakpoint
 ALTER TABLE "social_media_assets"
+  DROP CONSTRAINT IF EXISTS "social_media_assets_media_moderation_state_check";
+--> statement-breakpoint
+ALTER TABLE "social_media_assets"
+  ADD CONSTRAINT "social_media_assets_media_moderation_state_check"
+  CHECK (
+    "media_moderation_decision" is null
+    or "state" = 'deleted'
+    or (
+      "media_moderation_decision" = 'allow'
+      and "state" in ('quarantined', 'processing', 'approved')
+    )
+    or (
+      "media_moderation_decision" = 'review_required'
+      and "state" = 'review_required'
+    )
+    or (
+      "media_moderation_decision" = 'reject'
+      and "state" = 'rejected'
+    )
+  );
+--> statement-breakpoint
+ALTER TABLE "social_media_assets"
   DROP CONSTRAINT IF EXISTS "social_media_assets_reason_check";
 --> statement-breakpoint
 ALTER TABLE "social_media_assets"

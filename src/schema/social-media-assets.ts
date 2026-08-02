@@ -358,7 +358,7 @@ export const socialMediaAssets = pgTable(
     ),
     check(
       'social_media_assets_media_moderation_state_check',
-      sql`${table.mediaModerationDecision} is null or ${table.state} = 'deleted' or (${table.mediaModerationDecision} = 'allow' and ${table.state} in ('quarantined', 'approved')) or (${table.mediaModerationDecision} = 'review_required' and ${table.state} = 'review_required') or (${table.mediaModerationDecision} = 'reject' and ${table.state} = 'rejected')`,
+      sql`${table.mediaModerationDecision} is null or ${table.state} = 'deleted' or (${table.mediaModerationDecision} = 'allow' and ${table.state} in ('quarantined', 'processing', 'approved')) or (${table.mediaModerationDecision} = 'review_required' and ${table.state} = 'review_required') or (${table.mediaModerationDecision} = 'reject' and ${table.state} = 'rejected')`,
     ),
     check(
       'social_media_assets_media_moderation_failure_check',
