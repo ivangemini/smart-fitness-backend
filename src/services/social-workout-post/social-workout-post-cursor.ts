@@ -25,7 +25,9 @@ export const decodeSocialWorkoutPostCursor = (
       return null;
     }
     const createdAt = new Date(parsed.createdAt);
-    return Number.isNaN(createdAt.getTime()) ? null : { createdAt, id: parsed.id };
+    return Number.isNaN(createdAt.getTime())
+      ? null
+      : { createdAt, id: parsed.id };
   } catch {
     return null;
   }

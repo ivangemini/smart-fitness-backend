@@ -38,9 +38,7 @@ const buildVariant = (
   };
 };
 
-const buildPostDescriptor = (
-  assetId: string,
-): SocialMediaPublicDescriptor => ({
+const buildPostDescriptor = (assetId: string): SocialMediaPublicDescriptor => ({
   schemaVersion: 1,
   assetId,
   assetType: 'workout_post_image',
@@ -311,13 +309,22 @@ runTests('Social workout post managed media', () => {
       error: { code: 'SOCIAL_WORKOUT_POST_MEDIA_INVALID_TYPE' },
     });
 
-    const processing = await insertMedia(owner.user.id, {
-      state: 'processing',
-      stateVersion: 3,
-    });
+    const pendingAssetId = randomUUID();
+    await fixture.pool.query(
+      `insert into social_media_assets
+     (id, user_id, asset_type, state, state_version, idempotency_key,
+      request_hash)
+     values ($1, $2, 'workout_post_image', 'upload_pending', 1, $3, $4);`,
+      [
+        pendingAssetId,
+        owner.user.id,
+        `workout-pending-${randomUUID()}`,
+        createHash('sha256').update(pendingAssetId).digest('hex'),
+      ],
+    );
     const nonApproved = await createPost(app, owner.accessToken, workoutId, {
-      assetId: processing.assetId,
-      expectedStateVersion: processing.stateVersion,
+      assetId: pendingAssetId,
+      expectedStateVersion: 1,
     });
     expect(nonApproved.statusCode).toBe(409);
     expect(nonApproved.json()).toMatchObject({

@@ -256,7 +256,10 @@ export class SocialWorkoutPostRepository extends BaseRepository {
         .select()
         .from(socialWorkoutPosts)
         .where(and(...conditions))
-        .orderBy(desc(socialWorkoutPosts.createdAt), desc(socialWorkoutPosts.id))
+        .orderBy(
+          desc(socialWorkoutPosts.createdAt),
+          desc(socialWorkoutPosts.id),
+        )
         .limit(limit);
     }, 'Failed to list visible social workout posts');
   }
@@ -314,7 +317,10 @@ export class SocialWorkoutPostRepository extends BaseRepository {
           eq(socialProfiles.userId, socialWorkoutPosts.userId),
         )
         .where(and(...conditions))
-        .orderBy(desc(socialWorkoutPosts.createdAt), desc(socialWorkoutPosts.id))
+        .orderBy(
+          desc(socialWorkoutPosts.createdAt),
+          desc(socialWorkoutPosts.id),
+        )
         .limit(limit);
     }, 'Failed to list visible following workout feed');
   }

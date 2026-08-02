@@ -155,6 +155,21 @@ export const deleteAttachedWorkoutPostMedia = async (
   }
 };
 
+export const deleteOwnedWorkoutPost = async (
+  repositories: RepositoryLayer,
+  userId: string,
+  postId: string,
+): Promise<boolean> =>
+  repositories.runInTransaction(async (transaction) => {
+    const post = await transaction.socialWorkoutPosts.getOwnedById(
+      postId,
+      userId,
+    );
+    if (!post) return false;
+    await deleteAttachedWorkoutPostMedia(transaction, post, new Date());
+    return transaction.socialWorkoutPosts.softDeleteOwned(postId, userId);
+  });
+
 export const getPostMediaDescriptor = (
   post: SocialWorkoutPostRow,
   descriptors: ReadonlyMap<string, SocialMediaPublicDescriptor>,

@@ -54,9 +54,12 @@ export const socialWorkoutPosts = pgTable(
     snapshotVersion: integer('snapshot_version').notNull().default(1),
     snapshot: jsonb('snapshot').$type<SocialWorkoutPostSnapshotV1>().notNull(),
     caption: text('caption'),
-    mediaAssetId: uuid('media_asset_id').references(() => socialMediaAssets.id, {
-      onDelete: 'set null',
-    }),
+    mediaAssetId: uuid('media_asset_id').references(
+      () => socialMediaAssets.id,
+      {
+        onDelete: 'set null',
+      },
+    ),
     idempotencyKey: varchar('idempotency_key', { length: 128 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()

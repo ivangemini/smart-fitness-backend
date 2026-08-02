@@ -38,11 +38,12 @@ type UserSession = {
 };
 
 type PostDto = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   id: string;
   author: { username: string; displayName: string };
   caption: string | null;
   workout: Record<string, unknown>;
+  image: unknown | null;
   createdAt: string;
 };
 
@@ -61,8 +62,11 @@ runTests('social workout posts', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
-    await pool.query('drop schema if exists public cascade; create schema public;');
+    if (!rows[0]?.exists)
+      await adminPool.query(`create database ${databaseName};`);
+    await pool.query(
+      'drop schema if exists public cascade; create schema public;',
+    );
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },
@@ -251,7 +255,9 @@ runTests('social workout posts', () => {
 
   it('keeps the published snapshot immutable after the private workout changes', async () => {
     const alice = await createUser('alice_immutable');
-    const source = await createWorkout(alice.user.id, { title: 'Original title' });
+    const source = await createWorkout(alice.user.id, {
+      title: 'Original title',
+    });
     const created = await createPost(alice, source);
     const post = (created.json() as { post: PostDto }).post;
 
@@ -263,7 +269,10 @@ runTests('social workout posts', () => {
        where id = $1;`,
       [source],
     );
-    await pool!.query('delete from workout_sets where workout_session_id = $1;', [source]);
+    await pool!.query(
+      'delete from workout_sets where workout_session_id = $1;',
+      [source],
+    );
 
     const loaded = await app().inject({
       method: 'GET',
@@ -271,7 +280,9 @@ runTests('social workout posts', () => {
       headers: auth(alice.accessToken),
     });
     expect(loaded.statusCode).toBe(200);
-    expect((loaded.json() as { post: PostDto }).post.workout).toEqual(post.workout);
+    expect((loaded.json() as { post: PostDto }).post.workout).toEqual(
+      post.workout,
+    );
   });
 
   it('enforces private-profile follows and symmetric blocks', async () => {
@@ -325,8 +336,12 @@ runTests('social workout posts', () => {
     const alice = await createUser('alice_post_list');
     const bob = await createUser('bob_post_list');
     for (let index = 0; index < 3; index += 1) {
-      const source = await createWorkout(alice.user.id, { title: `Workout ${index}` });
-      const response = await createPost(alice, source, { caption: `Post ${index}` });
+      const source = await createWorkout(alice.user.id, {
+        title: `Workout ${index}`,
+      });
+      const response = await createPost(alice, source, {
+        caption: `Post ${index}`,
+      });
       expect(response.statusCode).toBe(200);
     }
 

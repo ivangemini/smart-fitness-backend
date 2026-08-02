@@ -48,9 +48,17 @@ const rethrowWorkoutPostError = (error: unknown): never => {
   if (moderationError) throw moderationError;
   if (error instanceof SocialWorkoutPostMediaError) {
     if (error.code === 'SOCIAL_WORKOUT_POST_MEDIA_NOT_FOUND') {
-      throw new AppError(404, error.code, 'Managed workout post image was not found');
+      throw new AppError(
+        404,
+        error.code,
+        'Managed workout post image was not found',
+      );
     }
-    throw new AppError(409, error.code, 'Managed workout post image is not attachable');
+    throw new AppError(
+      409,
+      error.code,
+      'Managed workout post image is not attachable',
+    );
   }
   if (error instanceof SocialWorkoutPostServiceError) {
     if (error.code === 'SOCIAL_PROFILE_REQUIRED') {
@@ -72,7 +80,11 @@ const rethrowWorkoutPostError = (error: unknown): never => {
       error.code === 'SOCIAL_PROFILE_PRIVATE' ||
       error.code === 'SOCIAL_RELATION_BLOCKED'
     ) {
-      throw new AppError(403, error.code, 'Social workout post is not available');
+      throw new AppError(
+        403,
+        error.code,
+        'Social workout post is not available',
+      );
     }
     throw new AppError(404, error.code, 'Social profile was not found');
   }
@@ -81,7 +93,10 @@ const rethrowWorkoutPostError = (error: unknown): never => {
   throw error;
 };
 
-const toListInput = (query: { limit: number; cursor?: string | undefined }) => ({
+const toListInput = (query: {
+  limit: number;
+  cursor?: string | undefined;
+}) => ({
   limit: query.limit,
   ...(query.cursor !== undefined ? { cursor: query.cursor } : {}),
 });

@@ -117,7 +117,9 @@ runTests('social workout post media migration', () => {
       ),
     ).rejects.toMatchObject({ code: '23505' });
 
-    await pool.query('delete from social_media_assets where id = $1;', [assetId]);
+    await pool.query('delete from social_media_assets where id = $1;', [
+      assetId,
+    ]);
     const detached = await pool.query<{ media_asset_id: string | null }>(
       'select media_asset_id from social_workout_posts where id = $1;',
       [firstPostId],
