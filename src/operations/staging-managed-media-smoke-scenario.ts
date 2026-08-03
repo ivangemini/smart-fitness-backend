@@ -58,7 +58,8 @@ const validateSignedUpload = ({
     url.protocol !== 'https:' ||
     url.username ||
     url.password ||
-    url.hostname.toLowerCase() !== fixture.allowedUploadHostname.toLowerCase() ||
+    url.hostname.toLowerCase() !==
+      fixture.allowedUploadHostname.toLowerCase() ||
     url.hash
   ) {
     throw new ManagedMediaInvariantError('Signed upload URL is outside scope');
@@ -72,7 +73,9 @@ const validateSignedUpload = ({
     headers['content-type'] !== fixture.mediaType ||
     headers['content-length'] !== String(fixture.bytes.byteLength)
   ) {
-    throw new ManagedMediaInvariantError('Signed upload headers are out of scope');
+    throw new ManagedMediaInvariantError(
+      'Signed upload headers are out of scope',
+    );
   }
 };
 
@@ -104,10 +107,7 @@ export const runStagingManagedMediaSmokeScenario = async ({
   if (confirmation !== stagingSmokeConfirmation(plan)) {
     throw new Error('Managed-media staging confirmation is invalid');
   }
-  const fixture = validateFixture(
-    fixtureInput,
-    plan.syntheticFixtureNamespace,
-  );
+  const fixture = validateFixture(fixtureInput, plan.syntheticFixtureNamespace);
   const baseUrl = new URL(plan.apiBaseUrl);
   const startedAt = now().toISOString();
   const steps: StagingManagedMediaEvidenceStep[] = [];
@@ -180,6 +180,8 @@ export const runStagingManagedMediaSmokeScenario = async ({
     ) {
       throw new ManagedMediaInvariantError('Created upload is outside scope');
     }
+    assetId = asset.assetId;
+    latestStateVersion = asset.stateVersion;
     validateSignedUpload({
       url: result.upload.url,
       headers: result.upload.headers,
@@ -187,8 +189,6 @@ export const runStagingManagedMediaSmokeScenario = async ({
       fixture,
       now: now(),
     });
-    assetId = asset.assetId;
-    latestStateVersion = asset.stateVersion;
     return result;
   });
 
@@ -270,7 +270,9 @@ export const runStagingManagedMediaSmokeScenario = async ({
       replay.stateVersion !== completed.stateVersion ||
       replay.source?.sha256 !== completed.source?.sha256
     ) {
-      throw new ManagedMediaInvariantError('Completion replay changed identity');
+      throw new ManagedMediaInvariantError(
+        'Completion replay changed identity',
+      );
     }
     completeReplayVerified = true;
   });
@@ -295,7 +297,9 @@ export const runStagingManagedMediaSmokeScenario = async ({
 
   const deleted = await execute('delete_asset', async () => {
     if (!assetId || latestStateVersion === null) {
-      throw new ManagedMediaInvariantError('Asset deletion state is unavailable');
+      throw new ManagedMediaInvariantError(
+        'Asset deletion state is unavailable',
+      );
     }
     const asset = stagingManagedMediaAssetResultSchema.parse(
       await adapter.deleteAsset(assetId, {
@@ -383,10 +387,7 @@ export const runStagingManagedMediaSmokeScenario = async ({
     createReplayVerified && completeReplayVerified && deleteReplayVerified;
   const capabilitiesRemainedDisabled = capabilitiesBefore && capabilitiesAfter;
   const outcome =
-    !stopped &&
-    capabilitiesRemainedDisabled &&
-    assetDeleted &&
-    replayVerified
+    !stopped && capabilitiesRemainedDisabled && assetDeleted && replayVerified
       ? 'passed'
       : 'failed';
 
