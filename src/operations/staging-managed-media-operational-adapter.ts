@@ -35,6 +35,7 @@ type UploadRepositoryPort = {
 
 export type StagingManagedMediaOperationalDependencies = {
   createUploadService(input: {
+    executionEnabled: true;
     db: RepositoryDb;
     storage: PrivateObjectStorageProvider;
     imageValidator: SocialMediaImageValidator;
@@ -57,6 +58,7 @@ export type StagingManagedMediaOperationalAdapterOptions = {
 
 const defaultDependencies: StagingManagedMediaOperationalDependencies = {
   createUploadService: ({
+    executionEnabled,
     db,
     storage,
     imageValidator,
@@ -66,7 +68,7 @@ const defaultDependencies: StagingManagedMediaOperationalDependencies = {
       db,
       storage,
       imageValidator,
-      true,
+      executionEnabled,
       delivery,
     ),
   createUploadRepository: (db): UploadRepositoryPort =>
@@ -105,6 +107,7 @@ export const createStagingManagedMediaOperationalAdapter = (
   }
   const syntheticOwnerId = ownerIdSchema.parse(options.syntheticOwnerId);
   const service = dependencies.createUploadService({
+    executionEnabled: true,
     db: options.db,
     storage: options.storage,
     imageValidator: options.imageValidator,
