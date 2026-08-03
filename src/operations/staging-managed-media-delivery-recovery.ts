@@ -160,10 +160,7 @@ export const runStagingManagedMediaDeliveryRecovery = async ({
   if (!failureStage) {
     try {
       recovered = parseRecoveredAsset(
-        await adapter.recoverExpiredOwnedAsset(
-          syntheticOwnerId,
-          lease.assetId,
-        ),
+        await adapter.recoverExpiredOwnedAsset(syntheticOwnerId, lease.assetId),
         lease,
       );
       immutablePrefixCleanupVerified = true;
@@ -178,10 +175,7 @@ export const runStagingManagedMediaDeliveryRecovery = async ({
   if (!failureStage && recovered) {
     try {
       const replay = parseRecoveredAsset(
-        await adapter.recoverExpiredOwnedAsset(
-          syntheticOwnerId,
-          lease.assetId,
-        ),
+        await adapter.recoverExpiredOwnedAsset(syntheticOwnerId, lease.assetId),
         lease,
       );
       replayVerified = sameRecoveredAsset(recovered, replay);
