@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "templateKind": "private_quarantine_storage",
+  "targetEnvironment": "__TARGET_ENVIRONMENT__",
+  "providerTranslation": "s3_compatible_account_specific_translation_required",
+  "resource": {
+    "bucketOrNamespace": "__PRIVATE_BUCKET_OR_NAMESPACE__",
+    "region": "__PRIVATE_STORAGE_REGION__",
+    "backendServiceIdentity": "__BACKEND_SERVICE_IDENTITY__"
+  },
+  "namespaces": [
+    "private/quarantine/v1/",
+    "private/moderation/v1/"
+  ],
+  "publicAccess": {
+    "blockPublicAcls": true,
+    "ignorePublicAcls": true,
+    "blockPublicPolicy": true,
+    "restrictPublicBuckets": true,
+    "anonymousReadAllowed": false,
+    "anonymousWriteAllowed": false
+  },
+  "transport": {
+    "tlsRequired": true,
+    "minimumTlsVersion": "1.2"
+  },
+  "encryption": {
+    "atRestRequired": true,
+    "providerManagedKeyAllowed": true,
+    "customerManagedKeyPlaceholder": "__OPTIONAL_PRIVATE_STORAGE_KEY_ID__"
+  },
+  "ownership": {
+    "bucketOwnerEnforced": true,
+    "objectAclsDisabled": true
+  },
+  "backendAccess": {
+    "identity": "__BACKEND_SERVICE_IDENTITY__",
+    "allowedActions": [
+      "put_object",
+      "head_object",
+      "get_object",
+      "delete_object"
+    ],
+    "allowedPrefixes": [
+      "private/quarantine/v1/",
+      "private/moderation/v1/"
+    ],
+    "listBucketAllowed": false,
+    "accessToOtherResourcesAllowed": false
+  },
+  "presignedUpload": {
+    "enabled": true,
+    "method": "PUT",
+    "allowedPrefix": "private/quarantine/v1/",
+    "requiredSignedHeaders": [
+      "content-length",
+      "content-type",
+      "x-amz-meta-smart-fitness-upload-scope"
+    ],
+    "requiredMetadata": {
+      "x-amz-meta-smart-fitness-upload-scope": "private-quarantine-v1"
+    },
+    "arbitraryHeadersAllowed": false,
+    "publicReadAfterUpload": false
+  },
+  "cors": {
+    "enabled": false,
+    "allowedOrigins": [],
+    "allowedMethodsWhenEnabled": [
+      "PUT",
+      "HEAD"
+    ],
+    "allowedHeadersWhenEnabled": [
+      "content-length",
+      "content-type",
+      "x-amz-meta-smart-fitness-upload-scope"
+    ],
+    "exposedHeadersWhenEnabled": [
+      "etag"
+    ],
+    "wildcardOriginAllowed": false,
+    "credentialsAllowed": false,
+    "maxAgeSeconds": 300
+  },
+  "immutableBackendWrites": {
+    "conditionalCreateRequired": true,
+    "conditionalHeader": "if-none-match:*",
+    "contentHashMetadataHeader": "x-amz-meta-smart-fitness-sha256",
+    "overwriteAllowed": false
+  },
+  "lifecycle": {
+    "automaticObjectExpiryEnabled": false,
+    "applicationOwnedDeletionRequired": true,
+    "legalHoldAware": true,
+    "abortIncompleteMultipartUploadsAfterDays": 1,
+    "noncurrentVersionExpiryEnabled": false
+  },
+  "logging": {
+    "requestAuditRequired": true,
+    "objectBodyLoggingAllowed": false,
+    "signedUrlLoggingAllowed": false,
+    "objectKeyLoggingAllowed": false,
+    "credentialLoggingAllowed": false
+  }
+}
