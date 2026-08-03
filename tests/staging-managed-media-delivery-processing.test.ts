@@ -199,15 +199,17 @@ describe('staging managed-media delivery processing', () => {
     expect(adapter.processOwnedAsset).not.toHaveBeenCalled();
   });
 
-  it('fails closed on an invalid delivered descriptor', async () => {
+  it('fails closed on an incomplete delivered descriptor', async () => {
     const delivered = createDeliveredAsset();
+    const variants = delivered.publicDescriptor.variants;
     const adapter = createAdapter({
       ...delivered,
       publicDescriptor: {
         ...delivered.publicDescriptor,
         variants: {
-          ...delivered.publicDescriptor.variants,
-          avatar_512: undefined,
+          avatar_64: variants.avatar_64,
+          avatar_128: variants.avatar_128,
+          avatar_256: variants.avatar_256,
         },
       },
     });
