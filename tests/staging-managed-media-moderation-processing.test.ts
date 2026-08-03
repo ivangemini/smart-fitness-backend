@@ -79,7 +79,7 @@ const createProcessedAsset = (
   source,
   moderation: {
     schemaVersion: 1 as const,
-    policyVersion: 'media-v1' as const,
+    policyVersion: 'social-image-v1' as const,
     decision,
     reasonCodes: [],
     failureCode: null,
