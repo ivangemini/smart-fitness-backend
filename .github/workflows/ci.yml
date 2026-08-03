@@ -1,49 +1,268 @@
-name: Format and validate staging auth scenario
+name: Backend CI
 
 on:
+  push:
+    branches: [main]
   pull_request:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  apply:
-    if: github.actor != 'github-actions[bot]'
+  validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: smart_fitness_ci
+          POSTGRES_USER: smart_fitness
+          POSTGRES_PASSWORD: smart_fitness_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U smart_fitness -d smart_fitness_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: agent/p6-authenticated-smoke-scenarios
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - name: Move, format, and validate focused slice
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        id: lint
+        run: npm run lint > lint.log 2>&1
+
+      - name: Upload ESLint log
+        if: failure() && steps.lint.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-eslint-log
+          path: lint.log
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Check formatting
+        id: format
+        run: npm run format:check > format-check.log 2>&1
+
+      - name: Upload formatting log
+        if: failure() && steps.format.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-format-check-log
+          path: format-check.log
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Build
+        id: build
+        run: npm run build > build.log 2>&1
+
+      - name: Upload TypeScript build log
+        if: failure() && steps.build.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: typescript-build-log
+          path: build.log
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Validate production configuration
+        id: config
+        env:
+          NODE_ENV: production
+          PORT: 3000
+          HOST: 127.0.0.1
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+          AUTH_ACCESS_TOKEN_SECRET: ci-access-token-secret-at-least-32-characters
+          AUTH_REFRESH_TOKEN_SECRET: ci-refresh-token-secret-at-least-32-characters
+          CORS_ALLOWLIST: http://localhost:8081
+          COACH_MODEL_ENABLED: 'false'
+          SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED: 'false'
+          SOCIAL_MEDIA_UPLOADS_ENABLED: 'false'
+        run: >-
+          node --input-type=module -e
+          "import('./dist/config/env.js').then(({loadEnv}) => {
+            const value = loadEnv(process.env);
+            if (
+              value.NODE_ENV !== 'production' ||
+              value.COACH_MODEL_ENABLED !== false ||
+              value.SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED !== false ||
+              value.SOCIAL_MEDIA_UPLOADS_ENABLED !== false
+            ) process.exit(1);
+          })" > config-validation.log 2>&1
+
+      - name: Upload configuration validation log
+        if: failure() && steps.config.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-config-validation-log
+          path: config-validation.log
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Apply all database migrations
+        id: migrations
+        env:
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+        run: npm run db:migrate > migrations.log 2>&1
+
+      - name: Upload migration log
+        if: failure() && steps.migrations.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-migration-log
+          path: migrations.log
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Verify migration idempotency
+        id: migrations-repeat
+        env:
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+        run: npm run db:migrate > migrations-repeat.log 2>&1
+
+      - name: Upload repeated migration log
+        if: failure() && steps.migrations-repeat.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-migration-repeat-log
+          path: migrations-repeat.log
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Validate migrated schema
+        id: migration-test
+        env:
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+        run: >-
+          npx vitest run
+          tests/migration.test.ts
+          tests/social-content-moderation-migration.test.ts
+          tests/social-media-assets-migration.test.ts
+          tests/social-media-private-quarantine-migration.test.ts
+          tests/social-media-normalization-moderation-migration.test.ts
+          tests/social-media-approved-delivery-migration.test.ts
+          tests/social-profile-managed-avatar-migration.test.ts
+          tests/social-workout-post-media-migration.test.ts
+          tests/social-media-review-migration.test.ts
+          tests/social-media-review-evidence-migration.test.ts
+          tests/social-media-retention-cleanup-migration.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          > migration-test.log 2>&1
+
+      - name: Upload migration integration log
+        if: failure() && steps.migration-test.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-migration-integration-log
+          path: migration-test.log
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Validate social API against PostgreSQL
+        id: social-api-test
+        env:
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+        run: >-
+          npx vitest run
+          tests/social-profile.test.ts
+          tests/social-follow-graph.test.ts
+          tests/social-profile-relationship-visibility.test.ts
+          tests/social-relationship-lists.test.ts
+          tests/social-workout-posts.test.ts
+          tests/social-following-feed.test.ts
+          tests/social-workout-reactions.test.ts
+          tests/social-workout-comments.test.ts
+          tests/social-notifications.test.ts
+          tests/social-write-rate-limits.test.ts
+          tests/social-reports.test.ts
+          tests/social-report-evidence.test.ts
+          tests/social-moderation.test.ts
+          tests/social-moderation-restrictions.test.ts
+          tests/social-content-moderation-api.test.ts
+          tests/social-content-moderation-surfaces.test.ts
+          tests/social-media-upload-api.test.ts
+          tests/social-media-moderation-worker.test.ts
+          tests/social-media-delivery-worker.test.ts
+          tests/social-media-review.test.ts
+          tests/social-media-appeals.test.ts
+          tests/social-media-review-evidence.test.ts
+          tests/social-media-retention-cleanup.test.ts
+          tests/social-managed-avatar-profile.test.ts
+          tests/social-workout-post-media.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          > social-api-test.log 2>&1
+
+      - name: Upload social API integration log
+        if: failure() && steps.social-api-test.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-social-api-integration-log
+          path: social-api-test.log
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Test
+        id: test
+        env:
+          NODE_ENV: test
+        run: npm test > test.log 2>&1
+
+      - name: Upload Vitest log
+        if: failure() && steps.test.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-log
+          path: test.log
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Start production server and verify health
+        id: startup
+        env:
+          NODE_ENV: production
+          PORT: 3000
+          HOST: 127.0.0.1
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+          AUTH_ACCESS_TOKEN_SECRET: ci-access-token-secret-at-least-32-characters
+          AUTH_REFRESH_TOKEN_SECRET: ci-refresh-token-secret-at-least-32-characters
+          CORS_ALLOWLIST: http://localhost:8081
+          COACH_MODEL_ENABLED: 'false'
+          SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED: 'false'
+          SOCIAL_MEDIA_UPLOADS_ENABLED: 'false'
         shell: bash
         run: |
-          mkdir -p tests
-          sed \
-            -e "s#from './staging-auth-smoke-scenario.js'#from '../src/operations/staging-auth-smoke-scenario.js'#" \
-            -e "s#from './staging-smoke-runner.js'#from '../src/operations/staging-smoke-runner.js'#" \
-            src/operations/staging-auth-smoke-scenario.test.ts \
-            > tests/staging-auth-smoke-scenario.test.ts
-          rm src/operations/staging-auth-smoke-scenario.test.ts
-          npx prettier --write \
-            docs/operations/staging-auth-smoke-scenario.md \
-            src/operations/staging-auth-smoke-scenario.ts \
-            tests/staging-auth-smoke-scenario.test.ts
-          npm run build
-          npx vitest run tests/staging-auth-smoke-scenario.test.ts
-          git show origin/main:.github/workflows/ci.yml > .github/workflows/ci.yml
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add \
-            docs/operations/staging-auth-smoke-scenario.md \
-            src/operations/staging-auth-smoke-scenario.ts \
-            src/operations/staging-auth-smoke-scenario.test.ts \
-            tests/staging-auth-smoke-scenario.test.ts \
-            .github/workflows/ci.yml
-          git commit -m "feat: add secret-safe staging auth scenario"
-          git push
+          npm run start:production > production-startup.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error http://127.0.0.1:3000/health > health-response.json; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat production-startup.log
+          exit 1
+
+      - name: Upload production startup evidence
+        if: failure() && steps.startup.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-production-startup-log
+          path: |
+            production-startup.log
+            health-response.json
+          if-no-files-found: warn
+          retention-days: 3

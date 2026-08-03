@@ -123,10 +123,7 @@ export type StagingAuthSmokeEvidence = {
   steps: StagingAuthSmokeEvidenceStep[];
 };
 
-type StepSpec = Pick<
-  StagingAuthSmokeEvidenceStep,
-  'id' | 'method' | 'path'
-> & {
+type StepSpec = Pick<StagingAuthSmokeEvidenceStep, 'id' | 'method' | 'path'> & {
   expectedStatuses: readonly number[];
   headers?: Record<string, string>;
   body?: Record<string, unknown>;
@@ -196,7 +193,11 @@ const defaultTransport: StagingAuthSmokeTransport = async (request) => {
     if (Object.keys(headers).length > 0) init.headers = headers;
 
     const response = await fetch(request.url, init);
-    if (request.captureJson && response.status >= 200 && response.status < 500) {
+    if (
+      request.captureJson &&
+      response.status >= 200 &&
+      response.status < 500
+    ) {
       return { status: response.status, body: await readBoundedJson(response) };
     }
     return { status: response.status };
@@ -215,7 +216,9 @@ const parseSecrets = (
   const emailLocalPart = parsed.data.email.split('@')[0]?.toLowerCase() ?? '';
   if (
     !emailLocalPart.includes(fixtureNamespace.toLowerCase()) ||
-    !parsed.data.deviceName.toLowerCase().includes(fixtureNamespace.toLowerCase())
+    !parsed.data.deviceName
+      .toLowerCase()
+      .includes(fixtureNamespace.toLowerCase())
   ) {
     throw new Error('staging auth secrets are not synthetic-fixture scoped');
   }

@@ -4,11 +4,11 @@ import {
   runStagingAuthSmokeScenario,
   type StagingAuthSmokeResponse,
   type StagingAuthSmokeTransport,
-} from './staging-auth-smoke-scenario.js';
+} from '../src/operations/staging-auth-smoke-scenario.js';
 import {
   stagingSmokeConfirmation,
   type StagingSmokePlan,
-} from './staging-smoke-runner.js';
+} from '../src/operations/staging-smoke-runner.js';
 
 const backendSha = 'b'.repeat(40);
 const fixtureNamespace = 'synthetic-release-2026-08-03';
