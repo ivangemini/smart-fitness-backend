@@ -13,6 +13,7 @@ import type {
   MediaOcrProvider,
 } from '../modules/media-moderation/index.js';
 import type { PrivateObjectStorageProvider } from '../modules/object-storage/index.js';
+import { SocialMediaImageValidator } from '../modules/social-media/image-validator.js';
 import {
   createSocialMediaModerationWorker,
   type MediaOcrTextModerator,
@@ -24,6 +25,11 @@ import {
   type StagingManagedMediaModerationOperationalAdapterOptions,
 } from './staging-managed-media-moderation-operational-adapter.js';
 import type { StagingManagedMediaModerationProcessingAdapter } from './staging-managed-media-moderation-processing.js';
+import {
+  createStagingManagedMediaOperationalAdapter,
+  type StagingManagedMediaOperationalAdapterOptions,
+} from './staging-managed-media-operational-adapter.js';
+import type { StagingManagedMediaSmokeAdapter } from './staging-managed-media-smoke-contracts.js';
 import {
   runStagingSmoke,
   stagingSmokeConfirmation,
@@ -48,6 +54,9 @@ export type StagingManagedMediaModerationRuntime = {
   privateObjectStorageReady: true;
   moderationProvidersReady: true;
   publicCapabilitiesDisabled: true;
+  createUploadAdapter(
+    syntheticOwnerId: string,
+  ): StagingManagedMediaSmokeAdapter;
   createAdapter(
     syntheticOwnerId: string,
   ): StagingManagedMediaModerationProcessingAdapter;
@@ -63,6 +72,7 @@ export type StagingManagedMediaModerationRuntimeBindingDependencies = {
   createProviderRuntime(config: AppConfig): ProviderRuntime;
   verifyCapabilitiesDisabled(plan: StagingSmokePlan): Promise<boolean>;
   createDatabase(databaseUrl: string): DatabaseResources;
+  createImageValidator(): SocialMediaImageValidator;
   createTextModerator(config: AppConfig, db: Database): MediaOcrTextModerator;
   createWorker(input: {
     db: RepositoryDb;
@@ -72,6 +82,9 @@ export type StagingManagedMediaModerationRuntimeBindingDependencies = {
     textModerator: MediaOcrTextModerator;
     options: SocialMediaModerationWorkerOptions;
   }): ModerationWorkerPort;
+  createUploadAdapter(
+    options: StagingManagedMediaOperationalAdapterOptions,
+  ): StagingManagedMediaSmokeAdapter;
   createAdapter(
     options: StagingManagedMediaModerationOperationalAdapterOptions,
   ): StagingManagedMediaModerationProcessingAdapter;
@@ -120,6 +133,7 @@ const defaultDependencies: StagingManagedMediaModerationRuntimeBindingDependenci
     createProviderRuntime: (config) => createProviderRuntime(config),
     verifyCapabilitiesDisabled: verifyReleasedCapabilitiesDisabled,
     createDatabase: (databaseUrl) => createDatabase(databaseUrl),
+    createImageValidator: () => new SocialMediaImageValidator(),
     createTextModerator,
     createWorker: ({
       db,
@@ -137,6 +151,8 @@ const defaultDependencies: StagingManagedMediaModerationRuntimeBindingDependenci
         textModerator,
         options,
       ),
+    createUploadAdapter: (options) =>
+      createStagingManagedMediaOperationalAdapter(options),
     createAdapter: (options) =>
       createStagingManagedMediaModerationOperationalAdapter(options),
   };
@@ -190,6 +206,7 @@ export const createStagingManagedMediaModerationRuntimeResources = async (
 
   const database = dependencies.createDatabase(config.DATABASE_URL);
   try {
+    const imageValidator = dependencies.createImageValidator();
     const textModerator = dependencies.createTextModerator(config, database.db);
     const worker = dependencies.createWorker({
       db: database.db,
@@ -216,6 +233,18 @@ export const createStagingManagedMediaModerationRuntimeResources = async (
         privateObjectStorageReady: true,
         moderationProvidersReady: true,
         publicCapabilitiesDisabled: true,
+        createUploadAdapter: (syntheticOwnerId) =>
+          dependencies.createUploadAdapter({
+            executionMode: 'staging_pre_enablement',
+            db: database.db,
+            syntheticOwnerId,
+            storage: providerRuntime.objectStorageProvider!,
+            imageValidator,
+            ...(providerRuntime.mediaDeliveryProvider
+              ? { delivery: providerRuntime.mediaDeliveryProvider }
+              : {}),
+            verifyCapabilitiesDisabled,
+          }),
         createAdapter: (syntheticOwnerId) =>
           dependencies.createAdapter({
             executionMode: 'staging_pre_enablement',
