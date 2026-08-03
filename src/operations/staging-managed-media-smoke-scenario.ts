@@ -53,7 +53,12 @@ const validateSignedUpload = ({
   fixture: StagingManagedMediaFixture;
   now: Date;
 }): void => {
-  const url = new URL(rawUrl);
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw new ManagedMediaInvariantError('Signed upload URL is outside scope');
+  }
   if (
     url.protocol !== 'https:' ||
     url.username ||
@@ -170,6 +175,8 @@ export const runStagingManagedMediaSmokeScenario = async ({
       await adapter.createUpload(createInput),
     );
     const asset = result.asset;
+    assetId = asset.assetId;
+    latestStateVersion = asset.stateVersion;
     if (
       asset.state !== 'upload_pending' ||
       asset.assetType !== fixture.assetType ||
@@ -180,8 +187,6 @@ export const runStagingManagedMediaSmokeScenario = async ({
     ) {
       throw new ManagedMediaInvariantError('Created upload is outside scope');
     }
-    assetId = asset.assetId;
-    latestStateVersion = asset.stateVersion;
     validateSignedUpload({
       url: result.upload.url,
       headers: result.upload.headers,
