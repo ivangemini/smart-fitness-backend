@@ -16,9 +16,17 @@ const createHarness = () => {
     state: 'quarantined',
     stateReasonCode: 'worker_lease_expired',
   } as never;
+  const expiredLease = {
+    assetId,
+    assetType: 'avatar' as const,
+    stateVersion: 3,
+  };
   const readRow = { id: assetId, state: 'review_required' } as never;
   const worker = {
     processOwnedAsset: vi.fn(async () => processedRow),
+  };
+  const preparation = {
+    prepareExpiredOwnedAsset: vi.fn(async () => expiredLease),
   };
   const recovery = {
     recoverExpiredOwnedAsset: vi.fn(async () => recoveredRow),
@@ -37,6 +45,7 @@ const createHarness = () => {
       db: { kind: 'db' } as never,
       syntheticOwnerId: ownerId,
       worker,
+      preparation,
       recovery,
       verifyCapabilitiesDisabled,
     },
@@ -45,24 +54,34 @@ const createHarness = () => {
   return {
     adapter,
     worker,
+    preparation,
     recovery,
     repository,
     dependencies,
     verifyCapabilitiesDisabled,
     processedRow,
+    expiredLease,
     recoveredRow,
     readRow,
   };
 };
 
 describe('staging managed-media moderation operational adapter', () => {
-  it('binds processing, recovery, and readback to one exact synthetic owner', async () => {
+  it('binds processing, preparation, recovery, and readback to one exact synthetic owner', async () => {
     const harness = createHarness();
 
     await expect(
       harness.adapter.processOwnedAsset(ownerId, assetId),
     ).resolves.toEqual({ dtoFor: harness.processedRow });
     expect(harness.worker.processOwnedAsset).toHaveBeenCalledWith(
+      ownerId,
+      assetId,
+    );
+
+    await expect(
+      harness.adapter.prepareExpiredOwnedAsset(ownerId, assetId),
+    ).resolves.toEqual(harness.expiredLease);
+    expect(harness.preparation.prepareExpiredOwnedAsset).toHaveBeenCalledWith(
       ownerId,
       assetId,
     );
@@ -88,11 +107,14 @@ describe('staging managed-media moderation operational adapter', () => {
     );
   });
 
-  it('rejects owner drift before invoking worker, recovery, or repository access', async () => {
+  it('rejects owner drift before invoking any exact-owner operation', async () => {
     const harness = createHarness();
 
     await expect(
       harness.adapter.processOwnedAsset(otherOwnerId, assetId),
+    ).rejects.toThrow('owner binding failed');
+    await expect(
+      harness.adapter.prepareExpiredOwnedAsset(otherOwnerId, assetId),
     ).rejects.toThrow('owner binding failed');
     await expect(
       harness.adapter.recoverExpiredOwnedAsset(otherOwnerId, assetId),
@@ -101,6 +123,7 @@ describe('staging managed-media moderation operational adapter', () => {
       harness.adapter.getOwnedAsset(otherOwnerId, assetId),
     ).rejects.toThrow('owner binding failed');
     expect(harness.worker.processOwnedAsset).not.toHaveBeenCalled();
+    expect(harness.preparation.prepareExpiredOwnedAsset).not.toHaveBeenCalled();
     expect(harness.recovery.recoverExpiredOwnedAsset).not.toHaveBeenCalled();
     expect(harness.repository.getOwnedById).not.toHaveBeenCalled();
   });
@@ -112,9 +135,13 @@ describe('staging managed-media moderation operational adapter', () => {
       harness.adapter.processOwnedAsset(ownerId, 'not-an-asset-id'),
     ).rejects.toThrow();
     await expect(
+      harness.adapter.prepareExpiredOwnedAsset(ownerId, 'not-an-asset-id'),
+    ).rejects.toThrow();
+    await expect(
       harness.adapter.recoverExpiredOwnedAsset(ownerId, 'not-an-asset-id'),
     ).rejects.toThrow();
     expect(harness.worker.processOwnedAsset).not.toHaveBeenCalled();
+    expect(harness.preparation.prepareExpiredOwnedAsset).not.toHaveBeenCalled();
     expect(harness.recovery.recoverExpiredOwnedAsset).not.toHaveBeenCalled();
 
     harness.repository.getOwnedById.mockResolvedValueOnce(null as never);
@@ -130,6 +157,7 @@ describe('staging managed-media moderation operational adapter', () => {
         db: { kind: 'db' } as never,
         syntheticOwnerId: ownerId,
         worker: { processOwnedAsset: vi.fn() },
+        preparation: { prepareExpiredOwnedAsset: vi.fn() },
         recovery: { recoverExpiredOwnedAsset: vi.fn() },
         verifyCapabilitiesDisabled: vi.fn(),
       }),
