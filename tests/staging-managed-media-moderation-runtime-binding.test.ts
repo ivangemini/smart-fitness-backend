@@ -84,7 +84,7 @@ const createHarness = () => {
   const imageValidator = { validate: vi.fn() } as never;
   const textModerator = { moderateText: vi.fn() };
   const worker = { processOwnedAsset: vi.fn() };
-  const preparation = { prepareExpiredOwnedAsset: vi.fn() };
+  const preparation = { prepareOwnedRecoveryLease: vi.fn() };
   const recovery = { recoverExpiredOwnedAsset: vi.fn() };
   const uploadAdapter = {
     verifyCapabilitiesDisabled: vi.fn(),
@@ -97,7 +97,7 @@ const createHarness = () => {
   const moderationAdapter = {
     verifyCapabilitiesDisabled: vi.fn(),
     processOwnedAsset: vi.fn(),
-    prepareExpiredOwnedAsset: vi.fn(),
+    prepareOwnedRecoveryLease: vi.fn(),
     recoverExpiredOwnedAsset: vi.fn(),
     getOwnedAsset: vi.fn(),
   };
