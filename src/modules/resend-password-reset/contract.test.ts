@@ -70,9 +70,7 @@ describe('Resend password reset request contract', () => {
     expect(body.html).toContain('lang="en"');
     expect(body.html).toContain('lang="ru"');
     expect(body.html).toContain('2026-08-03T08:00:00.000Z');
-    expect(request.body.toString('utf8')).not.toContain(
-      're_test_contract_key',
-    );
+    expect(request.body.toString('utf8')).not.toContain('re_test_contract_key');
   });
 
   it('derives stable non-token idempotency keys', () => {
@@ -100,9 +98,15 @@ describe('Resend password reset request contract', () => {
       { token: 'short' },
       { token: `${'A'.repeat(42)}?` },
       { appLinkBaseUrl: 'http://app.example.com/auth/reset-password' },
-      { appLinkBaseUrl: 'https://user:pass@app.example.com/auth/reset-password' },
-      { appLinkBaseUrl: 'https://app.example.com/auth/reset-password?token=old' },
-      { appLinkBaseUrl: 'https://app.example.com/auth/reset-password#fragment' },
+      {
+        appLinkBaseUrl: 'https://user:pass@app.example.com/auth/reset-password',
+      },
+      {
+        appLinkBaseUrl: 'https://app.example.com/auth/reset-password?token=old',
+      },
+      {
+        appLinkBaseUrl: 'https://app.example.com/auth/reset-password#fragment',
+      },
       { appLinkBaseUrl: 'https://app.example.com/' },
       { expiresAt: new Date(Number.NaN) },
     ];
@@ -153,9 +157,7 @@ describe('Resend password reset response contract', () => {
       Buffer.from('{"id":"contains spaces"}'),
       Buffer.alloc(RESEND_PASSWORD_RESET_MAX_RESPONSE_BYTES + 1, 0x61),
     ]) {
-      expectConstantContractError(() =>
-        parseResendPasswordResetResponse(body),
-      );
+      expectConstantContractError(() => parseResendPasswordResetResponse(body));
     }
   });
 });

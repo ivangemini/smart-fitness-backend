@@ -196,7 +196,7 @@ domain contracts.
 The strict parser accepts only a bounded JSON object containing:
 
 ```json
-{"id":"<bounded-provider-message-id>"}
+{ "id": "<bounded-provider-message-id>" }
 ```
 
 It rejects:
