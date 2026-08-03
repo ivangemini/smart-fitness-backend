@@ -69,9 +69,9 @@ describe('SocialMediaDeliveryRecoveryService', () => {
     await expect(
       harness.service.recoverExpiredOwnedAsset(ownerId, assetId),
     ).resolves.toBe(recovered);
-    expect(harness.delivery.deleteImmutableObjectsByPrefix).toHaveBeenCalledWith(
-      prefix,
-    );
+    expect(
+      harness.delivery.deleteImmutableObjectsByPrefix,
+    ).toHaveBeenCalledWith(prefix);
     expect(harness.store.recoverExpired).toHaveBeenCalledWith(processing, now);
   });
 
@@ -127,19 +127,22 @@ describe('SocialMediaDeliveryRecoveryService', () => {
     }),
     processingRow({ publicDescriptor: { schemaVersion: 1 } }),
     processingRow({ mediaModerationDecision: 'review_required' }),
-  ])('rejects a row that is not exact expired delivery processing', async (row) => {
-    const harness = createHarness();
-    harness.store.getOwnedById.mockResolvedValueOnce(row);
+  ])(
+    'rejects a row that is not exact expired delivery processing',
+    async (row) => {
+      const harness = createHarness();
+      harness.store.getOwnedById.mockResolvedValueOnce(row);
 
-    await expect(
-      harness.service.recoverExpiredOwnedAsset(ownerId, assetId),
-    ).rejects.toMatchObject<Partial<SocialMediaDeliveryRecoveryError>>({
-      code: 'SOCIAL_MEDIA_DELIVERY_RECOVERY_NOT_READY',
-    });
-    expect(
-      harness.delivery.deleteImmutableObjectsByPrefix,
-    ).not.toHaveBeenCalled();
-  });
+      await expect(
+        harness.service.recoverExpiredOwnedAsset(ownerId, assetId),
+      ).rejects.toMatchObject<Partial<SocialMediaDeliveryRecoveryError>>({
+        code: 'SOCIAL_MEDIA_DELIVERY_RECOVERY_NOT_READY',
+      });
+      expect(
+        harness.delivery.deleteImmutableObjectsByPrefix,
+      ).not.toHaveBeenCalled();
+    },
+  );
 
   it('accepts an approved manual-review decision', async () => {
     const harness = createHarness();
