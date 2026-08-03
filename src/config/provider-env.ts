@@ -16,9 +16,19 @@ const optionalUrl = z.preprocess(
   emptyStringToUndefined,
   z.string().url().optional(),
 );
+const boundedEmail = z.string().trim().email().max(320);
 const optionalEmail = z.preprocess(
   emptyStringToUndefined,
-  z.string().trim().email().optional(),
+  boundedEmail.optional(),
+);
+const optionalResendApiKey = z.preprocess(
+  emptyStringToUndefined,
+  z
+    .string()
+    .min(8)
+    .max(512)
+    .refine((value) => !/[\r\n\s]/u.test(value), 'Resend API key is invalid')
+    .optional(),
 );
 
 const parseBoolean = (value: unknown): boolean => {
@@ -113,10 +123,9 @@ export const providerEnvSchema = z
       z.boolean().default(false),
     ),
     PASSWORD_RESET_DELIVERY_PROVIDER: z
-      .enum(['unavailable', 'memory', 'external_http'])
+      .enum(['unavailable', 'memory', 'resend'])
       .default('unavailable'),
-    PASSWORD_RESET_DELIVERY_ENDPOINT_URL: optionalUrl,
-    PASSWORD_RESET_DELIVERY_API_KEY: optionalTrimmedString,
+    PASSWORD_RESET_DELIVERY_API_KEY: optionalResendApiKey,
     PASSWORD_RESET_FROM_ADDRESS: optionalEmail,
     PASSWORD_RESET_APP_LINK_BASE_URL: optionalUrl,
     PASSWORD_RESET_DELIVERY_TIMEOUT_MS: z.coerce
@@ -136,6 +145,14 @@ export const providerEnvSchema = z
 
 export type ProviderEnv = z.infer<typeof providerEnvSchema>;
 
+export type ResendPasswordResetRuntimeSettings = {
+  apiKey: string;
+  fromAddress: string;
+  appLinkBaseUrl: string;
+  timeoutMs: number;
+  maxAttempts: number;
+};
+
 type ProductionProviderEnv = ProviderEnv & {
   NODE_ENV: 'development' | 'test' | 'production';
 };
@@ -148,6 +165,23 @@ const isHttpsUrl = (value: string | undefined): boolean => {
   if (!value) return false;
   try {
     return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
+const isTrustedResetRouteUrl = (value: string | undefined): value is string => {
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === 'https:' &&
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash &&
+      url.pathname !== '/'
+    );
   } catch {
     return false;
   }
@@ -209,20 +243,6 @@ const requireHttps = (
 ): void => {
   if (value && !isHttpsUrl(value)) {
     addIssue(context, field, 'Enabled production provider URL must use HTTPS');
-  }
-};
-
-const rejectUnavailableSourceAdapter = (
-  context: ValidationIssueContext,
-  field: string,
-  selected: boolean,
-): void => {
-  if (selected) {
-    addIssue(
-      context,
-      field,
-      'Selected production provider adapter is not available in this source version',
-    );
   }
 };
 
@@ -370,12 +390,8 @@ const validatePasswordReset = (
     'PASSWORD_RESET_DELIVERY_PROVIDER',
     value.PASSWORD_RESET_DELIVERY_PROVIDER,
   );
-  if (value.PASSWORD_RESET_DELIVERY_PROVIDER === 'external_http') {
+  if (value.PASSWORD_RESET_DELIVERY_PROVIDER === 'resend') {
     requireFields(context, [
-      [
-        'PASSWORD_RESET_DELIVERY_ENDPOINT_URL',
-        value.PASSWORD_RESET_DELIVERY_ENDPOINT_URL,
-      ],
       [
         'PASSWORD_RESET_DELIVERY_API_KEY',
         value.PASSWORD_RESET_DELIVERY_API_KEY,
@@ -387,21 +403,45 @@ const validatePasswordReset = (
       ],
     ]);
   }
-  requireHttps(
-    context,
-    'PASSWORD_RESET_DELIVERY_ENDPOINT_URL',
-    value.PASSWORD_RESET_DELIVERY_ENDPOINT_URL,
-  );
-  requireHttps(
-    context,
-    'PASSWORD_RESET_APP_LINK_BASE_URL',
-    value.PASSWORD_RESET_APP_LINK_BASE_URL,
-  );
-  rejectUnavailableSourceAdapter(
-    context,
-    'PASSWORD_RESET_DELIVERY_PROVIDER',
-    value.PASSWORD_RESET_DELIVERY_PROVIDER === 'external_http',
-  );
+  if (
+    value.PASSWORD_RESET_APP_LINK_BASE_URL &&
+    !isTrustedResetRouteUrl(value.PASSWORD_RESET_APP_LINK_BASE_URL)
+  ) {
+    addIssue(
+      context,
+      'PASSWORD_RESET_APP_LINK_BASE_URL',
+      'Password reset application link must be an exact trusted HTTPS route',
+    );
+  }
+};
+
+export const readResendPasswordResetRuntimeSettings = (
+  value: Partial<ProviderEnv>,
+): ResendPasswordResetRuntimeSettings | null => {
+  if (value.PASSWORD_RESET_DELIVERY_PROVIDER !== 'resend') return null;
+  const apiKey = value.PASSWORD_RESET_DELIVERY_API_KEY;
+  const fromAddress = value.PASSWORD_RESET_FROM_ADDRESS;
+  const appLinkBaseUrl = value.PASSWORD_RESET_APP_LINK_BASE_URL;
+  const timeoutMs = value.PASSWORD_RESET_DELIVERY_TIMEOUT_MS ?? 8_000;
+  const maxAttempts = value.PASSWORD_RESET_DELIVERY_MAX_ATTEMPTS ?? 1;
+  if (
+    !apiKey ||
+    apiKey.length < 8 ||
+    apiKey.length > 512 ||
+    /[\r\n\s]/u.test(apiKey) ||
+    !fromAddress ||
+    !boundedEmail.safeParse(fromAddress).success ||
+    !isTrustedResetRouteUrl(appLinkBaseUrl) ||
+    !Number.isSafeInteger(timeoutMs) ||
+    timeoutMs < 100 ||
+    timeoutMs > 30_000 ||
+    !Number.isSafeInteger(maxAttempts) ||
+    maxAttempts < 1 ||
+    maxAttempts > 3
+  ) {
+    return null;
+  }
+  return { apiKey, fromAddress, appLinkBaseUrl, timeoutMs, maxAttempts };
 };
 
 export const validateProductionProviderEnv = (

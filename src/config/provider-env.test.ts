@@ -29,6 +29,16 @@ const completeManagedMediaEnv = (): NodeJS.ProcessEnv => ({
   AMAZON_REKOGNITION_SECRET_ACCESS_KEY: 'configured-rekognition-secret',
 });
 
+const completeResendEnv = (): NodeJS.ProcessEnv => ({
+  PASSWORD_RESET_DELIVERY_PROVIDER: 'resend',
+  PASSWORD_RESET_DELIVERY_API_KEY: 're_configured_mail_key',
+  PASSWORD_RESET_FROM_ADDRESS: 'no-reply@example.test',
+  PASSWORD_RESET_APP_LINK_BASE_URL:
+    'https://app.example.test/auth/reset-password',
+  PASSWORD_RESET_DELIVERY_TIMEOUT_MS: '8000',
+  PASSWORD_RESET_DELIVERY_MAX_ATTEMPTS: '3',
+});
+
 describe('provider environment validation', () => {
   it('keeps missing provider configuration disabled by default', () => {
     const env = loadEnv(baseProductionEnv());
@@ -43,15 +53,12 @@ describe('provider environment validation', () => {
     const env = loadEnv({
       ...baseProductionEnv(),
       ...completeManagedMediaEnv(),
-      PASSWORD_RESET_DELIVERY_PROVIDER: 'external_http',
-      PASSWORD_RESET_DELIVERY_ENDPOINT_URL: 'https://mail.example.test',
-      PASSWORD_RESET_DELIVERY_API_KEY: 'configured-mail-key',
-      PASSWORD_RESET_FROM_ADDRESS: 'no-reply@example.test',
-      PASSWORD_RESET_APP_LINK_BASE_URL: 'https://app.example.test/reset',
+      ...completeResendEnv(),
     });
 
     expect(env.SOCIAL_MEDIA_UPLOADS_ENABLED).toBe(false);
     expect(env.PASSWORD_RESET_DELIVERY_ENABLED).toBe(false);
+    expect(env.PASSWORD_RESET_DELIVERY_PROVIDER).toBe('resend');
   });
 
   it('rejects enabled production capabilities using memory providers', () => {
@@ -67,17 +74,65 @@ describe('provider environment validation', () => {
     ).toThrow(/production provider/u);
   });
 
-  it('rejects incomplete enabled production configuration', () => {
+  it('rejects incomplete enabled Resend configuration', () => {
     expect(() =>
       loadEnv({
         ...baseProductionEnv(),
         PASSWORD_RESET_DELIVERY_ENABLED: 'true',
-        PASSWORD_RESET_DELIVERY_PROVIDER: 'external_http',
+        PASSWORD_RESET_DELIVERY_PROVIDER: 'resend',
       }),
     ).toThrow(/required for the enabled capability/u);
   });
 
-  it('accepts complete selected provider configuration when explicitly enabled', () => {
+  it('rejects unsafe Resend secrets and reset routes', () => {
+    expect(() =>
+      loadEnv({
+        ...baseProductionEnv(),
+        ...completeResendEnv(),
+        PASSWORD_RESET_DELIVERY_API_KEY: 'unsafe\nmail-key',
+      }),
+    ).toThrow(/Resend API key is invalid/u);
+    expect(() =>
+      loadEnv({
+        ...baseProductionEnv(),
+        ...completeResendEnv(),
+        PASSWORD_RESET_DELIVERY_ENABLED: 'true',
+        PASSWORD_RESET_APP_LINK_BASE_URL: 'https://app.example.test/',
+      }),
+    ).toThrow(/exact trusted HTTPS route/u);
+    expect(() =>
+      loadEnv({
+        ...baseProductionEnv(),
+        ...completeResendEnv(),
+        PASSWORD_RESET_DELIVERY_ENABLED: 'true',
+        PASSWORD_RESET_APP_LINK_BASE_URL:
+          'https://app.example.test/auth/reset-password?token=preset',
+      }),
+    ).toThrow(/exact trusted HTTPS route/u);
+  });
+
+  it('accepts complete Resend configuration when explicitly enabled', () => {
+    const env = loadEnv({
+      ...baseProductionEnv(),
+      ...completeResendEnv(),
+      PASSWORD_RESET_DELIVERY_ENABLED: 'true',
+    });
+
+    expect(env.PASSWORD_RESET_DELIVERY_PROVIDER).toBe('resend');
+    expect(env.PASSWORD_RESET_DELIVERY_ENABLED).toBe(true);
+    expect(env.PASSWORD_RESET_DELIVERY_MAX_ATTEMPTS).toBe(3);
+  });
+
+  it('rejects the obsolete generic external HTTP selector', () => {
+    expect(() =>
+      loadEnv({
+        ...baseProductionEnv(),
+        PASSWORD_RESET_DELIVERY_PROVIDER: 'external_http',
+      }),
+    ).toThrow();
+  });
+
+  it('accepts complete selected media provider configuration when enabled', () => {
     const env = loadEnv({
       ...baseProductionEnv(),
       ...completeManagedMediaEnv(),
