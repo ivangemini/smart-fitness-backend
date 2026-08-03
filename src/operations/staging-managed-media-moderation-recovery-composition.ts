@@ -6,6 +6,7 @@ import type {
 } from './staging-auth-session-lease.js';
 import {
   runStagingManagedMediaModerationRecovery,
+  type StagingManagedMediaExpiredProcessingLease,
   type StagingManagedMediaModerationRecoveryEvidence,
 } from './staging-managed-media-moderation-recovery.js';
 import {
@@ -24,6 +25,8 @@ import {
   type StagingSmokePlan,
 } from './staging-smoke-runner.js';
 
+const MAX_RECOVERY_LEASE_WAIT_MS = 15 * 60 * 1000 + 1_000;
+
 export const STAGING_MANAGED_MEDIA_MODERATION_RECOVERY_COMPOSITION_EVIDENCE_VERSION =
   'smart-fitness.staging-managed-media-moderation-recovery-composition-evidence.v1' as const;
 
@@ -37,6 +40,7 @@ export type StagingManagedMediaModerationRecoveryCompositionFailureStage =
 
 type RecoveryCallbackResult = {
   preparationOutcome: 'passed' | 'failed';
+  leaseExpiryObserved: boolean;
   recovery?: StagingManagedMediaModerationRecoveryEvidence;
 };
 
@@ -79,7 +83,8 @@ export type StagingManagedMediaModerationRecoveryCompositionEvidence = {
   preparation: {
     started: boolean;
     outcome: 'passed' | 'failed' | 'not_run';
-    expiredProcessingLeasePrepared: boolean;
+    processingLeasePrepared: boolean;
+    leaseExpiryObserved: boolean;
   };
   recovery: {
     started: boolean;
@@ -97,6 +102,7 @@ export type StagingManagedMediaModerationRecoveryCompositionDependencies = {
     env: NodeJS.ProcessEnv,
   ): Promise<StagingManagedMediaModerationRuntimeResources>;
   createQuarantineLeaseProvider: typeof createStagingManagedMediaQuarantineLeaseProvider;
+  waitForLeaseExpiry(leaseExpiresAt: Date): Promise<void>;
   runRecovery: typeof runStagingManagedMediaModerationRecovery;
 };
 
@@ -107,12 +113,22 @@ export class StagingManagedMediaModerationRecoveryCompositionError extends Error
   }
 }
 
+const waitForLeaseExpiry = async (leaseExpiresAt: Date): Promise<void> => {
+  const delayMs = Math.max(0, leaseExpiresAt.getTime() - Date.now() + 1);
+  if (delayMs > MAX_RECOVERY_LEASE_WAIT_MS) {
+    throw new Error('Synthetic moderation lease wait is outside bounded limits');
+  }
+  if (delayMs === 0) return;
+  await new Promise<void>((resolve) => setTimeout(resolve, delayMs));
+};
+
 const defaultDependencies: StagingManagedMediaModerationRecoveryCompositionDependencies =
   {
     prepareRuntime: (plan, env) =>
       createStagingManagedMediaModerationRuntimeResources(plan, env),
     createQuarantineLeaseProvider:
       createStagingManagedMediaQuarantineLeaseProvider,
+    waitForLeaseExpiry,
     runRecovery: runStagingManagedMediaModerationRecovery,
   };
 
@@ -141,7 +157,8 @@ const emptyPreparation =
   (): StagingManagedMediaModerationRecoveryCompositionEvidence['preparation'] => ({
     started: false,
     outcome: 'not_run',
-    expiredProcessingLeasePrepared: false,
+    processingLeasePrepared: false,
+    leaseExpiryObserved: false,
   });
 
 const emptyRecovery =
@@ -198,6 +215,18 @@ const recoveryPassed = (
   evidence.recoveryVerified &&
   evidence.replayVerified &&
   evidence.ownerReadVerified;
+
+const validLeaseBinding = (
+  recoveryLease: StagingManagedMediaExpiredProcessingLease,
+  quarantineLease: {
+    assetId: string;
+    assetType: 'avatar' | 'workout_post_image';
+    stateVersion: number;
+  },
+): boolean =>
+  recoveryLease.assetId === quarantineLease.assetId &&
+  recoveryLease.assetType === quarantineLease.assetType &&
+  recoveryLease.stateVersion > quarantineLease.stateVersion;
 
 export const runStagingManagedMediaModerationRecoveryComposition = async ({
   plan: rawPlan,
@@ -301,22 +330,29 @@ export const runStagingManagedMediaModerationRecoveryComposition = async ({
           return quarantineProvider.withQuarantinedAsset(
             { plan, confirmation, fixture },
             async (lease) => {
-              let expiredLease;
+              let recoveryLease: StagingManagedMediaExpiredProcessingLease;
+              let leaseExpiresAt: Date;
               try {
-                expiredLease =
-                  await moderationAdapter.prepareExpiredOwnedAsset(
+                const prepared =
+                  await moderationAdapter.prepareOwnedRecoveryLease(
                     syntheticOwnerId,
                     lease.assetId,
                   );
+                recoveryLease = prepared.lease;
+                leaseExpiresAt = prepared.leaseExpiresAt;
                 if (
-                  expiredLease.assetId !== lease.assetId ||
-                  expiredLease.assetType !== lease.assetType ||
-                  expiredLease.stateVersion <= lease.stateVersion
+                  !validLeaseBinding(recoveryLease, lease) ||
+                  !(leaseExpiresAt instanceof Date) ||
+                  !Number.isFinite(leaseExpiresAt.getTime())
                 ) {
-                  throw new Error('Expired processing lease binding failed');
+                  throw new Error('Processing lease binding failed');
                 }
+                await dependencies.waitForLeaseExpiry(leaseExpiresAt);
               } catch {
-                return { preparationOutcome: 'failed' };
+                return {
+                  preparationOutcome: 'failed',
+                  leaseExpiryObserved: false,
+                };
               }
 
               try {
@@ -324,16 +360,20 @@ export const runStagingManagedMediaModerationRecoveryComposition = async ({
                   plan,
                   confirmation,
                   syntheticOwnerId,
-                  lease: expiredLease,
+                  lease: recoveryLease,
                   adapter: moderationAdapter,
                   now,
                 });
                 return {
                   preparationOutcome: 'passed',
+                  leaseExpiryObserved: true,
                   recovery: recoveryEvidence,
                 };
               } catch {
-                return { preparationOutcome: 'passed' };
+                return {
+                  preparationOutcome: 'passed',
+                  leaseExpiryObserved: true,
+                };
               }
             },
           );
@@ -353,8 +393,9 @@ export const runStagingManagedMediaModerationRecoveryComposition = async ({
           preparation = {
             started: true,
             outcome: authResult.result.result.preparationOutcome,
-            expiredProcessingLeasePrepared:
+            processingLeasePrepared:
               authResult.result.result.preparationOutcome === 'passed',
+            leaseExpiryObserved: authResult.result.result.leaseExpiryObserved,
           };
           if (authResult.result.result.recovery) {
             recovery = summarizeRecovery(authResult.result.result.recovery);
@@ -372,7 +413,8 @@ export const runStagingManagedMediaModerationRecoveryComposition = async ({
         failureStage = 'media';
       } else if (
         preparation.outcome !== 'passed' ||
-        !preparation.expiredProcessingLeasePrepared
+        !preparation.processingLeasePrepared ||
+        !preparation.leaseExpiryObserved
       ) {
         failureStage = 'preparation';
       } else if (!recoveryPassed(recovery)) {
