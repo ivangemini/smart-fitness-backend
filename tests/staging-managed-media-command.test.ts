@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import type { StagingSyntheticAuthLeaseProvider } from '../src/operations/staging-auth-session-lease.js';
 import {
   runStagingManagedMediaCommand,
-  StagingManagedMediaCommandError,
   type StagingManagedMediaCommandFilePort,
 } from '../src/operations/staging-managed-media-command.js';
-import type {
-  StagingManagedMediaCompositionEvidence,
-  StagingManagedMediaRuntime,
+import {
+  runStagingManagedMediaComposition,
+  type StagingManagedMediaCompositionEvidence,
+  type StagingManagedMediaRuntime,
 } from '../src/operations/staging-managed-media-composition.js';
 import type { StagingSmokePlan } from '../src/operations/staging-smoke-runner.js';
 import { stagingSmokeConfirmation } from '../src/operations/staging-smoke-runner.js';
@@ -132,33 +132,37 @@ const createFiles = (events: string[]): StagingManagedMediaCommandFilePort => ({
   }),
 });
 
-const createAuthProvider = (events: string[]): StagingSyntheticAuthLeaseProvider => ({
-  async withSyntheticSession<T>(_input, useSession) {
-    events.push('auth:start');
-    const result = await useSession({ syntheticOwnerId: ownerId });
-    events.push('auth:complete');
-    return {
-      auth: {
-        outcome: 'passed',
-        accountDeleted: true,
-        sessionRevocationVerified: true,
-      },
-      callback: { started: true, outcome: 'passed' },
-      result,
+const createAuthProvider = (
+  events: string[],
+): StagingSyntheticAuthLeaseProvider => {
+  const withSyntheticSession: StagingSyntheticAuthLeaseProvider['withSyntheticSession'] =
+    async (_input, useSession) => {
+      events.push('auth:start');
+      const result = await useSession({ syntheticOwnerId: ownerId });
+      events.push('auth:complete');
+      return {
+        auth: {
+          outcome: 'passed',
+          accountDeleted: true,
+          sessionRevocationVerified: true,
+        },
+        callback: { started: true, outcome: 'passed' },
+        result,
+      };
     };
-  },
-});
+  return { withSyntheticSession };
+};
 
 const runtime: StagingManagedMediaRuntime = {
   privateObjectStorageReady: true,
   publicCapabilitiesDisabled: true,
   createAdapter: vi.fn(() => ({
-    verifyCapabilitiesDisabled: vi.fn(),
-    createUpload: vi.fn(),
-    putSignedUpload: vi.fn(),
-    completeUpload: vi.fn(),
-    getAsset: vi.fn(),
-    deleteAsset: vi.fn(),
+    verifyCapabilitiesDisabled: vi.fn(async () => true),
+    createUpload: vi.fn(async () => ({})),
+    putSignedUpload: vi.fn(async () => undefined),
+    completeUpload: vi.fn(async () => ({})),
+    getAsset: vi.fn(async () => ({})),
+    deleteAsset: vi.fn(async () => ({})),
   })),
 };
 
@@ -173,7 +177,7 @@ describe('staging managed-media command', () => {
         files,
         createRuntimeResources,
       }),
-    ).rejects.toMatchObject<Partial<StagingManagedMediaCommandError>>({
+    ).rejects.toMatchObject({
       kind: 'invalid_arguments',
     });
 
@@ -196,7 +200,9 @@ describe('staging managed-media command', () => {
       expect(input).toEqual(secrets);
       return createAuthProvider(events);
     });
-    const runComposition = vi.fn(async (input) => {
+    const runComposition: typeof runStagingManagedMediaComposition = async (
+      input,
+    ) => {
       events.push('composition:start');
       const prepared = await input.dependencies.prepareRuntime(plan);
       expect(prepared).toBe(runtime);
@@ -209,7 +215,7 @@ describe('staging managed-media command', () => {
       );
       events.push('composition:complete');
       return evidence;
-    });
+    };
 
     await expect(
       runStagingManagedMediaCommand(commandArgs(), { SECRET: 'not-read-early' }, {
@@ -256,7 +262,7 @@ describe('staging managed-media command', () => {
           throw new Error(`token=${'x'.repeat(64)}`);
         },
       }),
-    ).rejects.toMatchObject<Partial<StagingManagedMediaCommandError>>({
+    ).rejects.toMatchObject({
       kind: 'execution_failed',
     });
 
@@ -285,7 +291,7 @@ describe('staging managed-media command', () => {
         files,
         createRuntimeResources,
       }),
-    ).rejects.toMatchObject<Partial<StagingManagedMediaCommandError>>({
+    ).rejects.toMatchObject({
       kind: 'invalid_arguments',
     });
     expect(createRuntimeResources).not.toHaveBeenCalled();
