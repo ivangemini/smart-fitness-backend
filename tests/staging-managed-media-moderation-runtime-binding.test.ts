@@ -88,15 +88,16 @@ const createHarness = () => {
     processOwnedAsset: vi.fn(),
     getOwnedAsset: vi.fn(),
   };
-  const dependencies: StagingManagedMediaModerationRuntimeBindingDependencies = {
-    loadConfig: vi.fn(() => config),
-    createProviderRuntime: vi.fn(() => providerRuntime),
-    verifyCapabilitiesDisabled: vi.fn(async () => true),
-    createDatabase: vi.fn(() => ({ db, pool }) as never),
-    createTextModerator: vi.fn(() => textModerator),
-    createWorker: vi.fn(() => worker),
-    createAdapter: vi.fn(() => adapter),
-  };
+  const dependencies: StagingManagedMediaModerationRuntimeBindingDependencies =
+    {
+      loadConfig: vi.fn(() => config),
+      createProviderRuntime: vi.fn(() => providerRuntime),
+      verifyCapabilitiesDisabled: vi.fn(async () => true),
+      createDatabase: vi.fn(() => ({ db, pool }) as never),
+      createTextModerator: vi.fn(() => textModerator),
+      createWorker: vi.fn(() => worker),
+      createAdapter: vi.fn(() => adapter),
+    };
   return {
     providerRuntime,
     pool,
