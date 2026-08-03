@@ -270,7 +270,8 @@ export const runStagingManagedMediaCommand = async (
     dependencies.runComposition ?? runStagingManagedMediaComposition;
 
   let resources: StagingManagedMediaRuntimeResources | undefined;
-  let evidence: StagingManagedMediaCompositionEvidence;
+  let evidence: StagingManagedMediaCompositionEvidence | undefined;
+  let executionFailed = false;
   try {
     evidence = await runComposition({
       plan,
@@ -285,15 +286,19 @@ export const runStagingManagedMediaCommand = async (
       },
     });
   } catch {
-    throw new StagingManagedMediaCommandError('execution_failed');
+    executionFailed = true;
   } finally {
     if (resources) {
       try {
         await resources.close();
       } catch {
-        throw new StagingManagedMediaCommandError('execution_failed');
+        executionFailed = true;
       }
     }
+  }
+
+  if (executionFailed || !evidence) {
+    throw new StagingManagedMediaCommandError('execution_failed');
   }
 
   try {
