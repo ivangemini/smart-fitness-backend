@@ -20,9 +20,29 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Format and validate focused slice
+      - name: Repair, format, and validate focused slice
         shell: bash
         run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('tests/staging-managed-media-operational-adapter.test.ts')
+          content = path.read_text()
+          old = """      await vi.advanceTimersByTimeAsync(25);
+              await expect(result).rejects.toThrow('aborted-private-request');
+              expect(fetchImpl).toHaveBeenCalledTimes(1);
+          """
+          new = """      const rejection = expect(result).rejects.toThrow(
+                'aborted-private-request',
+              );
+              await vi.advanceTimersByTimeAsync(25);
+              await rejection;
+              expect(fetchImpl).toHaveBeenCalledTimes(1);
+          """
+          if content.count(old) != 1:
+              raise SystemExit(f'Expected one timeout assertion block, found {content.count(old)}')
+          path.write_text(content.replace(old, new, 1))
+          PY
+
           npx prettier --write \
             docs/operations/staging-managed-media-operational-adapter.md \
             src/operations/staging-managed-media-operational-adapter.ts \
