@@ -7,14 +7,16 @@ import type { RepositoryDb } from '../db/repository.js';
 import type { ManagedMediaDeliveryProvider } from '../modules/media-delivery/index.js';
 import type { PrivateObjectStorageProvider } from '../modules/object-storage/index.js';
 import {
+  createSocialMediaDeliveryRecoveryService,
   createSocialMediaDeliveryWorker,
+  type SocialMediaDeliveryRecoveryService,
   type SocialMediaDeliveryWorker,
 } from '../services/social-media-delivery/index.js';
 import {
   createStagingManagedMediaDeliveryOperationalAdapter,
+  type StagingManagedMediaDeliveryOperationalAdapter,
   type StagingManagedMediaDeliveryOperationalAdapterOptions,
 } from './staging-managed-media-delivery-operational-adapter.js';
-import type { StagingManagedMediaDeliveryProcessingAdapter } from './staging-managed-media-delivery-processing.js';
 import {
   runStagingSmoke,
   stagingSmokeConfirmation,
@@ -31,6 +33,10 @@ const providerCapabilityKeys = [
 
 type DatabaseResources = ReturnType<typeof createDatabase>;
 type DeliveryWorkerPort = Pick<SocialMediaDeliveryWorker, 'processOwnedAsset'>;
+type DeliveryRecoveryPort = Pick<
+  SocialMediaDeliveryRecoveryService,
+  'recoverExpiredOwnedAsset'
+>;
 
 export type StagingManagedMediaDeliveryRuntime = {
   privateObjectStorageReady: true;
@@ -38,7 +44,7 @@ export type StagingManagedMediaDeliveryRuntime = {
   publicCapabilitiesDisabled: true;
   createAdapter(
     syntheticOwnerId: string,
-  ): StagingManagedMediaDeliveryProcessingAdapter;
+  ): StagingManagedMediaDeliveryOperationalAdapter;
 };
 
 export type StagingManagedMediaDeliveryRuntimeResources = {
@@ -56,9 +62,13 @@ export type StagingManagedMediaDeliveryRuntimeBindingDependencies = {
     storage: PrivateObjectStorageProvider;
     delivery: ManagedMediaDeliveryProvider;
   }): DeliveryWorkerPort;
+  createRecovery(input: {
+    db: RepositoryDb;
+    delivery: ManagedMediaDeliveryProvider;
+  }): DeliveryRecoveryPort;
   createAdapter(
     options: StagingManagedMediaDeliveryOperationalAdapterOptions,
-  ): StagingManagedMediaDeliveryProcessingAdapter;
+  ): StagingManagedMediaDeliveryOperationalAdapter;
 };
 
 const capabilityOnlyPlan = (plan: StagingSmokePlan): StagingSmokePlan => {
@@ -94,6 +104,8 @@ const defaultDependencies: StagingManagedMediaDeliveryRuntimeBindingDependencies
     createDatabase: (databaseUrl) => createDatabase(databaseUrl),
     createWorker: ({ db, storage, delivery }) =>
       createSocialMediaDeliveryWorker(db, storage, delivery),
+    createRecovery: ({ db, delivery }) =>
+      createSocialMediaDeliveryRecoveryService(db, delivery),
     createAdapter: (options) =>
       createStagingManagedMediaDeliveryOperationalAdapter(options),
   };
@@ -145,10 +157,15 @@ export const createStagingManagedMediaDeliveryRuntimeResources = async (
 
   const database = dependencies.createDatabase(config.DATABASE_URL);
   try {
+    const delivery = providerRuntime.mediaDeliveryProvider!;
     const worker = dependencies.createWorker({
       db: database.db,
       storage: providerRuntime.objectStorageProvider!,
-      delivery: providerRuntime.mediaDeliveryProvider!,
+      delivery,
+    });
+    const recovery = dependencies.createRecovery({
+      db: database.db,
+      delivery,
     });
     const verifyCapabilitiesDisabled = (): Promise<boolean> =>
       dependencies.verifyCapabilitiesDisabled(plan);
@@ -164,6 +181,7 @@ export const createStagingManagedMediaDeliveryRuntimeResources = async (
             db: database.db,
             syntheticOwnerId,
             worker,
+            recovery,
             verifyCapabilitiesDisabled,
           }),
       },

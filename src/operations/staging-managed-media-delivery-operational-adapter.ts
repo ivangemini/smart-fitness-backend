@@ -2,19 +2,31 @@ import { z } from 'zod';
 
 import type { RepositoryDb } from '../db/repository.js';
 import { SocialMediaUploadRepository } from '../repositories/social-media-upload-repository.js';
-import type { SocialMediaDeliveryWorker } from '../services/social-media-delivery/index.js';
+import type {
+  SocialMediaDeliveryRecoveryService,
+  SocialMediaDeliveryWorker,
+} from '../services/social-media-delivery/index.js';
 import { toSocialMediaOwnerAssetDto } from '../services/social-media-upload/index.js';
 import type { StagingManagedMediaDeliveryProcessingAdapter } from './staging-managed-media-delivery-processing.js';
+import type { StagingManagedMediaDeliveryRecoveryAdapter } from './staging-managed-media-delivery-recovery.js';
 
 const ownerIdSchema = z.string().uuid();
 const assetIdSchema = z.string().uuid();
 
 type DeliveryWorkerPort = Pick<SocialMediaDeliveryWorker, 'processOwnedAsset'>;
+type DeliveryRecoveryPort = Pick<
+  SocialMediaDeliveryRecoveryService,
+  'recoverExpiredOwnedAsset'
+>;
 type DeliveryRow = Awaited<ReturnType<DeliveryWorkerPort['processOwnedAsset']>>;
 
 type DeliveryRepositoryPort = {
   getOwnedById(ownerId: string, assetId: string): Promise<DeliveryRow | null>;
 };
+
+export type StagingManagedMediaDeliveryOperationalAdapter =
+  StagingManagedMediaDeliveryProcessingAdapter &
+    StagingManagedMediaDeliveryRecoveryAdapter;
 
 export type StagingManagedMediaDeliveryOperationalDependencies = {
   createRepository(db: RepositoryDb): DeliveryRepositoryPort;
@@ -26,6 +38,7 @@ export type StagingManagedMediaDeliveryOperationalAdapterOptions = {
   db: RepositoryDb;
   syntheticOwnerId: string;
   worker: DeliveryWorkerPort;
+  recovery: DeliveryRecoveryPort;
   verifyCapabilitiesDisabled(): Promise<boolean>;
 };
 
@@ -39,7 +52,7 @@ const defaultDependencies: StagingManagedMediaDeliveryOperationalDependencies =
 export const createStagingManagedMediaDeliveryOperationalAdapter = (
   options: StagingManagedMediaDeliveryOperationalAdapterOptions,
   dependencies: StagingManagedMediaDeliveryOperationalDependencies = defaultDependencies,
-): StagingManagedMediaDeliveryProcessingAdapter => {
+): StagingManagedMediaDeliveryOperationalAdapter => {
   if (options.executionMode !== 'staging_pre_enablement') {
     throw new Error('Managed-media delivery operational mode is invalid');
   }
@@ -61,6 +74,14 @@ export const createStagingManagedMediaDeliveryOperationalAdapter = (
     processOwnedAsset: async (ownerId, assetId) => {
       const parsedAssetId = requireBoundIdentity(ownerId, assetId);
       const row = await options.worker.processOwnedAsset(
+        syntheticOwnerId,
+        parsedAssetId,
+      );
+      return dependencies.toOwnerAssetDto(row);
+    },
+    recoverExpiredOwnedAsset: async (ownerId, assetId) => {
+      const parsedAssetId = requireBoundIdentity(ownerId, assetId);
+      const row = await options.recovery.recoverExpiredOwnedAsset(
         syntheticOwnerId,
         parsedAssetId,
       );

@@ -5,8 +5,13 @@ import { SocialMediaImageDerivativeGenerator } from '../../modules/social-media/
 import { SocialMediaDeliveryRepository } from '../../repositories/social-media-delivery-repository.js';
 import { createSocialMediaCleanupService } from '../social-media-cleanup/index.js';
 
+import {
+  SocialMediaDeliveryRecoveryService,
+  type SocialMediaDeliveryRecoveryOptions,
+} from './social-media-delivery-recovery-service.js';
 import { SocialMediaDeliveryWorker } from './social-media-delivery-worker.js';
 
+export * from './social-media-delivery-recovery-service.js';
 export * from './social-media-delivery-worker.js';
 
 export const createSocialMediaDeliveryWorker = (
@@ -20,4 +25,15 @@ export const createSocialMediaDeliveryWorker = (
     delivery,
     new SocialMediaImageDerivativeGenerator(),
     createSocialMediaCleanupService(db, privateStorage, delivery),
+  );
+
+export const createSocialMediaDeliveryRecoveryService = (
+  db: RepositoryDb,
+  delivery: ManagedMediaDeliveryProvider,
+  options: SocialMediaDeliveryRecoveryOptions = {},
+): SocialMediaDeliveryRecoveryService =>
+  new SocialMediaDeliveryRecoveryService(
+    new SocialMediaDeliveryRepository(db),
+    delivery,
+    options,
   );
