@@ -36,6 +36,6 @@ jobs:
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add docs/architecture/resend-password-reset-delivery.md src/modules/resend-password-reset/contract.test.ts .github/workflows/ci.yml .github/workflows/format-resend-contract.yml .github/resend-contract-format-trigger
+          git add -A
           git commit -m "chore: format Resend password reset contract"
           git push origin HEAD:agent/p5-resend-password-reset-contract
