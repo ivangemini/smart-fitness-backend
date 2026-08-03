@@ -1,7 +1,7 @@
 name: Agent Format Output
 
 on:
-  push:
+  pull_request:
     branches:
       - agent/p6-managed-media-moderation-runtime-binding
 
