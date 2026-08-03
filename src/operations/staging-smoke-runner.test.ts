@@ -9,6 +9,26 @@ import {
 
 const backendSha = 'a'.repeat(40);
 
+const disabledCapability = {
+  schemaVersion: 1 as const,
+  sourceSupported: true,
+  configured: true,
+  ready: true,
+  enabled: false,
+  state: 'disabled' as const,
+};
+
+const disabledCapabilitiesResponse = {
+  capabilities: {
+    schemaVersion: 1 as const,
+    managedAvatars: disabledCapability,
+    workoutPostImages: disabledCapability,
+    mediaModeration: disabledCapability,
+    immutableMediaDelivery: disabledCapability,
+    passwordReset: disabledCapability,
+  },
+};
+
 const createPlan = (
   overrides: Partial<StagingSmokePlan> = {},
 ): StagingSmokePlan => ({
@@ -30,6 +50,13 @@ const createPlan = (
       expectedStatuses: [200],
     },
     {
+      id: 'capabilities-disabled',
+      method: 'GET',
+      path: '/v1/capabilities',
+      expectedStatuses: [200],
+      verification: 'capabilities_disabled',
+    },
+    {
       id: 'synthetic-create',
       method: 'POST',
       path: '/v1/smoke/synthetic',
@@ -41,18 +68,24 @@ const createPlan = (
 });
 
 describe('staging smoke runner', () => {
-  it('runs bounded steps and emits privacy-safe evidence', async () => {
+  it('runs bounded steps and emits privacy-safe verified evidence', async () => {
     const plan = createPlan();
     const transport = vi
       .fn()
       .mockResolvedValueOnce({ status: 200, body: { secret: 'not retained' } })
+      .mockResolvedValueOnce({
+        status: 200,
+        body: disabledCapabilitiesResponse,
+      })
       .mockResolvedValueOnce({ status: 201, body: { id: 'not retained' } });
     const clock = vi
       .fn<() => number>()
       .mockReturnValueOnce(10)
       .mockReturnValueOnce(18)
       .mockReturnValueOnce(20)
-      .mockReturnValueOnce(31);
+      .mockReturnValueOnce(25)
+      .mockReturnValueOnce(30)
+      .mockReturnValueOnce(41);
     const dates = [
       new Date('2026-08-03T10:00:00.000Z'),
       new Date('2026-08-03T10:00:01.000Z'),
@@ -79,6 +112,14 @@ describe('staging smoke runner', () => {
         durationMs: 8,
       },
       {
+        id: 'capabilities-disabled',
+        method: 'GET',
+        path: '/v1/capabilities',
+        status: 200,
+        outcome: 'passed',
+        durationMs: 5,
+      },
+      {
         id: 'synthetic-create',
         method: 'POST',
         path: '/v1/smoke/synthetic',
@@ -89,7 +130,8 @@ describe('staging smoke runner', () => {
     ]);
     expect(JSON.stringify(evidence)).not.toContain('secret');
     expect(JSON.stringify(evidence)).not.toContain('not retained');
-    expect(transport).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(evidence)).not.toContain('sourceSupported');
+    expect(transport).toHaveBeenCalledTimes(3);
   });
 
   it('fails closed for production, local, IP, and mismatched hosts', () => {
@@ -119,9 +161,10 @@ describe('staging smoke runner', () => {
     expect(transport).not.toHaveBeenCalled();
   });
 
-  it('requires synthetic fixture references in mutating bodies', () => {
-    const plan = createPlan({
+  it('requires synthetic fixture references for every mutation', () => {
+    const unsafePost = createPlan({
       steps: [
+        createPlan().steps[1]!,
         {
           id: 'unsafe-create',
           method: 'POST',
@@ -131,10 +174,84 @@ describe('staging smoke runner', () => {
         },
       ],
     });
-
-    expect(() => parseStagingSmokePlan(plan)).toThrow(
+    expect(() => parseStagingSmokePlan(unsafePost)).toThrow(
       'synthetic fixture namespace',
     );
+
+    const unsafeDelete = createPlan({
+      steps: [
+        createPlan().steps[1]!,
+        {
+          id: 'unsafe-delete',
+          method: 'DELETE',
+          path: '/v1/media/real-user-item',
+          expectedStatuses: [204],
+        },
+      ],
+    });
+    expect(() => parseStagingSmokePlan(unsafeDelete)).toThrow(
+      'synthetic fixture namespace',
+    );
+  });
+
+  it('requires exactly one strict disabled-capability verification', () => {
+    const withoutVerification = createPlan({
+      steps: [createPlan().steps[0]!, createPlan().steps[2]!],
+    });
+    expect(() => parseStagingSmokePlan(withoutVerification)).toThrow(
+      'exactly one disabled-capability verification',
+    );
+
+    const invalidVerification = createPlan({
+      steps: [
+        {
+          id: 'capabilities-disabled',
+          method: 'GET',
+          path: '/v1/other',
+          expectedStatuses: [200],
+          verification: 'capabilities_disabled',
+        },
+      ],
+    });
+    expect(() => parseStagingSmokePlan(invalidVerification)).toThrow(
+      'GET /v1/capabilities',
+    );
+  });
+
+  it('fails when the strict capability response reports an enabled product', async () => {
+    const plan = createPlan();
+    const transport = vi
+      .fn()
+      .mockResolvedValueOnce({ status: 200 })
+      .mockResolvedValueOnce({
+        status: 200,
+        body: {
+          capabilities: {
+            ...disabledCapabilitiesResponse.capabilities,
+            passwordReset: {
+              ...disabledCapability,
+              enabled: true,
+              state: 'available',
+            },
+          },
+        },
+      });
+
+    const evidence = await runStagingSmoke({
+      plan,
+      confirmation: stagingSmokeConfirmation(plan),
+      transport,
+    });
+
+    expect(evidence.outcome).toBe('failed');
+    expect(evidence.capabilitiesRemainedDisabled).toBe(false);
+    expect(evidence.steps).toHaveLength(2);
+    expect(evidence.steps[1]).toMatchObject({
+      status: 200,
+      outcome: 'failed',
+      failureCategory: 'verification_failed',
+    });
+    expect(JSON.stringify(evidence)).not.toContain('passwordReset');
   });
 
   it('stops after the first unexpected status', async () => {
@@ -148,6 +265,7 @@ describe('staging smoke runner', () => {
     });
 
     expect(evidence.outcome).toBe('failed');
+    expect(evidence.capabilitiesRemainedDisabled).toBe(false);
     expect(evidence.steps).toHaveLength(1);
     expect(evidence.steps[0]).toMatchObject({
       status: 503,
@@ -179,7 +297,7 @@ describe('staging smoke runner', () => {
   });
 
   it('enforces declared and absolute step limits', () => {
-    const tooManyForPlan = createPlan({ maxSteps: 1 });
+    const tooManyForPlan = createPlan({ maxSteps: 2 });
     expect(() => parseStagingSmokePlan(tooManyForPlan)).toThrow('step limit');
 
     const repeatedSteps = Array.from({ length: 21 }, (_, index) => ({
