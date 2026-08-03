@@ -22,14 +22,13 @@ import {
   S3CompatiblePrivateObjectStorageProvider,
   type PrivateObjectStorageProvider,
 } from '../modules/object-storage/index.js';
+import type { ProviderHttpTransport } from '../modules/provider-http/index.js';
 import {
   disabledPasswordResetDelivery,
   type PasswordResetDelivery,
 } from '../services/auth/index.js';
-import {
-  createConfiguredRekognitionProviders,
-  type RekognitionProviderRuntimeOverrides,
-} from './rekognition-provider-runtime.js';
+import { createConfiguredRekognitionProviders } from './rekognition-provider-runtime.js';
+import { createConfiguredResendPasswordResetDelivery } from './resend-provider-runtime.js';
 
 export const PROVIDER_CONFIGURATION_SUMMARY_SCHEMA_VERSION = 1 as const;
 
@@ -53,7 +52,7 @@ export type ProviderRuntimeOverrides = {
   mediaClassifierProvider?: MediaClassifierProvider;
   mediaOcrProvider?: MediaOcrProvider;
   passwordResetDelivery?: PasswordResetDelivery;
-  providerHttpTransport?: RekognitionProviderRuntimeOverrides['providerHttpTransport'];
+  providerHttpTransport?: ProviderHttpTransport;
 };
 
 export type ProviderRuntime = {
@@ -101,24 +100,6 @@ const immutableMediaDeliveryConfigured = (
         hasText(config.IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL) &&
         hasText(config.IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID) &&
         hasText(config.IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY)
-      );
-    case 'unavailable':
-      return false;
-  }
-};
-
-const passwordResetDeliveryConfigured = (
-  config: Partial<AppConfig>,
-): boolean => {
-  switch (config.PASSWORD_RESET_DELIVERY_PROVIDER ?? 'unavailable') {
-    case 'memory':
-      return true;
-    case 'external_http':
-      return (
-        hasText(config.PASSWORD_RESET_DELIVERY_ENDPOINT_URL) &&
-        hasText(config.PASSWORD_RESET_DELIVERY_API_KEY) &&
-        hasText(config.PASSWORD_RESET_FROM_ADDRESS) &&
-        hasText(config.PASSWORD_RESET_APP_LINK_BASE_URL)
       );
     case 'unavailable':
       return false;
@@ -275,16 +256,23 @@ export const createProviderRuntime = (
       rekognitionProviders.ocrProvider !== undefined,
   };
 
+  const resendPasswordReset = createConfiguredResendPasswordResetDelivery(
+    config,
+    overrides.providerHttpTransport
+      ? { providerHttpTransport: overrides.providerHttpTransport }
+      : {},
+  );
   const passwordResetDelivery =
     overrides.passwordResetDelivery ??
     (nodeEnv !== 'production' &&
     config.PASSWORD_RESET_DELIVERY_PROVIDER === 'memory'
       ? createMemoryPasswordResetDelivery()
-      : disabledPasswordResetDelivery);
+      : (resendPasswordReset.delivery ?? disabledPasswordResetDelivery));
   const passwordResetState: ProviderState = {
     configured:
       overrides.passwordResetDelivery !== undefined ||
-      passwordResetDeliveryConfigured(config),
+      config.PASSWORD_RESET_DELIVERY_PROVIDER === 'memory' ||
+      resendPasswordReset.configured,
     ready: passwordResetDelivery.enabled,
   };
 
