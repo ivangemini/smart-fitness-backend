@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "templateKind": "immutable_media_delivery",
+  "targetEnvironment": "__TARGET_ENVIRONMENT__",
+  "providerTranslation": "s3_compatible_account_specific_translation_required",
+  "resource": {
+    "bucketOrNamespace": "__DELIVERY_BUCKET_OR_NAMESPACE__",
+    "region": "__DELIVERY_STORAGE_REGION__",
+    "backendServiceIdentity": "__BACKEND_SERVICE_IDENTITY__",
+    "cdnOriginIdentity": "__CDN_ORIGIN_IDENTITY__",
+    "publicBaseUrl": "https://__PUBLIC_MEDIA_DOMAIN__"
+  },
+  "namespace": "public/social-media/v1/",
+  "publicAccess": {
+    "blockPublicAcls": true,
+    "ignorePublicAcls": true,
+    "blockPublicPolicy": true,
+    "restrictPublicBuckets": true,
+    "anonymousOriginReadAllowed": false,
+    "anonymousWriteAllowed": false,
+    "cdnMediatedReadRequired": true
+  },
+  "transport": {
+    "tlsRequired": true,
+    "minimumTlsVersion": "1.2"
+  },
+  "encryption": {
+    "atRestRequired": true,
+    "providerManagedKeyAllowed": true,
+    "customerManagedKeyPlaceholder": "__OPTIONAL_DELIVERY_STORAGE_KEY_ID__"
+  },
+  "ownership": {
+    "bucketOwnerEnforced": true,
+    "objectAclsDisabled": true
+  },
+  "backendAccess": {
+    "identity": "__BACKEND_SERVICE_IDENTITY__",
+    "allowedObjectActions": [
+      "put_object",
+      "head_object",
+      "delete_object"
+    ],
+    "allowedBucketActions": [
+      "list_objects_v2"
+    ],
+    "allowedPrefix": "public/social-media/v1/",
+    "listPrefixConditionRequired": true,
+    "getObjectAllowed": false,
+    "accessToOtherResourcesAllowed": false
+  },
+  "cdnOriginAccess": {
+    "identity": "__CDN_ORIGIN_IDENTITY__",
+    "allowedActions": [
+      "get_object",
+      "head_object"
+    ],
+    "allowedPrefix": "public/social-media/v1/",
+    "writeAllowed": false,
+    "listAllowed": false,
+    "deleteAllowed": false,
+    "originBypassAllowed": false
+  },
+  "objectContract": {
+    "contentType": "image/jpeg",
+    "maximumBytes": 16777216,
+    "cacheControl": "public, max-age=31536000, immutable",
+    "contentHashMetadataHeader": "x-amz-meta-smart-fitness-sha256",
+    "contentHashInObjectKeyRequired": true,
+    "conditionalCreateRequired": true,
+    "conditionalHeader": "if-none-match:*",
+    "overwriteAllowed": false
+  },
+  "cors": {
+    "enabled": false,
+    "allowedOrigins": [],
+    "allowedMethodsWhenEnabled": [
+      "GET",
+      "HEAD"
+    ],
+    "allowedHeadersWhenEnabled": [],
+    "exposedHeadersWhenEnabled": [
+      "cache-control",
+      "content-length",
+      "content-type",
+      "etag"
+    ],
+    "wildcardOriginAllowed": false,
+    "credentialsAllowed": false,
+    "maxAgeSeconds": 86400
+  },
+  "lifecycle": {
+    "automaticObjectExpiryEnabled": false,
+    "applicationOwnedDeletionRequired": true,
+    "legalHoldAware": true,
+    "noncurrentVersionExpiryEnabled": false,
+    "orphanCleanupRequiresApplicationEvidence": true
+  },
+  "logging": {
+    "requestAuditRequired": true,
+    "objectBodyLoggingAllowed": false,
+    "objectKeyLoggingAllowed": false,
+    "publicUrlLoggingAllowed": false,
+    "credentialLoggingAllowed": false
+  }
+}
