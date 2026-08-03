@@ -187,9 +187,7 @@ export class StagingManagedMediaDeliveryRecoveryPreparationService implements St
     const replay = requireOwnedRow(
       await this.store.getOwnedById(userId, assetId),
     );
-    if (
-      isExactBoundedProcessing(replay, now, existing.stateVersion + 1)
-    ) {
+    if (isExactBoundedProcessing(replay, now, existing.stateVersion + 1)) {
       return toResult(replay);
     }
 
