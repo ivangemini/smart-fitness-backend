@@ -137,19 +137,22 @@ describe('staging managed-media moderation recovery preparation', () => {
     quarantinedRow({ validatedMediaType: null }),
     quarantinedRow({ validatedByteSize: null }),
     quarantinedRow({ sourceSha256: null }),
-  ])('rejects an asset that is not exact recoverable source state', async (row) => {
-    const harness = createHarness();
-    harness.store.getOwnedById.mockResolvedValueOnce(row);
+  ])(
+    'rejects an asset that is not exact recoverable source state',
+    async (row) => {
+      const harness = createHarness();
+      harness.store.getOwnedById.mockResolvedValueOnce(row);
 
-    await expect(
-      harness.service.prepareOwnedRecoveryLease(ownerId, assetId),
-    ).rejects.toMatchObject<
-      Partial<StagingManagedMediaModerationPreparationError>
-    >({
-      code: 'STAGING_MANAGED_MEDIA_MODERATION_PREPARATION_NOT_READY',
-    });
-    expect(harness.store.claimOwned).not.toHaveBeenCalled();
-  });
+      await expect(
+        harness.service.prepareOwnedRecoveryLease(ownerId, assetId),
+      ).rejects.toMatchObject<
+        Partial<StagingManagedMediaModerationPreparationError>
+      >({
+        code: 'STAGING_MANAGED_MEDIA_MODERATION_PREPARATION_NOT_READY',
+      });
+      expect(harness.store.claimOwned).not.toHaveBeenCalled();
+    },
+  );
 
   it('rejects a stale claim result that is not the exact next bounded state', async () => {
     const harness = createHarness();
@@ -167,16 +170,19 @@ describe('staging managed-media moderation recovery preparation', () => {
     });
   });
 
-  it.each([29_999, 900_001])('rejects lease duration %s outside bounds', (leaseMs) => {
-    expect(
-      () =>
-        new StagingManagedMediaModerationRecoveryPreparationService(
-          {
-            getOwnedById: vi.fn(),
-            claimOwned: vi.fn(),
-          },
-          { leaseMs },
-        ),
-    ).toThrow('outside bounded limits');
-  });
+  it.each([29_999, 900_001])(
+    'rejects lease duration %s outside bounds',
+    (leaseMs) => {
+      expect(
+        () =>
+          new StagingManagedMediaModerationRecoveryPreparationService(
+            {
+              getOwnedById: vi.fn(),
+              claimOwned: vi.fn(),
+            },
+            { leaseMs },
+          ),
+      ).toThrow('outside bounded limits');
+    },
+  );
 });
