@@ -4,11 +4,12 @@ import { resolve } from 'node:path';
 import { z } from 'zod';
 
 import { SOCIAL_MEDIA_UPLOAD_LIMITS } from '../modules/social-media/upload-contracts.js';
+import { createStagingAuthFetchTransport } from './staging-auth-fetch-transport.js';
 import {
   createStagingSyntheticAuthLeaseProvider,
   type StagingSyntheticAuthLeaseProvider,
 } from './staging-auth-session-lease.js';
-import { stagingAuthSmokeFetchTransport } from './staging-auth-smoke-scenario.js';
+import type { StagingAuthSmokeSecrets } from './staging-auth-smoke-scenario.js';
 import {
   runStagingManagedMediaComposition,
   type StagingManagedMediaCompositionEvidence,
@@ -262,8 +263,8 @@ export const runStagingManagedMediaCommand = async (
     dependencies.createAuthLeaseProvider ??
     ((input: unknown) =>
       createStagingSyntheticAuthLeaseProvider({
-        secrets: input as never,
-        transport: stagingAuthSmokeFetchTransport,
+        secrets: input as StagingAuthSmokeSecrets,
+        transport: createStagingAuthFetchTransport(),
       }));
   const runComposition =
     dependencies.runComposition ?? runStagingManagedMediaComposition;
