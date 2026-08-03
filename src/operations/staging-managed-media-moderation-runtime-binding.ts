@@ -15,16 +15,18 @@ import type {
 import type { PrivateObjectStorageProvider } from '../modules/object-storage/index.js';
 import { SocialMediaImageValidator } from '../modules/social-media/image-validator.js';
 import {
+  createSocialMediaModerationRecoveryService,
   createSocialMediaModerationWorker,
   type MediaOcrTextModerator,
+  type SocialMediaModerationRecoveryService,
   type SocialMediaModerationWorker,
   type SocialMediaModerationWorkerOptions,
 } from '../services/social-media-moderation/index.js';
 import {
   createStagingManagedMediaModerationOperationalAdapter,
+  type StagingManagedMediaModerationOperationalAdapter,
   type StagingManagedMediaModerationOperationalAdapterOptions,
 } from './staging-managed-media-moderation-operational-adapter.js';
-import type { StagingManagedMediaModerationProcessingAdapter } from './staging-managed-media-moderation-processing.js';
 import {
   createStagingManagedMediaOperationalAdapter,
   type StagingManagedMediaOperationalAdapterOptions,
@@ -49,6 +51,10 @@ type ModerationWorkerPort = Pick<
   SocialMediaModerationWorker,
   'processOwnedAsset'
 >;
+type ModerationRecoveryPort = Pick<
+  SocialMediaModerationRecoveryService,
+  'recoverExpiredOwnedAsset'
+>;
 
 export type StagingManagedMediaModerationRuntime = {
   privateObjectStorageReady: true;
@@ -59,7 +65,7 @@ export type StagingManagedMediaModerationRuntime = {
   ): StagingManagedMediaSmokeAdapter;
   createAdapter(
     syntheticOwnerId: string,
-  ): StagingManagedMediaModerationProcessingAdapter;
+  ): StagingManagedMediaModerationOperationalAdapter;
 };
 
 export type StagingManagedMediaModerationRuntimeResources = {
@@ -82,12 +88,13 @@ export type StagingManagedMediaModerationRuntimeBindingDependencies = {
     textModerator: MediaOcrTextModerator;
     options: SocialMediaModerationWorkerOptions;
   }): ModerationWorkerPort;
+  createRecovery(db: RepositoryDb): ModerationRecoveryPort;
   createUploadAdapter(
     options: StagingManagedMediaOperationalAdapterOptions,
   ): StagingManagedMediaSmokeAdapter;
   createAdapter(
     options: StagingManagedMediaModerationOperationalAdapterOptions,
-  ): StagingManagedMediaModerationProcessingAdapter;
+  ): StagingManagedMediaModerationOperationalAdapter;
 };
 
 const capabilityOnlyPlan = (plan: StagingSmokePlan): StagingSmokePlan => {
@@ -151,6 +158,7 @@ const defaultDependencies: StagingManagedMediaModerationRuntimeBindingDependenci
         textModerator,
         options,
       ),
+    createRecovery: (db) => createSocialMediaModerationRecoveryService(db),
     createUploadAdapter: (options) =>
       createStagingManagedMediaOperationalAdapter(options),
     createAdapter: (options) =>
@@ -225,6 +233,7 @@ export const createStagingManagedMediaModerationRuntimeResources = async (
         ),
       },
     });
+    const recovery = dependencies.createRecovery(database.db);
     const verifyCapabilitiesDisabled = (): Promise<boolean> =>
       dependencies.verifyCapabilitiesDisabled(plan);
 
@@ -251,6 +260,7 @@ export const createStagingManagedMediaModerationRuntimeResources = async (
             db: database.db,
             syntheticOwnerId,
             worker,
+            recovery,
             verifyCapabilitiesDisabled,
           }),
       },
