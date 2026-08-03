@@ -262,9 +262,12 @@ describe('bounded staging signed upload transport', () => {
         bytes,
         timeoutMs: 25,
       });
+      const rejection = expect(result).rejects.toThrow(
+        'aborted-private-request',
+      );
 
       await vi.advanceTimersByTimeAsync(25);
-      await expect(result).rejects.toThrow('aborted-private-request');
+      await rejection;
       expect(fetchImpl).toHaveBeenCalledTimes(1);
     } finally {
       vi.useRealTimers();
