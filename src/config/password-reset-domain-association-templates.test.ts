@@ -8,8 +8,7 @@ const SENDER_TEMPLATE =
 const APPLE_TEMPLATE =
   'deploy/associations/apple-app-site-association.template.json';
 const ANDROID_TEMPLATE = 'deploy/associations/assetlinks.template.json';
-const DOCUMENT_PATH =
-  'docs/operations/password-reset-domain-association.md';
+const DOCUMENT_PATH = 'docs/operations/password-reset-domain-association.md';
 const RESET_PATH = '/auth/reset-password';
 const APPLICATION_ID = 'com.dzahard28.smartfitnessapp';
 
@@ -85,9 +84,11 @@ describe('password reset domain association templates', () => {
       'bounce_and_complaint_feedback',
     ]);
     expect(records.map((record) => record.type)).toEqual(['TXT', 'TXT', 'MX']);
-    expect(records.every((record) => record.sourceOfTruth === 'resend_domain_records')).toBe(
-      true,
-    );
+    expect(
+      records.every(
+        (record) => record.sourceOfTruth === 'resend_domain_records',
+      ),
+    ).toBe(true);
     expect(records[2]?.priority).toBe('__RESEND_GENERATED_MX_PRIORITY__');
 
     const provider = child(template, 'providerConfiguration');
@@ -193,7 +194,9 @@ describe('password reset domain association templates', () => {
     expect(document).toContain('/.well-known/apple-app-site-association');
     expect(document).toContain('/.well-known/assetlinks.json');
     expect(document).toContain('no redirect');
-    expect(document).toContain('current password-reset integration is send-only');
+    expect(document).toContain(
+      'current password-reset integration is send-only',
+    );
     expect(document).toContain('no callback URL');
     expect(document).toContain('staging');
     expect(document).toContain('production');

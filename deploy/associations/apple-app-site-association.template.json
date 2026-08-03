@@ -2,9 +2,7 @@
   "applinks": {
     "details": [
       {
-        "appIDs": [
-          "__REQUIRED_APPLE_TEAM_ID__.com.dzahard28.smartfitnessapp"
-        ],
+        "appIDs": ["__REQUIRED_APPLE_TEAM_ID__.com.dzahard28.smartfitnessapp"],
         "components": [
           {
             "/": "/auth/reset-password",
