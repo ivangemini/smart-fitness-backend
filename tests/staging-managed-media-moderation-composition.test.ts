@@ -89,7 +89,7 @@ const processedAsset = {
   stateVersion: 4,
   moderation: {
     schemaVersion: 1 as const,
-    policyVersion: 'media-v1' as const,
+    policyVersion: 'social-image-v1' as const,
     decision: 'allow' as const,
     reasonCodes: [],
     failureCode: null,
