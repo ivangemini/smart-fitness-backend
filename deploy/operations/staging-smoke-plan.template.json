@@ -1,0 +1,44 @@
+{
+  "schemaVersion": "smart-fitness.staging-smoke-plan.v1",
+  "targetEnvironment": "staging",
+  "changeId": "__REQUIRED_CHANGE_ID__",
+  "exactBackendSha": "__REQUIRED_EXACT_GREEN_BACKEND_SHA__",
+  "apiBaseUrl": "https://__REQUIRED_STAGING_API_HOSTNAME__",
+  "allowedHostname": "__REQUIRED_STAGING_API_HOSTNAME__",
+  "syntheticFixtureNamespace": "synthetic-__REQUIRED_CHANGE_SLUG__",
+  "requestTimeoutMs": 5000,
+  "maxSteps": 12,
+  "capabilitiesMustRemainDisabled": true,
+  "steps": [
+    {
+      "id": "health",
+      "method": "GET",
+      "path": "/health",
+      "expectedStatuses": [200]
+    },
+    {
+      "id": "capabilities-disabled",
+      "method": "GET",
+      "path": "/v1/capabilities",
+      "expectedStatuses": [200]
+    },
+    {
+      "id": "synthetic-managed-media-flow",
+      "method": "POST",
+      "path": "/v1/__REPLACE_WITH_APPROVED_STAGING_SMOKE_ROUTE__",
+      "expectedStatuses": [200, 201, 202],
+      "body": {
+        "fixtureId": "synthetic-__REQUIRED_CHANGE_SLUG__-media-1"
+      }
+    },
+    {
+      "id": "synthetic-password-reset-flow",
+      "method": "POST",
+      "path": "/v1/__REPLACE_WITH_APPROVED_STAGING_SMOKE_ROUTE__",
+      "expectedStatuses": [200, 202],
+      "body": {
+        "fixtureId": "synthetic-__REQUIRED_CHANGE_SLUG__-password-reset-1"
+      }
+    }
+  ]
+}
