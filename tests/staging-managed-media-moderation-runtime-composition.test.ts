@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { StagingSyntheticAuthLeaseProvider } from '../src/operations/staging-auth-session-lease.js';
+import type {
+  StagingSyntheticAuthLeaseProvider,
+  StagingSyntheticAuthLeaseResult,
+} from '../src/operations/staging-auth-session-lease.js';
 import {
   runStagingManagedMediaModerationComposition,
   StagingManagedMediaModerationCompositionError,
@@ -141,7 +144,10 @@ const createHarness = (options?: {
 
   const authPassed = options?.authPassed ?? true;
   const authLeaseProvider: StagingSyntheticAuthLeaseProvider = {
-    async withSyntheticSession<T>(_input, useSession) {
+    async withSyntheticSession<T>(
+      _input,
+      useSession,
+    ): Promise<StagingSyntheticAuthLeaseResult<T>> {
       events.push('auth');
       if (!authPassed) {
         return {
