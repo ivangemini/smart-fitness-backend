@@ -92,9 +92,7 @@ const toResult = (
   leaseExpiresAt: new Date(row.processingLeaseExpiresAt!),
 });
 
-export class StagingManagedMediaModerationRecoveryPreparationService
-  implements StagingManagedMediaModerationPreparationAdapter
-{
+export class StagingManagedMediaModerationRecoveryPreparationService implements StagingManagedMediaModerationPreparationAdapter {
   private readonly leaseMs: number;
   private readonly now: () => Date;
   private readonly createProcessingToken: () => string;
