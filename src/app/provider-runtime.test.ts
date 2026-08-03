@@ -65,11 +65,11 @@ const configuredProviderSettings: Partial<AppConfig> = {
   AMAZON_REKOGNITION_REGION: 'eu-west-1',
   AMAZON_REKOGNITION_ACCESS_KEY_ID: 'AKIDEXAMPLE',
   AMAZON_REKOGNITION_SECRET_ACCESS_KEY: 'rekognition-secret',
-  PASSWORD_RESET_DELIVERY_PROVIDER: 'external_http',
-  PASSWORD_RESET_DELIVERY_ENDPOINT_URL: 'https://mail.example.test',
-  PASSWORD_RESET_DELIVERY_API_KEY: 'mail-secret',
+  PASSWORD_RESET_DELIVERY_PROVIDER: 'resend',
+  PASSWORD_RESET_DELIVERY_API_KEY: 're_test_mail_secret',
   PASSWORD_RESET_FROM_ADDRESS: 'no-reply@example.test',
-  PASSWORD_RESET_APP_LINK_BASE_URL: 'https://app.example.test/reset',
+  PASSWORD_RESET_APP_LINK_BASE_URL:
+    'https://app.example.test/auth/reset-password',
 };
 
 describe('provider composition runtime', () => {
@@ -93,7 +93,7 @@ describe('provider composition runtime', () => {
     expect(runtime.passwordResetDelivery.enabled).toBe(false);
   });
 
-  it('composes configured S3 storage and delivery without activating products', () => {
+  it('composes configured production providers without activating products', () => {
     const runtime = createProviderRuntime(configuredProviderSettings);
     const summary = JSON.stringify(runtime.configurationSummary);
 
@@ -103,6 +103,7 @@ describe('provider composition runtime', () => {
     expect(runtime.mediaDeliveryProvider).toBeInstanceOf(
       S3CompatibleMediaDeliveryProvider,
     );
+    expect(runtime.passwordResetDelivery.enabled).toBe(true);
     expect(runtime.configurationSummary.privateObjectStorage).toMatchObject({
       configured: true,
       ready: true,
@@ -117,7 +118,7 @@ describe('provider composition runtime', () => {
     });
     expect(runtime.configurationSummary.passwordResetDelivery).toMatchObject({
       configured: true,
-      ready: false,
+      ready: true,
       enabled: false,
       state: 'disabled',
     });
@@ -135,17 +136,20 @@ describe('provider composition runtime', () => {
     });
     expect(runtime.capabilities.immutableMediaDelivery.ready).toBe(true);
     expect(runtime.capabilities.managedAvatars.ready).toBe(true);
+    expect(runtime.capabilities.passwordReset.ready).toBe(true);
     expect(summary).not.toContain('private-secret');
     expect(summary).not.toContain('delivery-secret');
     expect(summary).not.toContain('rekognition-secret');
+    expect(summary).not.toContain('re_test_mail_secret');
     expect(summary).not.toContain('AKIDEXAMPLE');
     expect(summary).not.toContain('eu-west-1');
     expect(summary).not.toContain('storage.example.test');
     expect(summary).not.toContain('media.example.test');
     expect(summary).not.toContain('no-reply@example.test');
+    expect(summary).not.toContain('auth/reset-password');
   });
 
-  it('does not create S3 providers from incomplete settings', () => {
+  it('does not create providers from incomplete settings', () => {
     const runtime = createProviderRuntime({
       NODE_ENV: 'production',
       PRIVATE_OBJECT_STORAGE_PROVIDER: 's3_compatible',
@@ -162,10 +166,15 @@ describe('provider composition runtime', () => {
       MEDIA_OCR_PROVIDER: 'amazon_rekognition',
       AMAZON_REKOGNITION_REGION: 'eu-west-1',
       AMAZON_REKOGNITION_ACCESS_KEY_ID: 'AKIDEXAMPLE',
+      PASSWORD_RESET_DELIVERY_PROVIDER: 'resend',
+      PASSWORD_RESET_DELIVERY_API_KEY: 're_incomplete_key',
+      PASSWORD_RESET_FROM_ADDRESS: 'no-reply@example.test',
+      PASSWORD_RESET_APP_LINK_BASE_URL: 'https://app.example.test/',
     });
 
     expect(runtime.objectStorageProvider).toBeUndefined();
     expect(runtime.mediaDeliveryProvider).toBeUndefined();
+    expect(runtime.passwordResetDelivery.enabled).toBe(false);
     expect(runtime.configurationSummary.privateObjectStorage).toMatchObject({
       configured: false,
       ready: false,
@@ -182,9 +191,28 @@ describe('provider composition runtime', () => {
       configured: false,
       ready: false,
     });
+    expect(runtime.configurationSummary.passwordResetDelivery).toMatchObject({
+      configured: false,
+      ready: false,
+    });
   });
 
-  it('makes capabilities available only with explicit enablement and ready providers', () => {
+  it('makes configured Resend available only with explicit enablement', () => {
+    const runtime = createProviderRuntime({
+      ...configuredProviderSettings,
+      PASSWORD_RESET_DELIVERY_ENABLED: true,
+    });
+
+    expect(runtime.capabilities.passwordReset).toMatchObject({
+      sourceSupported: true,
+      configured: true,
+      ready: true,
+      enabled: true,
+      state: 'available',
+    });
+  });
+
+  it('makes capabilities available with explicit test overrides', () => {
     const runtime = createProviderRuntime(
       {
         NODE_ENV: 'test',
