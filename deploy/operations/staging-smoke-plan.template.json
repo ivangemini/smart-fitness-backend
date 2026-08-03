@@ -20,7 +20,8 @@
       "id": "capabilities-disabled",
       "method": "GET",
       "path": "/v1/capabilities",
-      "expectedStatuses": [200]
+      "expectedStatuses": [200],
+      "verification": "capabilities_disabled"
     },
     {
       "id": "synthetic-managed-media-flow",
