@@ -49,9 +49,7 @@ const response = (
 class FakeTransport implements ProviderHttpTransport {
   readonly requests: ProviderHttpRequest[] = [];
 
-  constructor(
-    private readonly outcomes: Array<ProviderHttpResponse | Error>,
-  ) {}
+  constructor(private readonly outcomes: Array<ProviderHttpResponse | Error>) {}
 
   async request(input: ProviderHttpRequest): Promise<ProviderHttpResponse> {
     this.requests.push({
