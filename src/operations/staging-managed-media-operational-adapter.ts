@@ -22,7 +22,7 @@ export type StagingSignedUploadTransport = (
 
 type UploadServicePort = Pick<
   ReturnType<typeof createSocialMediaUploadService>,
-  'createPrivateUpload' | 'completePrivateUpload' | 'deleteOwnAsset'
+  'createPrivateUpload' | 'completePrivateUpload' | 'deleteOwnedAsset'
 >;
 
 type UploadRow = NonNullable<
@@ -130,6 +130,6 @@ export const createStagingManagedMediaOperationalAdapter = (
       return dependencies.toOwnerAssetDto(row);
     },
     deleteAsset: (assetId, input) =>
-      service.deleteOwnAsset(syntheticOwnerId, assetId, input),
+      service.deleteOwnedAsset(syntheticOwnerId, assetId, input),
   };
 };
