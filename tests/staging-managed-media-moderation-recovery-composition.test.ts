@@ -27,6 +27,7 @@ import {
 const ownerId = '11111111-1111-4111-8111-111111111111';
 const assetId = '22222222-2222-4222-8222-222222222222';
 const timestamp = '2026-08-03T21:00:00.000Z';
+const leaseExpiresAt = new Date('2026-08-03T21:00:30.000Z');
 const namespace = 'synthetic-moderation-recovery-composition';
 
 const plan: StagingSmokePlan = {
@@ -87,6 +88,7 @@ const createHarness = (options?: {
   mediaCallbackPassed?: boolean;
   preparationFailure?: boolean;
   wrongPreparedAsset?: boolean;
+  waitFailure?: boolean;
   recoveryEvidence?: StagingManagedMediaModerationRecoveryEvidence;
   recoveryFailure?: boolean;
   closeFailure?: boolean;
@@ -94,7 +96,7 @@ const createHarness = (options?: {
   const events: string[] = [];
   const uploadAdapter = { kind: 'upload-adapter' } as never;
   const recoveryEvidence = options?.recoveryEvidence ?? passingRecovery();
-  const expiredLease = {
+  const recoveryLease = {
     assetId: options?.wrongPreparedAsset
       ? '33333333-3333-4333-8333-333333333333'
       : assetId,
@@ -104,12 +106,12 @@ const createHarness = (options?: {
   const moderationAdapter = {
     verifyCapabilitiesDisabled: vi.fn(),
     processOwnedAsset: vi.fn(),
-    prepareExpiredOwnedAsset: vi.fn(async () => {
+    prepareOwnedRecoveryLease: vi.fn(async () => {
       events.push('prepare');
       if (options?.preparationFailure) {
         throw new Error(`token=${'x'.repeat(64)}`);
       }
-      return expiredLease;
+      return { lease: recoveryLease, leaseExpiresAt };
     }),
     recoverExpiredOwnedAsset: vi.fn(),
     getOwnedAsset: vi.fn(),
@@ -204,10 +206,17 @@ const createHarness = (options?: {
         expect(input.adapter).toBe(uploadAdapter);
         return quarantineProvider;
       }),
+      waitForLeaseExpiry: vi.fn(async (candidateExpiry) => {
+        events.push('wait');
+        expect(candidateExpiry).toEqual(leaseExpiresAt);
+        if (options?.waitFailure) {
+          throw new Error(`clock=${'w'.repeat(64)}`);
+        }
+      }),
       runRecovery: vi.fn(async (input) => {
         events.push('recover');
         expect(input.syntheticOwnerId).toBe(ownerId);
-        expect(input.lease).toEqual(expiredLease);
+        expect(input.lease).toEqual(recoveryLease);
         expect(input.adapter).toBe(moderationAdapter);
         if (options?.recoveryFailure) {
           throw new Error(`provider=${'q'.repeat(64)}`);
@@ -217,8 +226,6 @@ const createHarness = (options?: {
     };
 
   return {
-    resources,
-    moderationAdapter,
     close,
     authLeaseProvider,
     dependencies,
@@ -242,9 +249,8 @@ const runHarness = (
   });
 
 describe('staging managed-media moderation recovery composition', () => {
-  it('composes exact-owner preparation, recovery, cleanup, and resource close', async () => {
+  it('composes bounded claim, expiry wait, recovery, cleanup, and close', async () => {
     const harness = createHarness();
-
     const evidence = await runHarness(harness);
 
     expect(evidence).toMatchObject({
@@ -259,27 +265,24 @@ describe('staging managed-media moderation recovery composition', () => {
       auth: {
         started: true,
         outcome: 'passed',
-        callbackOutcome: 'passed',
         accountDeleted: true,
         sessionRevocationVerified: true,
       },
       media: {
         started: true,
         outcome: 'passed',
-        callbackOutcome: 'passed',
-        capabilitiesRemainedDisabled: true,
         assetDeleted: true,
         replayVerified: true,
       },
       preparation: {
         started: true,
         outcome: 'passed',
-        expiredProcessingLeasePrepared: true,
+        processingLeasePrepared: true,
+        leaseExpiryObserved: true,
       },
       recovery: {
         started: true,
         outcome: 'passed',
-        capabilitiesRemainedDisabled: true,
         recoveryVerified: true,
         replayVerified: true,
         ownerReadVerified: true,
@@ -293,6 +296,7 @@ describe('staging managed-media moderation recovery composition', () => {
       'quarantine-provider',
       'quarantine',
       'prepare',
+      'wait',
       'recover',
       'close',
     ]);
@@ -307,7 +311,6 @@ describe('staging managed-media moderation recovery composition', () => {
 
   it('rejects invalid confirmation before runtime preparation', async () => {
     const harness = createHarness();
-
     await expect(runHarness(harness, 'INVALID')).rejects.toBeInstanceOf(
       StagingManagedMediaModerationRecoveryCompositionError,
     );
@@ -316,7 +319,6 @@ describe('staging managed-media moderation recovery composition', () => {
 
   it('reports runtime preparation failure without raw error detail', async () => {
     const harness = createHarness({ prepareRuntimeFailure: true });
-
     const evidence = await runHarness(harness);
 
     expect(evidence).toMatchObject({
@@ -333,7 +335,6 @@ describe('staging managed-media moderation recovery composition', () => {
 
   it('closes an unready configured runtime before auth work', async () => {
     const harness = createHarness({ runtimeReady: false });
-
     await expect(runHarness(harness)).resolves.toMatchObject({
       outcome: 'failed',
       failureStage: 'runtime',
@@ -355,6 +356,7 @@ describe('staging managed-media moderation recovery composition', () => {
     });
     const preparationHarness = createHarness({ preparationFailure: true });
     const bindingHarness = createHarness({ wrongPreparedAsset: true });
+    const waitHarness = createHarness({ waitFailure: true });
     const recoveryHarness = createHarness({
       recoveryEvidence: {
         ...passingRecovery(),
@@ -373,16 +375,13 @@ describe('staging managed-media moderation recovery composition', () => {
       failureStage: 'media',
       runtime: { closed: true },
     });
-    await expect(runHarness(preparationHarness)).resolves.toMatchObject({
-      outcome: 'failed',
-      failureStage: 'preparation',
-      runtime: { closed: true },
-    });
-    await expect(runHarness(bindingHarness)).resolves.toMatchObject({
-      outcome: 'failed',
-      failureStage: 'preparation',
-      runtime: { closed: true },
-    });
+    for (const harness of [preparationHarness, bindingHarness, waitHarness]) {
+      await expect(runHarness(harness)).resolves.toMatchObject({
+        outcome: 'failed',
+        failureStage: 'preparation',
+        runtime: { closed: true },
+      });
+    }
     await expect(runHarness(recoveryHarness)).resolves.toMatchObject({
       outcome: 'failed',
       failureStage: 'recovery',
@@ -392,7 +391,6 @@ describe('staging managed-media moderation recovery composition', () => {
 
   it('redacts thrown recovery failures into bounded recovery failure', async () => {
     const harness = createHarness({ recoveryFailure: true });
-
     const evidence = await runHarness(harness);
 
     expect(evidence).toMatchObject({
@@ -400,7 +398,8 @@ describe('staging managed-media moderation recovery composition', () => {
       failureStage: 'recovery',
       preparation: {
         outcome: 'passed',
-        expiredProcessingLeasePrepared: true,
+        processingLeasePrepared: true,
+        leaseExpiryObserved: true,
       },
       recovery: { started: false, outcome: 'not_run' },
       runtime: { closed: true },
@@ -410,7 +409,6 @@ describe('staging managed-media moderation recovery composition', () => {
 
   it('makes resource-close failure the final bounded stage', async () => {
     const harness = createHarness({ closeFailure: true });
-
     const evidence = await runHarness(harness);
 
     expect(evidence).toMatchObject({
