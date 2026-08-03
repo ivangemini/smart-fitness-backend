@@ -2,7 +2,7 @@ import type { ProviderRuntime } from '../app/provider-runtime.js';
 import { createProviderRuntime } from '../app/provider-runtime.js';
 import type { AppConfig } from '../config/env.js';
 import { loadEnv } from '../config/env.js';
-import { createDatabase } from '../db/client.js';
+import { createDatabase, type Database } from '../db/client.js';
 import type { RepositoryDb } from '../db/repository.js';
 import {
   ContentModerationOrchestrator,
@@ -65,7 +65,7 @@ export type StagingManagedMediaModerationRuntimeBindingDependencies = {
   createDatabase(databaseUrl: string): DatabaseResources;
   createTextModerator(
     config: AppConfig,
-    db: RepositoryDb,
+    db: Database,
   ): MediaOcrTextModerator;
   createWorker(input: {
     db: RepositoryDb;
@@ -107,7 +107,7 @@ const verifyReleasedCapabilitiesDisabled = async (
 
 const createTextModerator = (
   config: AppConfig,
-  db: RepositoryDb,
+  db: Database,
 ): MediaOcrTextModerator => {
   const provider = createConfiguredContentModerationProvider(config);
   return new ContentModerationOrchestrator(db, {
