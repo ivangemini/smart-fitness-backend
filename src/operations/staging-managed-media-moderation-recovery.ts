@@ -158,10 +158,7 @@ export const runStagingManagedMediaModerationRecovery = async ({
   if (!failureStage) {
     try {
       recovered = parseRecoveredAsset(
-        await adapter.recoverExpiredOwnedAsset(
-          syntheticOwnerId,
-          lease.assetId,
-        ),
+        await adapter.recoverExpiredOwnedAsset(syntheticOwnerId, lease.assetId),
         lease,
       );
       recoveryVerified = true;
@@ -175,10 +172,7 @@ export const runStagingManagedMediaModerationRecovery = async ({
   if (!failureStage && recovered) {
     try {
       const replay = parseRecoveredAsset(
-        await adapter.recoverExpiredOwnedAsset(
-          syntheticOwnerId,
-          lease.assetId,
-        ),
+        await adapter.recoverExpiredOwnedAsset(syntheticOwnerId, lease.assetId),
         lease,
       );
       replayVerified = sameRecoveredAsset(recovered, replay);
