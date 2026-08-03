@@ -2,14 +2,17 @@
 
 ## Status
 
-Provider and Release Readiness P4 now has two source boundaries:
+Provider and Release Readiness P4 source preparation now has three boundaries:
 
 1. a deterministic provider-injected calibration core;
-2. a bounded internal CLI and local filesystem boundary.
+2. a bounded internal CLI and local filesystem boundary;
+3. an operator-facing non-production runbook.
 
 The source includes strict manifest parsing, safe local JPEG validation, existing
 classifier/OCR/text-policy execution, aggregate JSON/CSV reporting, exclusive
-private output, deterministic process states, and synthetic no-network tests.
+private output, deterministic process states, synthetic no-network tests, and
+operational procedures for authorization, preflight, review, retention,
+deletion, and incident handling.
 
 It does not include a committed corpus, real media, credential values, provider
 account, real provider call, threshold change, production route, database
@@ -63,7 +66,7 @@ The corpus reader:
 Filesystem errors use constant codes and never include roots, paths, media
 bytes, decoder text, or operating-system error details.
 
-No corpus or media file is committed by this source slice.
+No corpus or media file is committed by this source phase.
 
 ## Execution boundary
 
@@ -141,31 +144,68 @@ selected classifier/OCR providers are used only when their existing privacy-safe
 runtime states are ready. Credentials alone do not enable product capabilities.
 The CLI opens no database and changes no lifecycle state.
 
-## Corpus operations boundary
+## Operations boundary
+
+`docs/operations/media-moderation-calibration.md` defines the source-prepared
+operator procedure. It includes:
+
+- explicit authorization and separation of corpus, operator, review, policy,
+  deletion, and incident responsibilities;
+- an isolated non-production host and canonical private workspace boundary;
+- corpus lawful-purpose, provenance, access, minimization, retention, and
+  deletion requirements;
+- exact CLI invocation shape without credential arguments or destructive
+  defaults;
+- fail-closed commit, build, configuration, filesystem, output, and disk-space
+  preflight;
+- bounded exit-code handling without raw stderr, paths, media, OCR text, or
+  provider details;
+- interruption and full-run retry rules without retry multiplication;
+- aggregate-only result review and separate threshold-decision ownership;
+- private report handling, secure deletion verification, and accidental-media
+  incident response;
+- privacy-safe evidence requirements.
+
+The runbook does not authorize or perform a run. It explicitly rejects using
+synthetic tests as quality evidence and keeps case-level investigation outside
+the aggregate report contract.
+
+## External evidence boundary
 
 Representative corpus execution remains external and requires explicit
-authorization. Before such execution, an operator must define and approve:
+authorization. Before execution, the authorized process must approve:
 
 - lawful purpose and provenance for every image;
 - access-controlled local storage;
 - minimum personnel access;
 - a bounded calibration window;
 - retention and secure deletion dates;
-- review ownership for aggregate results;
+- review and threshold-decision ownership;
 - incident handling for accidental inclusion of unauthorized media;
-- confirmation that output reports remain aggregate-only.
+- confirmation that output reports and operator evidence remain aggregate-only.
 
 Synthetic tests generate tiny JPEG fixtures locally and inject deterministic
 provider outcomes. They do not establish provider quality, product calibration,
-or production readiness.
+provider-account access, quota behavior, latency, or production readiness.
 
-## Remaining P4 work
+## P4 source-completion boundary
 
-Source preparation still requires an operator-facing runbook with exact
-non-production invocation, corpus authorization checklist, result-review flow,
-and deletion evidence. Representative authorized corpus execution, real
-provider calls, threshold review, provider-account verification, quota/latency
-evidence, and every calibration claim remain outside autonomous source work.
+Autonomous P4 source preparation is complete when this architecture document,
+the calibration core and CLI, and the operations runbook are merged at exact
+green SHAs.
+
+The following remain external and are not completed by source preparation:
+
+- corpus collection, transfer, or execution;
+- credential and provider-account configuration;
+- real classifier, OCR, or text-moderation calls;
+- representative non-production aggregate evidence;
+- provider quota and latency evidence;
+- aggregate result review;
+- threshold or policy proposals and approval;
+- deployment, worker scheduling, product flags, public uploads, or production
+  activation;
+- any statement that moderation is calibrated or production-ready.
 
 Product flags, workers, public uploads, and production activation remain
 disabled until explicit approval after external evidence review.
