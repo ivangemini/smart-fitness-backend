@@ -35,16 +35,16 @@ export type StagingManagedMediaModerationOperationalAdapterOptions = {
   verifyCapabilitiesDisabled(): Promise<boolean>;
 };
 
-const defaultDependencies: StagingManagedMediaModerationOperationalDependencies = {
-  createRepository: (db): ModerationRepositoryPort =>
-    new SocialMediaUploadRepository(db),
-  toOwnerAssetDto: (row): unknown => toSocialMediaOwnerAssetDto(row),
-};
+const defaultDependencies: StagingManagedMediaModerationOperationalDependencies =
+  {
+    createRepository: (db): ModerationRepositoryPort =>
+      new SocialMediaUploadRepository(db),
+    toOwnerAssetDto: (row): unknown => toSocialMediaOwnerAssetDto(row),
+  };
 
 export const createStagingManagedMediaModerationOperationalAdapter = (
   options: StagingManagedMediaModerationOperationalAdapterOptions,
-  dependencies: StagingManagedMediaModerationOperationalDependencies =
-    defaultDependencies,
+  dependencies: StagingManagedMediaModerationOperationalDependencies = defaultDependencies,
 ): StagingManagedMediaModerationProcessingAdapter => {
   if (options.executionMode !== 'staging_pre_enablement') {
     throw new Error('Managed-media moderation operational mode is invalid');
