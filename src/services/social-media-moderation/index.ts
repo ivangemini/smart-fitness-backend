@@ -10,6 +10,10 @@ import {
 } from '../../modules/social-media/index.js';
 import { SocialMediaModerationRepository } from '../../repositories/social-media-moderation-repository.js';
 
+import {
+  SocialMediaModerationRecoveryService,
+  type SocialMediaModerationRecoveryOptions,
+} from './social-media-moderation-recovery-service.js';
 import type { MediaOcrTextModerator } from './social-media-moderation-worker.js';
 import {
   SocialMediaModerationWorker,
@@ -17,6 +21,7 @@ import {
 } from './social-media-moderation-worker.js';
 
 export * from './provider-runner.js';
+export * from './social-media-moderation-recovery-service.js';
 export * from './social-media-moderation-worker.js';
 
 export const createSocialMediaModerationWorker = (
@@ -34,5 +39,14 @@ export const createSocialMediaModerationWorker = (
     classifierProvider,
     ocrProvider,
     textModerator,
+    options,
+  );
+
+export const createSocialMediaModerationRecoveryService = (
+  db: RepositoryDb,
+  options: SocialMediaModerationRecoveryOptions = {},
+): SocialMediaModerationRecoveryService =>
+  new SocialMediaModerationRecoveryService(
+    new SocialMediaModerationRepository(db),
     options,
   );
