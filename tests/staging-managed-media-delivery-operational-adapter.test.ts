@@ -83,9 +83,10 @@ describe('staging managed-media delivery operational adapter', () => {
     await expect(
       harness.adapter.prepareOwnedRecoveryLease(ownerId, assetId),
     ).resolves.toBe(harness.preparedLease);
-    expect(
-      harness.preparation.prepareOwnedRecoveryLease,
-    ).toHaveBeenCalledWith(ownerId, assetId);
+    expect(harness.preparation.prepareOwnedRecoveryLease).toHaveBeenCalledWith(
+      ownerId,
+      assetId,
+    );
 
     await expect(
       harness.adapter.recoverExpiredOwnedAsset(ownerId, assetId),
