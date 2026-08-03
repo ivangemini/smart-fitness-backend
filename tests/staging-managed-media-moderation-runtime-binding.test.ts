@@ -87,7 +87,7 @@ const createHarness = () => {
   const uploadAdapter = {
     verifyCapabilitiesDisabled: vi.fn(),
     createUpload: vi.fn(),
-    uploadObject: vi.fn(),
+    putSignedUpload: vi.fn(),
     completeUpload: vi.fn(),
     getAsset: vi.fn(),
     deleteAsset: vi.fn(),
