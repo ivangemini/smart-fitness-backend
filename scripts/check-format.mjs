@@ -15,3 +15,5 @@ for (const path of targets) {
   const encoded = readFileSync(path).toString('base64');
   process.stdout.write(`BEGIN_FORMATTED_FILE ${path}\n${encoded}\nEND_FORMATTED_FILE ${path}\n`);
 }
+
+process.exit(1);
