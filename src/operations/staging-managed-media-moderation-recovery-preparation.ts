@@ -27,11 +27,16 @@ export class StagingManagedMediaModerationPreparationError extends Error {
   }
 }
 
+export type StagingManagedMediaModerationPreparationResult = {
+  lease: StagingManagedMediaExpiredProcessingLease;
+  leaseExpiresAt: Date;
+};
+
 export type StagingManagedMediaModerationPreparationAdapter = {
-  prepareExpiredOwnedAsset(
+  prepareOwnedRecoveryLease(
     ownerId: string,
     assetId: string,
-  ): Promise<StagingManagedMediaExpiredProcessingLease>;
+  ): Promise<StagingManagedMediaModerationPreparationResult>;
 };
 
 export type StagingManagedMediaModerationPreparationStore = Pick<
@@ -63,7 +68,7 @@ const hasValidatedSource = (row: SocialMediaAssetRow): boolean =>
   row.validatedByteSize !== null &&
   row.sourceSha256 !== null;
 
-const isExactExpiredProcessing = (
+const isExactBoundedProcessing = (
   row: SocialMediaAssetRow,
   now: Date,
   expectedStateVersion: number,
@@ -72,16 +77,19 @@ const isExactExpiredProcessing = (
   row.stateVersion === expectedStateVersion &&
   row.processingToken !== null &&
   row.processingLeaseExpiresAt !== null &&
-  row.processingLeaseExpiresAt.getTime() <= now.getTime() &&
+  row.processingLeaseExpiresAt.getTime() <= now.getTime() + MAX_LEASE_MS &&
   row.mediaModerationDecision === null &&
   hasValidatedSource(row);
 
-const toLease = (
+const toResult = (
   row: SocialMediaAssetRow,
-): StagingManagedMediaExpiredProcessingLease => ({
-  assetId: row.id,
-  assetType: row.assetType,
-  stateVersion: row.stateVersion,
+): StagingManagedMediaModerationPreparationResult => ({
+  lease: {
+    assetId: row.id,
+    assetType: row.assetType,
+    stateVersion: row.stateVersion,
+  },
+  leaseExpiresAt: new Date(row.processingLeaseExpiresAt!),
 });
 
 export class StagingManagedMediaModerationRecoveryPreparationService
@@ -103,17 +111,17 @@ export class StagingManagedMediaModerationRecoveryPreparationService
     this.createProcessingToken = options.createProcessingToken ?? randomUUID;
   }
 
-  async prepareExpiredOwnedAsset(
+  async prepareOwnedRecoveryLease(
     userId: string,
     assetId: string,
-  ): Promise<StagingManagedMediaExpiredProcessingLease> {
+  ): Promise<StagingManagedMediaModerationPreparationResult> {
     const existing = requireOwnedRow(
       await this.store.getOwnedById(userId, assetId),
     );
     const now = this.now();
 
-    if (isExactExpiredProcessing(existing, now, existing.stateVersion)) {
-      return toLease(existing);
+    if (isExactBoundedProcessing(existing, now, existing.stateVersion)) {
+      return toResult(existing);
     }
 
     if (
@@ -127,30 +135,27 @@ export class StagingManagedMediaModerationRecoveryPreparationService
       );
     }
 
-    const leaseExpiresAt = new Date(now.getTime() - 1);
-    const processingStartedAt = new Date(
-      leaseExpiresAt.getTime() - this.leaseMs,
-    );
+    const leaseExpiresAt = new Date(now.getTime() + this.leaseMs);
     const claimed = await this.store.claimOwned({
       assetId,
       userId,
       expectedStateVersion: existing.stateVersion,
       processingToken: this.createProcessingToken(),
       leaseExpiresAt,
-      now: processingStartedAt,
+      now,
     });
     if (
       claimed &&
-      isExactExpiredProcessing(claimed, now, existing.stateVersion + 1)
+      isExactBoundedProcessing(claimed, now, existing.stateVersion + 1)
     ) {
-      return toLease(claimed);
+      return toResult(claimed);
     }
 
     const replay = requireOwnedRow(
       await this.store.getOwnedById(userId, assetId),
     );
-    if (isExactExpiredProcessing(replay, now, existing.stateVersion + 1)) {
-      return toLease(replay);
+    if (isExactBoundedProcessing(replay, now, existing.stateVersion + 1)) {
+      return toResult(replay);
     }
 
     throw new StagingManagedMediaModerationPreparationError(
