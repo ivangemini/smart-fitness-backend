@@ -208,13 +208,13 @@ stderr on failure. It contains only:
 
 Exit codes:
 
-| Code | Outcome             | Operator action |
-| ---- | ------------------- | --------------- |
-| `0`  | `completed`         | Preserve private reports for authorized aggregate review. |
-| `2`  | `invalid_arguments` | Correct only the invocation shape; do not weaken path validation. |
-| `3`  | `unavailable`       | Stop. Revalidate approved non-production configuration without printing secrets. |
+| Code | Outcome             | Operator action                                                                            |
+| ---- | ------------------- | ------------------------------------------------------------------------------------------ |
+| `0`  | `completed`         | Preserve private reports for authorized aggregate review.                                  |
+| `2`  | `invalid_arguments` | Correct only the invocation shape; do not weaken path validation.                          |
+| `3`  | `unavailable`       | Stop. Revalidate approved non-production configuration without printing secrets.           |
 | `4`  | `failed`            | Stop. Preserve only bounded process evidence; investigate without exposing paths or media. |
-| `5`  | `interrupted`       | Treat reports as absent or incomplete; verify cleanup before any authorized retry. |
+| `5`  | `interrupted`       | Treat reports as absent or incomplete; verify cleanup before any authorized retry.         |
 
 Never paste raw stderr, shell traces, environment dumps, corpus listings, or
 provider responses into tickets or chat. Record the bounded outcome and exit
