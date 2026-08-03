@@ -189,9 +189,9 @@ describe('staging managed-media moderation runtime binding', () => {
     await expect(uploadOptions?.verifyCapabilitiesDisabled()).resolves.toBe(
       true,
     );
-    await expect(
-      moderationOptions?.verifyCapabilitiesDisabled(),
-    ).resolves.toBe(true);
+    await expect(moderationOptions?.verifyCapabilitiesDisabled()).resolves.toBe(
+      true,
+    );
     expect(
       harness.dependencies.verifyCapabilitiesDisabled,
     ).toHaveBeenCalledTimes(3);
