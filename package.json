@@ -16,6 +16,7 @@
     "db:push": "drizzle-kit push",
     "db:migrate": "drizzle-kit migrate",
     "coach:model:smoke": "node dist/scripts/coach-model-smoke.js",
+    "provider:staging-smoke": "node dist/scripts/provider-staging-smoke.js",
     "social:moderation": "node dist/scripts/social-moderation.js",
     "social:media-calibration": "node dist/scripts/media-moderation-calibration.js",
     "social:media-cleanup-worker": "node dist/scripts/social-media-cleanup-worker.js",
