@@ -1,0 +1,38 @@
+name: P6 provider environment formatting
+
+on:
+  push:
+    branches:
+      - agent/p6-provider-env-matrix
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/p6-provider-env-matrix
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply repository Prettier
+        run: >-
+          npx prettier --write
+          docs/operations/provider-deployment-configuration.md
+          src/config/provider-env-templates.test.ts
+      - name: Commit formatted files
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add \
+            docs/operations/provider-deployment-configuration.md \
+            src/config/provider-env-templates.test.ts
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: format provider deployment configuration"
+          git push origin HEAD:agent/p6-provider-env-matrix
