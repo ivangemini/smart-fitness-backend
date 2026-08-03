@@ -37,7 +37,10 @@ const requireObject = (value: unknown, label: string): JsonObject => {
 };
 
 const requireStringArray = (value: unknown, label: string): string[] => {
-  if (!Array.isArray(value) || value.some((entry) => typeof entry !== 'string')) {
+  if (
+    !Array.isArray(value) ||
+    value.some((entry) => typeof entry !== 'string')
+  ) {
     throw new Error(`${label} must be a string array`);
   }
   return value as string[];
@@ -86,29 +89,29 @@ describe('provider storage and delivery policy templates', () => {
     const objectControls = child(policy, 'objectControls');
     const lifecycle = child(policy, 'lifecycle');
 
-    expect(requireStringArray(resource.keyPrefixes, 'private key prefixes')).toEqual(
-      [PRIVATE_QUARANTINE_KEY_PREFIX, PRIVATE_MODERATION_MASTER_KEY_PREFIX],
-    );
+    expect(
+      requireStringArray(resource.keyPrefixes, 'private key prefixes'),
+    ).toEqual([
+      PRIVATE_QUARANTINE_KEY_PREFIX,
+      PRIVATE_MODERATION_MASTER_KEY_PREFIX,
+    ]);
     expect(resource.separateFromPublicDelivery).toBe(true);
     expect(access.publicAccess).toBe('blocked');
     expect(access.anonymousRead).toBe(false);
     expect(access.anonymousWrite).toBe(false);
-    expect(requireStringArray(access.backendActions, 'private backend actions')).toEqual(
-      ['put', 'head', 'get', 'delete'],
-    );
+    expect(
+      requireStringArray(access.backendActions, 'private backend actions'),
+    ).toEqual(['put', 'head', 'get', 'delete']);
     expect(browserUpload.enabledByPresignedPutOnly).toBe(true);
-    expect(requireStringArray(browserUpload.allowedMethods, 'private CORS methods')).toEqual(
-      ['PUT'],
-    );
+    expect(
+      requireStringArray(browserUpload.allowedMethods, 'private CORS methods'),
+    ).toEqual(['PUT']);
     expect(
       requireStringArray(browserUpload.allowedOrigins, 'private CORS origins'),
     ).not.toContain('*');
     expect(
       requireStringArray(browserUpload.allowedHeaders, 'private CORS headers'),
-    ).toEqual([
-      'content-type',
-      'x-amz-meta-smart-fitness-upload-scope',
-    ]);
+    ).toEqual(['content-type', 'x-amz-meta-smart-fitness-upload-scope']);
     expect(browserUpload.wildcardOriginsForbidden).toBe(true);
     expect(browserUpload.credentialsAllowed).toBe(false);
     expect(encryption.atRest).toBe('required');
@@ -129,29 +132,27 @@ describe('provider storage and delivery policy templates', () => {
     const controls = child(policy, 'immutableObjectControls');
     const lifecycle = child(policy, 'lifecycle');
 
-    expect(requireStringArray(resource.keyPrefixes, 'delivery key prefixes')).toEqual(
-      [MANAGED_MEDIA_PUBLIC_KEY_PREFIX],
-    );
+    expect(
+      requireStringArray(resource.keyPrefixes, 'delivery key prefixes'),
+    ).toEqual([MANAGED_MEDIA_PUBLIC_KEY_PREFIX]);
     expect(resource.separateFromPrivateStorage).toBe(true);
     expect(access.publicAccess).toBe('blocked_at_origin');
     expect(access.anonymousRead).toBe(false);
     expect(access.anonymousWrite).toBe(false);
     expect(access.anonymousList).toBe(false);
     expect(access.directOriginPublicRead).toBe(false);
-    expect(requireStringArray(access.backendActions, 'delivery backend actions')).toEqual(
-      ['put', 'head', 'list_by_prefix', 'delete'],
-    );
-    expect(requireStringArray(access.cdnOriginActions, 'CDN origin actions')).toEqual([
-      'get',
-      'head',
-    ]);
-    expect(requireStringArray(cors.allowedMethods, 'delivery CORS methods')).toEqual([
-      'GET',
-      'HEAD',
-    ]);
-    expect(requireStringArray(cors.allowedOrigins, 'delivery CORS origins')).not.toContain(
-      '*',
-    );
+    expect(
+      requireStringArray(access.backendActions, 'delivery backend actions'),
+    ).toEqual(['put', 'head', 'list_by_prefix', 'delete']);
+    expect(
+      requireStringArray(access.cdnOriginActions, 'CDN origin actions'),
+    ).toEqual(['get', 'head']);
+    expect(
+      requireStringArray(cors.allowedMethods, 'delivery CORS methods'),
+    ).toEqual(['GET', 'HEAD']);
+    expect(
+      requireStringArray(cors.allowedOrigins, 'delivery CORS origins'),
+    ).not.toContain('*');
     expect(cors.wildcardOriginsForbidden).toBe(true);
     expect(controls.contentType).toBe('image/jpeg');
     expect(controls.cacheControl).toBe(MANAGED_MEDIA_IMMUTABLE_CACHE_CONTROL);
@@ -173,18 +174,18 @@ describe('provider storage and delivery policy templates', () => {
     const response = child(policy, 'responsePolicy');
     const cacheAndDeletion = child(policy, 'cacheAndDeletion');
 
-    expect(distribution.managedPathPrefix).toBe(MANAGED_MEDIA_PUBLIC_KEY_PREFIX);
+    expect(distribution.managedPathPrefix).toBe(
+      MANAGED_MEDIA_PUBLIC_KEY_PREFIX,
+    );
     expect(distribution.httpsOnly).toBe(true);
     expect(origin.accessMode).toBe('private_origin_identity_only');
     expect(origin.directPublicOriginAccess).toBe(false);
-    expect(requireStringArray(origin.allowedOriginMethods, 'origin methods')).toEqual([
-      'GET',
-      'HEAD',
-    ]);
-    expect(requireStringArray(request.allowedViewerMethods, 'viewer methods')).toEqual([
-      'GET',
-      'HEAD',
-    ]);
+    expect(
+      requireStringArray(origin.allowedOriginMethods, 'origin methods'),
+    ).toEqual(['GET', 'HEAD']);
+    expect(
+      requireStringArray(request.allowedViewerMethods, 'viewer methods'),
+    ).toEqual(['GET', 'HEAD']);
     expect(request.queryStrings).toBe('not_forwarded');
     expect(request.cookies).toBe('not_forwarded');
     expect(request.authorizationHeader).toBe('not_forwarded');
@@ -209,7 +210,9 @@ describe('provider storage and delivery policy templates', () => {
     for (const path of POLICY_PATHS) expect(document).toContain(`\`${path}\``);
     expect(document).toContain('staging');
     expect(document).toContain('production');
-    expect(document).toContain('Do not configure age-based automatic expiration');
+    expect(document).toContain(
+      'Do not configure age-based automatic expiration',
+    );
     expect(document).toContain('does not authorize provider selection');
     expect(document).toContain('Source completion does not imply');
     expect(document).not.toMatch(/aws\s+s3api/u);

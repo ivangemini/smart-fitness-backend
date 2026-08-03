@@ -5,10 +5,7 @@
   "resource": {
     "purpose": "private_media_quarantine_and_moderation_master",
     "bucketOrNamespace": "__REQUIRED_PRIVATE_BUCKET_OR_NAMESPACE__",
-    "keyPrefixes": [
-      "private/quarantine/v1/",
-      "private/moderation/v1/"
-    ],
+    "keyPrefixes": ["private/quarantine/v1/", "private/moderation/v1/"],
     "separateFromPublicDelivery": true
   },
   "access": {
@@ -20,9 +17,7 @@
     "browserUpload": {
       "enabledByPresignedPutOnly": true,
       "allowedMethods": ["PUT"],
-      "allowedOrigins": [
-        "__REQUIRED_EXACT_WEB_ORIGIN_OR_REMOVE_CORS__"
-      ],
+      "allowedOrigins": ["__REQUIRED_EXACT_WEB_ORIGIN_OR_REMOVE_CORS__"],
       "allowedHeaders": [
         "content-type",
         "x-amz-meta-smart-fitness-upload-scope"
