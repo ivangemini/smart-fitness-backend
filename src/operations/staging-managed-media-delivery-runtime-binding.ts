@@ -127,7 +127,7 @@ export const createStagingManagedMediaDeliveryRuntimeResources = async (
   if (
     config.NODE_ENV !== 'production' ||
     config.PRIVATE_OBJECT_STORAGE_PROVIDER !== 's3_compatible' ||
-    config.MEDIA_DELIVERY_PROVIDER !== 's3_compatible' ||
+    config.IMMUTABLE_MEDIA_DELIVERY_PROVIDER !== 's3_compatible' ||
     config.SOCIAL_MEDIA_UPLOADS_ENABLED ||
     config.PASSWORD_RESET_DELIVERY_ENABLED
   ) {
