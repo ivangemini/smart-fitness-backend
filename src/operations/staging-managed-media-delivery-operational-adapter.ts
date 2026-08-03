@@ -82,7 +82,7 @@ export const createStagingManagedMediaDeliveryOperationalAdapter = (
       );
       return dependencies.toOwnerAssetDto(row);
     },
-    prepareOwnedRecoveryLease: (ownerId, assetId) => {
+    prepareOwnedRecoveryLease: async (ownerId, assetId) => {
       const parsedAssetId = requireBoundIdentity(ownerId, assetId);
       return options.preparation.prepareOwnedRecoveryLease(
         syntheticOwnerId,
