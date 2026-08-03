@@ -239,9 +239,9 @@ describe('staging managed-media composition core', () => {
 
   it('redacts runtime preparation failures', async () => {
     const dependencies: StagingManagedMediaCompositionDependencies = {
-      prepareRuntime: vi.fn().mockRejectedValue(
-        new Error('secret-provider-configuration'),
-      ),
+      prepareRuntime: vi
+        .fn()
+        .mockRejectedValue(new Error('secret-provider-configuration')),
       authLeaseProvider: createAuthLeaseProvider({ events: [] }),
     };
 

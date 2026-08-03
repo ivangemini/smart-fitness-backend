@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
-import {
-  runStagingManagedMediaSmokeScenario,
-  type StagingManagedMediaSmokeAdapter,
-  type StagingManagedMediaSmokeEvidence,
-} from './staging-managed-media-smoke-scenario.js';
+import type {
+  StagingManagedMediaSmokeAdapter,
+  StagingManagedMediaSmokeEvidence,
+} from './staging-managed-media-smoke-contracts.js';
+import { runStagingManagedMediaSmokeScenario } from './staging-managed-media-smoke-scenario.js';
 import {
   parseStagingSmokePlan,
   stagingSmokeConfirmation,
@@ -84,22 +84,24 @@ export type StagingManagedMediaCompositionEvidence = {
   };
 };
 
-const emptyAuthEvidence = (): StagingManagedMediaCompositionEvidence['auth'] => ({
-  started: false,
-  outcome: 'not_run',
-  accountDeleted: false,
-  sessionRevocationVerified: false,
-});
+const emptyAuthEvidence =
+  (): StagingManagedMediaCompositionEvidence['auth'] => ({
+    started: false,
+    outcome: 'not_run',
+    accountDeleted: false,
+    sessionRevocationVerified: false,
+  });
 
-const emptyMediaEvidence = (): StagingManagedMediaCompositionEvidence['media'] => ({
-  started: false,
-  outcome: 'not_run',
-  capabilitiesRemainedDisabled: false,
-  assetDeleted: false,
-  replayVerified: false,
-  cleanupAttempted: false,
-  cleanupSucceeded: false,
-});
+const emptyMediaEvidence =
+  (): StagingManagedMediaCompositionEvidence['media'] => ({
+    started: false,
+    outcome: 'not_run',
+    capabilitiesRemainedDisabled: false,
+    assetDeleted: false,
+    replayVerified: false,
+    cleanupAttempted: false,
+    cleanupSucceeded: false,
+  });
 
 const summarizeMedia = (
   evidence: StagingManagedMediaSmokeEvidence,
