@@ -127,7 +127,9 @@ describe('staging managed-media moderation operational adapter', () => {
       harness.adapter.getOwnedAsset(otherOwnerId, assetId),
     ).rejects.toThrow('owner binding failed');
     expect(harness.worker.processOwnedAsset).not.toHaveBeenCalled();
-    expect(harness.preparation.prepareOwnedRecoveryLease).not.toHaveBeenCalled();
+    expect(
+      harness.preparation.prepareOwnedRecoveryLease,
+    ).not.toHaveBeenCalled();
     expect(harness.recovery.recoverExpiredOwnedAsset).not.toHaveBeenCalled();
     expect(harness.repository.getOwnedById).not.toHaveBeenCalled();
   });
@@ -145,7 +147,9 @@ describe('staging managed-media moderation operational adapter', () => {
       harness.adapter.recoverExpiredOwnedAsset(ownerId, 'not-an-asset-id'),
     ).rejects.toThrow();
     expect(harness.worker.processOwnedAsset).not.toHaveBeenCalled();
-    expect(harness.preparation.prepareOwnedRecoveryLease).not.toHaveBeenCalled();
+    expect(
+      harness.preparation.prepareOwnedRecoveryLease,
+    ).not.toHaveBeenCalled();
     expect(harness.recovery.recoverExpiredOwnedAsset).not.toHaveBeenCalled();
 
     harness.repository.getOwnedById.mockResolvedValueOnce(null as never);
