@@ -3,8 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-const TEMPLATE_PATH =
-  'deploy/operations/provider-rollout-order.template.json';
+const TEMPLATE_PATH = 'deploy/operations/provider-rollout-order.template.json';
 const DOCUMENT_PATH = 'docs/operations/provider-rollout-and-rollback.md';
 const WORKER_DOCUMENT_PATH = 'docs/operations/social-media-workers.md';
 
@@ -82,9 +81,7 @@ describe('provider rollout and rollback order template', () => {
     expect(template.exactBackendSha).toBe(
       '__REQUIRED_EXACT_GREEN_BACKEND_SHA__',
     );
-    expect(template.exactMobileSha).toBe(
-      '__REQUIRED_EXACT_GREEN_MOBILE_SHA__',
-    );
+    expect(template.exactMobileSha).toBe('__REQUIRED_EXACT_GREEN_MOBILE_SHA__');
 
     expect(authorization.executionAuthorizedByTemplate).toBe(false);
     expect(
@@ -147,7 +144,9 @@ describe('provider rollout and rollback order template', () => {
     const workerStartup = phaseById(phases, 'worker_startup');
     const enablement = phaseById(phases, 'capability_enablement');
 
-    expect(requireStringArray(workerStartup.startupOrder, 'startupOrder')).toEqual([
+    expect(
+      requireStringArray(workerStartup.startupOrder, 'startupOrder'),
+    ).toEqual([
       'upload_expiry_one_shot',
       'cleanup_one_shot',
       'delivery_recovery_one_shot',

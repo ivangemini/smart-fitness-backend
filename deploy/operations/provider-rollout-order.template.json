@@ -190,18 +190,13 @@
         "do_not_enable_on_degraded_readiness",
         "do_not_enable_by_credential_presence"
       ],
-      "enablementOrder": [
-        "password_reset_delivery",
-        "managed_media_uploads"
-      ]
+      "enablementOrder": ["password_reset_delivery", "managed_media_uploads"]
     },
     {
       "order": 9,
       "id": "post_enablement_verification",
       "mutationAllowedByTemplate": false,
-      "requires": [
-        "capability_enablement_complete_for_selected_capability"
-      ],
+      "requires": ["capability_enablement_complete_for_selected_capability"],
       "completionEvidence": [
         "capability_contract_enabled_and_ready",
         "health_and_error_rate_within_approved_bounds",

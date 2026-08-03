@@ -68,15 +68,15 @@ are environment-specific and remain external.
 
 Repository commands shown in existing documents are classified as follows:
 
-| Command                                      | Classification                                            |
-| -------------------------------------------- | --------------------------------------------------------- |
-| `npm run build`                              | Local/source build; non-destructive                       |
-| production configuration loading/validation | Read-only validation when pointed at an explicit target   |
-| `npm run social:media-worker-readiness`      | Read-only readiness manifest                              |
-| `npm run db:migrate`                         | Mutating; requires separate authorization and exact target |
-| `npm run start:production`                   | Mutating because it executes migrations before API start  |
-| worker process or timer start                | Mutating operational action; external authorization       |
-| capability flag change                      | Product activation action; external authorization         |
+| Command                                     | Classification                                             |
+| ------------------------------------------- | ---------------------------------------------------------- |
+| `npm run build`                             | Local/source build; non-destructive                        |
+| production configuration loading/validation | Read-only validation when pointed at an explicit target    |
+| `npm run social:media-worker-readiness`     | Read-only readiness manifest                               |
+| `npm run db:migrate`                        | Mutating; requires separate authorization and exact target |
+| `npm run start:production`                  | Mutating because it executes migrations before API start   |
+| worker process or timer start               | Mutating operational action; external authorization        |
+| capability flag change                      | Product activation action; external authorization          |
 
 Never use `npm run start:production` as a preflight check. Its implementation
 waits for PostgreSQL, runs `npm run db:migrate`, and only then starts the API.
