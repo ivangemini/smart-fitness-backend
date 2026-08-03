@@ -64,9 +64,9 @@ describe('staging managed-media moderation operational adapter', () => {
       assetId,
     );
     expect(harness.dependencies.toOwnerAssetDto).toHaveBeenCalledTimes(2);
-    await expect(
-      harness.adapter.verifyCapabilitiesDisabled(),
-    ).resolves.toBe(true);
+    await expect(harness.adapter.verifyCapabilitiesDisabled()).resolves.toBe(
+      true,
+    );
   });
 
   it('rejects owner drift before invoking worker or repository access', async () => {
