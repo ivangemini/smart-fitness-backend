@@ -171,7 +171,7 @@ describe('media calibration runner', () => {
       {
         classifier,
         ocr,
-        readImage: async (path) => ({
+        readImage: async ({ imagePath: path }) => ({
           image: Buffer.from([
             path.includes('one')
               ? 1

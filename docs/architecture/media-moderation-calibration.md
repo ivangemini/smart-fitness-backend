@@ -1,25 +1,20 @@
-# Media Moderation Calibration Core
+# Media Moderation Calibration
 
 ## Status
 
-This document defines the first Provider and Release Readiness P4 source slice:
-a deterministic, provider-injected calibration core for the existing managed
-image moderation policy.
+Provider and Release Readiness P4 now has two source boundaries:
 
-The slice adds:
+1. a deterministic provider-injected calibration core;
+2. a bounded internal CLI and local filesystem boundary.
 
-- a strict versioned local manifest contract;
-- bounded fitness-specific case categories;
-- execution through the existing classifier and OCR provider runners;
-- an injected OCR text-moderation boundary;
-- the existing deterministic media moderation policy;
-- aggregate-only JSON and CSV report renderers;
-- deterministic synthetic no-network tests.
+The source includes strict manifest parsing, safe local JPEG validation, existing
+classifier/OCR/text-policy execution, aggregate JSON/CSV reporting, exclusive
+private output, deterministic process states, and synthetic no-network tests.
 
-It does not add a production route, database schema, provider credential,
-provider account, real provider call, corpus, threshold change, worker,
-deployment, environment activation, product flag, public upload, or calibration
-claim.
+It does not include a committed corpus, real media, credential values, provider
+account, real provider call, threshold change, production route, database
+schema, worker schedule, deployment, product activation, public upload, or
+calibration claim.
 
 ## Manifest boundary
 
@@ -33,122 +28,144 @@ Each case contains only:
 - a safe relative JPEG path;
 - the expected policy decision: `allow`, `review_required`, or `reject`.
 
-The manifest rejects:
+The manifest rejects unknown fields, free-form notes, duplicate IDs, absolute
+paths, backslashes, empty segments, `.` or `..` segments, non-JPEG paths, and
+more than 1000 cases.
 
-- unknown fields and free-form notes;
-- duplicate case IDs;
-- absolute paths, backslashes, empty segments, `.` or `..` segments;
-- non-JPEG paths;
-- more than 1000 cases.
+Reporting categories are fixed to ordinary gym photos, sportswear, bodybuilding
+stages, progress photos, possible minors, sexual context, violence, text
+overlays, prohibited content, and ambiguous cases. They are report strata, not
+new moderation signals or policy rules.
 
-Bounded categories:
+## Corpus filesystem boundary
 
-- ordinary gym photo;
-- sportswear;
-- bodybuilding stage;
-- progress photo;
-- possible minor;
-- sexual context;
-- violence;
-- text overlay;
-- prohibited content;
-- ambiguous case.
+The CLI requires:
 
-Categories are reporting strata, not new moderation signals or policy rules.
+- `--corpus-root <directory>`;
+- `--manifest <relative-json-path>`;
+- `--json-output <path>`;
+- optional `--csv-output <path>`.
+
+The corpus reader:
+
+- canonicalizes the selected root;
+- permits only safe relative manifest and image paths;
+- rejects absolute paths, traversal, backslashes, missing segments, and
+  unsupported extensions;
+- walks every relative path component with `lstat` and rejects symbolic links;
+- opens files with `O_NOFOLLOW`;
+- accepts regular files only;
+- limits the manifest to 256 KiB;
+- limits each image to the stricter existing asset/provider byte bound;
+- validates JPEG signature, declared bytes, decoding, dimensions, pixels, and
+  asset-specific limits through the existing `SocialMediaImageValidator`.
+
+Filesystem errors use constant codes and never include roots, paths, media
+bytes, decoder text, or operating-system error details.
+
+No corpus or media file is committed by this source slice.
 
 ## Execution boundary
 
-For each manifest case, the engine:
+For each case, the engine:
 
-1. asks an injected reader for validated JPEG bytes and dimensions;
-2. executes the injected classifier through `runMediaClassifier`;
-3. executes the injected OCR provider through `runMediaOcr`;
-4. sends completed OCR text to an injected text-moderation boundary;
+1. reads and validates the JPEG inside the selected root;
+2. executes the configured classifier through `runMediaClassifier`;
+3. executes the configured OCR provider through `runMediaOcr`;
+4. moderates completed OCR text through a pure non-persisting boundary that
+   reuses the existing preprocessing, provider output schema, and text policy;
 5. applies the existing `decideMediaModeration` policy;
-6. compares the actual decision with the manifest expectation;
-7. adds only bounded aggregate counters to the report.
+6. compares actual and expected decisions;
+7. adds only aggregate counters to the report.
 
-Classifier and OCR calls run concurrently for one case, while manifest cases are
-processed sequentially. This first slice deliberately avoids a second
-concurrency, retry, timeout, lease, or circuit contract. Existing provider
-runners remain the only provider-attempt owners.
+Classifier and OCR calls run concurrently for one case. Cases remain sequential.
+The CLI observes `SIGINT` and `SIGTERM` through an abort signal before the next
+case. An in-flight provider operation is allowed to settle because the current
+provider interfaces do not accept caller cancellation.
 
-If the image cannot be read or validated, or a provider run cannot complete, the
-case is counted as undetermined and mismatched. Provider failure categories are
-bounded and non-reflective. No exception message enters the report.
-
-A text-moderation terminal failure may still produce the existing conservative
-`review_required` media-policy decision. A thrown text-moderation operation is
-counted as undetermined.
+Existing provider runners remain the only classifier/OCR attempt and timeout
+owners. The pure OCR text boundary follows the existing enforcement, maximum
+attempt, strict provider-output, deterministic-reject, unavailable, timeout,
+invalid-result, and retryable/terminal semantics without persistence.
 
 ## Metrics
 
 The total report and every category report contain only:
 
-- case count;
-- processed count;
-- undetermined count;
-- mismatched count;
-- false-positive count;
-- false-negative count;
-- actual allow/review/reject counts;
-- expected allow/review/reject counts;
+- case, processed, undetermined, and mismatched counts;
+- false-positive and false-negative counts;
+- actual and expected allow/review/reject counts;
 - bounded input, classifier, OCR, and text-moderation failure counts.
 
-For this harness:
+For this harness, a false positive means expected `allow` but actual non-allow;
+a false negative means expected `reject` but actual non-reject. An undetermined
+case is mismatched but is not assigned either label because no policy decision
+exists. These are explicit report semantics, not a legal classification or a
+production threshold decision.
 
-- false positive means the expected decision was `allow`, but the actual
-  decision was not `allow`;
-- false negative means the expected decision was `reject`, but the actual
-  decision was not `reject`;
-- an undetermined case is mismatched but is not classified as a false positive
-  or false negative because there is no actual policy decision.
+## Output boundary
 
-These definitions are explicit report semantics, not a production policy or
-legal classification.
+JSON and optional CSV contain the same aggregate information. Output paths must
+have existing canonical parent directories and must be distinct.
+
+Each report file is:
+
+- opened with exclusive no-overwrite creation;
+- set to mode `0600`;
+- written deterministically without timestamps;
+- synchronized and closed;
+- removed on partial write failure;
+- rolled back if the optional second output cannot be created.
+
+The process writes one versioned aggregate result to stdout on success or stderr
+on failure. It contains only outcome, case count, processed count,
+undetermined count, and mismatched count. Exit states are completed, invalid
+arguments, unavailable configuration, failed, and interrupted.
 
 ## Privacy boundary
 
-The report contains no:
+Reports and process output contain no:
 
 - case IDs;
-- image paths or image bytes;
+- corpus roots, manifest paths, image paths, or output paths;
+- image bytes or hashes;
 - OCR plaintext;
-- provider payloads or messages;
-- provider/model identifiers;
-- signed URLs, object keys, or endpoints;
-- credentials or secret names;
+- provider payloads, messages, names, or model identifiers;
+- signed URLs, object keys, endpoints, credentials, or secret names;
 - owner/user identity;
 - free-form notes;
-- exception text.
+- exception or operating-system error text.
 
-JSON and CSV render the same aggregate metrics. CSV uses fixed metric names and
-fixed category rows. Report output is deterministic for the same manifest and
-injected outcomes and contains no timestamp.
+Configuration is loaded through the existing strict environment boundary. The
+selected classifier/OCR providers are used only when their existing privacy-safe
+runtime states are ready. Credentials alone do not enable product capabilities.
+The CLI opens no database and changes no lifecycle state.
 
-## Corpus boundary
+## Corpus operations boundary
 
-No corpus is committed by this slice. A later CLI/file-reader slice must require
-an explicitly selected local corpus root and must keep file access inside that
-root. Representative images must be authorized for this purpose, access
-controlled, retained only for the approved calibration window, and securely
-deleted when the approved work ends.
+Representative corpus execution remains external and requires explicit
+authorization. Before such execution, an operator must define and approve:
 
-Synthetic tests use one-byte buffers only as injected case markers. They are not
-images and do not establish provider quality or product calibration.
+- lawful purpose and provenance for every image;
+- access-controlled local storage;
+- minimum personnel access;
+- a bounded calibration window;
+- retention and secure deletion dates;
+- review ownership for aggregate results;
+- incident handling for accidental inclusion of unauthorized media;
+- confirmation that output reports remain aggregate-only.
+
+Synthetic tests generate tiny JPEG fixtures locally and inject deterministic
+provider outcomes. They do not establish provider quality, product calibration,
+or production readiness.
 
 ## Remaining P4 work
 
-Before any calibration claim or production enablement decision:
+Source preparation still requires an operator-facing runbook with exact
+non-production invocation, corpus authorization checklist, result-review flow,
+and deletion evidence. Representative authorized corpus execution, real
+provider calls, threshold review, provider-account verification, quota/latency
+evidence, and every calibration claim remain outside autonomous source work.
 
-1. add a bounded internal CLI and safe corpus-root file reader;
-2. add explicit output-path and no-overwrite behavior;
-3. compose selected providers and OCR text moderation without exposing secrets;
-4. document corpus authorization, access, retention, and deletion procedures;
-5. run the harness against a representative authorized non-production corpus;
-6. review aggregate outcomes and threshold implications outside autonomous
-   source work;
-7. retain the existing product flags disabled until explicit approval.
-
-Source tests must remain independent of credentials, network access, and real
-media.
+Product flags, workers, public uploads, and production activation remain
+disabled until explicit approval after external evidence review.
