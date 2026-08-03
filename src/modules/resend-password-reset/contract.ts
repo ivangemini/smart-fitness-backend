@@ -66,6 +66,12 @@ const invalidRequest = (): never => {
   throw new ResendPasswordResetContractError('invalid_request');
 };
 
+const parseBoundedEmail = (value: string): string => {
+  const parsed = boundedEmail.safeParse(value);
+  if (!parsed.success) return invalidRequest();
+  return parsed.data;
+};
+
 const validateSecret = (value: string): void => {
   if (
     !value ||
@@ -121,9 +127,8 @@ export const buildResendPasswordResetRequest = (
 ): ResendPasswordResetRequest => {
   validateSecret(input.apiKey);
   validateToken(input.token);
-  const email = boundedEmail.safeParse(input.email);
-  const fromAddress = boundedEmail.safeParse(input.fromAddress);
-  if (!email.success || !fromAddress.success) invalidRequest();
+  const email = parseBoundedEmail(input.email);
+  const fromAddress = parseBoundedEmail(input.fromAddress);
   if (
     !(input.expiresAt instanceof Date) ||
     Number.isNaN(input.expiresAt.getTime())
@@ -138,8 +143,8 @@ export const buildResendPasswordResetRequest = (
   });
   const body = Buffer.from(
     JSON.stringify({
-      from: fromAddress.data,
-      to: [email.data],
+      from: fromAddress,
+      to: [email],
       subject: template.subject,
       html: template.html,
       text: template.text,
@@ -156,7 +161,7 @@ export const buildResendPasswordResetRequest = (
     headers: {
       authorization: `Bearer ${input.apiKey}`,
       'content-type': 'application/json',
-      'idempotency-key': buildIdempotencyKey(email.data, input.token),
+      'idempotency-key': buildIdempotencyKey(email, input.token),
       'user-agent': RESEND_PASSWORD_RESET_USER_AGENT,
     },
     body,
