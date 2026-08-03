@@ -11,7 +11,7 @@ import type { StagingSmokePlan } from '../src/operations/staging-smoke-runner.js
 const plan: StagingSmokePlan = {
   schemaVersion: 'smart-fitness.staging-smoke-plan.v1',
   targetEnvironment: 'staging',
-  changeId: 'delivery-runtime-binding-2026-08-03',
+  changeId: 'delivery-runtime-binding-2026-08-04',
   exactBackendSha: 'e'.repeat(40),
   apiBaseUrl: 'https://staging-api.example.test',
   allowedHostname: 'staging-api.example.test',
@@ -77,10 +77,12 @@ const createHarness = () => {
   const pool = { end: vi.fn(async () => undefined) };
   const db = { kind: 'db' } as never;
   const worker = { processOwnedAsset: vi.fn() };
+  const preparation = { prepareOwnedRecoveryLease: vi.fn() };
   const recovery = { recoverExpiredOwnedAsset: vi.fn() };
   const adapter = {
     verifyCapabilitiesDisabled: vi.fn(),
     processOwnedAsset: vi.fn(),
+    prepareOwnedRecoveryLease: vi.fn(),
     recoverExpiredOwnedAsset: vi.fn(),
     getOwnedAsset: vi.fn(),
   };
@@ -90,6 +92,7 @@ const createHarness = () => {
     verifyCapabilitiesDisabled: vi.fn(async () => true),
     createDatabase: vi.fn(() => ({ db, pool }) as never),
     createWorker: vi.fn(() => worker),
+    createPreparation: vi.fn(() => preparation),
     createRecovery: vi.fn(() => recovery),
     createAdapter: vi.fn(() => adapter),
   };
@@ -98,6 +101,7 @@ const createHarness = () => {
     pool,
     db,
     worker,
+    preparation,
     recovery,
     adapter,
     dependencies,
@@ -105,7 +109,7 @@ const createHarness = () => {
 };
 
 describe('staging managed-media delivery runtime binding', () => {
-  it('shares one configured runtime across delivery processing and recovery', async () => {
+  it('shares one configured runtime across delivery processing, preparation, and recovery', async () => {
     const harness = createHarness();
     const resources = await createStagingManagedMediaDeliveryRuntimeResources(
       plan,
@@ -127,6 +131,9 @@ describe('staging managed-media delivery runtime binding', () => {
       storage: harness.providerRuntime.objectStorageProvider,
       delivery: harness.providerRuntime.mediaDeliveryProvider,
     });
+    expect(harness.dependencies.createPreparation).toHaveBeenCalledWith({
+      db: harness.db,
+    });
     expect(harness.dependencies.createRecovery).toHaveBeenCalledWith({
       db: harness.db,
       delivery: harness.providerRuntime.mediaDeliveryProvider,
@@ -139,6 +146,7 @@ describe('staging managed-media delivery runtime binding', () => {
       db: harness.db,
       syntheticOwnerId: ownerId,
       worker: harness.worker,
+      preparation: harness.preparation,
       recovery: harness.recovery,
       verifyCapabilitiesDisabled: expect.any(Function),
     });
@@ -239,19 +247,22 @@ describe('staging managed-media delivery runtime binding', () => {
     expect(harness.dependencies.createDatabase).not.toHaveBeenCalled();
   });
 
-  it('closes the database when recovery construction fails', async () => {
-    const harness = createHarness();
-    vi.mocked(harness.dependencies.createRecovery).mockImplementation(() => {
-      throw new Error(`secret=${'x'.repeat(64)}`);
-    });
+  it.each(['createPreparation', 'createRecovery'] as const)(
+    'closes the database when %s construction fails',
+    async (dependencyKey) => {
+      const harness = createHarness();
+      vi.mocked(harness.dependencies[dependencyKey]).mockImplementation(() => {
+        throw new Error(`secret=${'x'.repeat(64)}`);
+      });
 
-    await expect(
-      createStagingManagedMediaDeliveryRuntimeResources(
-        plan,
-        {},
-        harness.dependencies,
-      ),
-    ).rejects.toThrow();
-    expect(harness.pool.end).toHaveBeenCalledTimes(1);
-  });
+      await expect(
+        createStagingManagedMediaDeliveryRuntimeResources(
+          plan,
+          {},
+          harness.dependencies,
+        ),
+      ).rejects.toThrow();
+      expect(harness.pool.end).toHaveBeenCalledTimes(1);
+    },
+  );
 });
