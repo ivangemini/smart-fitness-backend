@@ -20,15 +20,22 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Format and validate focused slice
+      - name: Move, format, and validate focused slice
         shell: bash
         run: |
+          mkdir -p tests
+          sed \
+            -e "s#from './staging-auth-smoke-scenario.js'#from '../src/operations/staging-auth-smoke-scenario.js'#" \
+            -e "s#from './staging-smoke-runner.js'#from '../src/operations/staging-smoke-runner.js'#" \
+            src/operations/staging-auth-smoke-scenario.test.ts \
+            > tests/staging-auth-smoke-scenario.test.ts
+          rm src/operations/staging-auth-smoke-scenario.test.ts
           npx prettier --write \
             docs/operations/staging-auth-smoke-scenario.md \
             src/operations/staging-auth-smoke-scenario.ts \
-            src/operations/staging-auth-smoke-scenario.test.ts
+            tests/staging-auth-smoke-scenario.test.ts
           npm run build
-          npx vitest run src/operations/staging-auth-smoke-scenario.test.ts
+          npx vitest run tests/staging-auth-smoke-scenario.test.ts
           git show origin/main:.github/workflows/ci.yml > .github/workflows/ci.yml
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
@@ -36,6 +43,7 @@ jobs:
             docs/operations/staging-auth-smoke-scenario.md \
             src/operations/staging-auth-smoke-scenario.ts \
             src/operations/staging-auth-smoke-scenario.test.ts \
+            tests/staging-auth-smoke-scenario.test.ts \
             .github/workflows/ci.yml
           git commit -m "feat: add secret-safe staging auth scenario"
           git push
