@@ -18,6 +18,10 @@ import {
   type StagingManagedMediaDeliveryOperationalAdapterOptions,
 } from './staging-managed-media-delivery-operational-adapter.js';
 import {
+  createStagingManagedMediaDeliveryRecoveryPreparationService,
+  type StagingManagedMediaDeliveryPreparationAdapter,
+} from './staging-managed-media-delivery-recovery-preparation.js';
+import {
   runStagingSmoke,
   stagingSmokeConfirmation,
   type StagingSmokePlan,
@@ -62,6 +66,9 @@ export type StagingManagedMediaDeliveryRuntimeBindingDependencies = {
     storage: PrivateObjectStorageProvider;
     delivery: ManagedMediaDeliveryProvider;
   }): DeliveryWorkerPort;
+  createPreparation(input: {
+    db: RepositoryDb;
+  }): StagingManagedMediaDeliveryPreparationAdapter;
   createRecovery(input: {
     db: RepositoryDb;
     delivery: ManagedMediaDeliveryProvider;
@@ -104,6 +111,8 @@ const defaultDependencies: StagingManagedMediaDeliveryRuntimeBindingDependencies
     createDatabase: (databaseUrl) => createDatabase(databaseUrl),
     createWorker: ({ db, storage, delivery }) =>
       createSocialMediaDeliveryWorker(db, storage, delivery),
+    createPreparation: ({ db }) =>
+      createStagingManagedMediaDeliveryRecoveryPreparationService(db),
     createRecovery: ({ db, delivery }) =>
       createSocialMediaDeliveryRecoveryService(db, delivery),
     createAdapter: (options) =>
@@ -163,6 +172,7 @@ export const createStagingManagedMediaDeliveryRuntimeResources = async (
       storage: providerRuntime.objectStorageProvider!,
       delivery,
     });
+    const preparation = dependencies.createPreparation({ db: database.db });
     const recovery = dependencies.createRecovery({
       db: database.db,
       delivery,
@@ -181,6 +191,7 @@ export const createStagingManagedMediaDeliveryRuntimeResources = async (
             db: database.db,
             syntheticOwnerId,
             worker,
+            preparation,
             recovery,
             verifyCapabilitiesDisabled,
           }),
