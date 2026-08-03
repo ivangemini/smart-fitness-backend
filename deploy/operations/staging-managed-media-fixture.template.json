@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "smart-fitness.staging-managed-media-fixture.v1",
+  "fixtureId": "synthetic-__REQUIRED_CHANGE_SLUG__-avatar-1",
+  "idempotencyKey": "synthetic-__REQUIRED_CHANGE_SLUG__-avatar-idempotency-1",
+  "assetType": "avatar",
+  "mediaType": "image/png",
+  "allowedUploadHostname": "__REQUIRED_SIGNED_UPLOAD_HOSTNAME__"
+}
