@@ -207,7 +207,11 @@ describe('staging managed-media delivery observation', () => {
   it('fails closed when the descriptor uses an untrusted hostname', async () => {
     const adapter = createAdapter();
 
-    const evidence = await run(adapter, stagingSmokeConfirmation(plan), 'cdn.example.test');
+    const evidence = await run(
+      adapter,
+      stagingSmokeConfirmation(plan),
+      'cdn.example.test',
+    );
 
     expect(evidence).toMatchObject({
       outcome: 'failed',
@@ -244,18 +248,26 @@ describe('staging managed-media delivery observation', () => {
     const adapter = createAdapter();
     vi.mocked(adapter.observePublicVariant)
       .mockImplementation(async (url: string) => availableObservation(url))
-      .mockResolvedValueOnce(availableObservation(
-        createDeliveredAsset().publicDescriptor.variants.avatar_64.url,
-      ))
-      .mockResolvedValueOnce(availableObservation(
-        createDeliveredAsset().publicDescriptor.variants.avatar_128.url,
-      ))
-      .mockResolvedValueOnce(availableObservation(
-        createDeliveredAsset().publicDescriptor.variants.avatar_256.url,
-      ))
-      .mockResolvedValueOnce(availableObservation(
-        createDeliveredAsset().publicDescriptor.variants.avatar_512.url,
-      ))
+      .mockResolvedValueOnce(
+        availableObservation(
+          createDeliveredAsset().publicDescriptor.variants.avatar_64.url,
+        ),
+      )
+      .mockResolvedValueOnce(
+        availableObservation(
+          createDeliveredAsset().publicDescriptor.variants.avatar_128.url,
+        ),
+      )
+      .mockResolvedValueOnce(
+        availableObservation(
+          createDeliveredAsset().publicDescriptor.variants.avatar_256.url,
+        ),
+      )
+      .mockResolvedValueOnce(
+        availableObservation(
+          createDeliveredAsset().publicDescriptor.variants.avatar_512.url,
+        ),
+      )
       .mockResolvedValueOnce({
         ...availableObservation(
           createDeliveredAsset().publicDescriptor.variants.avatar_64.url,
@@ -276,8 +288,8 @@ describe('staging managed-media delivery observation', () => {
 
   it('fails when a deleted variant remains observable', async () => {
     const adapter = createAdapter();
-    vi.mocked(adapter.observePublicVariant).mockImplementation(async (url: string) =>
-      availableObservation(url),
+    vi.mocked(adapter.observePublicVariant).mockImplementation(
+      async (url: string) => availableObservation(url),
     );
 
     const evidence = await run(adapter);

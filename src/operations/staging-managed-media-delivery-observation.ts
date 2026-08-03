@@ -105,7 +105,8 @@ const observationSchema = z
   })
   .strict();
 
-const immutableCachePattern = /(?:^|,)\s*public\s*(?:,|$).*max-age=(?:31536000|[3-9]\d{7,})\b.*(?:^|,)\s*immutable\s*(?:,|$)/iu;
+const immutableCachePattern =
+  /(?:^|,)\s*public\s*(?:,|$).*max-age=(?:31536000|[3-9]\d{7,})\b.*(?:^|,)\s*immutable\s*(?:,|$)/iu;
 const forbiddenPublicScopePattern =
   /private|quarantine|signature|credential|token|x-amz-|signed/i;
 
@@ -160,7 +161,12 @@ const parseDeletedAsset = (
 
 const variantEntries = (asset: SocialMediaOwnerAssetDto) =>
   Object.entries(asset.publicDescriptor!.variants) as Array<
-    [SocialMediaVariantName, NonNullable<(typeof asset.publicDescriptor)['variants'][SocialMediaVariantName]>]
+    [
+      SocialMediaVariantName,
+      NonNullable<
+        (typeof asset.publicDescriptor)['variants'][SocialMediaVariantName]
+      >,
+    ]
   >;
 
 const validatePublicUrl = (
@@ -217,7 +223,7 @@ export const runStagingManagedMediaDeliveryObservation = async ({
   adapter,
   now = () => new Date(),
 }: StagingManagedMediaDeliveryObservationInput): Promise<StagingManagedMediaDeliveryObservationEvidence> => {
-  let plan: StagingSmokePlan;
+  let plan : StagingSmokePlan;
   let syntheticOwnerId: string;
   let assetId: string;
   let trustedDeliveryHostname: string;
@@ -249,7 +255,10 @@ export const runStagingManagedMediaDeliveryObservation = async ({
   let variantCount = 0;
   let delivered: SocialMediaOwnerAssetDto | undefined;
   let entries: ReturnType<typeof variantEntries> = [];
-  const firstObservations = new Map<string, StagingManagedMediaPublicVariantObservation>();
+  const firstObservations = new Map<
+    string,
+    StagingManagedMediaPublicVariantObservation
+  >();
 
   try {
     capabilitiesBefore = await adapter.verifyCapabilitiesDisabled();
@@ -272,10 +281,9 @@ export const runStagingManagedMediaDeliveryObservation = async ({
       trustedHostnameVerified = entries.every(([, variant]) =>
         validatePublicUrl(variant.url, trustedDeliveryHostname),
       );
-      privateScopeLeakageRejected =
-        !forbiddenPublicScopePattern.test(
-          JSON.stringify(delivered.publicDescriptor),
-        );
+      privateScopeLeakageRejected = !forbiddenPublicScopePattern.test(
+        JSON.stringify(delivered.publicDescriptor),
+      );
       if (
         !descriptorVerified ||
         !trustedHostnameVerified ||
@@ -318,7 +326,10 @@ export const runStagingManagedMediaDeliveryObservation = async ({
           await adapter.observePublicVariant(variant.url),
           variant.contentHash,
         );
-        if (JSON.stringify(firstObservations.get(name)) !== JSON.stringify(replay)) {
+        if (
+          JSON.stringify(firstObservations.get(name)) !==
+          JSON.stringify(replay)
+        ) {
           replayVerified = false;
         }
       }
@@ -380,7 +391,8 @@ export const runStagingManagedMediaDeliveryObservation = async ({
     try {
       capabilitiesAfter = await adapter.verifyCapabilitiesDisabled();
       steps[7]!.outcome = capabilitiesAfter ? 'passed' : 'failed';
-      if (!capabilitiesAfter && !failureStage) failureStage = 'capabilities_after';
+      if (!capabilitiesAfter && !failureStage)
+        failureStage = 'capabilities_after';
     } catch {
       steps[7]!.outcome = 'failed';
       if (!failureStage) failureStage = 'capabilities_after';
