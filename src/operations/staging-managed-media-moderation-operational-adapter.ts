@@ -9,6 +9,7 @@ import type {
 import { toSocialMediaOwnerAssetDto } from '../services/social-media-upload/index.js';
 import type { StagingManagedMediaModerationProcessingAdapter } from './staging-managed-media-moderation-processing.js';
 import type { StagingManagedMediaModerationRecoveryAdapter } from './staging-managed-media-moderation-recovery.js';
+import type { StagingManagedMediaModerationPreparationAdapter } from './staging-managed-media-moderation-recovery-preparation.js';
 
 const ownerIdSchema = z.string().uuid();
 const assetIdSchema = z.string().uuid();
@@ -32,7 +33,8 @@ type ModerationRepositoryPort = {
 
 export type StagingManagedMediaModerationOperationalAdapter =
   StagingManagedMediaModerationProcessingAdapter &
-    StagingManagedMediaModerationRecoveryAdapter;
+    StagingManagedMediaModerationRecoveryAdapter &
+    StagingManagedMediaModerationPreparationAdapter;
 
 export type StagingManagedMediaModerationOperationalDependencies = {
   createRepository(db: RepositoryDb): ModerationRepositoryPort;
@@ -45,6 +47,7 @@ export type StagingManagedMediaModerationOperationalAdapterOptions = {
   syntheticOwnerId: string;
   worker: ModerationWorkerPort;
   recovery: ModerationRecoveryPort;
+  preparation: StagingManagedMediaModerationPreparationAdapter;
   verifyCapabilitiesDisabled(): Promise<boolean>;
 };
 
@@ -84,6 +87,13 @@ export const createStagingManagedMediaModerationOperationalAdapter = (
         parsedAssetId,
       );
       return dependencies.toOwnerAssetDto(row);
+    },
+    prepareExpiredOwnedAsset: (ownerId, assetId) => {
+      const parsedAssetId = requireBoundIdentity(ownerId, assetId);
+      return options.preparation.prepareExpiredOwnedAsset(
+        syntheticOwnerId,
+        parsedAssetId,
+      );
     },
     recoverExpiredOwnedAsset: async (ownerId, assetId) => {
       const parsedAssetId = requireBoundIdentity(ownerId, assetId);
