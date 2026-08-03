@@ -29,11 +29,7 @@ export const STAGING_MANAGED_MEDIA_MODERATION_COMPOSITION_EVIDENCE_VERSION =
   'smart-fitness.staging-managed-media-moderation-composition-evidence.v1' as const;
 
 export type StagingManagedMediaModerationCompositionFailureStage =
-  | 'runtime'
-  | 'auth'
-  | 'media'
-  | 'moderation'
-  | 'runtime_close';
+  'runtime' | 'auth' | 'media' | 'moderation' | 'runtime_close';
 
 export type StagingManagedMediaModerationCompositionEvidence = {
   schemaVersion: typeof STAGING_MANAGED_MEDIA_MODERATION_COMPOSITION_EVIDENCE_VERSION;
@@ -239,8 +235,7 @@ export const runStagingManagedMediaModerationComposition = async ({
   let media = emptyMedia();
   let moderation = emptyModeration();
   let failureStage:
-    | StagingManagedMediaModerationCompositionFailureStage
-    | undefined;
+    StagingManagedMediaModerationCompositionFailureStage | undefined;
 
   try {
     resources = await dependencies.prepareRuntime(plan, env);
