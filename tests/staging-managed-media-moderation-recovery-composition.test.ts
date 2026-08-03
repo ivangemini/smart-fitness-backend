@@ -70,15 +70,14 @@ const passingMedia = (): StagingManagedMediaSmokeEvidence =>
     cleanupSucceeded: false,
   }) as StagingManagedMediaSmokeEvidence;
 
-const passingRecovery =
-  (): StagingManagedMediaModerationRecoveryEvidence =>
-    ({
-      outcome: 'passed',
-      capabilitiesRemainedDisabled: true,
-      recoveryVerified: true,
-      replayVerified: true,
-      ownerReadVerified: true,
-    }) as StagingManagedMediaModerationRecoveryEvidence;
+const passingRecovery = (): StagingManagedMediaModerationRecoveryEvidence =>
+  ({
+    outcome: 'passed',
+    capabilitiesRemainedDisabled: true,
+    recoveryVerified: true,
+    replayVerified: true,
+    ownerReadVerified: true,
+  }) as StagingManagedMediaModerationRecoveryEvidence;
 
 const createHarness = (options?: {
   runtimeReady?: boolean;
@@ -391,18 +390,19 @@ describe('staging managed-media moderation recovery composition', () => {
     });
   });
 
-  it('redacts thrown recovery failures into bounded preparation failure', async () => {
+  it('redacts thrown recovery failures into bounded recovery failure', async () => {
     const harness = createHarness({ recoveryFailure: true });
 
     const evidence = await runHarness(harness);
 
     expect(evidence).toMatchObject({
       outcome: 'failed',
-      failureStage: 'preparation',
+      failureStage: 'recovery',
       preparation: {
-        outcome: 'failed',
-        expiredProcessingLeasePrepared: false,
+        outcome: 'passed',
+        expiredProcessingLeasePrepared: true,
       },
+      recovery: { started: false, outcome: 'not_run' },
       runtime: { closed: true },
     });
     expect(JSON.stringify(evidence)).not.toContain('provider=');
