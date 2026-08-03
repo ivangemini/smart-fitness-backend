@@ -117,31 +117,32 @@ const createTextModerator = (
   });
 };
 
-const defaultDependencies: StagingManagedMediaModerationRuntimeBindingDependencies = {
-  loadConfig: (env) => loadEnv(env),
-  createProviderRuntime: (config) => createProviderRuntime(config),
-  verifyCapabilitiesDisabled: verifyReleasedCapabilitiesDisabled,
-  createDatabase: (databaseUrl) => createDatabase(databaseUrl),
-  createTextModerator,
-  createWorker: ({
-    db,
-    storage,
-    classifierProvider,
-    ocrProvider,
-    textModerator,
-    options,
-  }) =>
-    createSocialMediaModerationWorker(
+const defaultDependencies: StagingManagedMediaModerationRuntimeBindingDependencies =
+  {
+    loadConfig: (env) => loadEnv(env),
+    createProviderRuntime: (config) => createProviderRuntime(config),
+    verifyCapabilitiesDisabled: verifyReleasedCapabilitiesDisabled,
+    createDatabase: (databaseUrl) => createDatabase(databaseUrl),
+    createTextModerator,
+    createWorker: ({
       db,
       storage,
       classifierProvider,
       ocrProvider,
       textModerator,
       options,
-    ),
-  createAdapter: (options) =>
-    createStagingManagedMediaModerationOperationalAdapter(options),
-};
+    }) =>
+      createSocialMediaModerationWorker(
+        db,
+        storage,
+        classifierProvider,
+        ocrProvider,
+        textModerator,
+        options,
+      ),
+    createAdapter: (options) =>
+      createStagingManagedMediaModerationOperationalAdapter(options),
+  };
 
 const localCapabilitiesDisabled = (runtime: ProviderRuntime): boolean =>
   providerCapabilityKeys.every(
@@ -169,8 +170,7 @@ const configuredModerationReady = (runtime: ProviderRuntime): boolean => {
 export const createStagingManagedMediaModerationRuntimeResources = async (
   plan: StagingSmokePlan,
   env: NodeJS.ProcessEnv,
-  dependencies: StagingManagedMediaModerationRuntimeBindingDependencies =
-    defaultDependencies,
+  dependencies: StagingManagedMediaModerationRuntimeBindingDependencies = defaultDependencies,
 ): Promise<StagingManagedMediaModerationRuntimeResources> => {
   const config = dependencies.loadConfig(env);
   if (
