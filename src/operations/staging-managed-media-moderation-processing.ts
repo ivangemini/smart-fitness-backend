@@ -15,10 +15,7 @@ export const STAGING_MANAGED_MEDIA_MODERATION_PROCESSING_EVIDENCE_VERSION =
   'smart-fitness.staging-managed-media-moderation-processing-evidence.v1' as const;
 
 export type StagingManagedMediaModerationDecision =
-  | 'allow'
-  | 'review_required'
-  | 'reject'
-  | 'not_observed';
+  'allow' | 'review_required' | 'reject' | 'not_observed';
 
 export type StagingManagedMediaModerationProcessingStepId =
   | 'capabilities_before'
@@ -160,9 +157,7 @@ export const runStagingManagedMediaModerationProcessing = async ({
 
   const startedAt = now().toISOString();
   const steps = createSteps();
-  let failureStage:
-    | StagingManagedMediaModerationProcessingStepId
-    | undefined;
+  let failureStage: StagingManagedMediaModerationProcessingStepId | undefined;
   let capabilitiesBefore = false;
   let capabilitiesAfter = false;
   let processingVerified = false;
@@ -247,8 +242,7 @@ export const runStagingManagedMediaModerationProcessing = async ({
     ownerReadVerified;
 
   return {
-    schemaVersion:
-      STAGING_MANAGED_MEDIA_MODERATION_PROCESSING_EVIDENCE_VERSION,
+    schemaVersion: STAGING_MANAGED_MEDIA_MODERATION_PROCESSING_EVIDENCE_VERSION,
     targetEnvironment: 'staging',
     changeId: plan.changeId,
     exactBackendSha: plan.exactBackendSha,
