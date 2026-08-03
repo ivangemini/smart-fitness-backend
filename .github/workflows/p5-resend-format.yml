@@ -1,0 +1,47 @@
+name: P5 Resend formatting
+
+on:
+  push:
+    branches:
+      - agent/p5-resend-composition-readiness
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/p5-resend-composition-readiness
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply type narrowing and repository Prettier
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          path = Path('src/config/provider-env.ts')
+          content = path.read_text()
+          old = "const isTrustedResetRouteUrl = (value: string | undefined): boolean => {"
+          new = "const isTrustedResetRouteUrl = (\n  value: string | undefined,\n): value is string => {"
+          if old not in content:
+              raise SystemExit('Expected type-guard source was not found')
+          path.write_text(content.replace(old, new, 1))
+          PY
+          npx prettier --write \
+            src/app/resend-provider-runtime.test.ts \
+            src/config/provider-env.ts
+      - name: Commit formatted source
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add src/app/resend-provider-runtime.test.ts src/config/provider-env.ts
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: format Resend provider composition"
+          git push origin HEAD:agent/p5-resend-composition-readiness
