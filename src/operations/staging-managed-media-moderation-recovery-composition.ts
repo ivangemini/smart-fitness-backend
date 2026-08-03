@@ -31,12 +31,7 @@ export const STAGING_MANAGED_MEDIA_MODERATION_RECOVERY_COMPOSITION_EVIDENCE_VERS
   'smart-fitness.staging-managed-media-moderation-recovery-composition-evidence.v1' as const;
 
 export type StagingManagedMediaModerationRecoveryCompositionFailureStage =
-  | 'runtime'
-  | 'auth'
-  | 'media'
-  | 'preparation'
-  | 'recovery'
-  | 'runtime_close';
+  'runtime' | 'auth' | 'media' | 'preparation' | 'recovery' | 'runtime_close';
 
 type RecoveryCallbackResult = {
   preparationOutcome: 'passed' | 'failed';
@@ -108,7 +103,9 @@ export type StagingManagedMediaModerationRecoveryCompositionDependencies = {
 
 export class StagingManagedMediaModerationRecoveryCompositionError extends Error {
   constructor() {
-    super('Staging managed-media moderation recovery composition input is invalid');
+    super(
+      'Staging managed-media moderation recovery composition input is invalid',
+    );
     this.name = 'StagingManagedMediaModerationRecoveryCompositionError';
   }
 }
@@ -116,7 +113,9 @@ export class StagingManagedMediaModerationRecoveryCompositionError extends Error
 const waitForLeaseExpiry = async (leaseExpiresAt: Date): Promise<void> => {
   const delayMs = Math.max(0, leaseExpiresAt.getTime() - Date.now() + 1);
   if (delayMs > MAX_RECOVERY_LEASE_WAIT_MS) {
-    throw new Error('Synthetic moderation lease wait is outside bounded limits');
+    throw new Error(
+      'Synthetic moderation lease wait is outside bounded limits',
+    );
   }
   if (delayMs === 0) return;
   await new Promise<void>((resolve) => setTimeout(resolve, delayMs));
@@ -282,8 +281,7 @@ export const runStagingManagedMediaModerationRecoveryComposition = async ({
   let preparation = emptyPreparation();
   let recovery = emptyRecovery();
   let failureStage:
-    | StagingManagedMediaModerationRecoveryCompositionFailureStage
-    | undefined;
+    StagingManagedMediaModerationRecoveryCompositionFailureStage | undefined;
 
   try {
     resources = await dependencies.prepareRuntime(plan, env);
