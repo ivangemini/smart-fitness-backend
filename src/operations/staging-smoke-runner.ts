@@ -100,15 +100,20 @@ const validateBaseUrl = (plan: StagingSmokePlan): URL => {
   const hostname = url.hostname.toLowerCase();
   const allowedHostname = plan.allowedHostname.toLowerCase();
 
-  if (url.protocol !== 'https:') throw new Error('staging smoke requires HTTPS');
+  if (url.protocol !== 'https:')
+    throw new Error('staging smoke requires HTTPS');
   if (url.username || url.password) {
     throw new Error('staging smoke URL must not contain credentials');
   }
   if (url.pathname !== '/' || url.search || url.hash) {
-    throw new Error('staging smoke base URL must not contain path, query, or hash');
+    throw new Error(
+      'staging smoke base URL must not contain path, query, or hash',
+    );
   }
   if (hostname !== allowedHostname) {
-    throw new Error('staging smoke hostname does not match the allowed hostname');
+    throw new Error(
+      'staging smoke hostname does not match the allowed hostname',
+    );
   }
   if (forbiddenHostnames.has(hostname)) {
     throw new Error('staging smoke refuses production and local hostnames');
@@ -120,7 +125,10 @@ const validateBaseUrl = (plan: StagingSmokePlan): URL => {
   return url;
 };
 
-const validateStep = (step: StagingSmokeStep, fixtureNamespace: string): void => {
+const validateStep = (
+  step: StagingSmokeStep,
+  fixtureNamespace: string,
+): void => {
   if (!step.path.startsWith('/health') && !step.path.startsWith('/v1/')) {
     throw new Error(`smoke step ${step.id} uses an unsupported path`);
   }
@@ -133,7 +141,9 @@ const validateStep = (step: StagingSmokeStep, fixtureNamespace: string): void =>
   if (step.body !== undefined) {
     const serialized = JSON.stringify(step.body);
     if (!serialized.includes(fixtureNamespace)) {
-      throw new Error(`smoke step ${step.id} body must reference the synthetic fixture namespace`);
+      throw new Error(
+        `smoke step ${step.id} body must reference the synthetic fixture namespace`,
+      );
     }
   }
 };
@@ -147,7 +157,8 @@ export const parseStagingSmokePlan = (input: unknown): StagingSmokePlan => {
   if (plan.steps.length > plan.maxSteps) {
     throw new Error('staging smoke plan exceeds its declared step limit');
   }
-  for (const step of plan.steps) validateStep(step, plan.syntheticFixtureNamespace);
+  for (const step of plan.steps)
+    validateStep(step, plan.syntheticFixtureNamespace);
   return plan;
 };
 
@@ -157,7 +168,9 @@ const defaultTransport: StagingSmokeTransport = async (request) => {
   try {
     const response = await fetch(request.url, {
       method: request.method,
-      headers: request.body ? { 'content-type': 'application/json' } : undefined,
+      headers: request.body
+        ? { 'content-type': 'application/json' }
+        : undefined,
       body: request.body ? JSON.stringify(request.body) : undefined,
       redirect: 'error',
       signal: controller.signal,
@@ -183,7 +196,9 @@ export const runStagingSmoke = async ({
 }): Promise<StagingSmokeEvidence> => {
   const plan = parseStagingSmokePlan(input);
   if (confirmation !== stagingSmokeConfirmation(plan)) {
-    throw new Error('staging smoke confirmation does not match target, change, and SHA');
+    throw new Error(
+      'staging smoke confirmation does not match target, change, and SHA',
+    );
   }
 
   const baseUrl = validateBaseUrl(plan);

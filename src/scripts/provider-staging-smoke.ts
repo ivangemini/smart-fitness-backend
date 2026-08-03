@@ -38,7 +38,10 @@ const main = async (): Promise<void> => {
 };
 
 main().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : 'unknown staging smoke failure';
-  process.stderr.write(`${JSON.stringify({ outcome: 'failed', error: message })}\n`);
+  const message =
+    error instanceof Error ? error.message : 'unknown staging smoke failure';
+  process.stderr.write(
+    `${JSON.stringify({ outcome: 'failed', error: message })}\n`,
+  );
   process.exitCode = 1;
 });

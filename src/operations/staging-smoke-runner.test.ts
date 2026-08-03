@@ -9,7 +9,9 @@ import {
 
 const backendSha = 'a'.repeat(40);
 
-const createPlan = (overrides: Partial<StagingSmokePlan> = {}): StagingSmokePlan => ({
+const createPlan = (
+  overrides: Partial<StagingSmokePlan> = {},
+): StagingSmokePlan => ({
   schemaVersion: 'smart-fitness.staging-smoke-plan.v1',
   targetEnvironment: 'staging',
   changeId: 'release-2026-08-03',
@@ -51,7 +53,10 @@ describe('staging smoke runner', () => {
       .mockReturnValueOnce(18)
       .mockReturnValueOnce(20)
       .mockReturnValueOnce(31);
-    const dates = [new Date('2026-08-03T10:00:00.000Z'), new Date('2026-08-03T10:00:01.000Z')];
+    const dates = [
+      new Date('2026-08-03T10:00:00.000Z'),
+      new Date('2026-08-03T10:00:01.000Z'),
+    ];
 
     const evidence = await runStagingSmoke({
       plan,
@@ -89,7 +94,10 @@ describe('staging smoke runner', () => {
 
   it('fails closed for production, local, IP, and mismatched hosts', () => {
     for (const overrides of [
-      { apiBaseUrl: 'https://api.peptonio.com', allowedHostname: 'api.peptonio.com' },
+      {
+        apiBaseUrl: 'https://api.peptonio.com',
+        allowedHostname: 'api.peptonio.com',
+      },
       { apiBaseUrl: 'https://localhost', allowedHostname: 'localhost' },
       { apiBaseUrl: 'https://127.0.0.1', allowedHostname: '127.0.0.1' },
       {
@@ -124,7 +132,9 @@ describe('staging smoke runner', () => {
       ],
     });
 
-    expect(() => parseStagingSmokePlan(plan)).toThrow('synthetic fixture namespace');
+    expect(() => parseStagingSmokePlan(plan)).toThrow(
+      'synthetic fixture namespace',
+    );
   });
 
   it('stops after the first unexpected status', async () => {
@@ -149,7 +159,9 @@ describe('staging smoke runner', () => {
 
   it('records transport failure without leaking the thrown error', async () => {
     const plan = createPlan();
-    const transport = vi.fn().mockRejectedValue(new Error('token=private-provider-secret'));
+    const transport = vi
+      .fn()
+      .mockRejectedValue(new Error('token=private-provider-secret'));
 
     const evidence = await runStagingSmoke({
       plan,
@@ -177,7 +189,11 @@ describe('staging smoke runner', () => {
       expectedStatuses: [200],
     }));
     expect(() =>
-      parseStagingSmokePlan({ ...createPlan(), maxSteps: 20, steps: repeatedSteps }),
+      parseStagingSmokePlan({
+        ...createPlan(),
+        maxSteps: 20,
+        steps: repeatedSteps,
+      }),
     ).toThrow();
   });
 });
