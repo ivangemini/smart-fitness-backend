@@ -1,0 +1,36 @@
+name: Format Resend Password Reset Contract
+
+on:
+  push:
+    branches: [agent/p5-resend-password-reset-contract]
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source branch
+        uses: actions/checkout@v4
+        with:
+          ref: agent/p5-resend-password-reset-contract
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Format contract files
+        run: npx prettier --write docs/architecture/resend-password-reset-delivery.md src/modules/resend-password-reset/contract.test.ts
+      - name: Remove temporary workflow
+        run: rm .github/workflows/format-resend-contract.yml
+      - name: Commit clean head
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add docs/architecture/resend-password-reset-delivery.md src/modules/resend-password-reset/contract.test.ts .github/workflows/format-resend-contract.yml
+          git commit -m "chore: format Resend password reset contract"
+          git push origin HEAD:agent/p5-resend-password-reset-contract
