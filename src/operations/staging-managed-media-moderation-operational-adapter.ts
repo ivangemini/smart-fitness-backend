@@ -2,9 +2,11 @@ import { z } from 'zod';
 
 import type { RepositoryDb } from '../db/repository.js';
 import { SocialMediaUploadRepository } from '../repositories/social-media-upload-repository.js';
+import type { SocialMediaModerationRecoveryService } from '../services/social-media-moderation/index.js';
 import { toSocialMediaOwnerAssetDto } from '../services/social-media-upload/index.js';
 import type { SocialMediaModerationWorker } from '../services/social-media-moderation/index.js';
 import type { StagingManagedMediaModerationProcessingAdapter } from './staging-managed-media-moderation-processing.js';
+import type { StagingManagedMediaModerationRecoveryAdapter } from './staging-managed-media-moderation-recovery.js';
 
 const ownerIdSchema = z.string().uuid();
 const assetIdSchema = z.string().uuid();
@@ -12,6 +14,10 @@ const assetIdSchema = z.string().uuid();
 type ModerationWorkerPort = Pick<
   SocialMediaModerationWorker,
   'processOwnedAsset'
+>;
+type ModerationRecoveryPort = Pick<
+  SocialMediaModerationRecoveryService,
+  'recoverExpiredOwnedAsset'
 >;
 
 type ModerationRow = Awaited<
@@ -21,6 +27,10 @@ type ModerationRow = Awaited<
 type ModerationRepositoryPort = {
   getOwnedById(ownerId: string, assetId: string): Promise<ModerationRow | null>;
 };
+
+export type StagingManagedMediaModerationOperationalAdapter =
+  StagingManagedMediaModerationProcessingAdapter &
+    StagingManagedMediaModerationRecoveryAdapter;
 
 export type StagingManagedMediaModerationOperationalDependencies = {
   createRepository(db: RepositoryDb): ModerationRepositoryPort;
@@ -32,6 +42,7 @@ export type StagingManagedMediaModerationOperationalAdapterOptions = {
   db: RepositoryDb;
   syntheticOwnerId: string;
   worker: ModerationWorkerPort;
+  recovery: ModerationRecoveryPort;
   verifyCapabilitiesDisabled(): Promise<boolean>;
 };
 
@@ -45,7 +56,7 @@ const defaultDependencies: StagingManagedMediaModerationOperationalDependencies 
 export const createStagingManagedMediaModerationOperationalAdapter = (
   options: StagingManagedMediaModerationOperationalAdapterOptions,
   dependencies: StagingManagedMediaModerationOperationalDependencies = defaultDependencies,
-): StagingManagedMediaModerationProcessingAdapter => {
+): StagingManagedMediaModerationOperationalAdapter => {
   if (options.executionMode !== 'staging_pre_enablement') {
     throw new Error('Managed-media moderation operational mode is invalid');
   }
@@ -67,6 +78,14 @@ export const createStagingManagedMediaModerationOperationalAdapter = (
     processOwnedAsset: async (ownerId, assetId) => {
       const parsedAssetId = requireBoundIdentity(ownerId, assetId);
       const row = await options.worker.processOwnedAsset(
+        syntheticOwnerId,
+        parsedAssetId,
+      );
+      return dependencies.toOwnerAssetDto(row);
+    },
+    recoverExpiredOwnedAsset: async (ownerId, assetId) => {
+      const parsedAssetId = requireBoundIdentity(ownerId, assetId);
+      const row = await options.recovery.recoverExpiredOwnedAsset(
         syntheticOwnerId,
         parsedAssetId,
       );
