@@ -81,6 +81,7 @@ export const createStagingManagedMediaQuarantineLeaseProvider = ({
     let callbackStarted = false;
     let callbackSucceeded = false;
     let callbackResult: T | undefined;
+    let deletionVersionRefreshed = false;
 
     const leaseAdapter: StagingManagedMediaSmokeAdapter = {
       ...adapter,
@@ -142,7 +143,35 @@ export const createStagingManagedMediaQuarantineLeaseProvider = ({
             callbackSucceeded = false;
           }
         }
-        return adapter.deleteAsset(assetId, versionInput);
+
+        let deleteInput = versionInput;
+        if (
+          callbackStarted &&
+          !deletionVersionRefreshed &&
+          validatedLease &&
+          assetId === validatedLease.assetId
+        ) {
+          deletionVersionRefreshed = true;
+          try {
+            const current = stagingManagedMediaAssetResultSchema.parse(
+              await adapter.getAsset(assetId),
+            );
+            if (
+              current.assetId === assetId &&
+              current.assetType === validatedLease.assetType &&
+              current.stateVersion >= versionInput.expectedStateVersion
+            ) {
+              deleteInput = {
+                ...versionInput,
+                expectedStateVersion: current.stateVersion,
+              };
+            }
+          } catch {
+            deleteInput = versionInput;
+          }
+        }
+
+        return adapter.deleteAsset(assetId, deleteInput);
       },
     };
 
