@@ -27,6 +27,13 @@ export class StagingManagedMediaModerationPreparationError extends Error {
   }
 }
 
+export type StagingManagedMediaModerationPreparationAdapter = {
+  prepareExpiredOwnedAsset(
+    ownerId: string,
+    assetId: string,
+  ): Promise<StagingManagedMediaExpiredProcessingLease>;
+};
+
 export type StagingManagedMediaModerationPreparationStore = Pick<
   SocialMediaModerationRepository,
   'getOwnedById' | 'claimOwned'
@@ -59,10 +66,10 @@ const hasValidatedSource = (row: SocialMediaAssetRow): boolean =>
 const isExactExpiredProcessing = (
   row: SocialMediaAssetRow,
   now: Date,
-  minimumStateVersion: number,
+  expectedStateVersion: number,
 ): boolean =>
   row.state === 'processing' &&
-  row.stateVersion === minimumStateVersion &&
+  row.stateVersion === expectedStateVersion &&
   row.processingToken !== null &&
   row.processingLeaseExpiresAt !== null &&
   row.processingLeaseExpiresAt.getTime() <= now.getTime() &&
@@ -77,7 +84,9 @@ const toLease = (
   stateVersion: row.stateVersion,
 });
 
-export class StagingManagedMediaModerationRecoveryPreparationService {
+export class StagingManagedMediaModerationRecoveryPreparationService
+  implements StagingManagedMediaModerationPreparationAdapter
+{
   private readonly leaseMs: number;
   private readonly now: () => Date;
   private readonly createProcessingToken: () => string;
