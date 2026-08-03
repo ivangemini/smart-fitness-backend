@@ -63,10 +63,7 @@ export type StagingManagedMediaModerationRuntimeBindingDependencies = {
   createProviderRuntime(config: AppConfig): ProviderRuntime;
   verifyCapabilitiesDisabled(plan: StagingSmokePlan): Promise<boolean>;
   createDatabase(databaseUrl: string): DatabaseResources;
-  createTextModerator(
-    config: AppConfig,
-    db: Database,
-  ): MediaOcrTextModerator;
+  createTextModerator(config: AppConfig, db: Database): MediaOcrTextModerator;
   createWorker(input: {
     db: RepositoryDb;
     storage: PrivateObjectStorageProvider;
