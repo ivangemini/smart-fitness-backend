@@ -306,7 +306,9 @@ describe('staging managed-media moderation recovery composition', () => {
     expect(serialized).not.toContain(ownerId);
     expect(serialized).not.toContain(assetId);
     expect(serialized).not.toContain(fixture.allowedUploadHostname);
-    expect(serialized).not.toContain('PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY');
+    expect(serialized).not.toContain(
+      'PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY',
+    );
   });
 
   it('rejects invalid confirmation before runtime preparation', async () => {
