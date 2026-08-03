@@ -103,47 +103,48 @@ export type StagingManagedMediaDeliveryRecoveryCompositionRuntimeResources = {
   close(): Promise<void>;
 };
 
-export type StagingManagedMediaDeliveryRecoveryCompositionRuntimeDependencies = {
-  loadConfig(env: NodeJS.ProcessEnv): AppConfig;
-  createProviderRuntime(config: AppConfig): ProviderRuntime;
-  verifyCapabilitiesDisabled(plan: StagingSmokePlan): Promise<boolean>;
-  createDatabase(databaseUrl: string): DatabaseResources;
-  createImageValidator(): SocialMediaImageValidator;
-  createTextModerator(config: AppConfig, db: Database): MediaOcrTextModerator;
-  createModerationWorker(input: {
-    db: RepositoryDb;
-    storage: PrivateObjectStorageProvider;
-    classifierProvider: MediaClassifierProvider;
-    ocrProvider: MediaOcrProvider;
-    textModerator: MediaOcrTextModerator;
-    options: SocialMediaModerationWorkerOptions;
-  }): ModerationWorkerPort;
-  createModerationRecovery(db: RepositoryDb): ModerationRecoveryPort;
-  createModerationPreparation(
-    db: RepositoryDb,
-  ): StagingManagedMediaModerationPreparationAdapter;
-  createDeliveryWorker(input: {
-    db: RepositoryDb;
-    storage: PrivateObjectStorageProvider;
-    delivery: ManagedMediaDeliveryProvider;
-  }): DeliveryWorkerPort;
-  createDeliveryPreparation(input: {
-    db: RepositoryDb;
-  }): StagingManagedMediaDeliveryPreparationAdapter;
-  createDeliveryRecovery(input: {
-    db: RepositoryDb;
-    delivery: ManagedMediaDeliveryProvider;
-  }): DeliveryRecoveryPort;
-  createUploadAdapter(
-    options: StagingManagedMediaOperationalAdapterOptions,
-  ): StagingManagedMediaSmokeAdapter;
-  createModerationAdapter(
-    options: StagingManagedMediaModerationOperationalAdapterOptions,
-  ): StagingManagedMediaModerationOperationalAdapter;
-  createDeliveryAdapter(
-    options: StagingManagedMediaDeliveryOperationalAdapterOptions,
-  ): StagingManagedMediaDeliveryOperationalAdapter;
-};
+export type StagingManagedMediaDeliveryRecoveryCompositionRuntimeDependencies =
+  {
+    loadConfig(env: NodeJS.ProcessEnv): AppConfig;
+    createProviderRuntime(config: AppConfig): ProviderRuntime;
+    verifyCapabilitiesDisabled(plan: StagingSmokePlan): Promise<boolean>;
+    createDatabase(databaseUrl: string): DatabaseResources;
+    createImageValidator(): SocialMediaImageValidator;
+    createTextModerator(config: AppConfig, db: Database): MediaOcrTextModerator;
+    createModerationWorker(input: {
+      db: RepositoryDb;
+      storage: PrivateObjectStorageProvider;
+      classifierProvider: MediaClassifierProvider;
+      ocrProvider: MediaOcrProvider;
+      textModerator: MediaOcrTextModerator;
+      options: SocialMediaModerationWorkerOptions;
+    }): ModerationWorkerPort;
+    createModerationRecovery(db: RepositoryDb): ModerationRecoveryPort;
+    createModerationPreparation(
+      db: RepositoryDb,
+    ): StagingManagedMediaModerationPreparationAdapter;
+    createDeliveryWorker(input: {
+      db: RepositoryDb;
+      storage: PrivateObjectStorageProvider;
+      delivery: ManagedMediaDeliveryProvider;
+    }): DeliveryWorkerPort;
+    createDeliveryPreparation(input: {
+      db: RepositoryDb;
+    }): StagingManagedMediaDeliveryPreparationAdapter;
+    createDeliveryRecovery(input: {
+      db: RepositoryDb;
+      delivery: ManagedMediaDeliveryProvider;
+    }): DeliveryRecoveryPort;
+    createUploadAdapter(
+      options: StagingManagedMediaOperationalAdapterOptions,
+    ): StagingManagedMediaSmokeAdapter;
+    createModerationAdapter(
+      options: StagingManagedMediaModerationOperationalAdapterOptions,
+    ): StagingManagedMediaModerationOperationalAdapter;
+    createDeliveryAdapter(
+      options: StagingManagedMediaDeliveryOperationalAdapterOptions,
+    ): StagingManagedMediaDeliveryOperationalAdapter;
+  };
 
 const capabilityOnlyPlan = (plan: StagingSmokePlan): StagingSmokePlan => {
   const capabilityStep = plan.steps.find(
@@ -254,118 +255,124 @@ const configuredCompositionReady = (runtime: ProviderRuntime): boolean => {
   );
 };
 
-export const createStagingManagedMediaDeliveryRecoveryCompositionRuntimeResources = async (
-  plan: StagingSmokePlan,
-  env: NodeJS.ProcessEnv,
-  dependencies: StagingManagedMediaDeliveryRecoveryCompositionRuntimeDependencies =
-    defaultDependencies,
-): Promise<StagingManagedMediaDeliveryRecoveryCompositionRuntimeResources> => {
-  const config = dependencies.loadConfig(env);
-  if (
-    config.NODE_ENV !== 'production' ||
-    config.PRIVATE_OBJECT_STORAGE_PROVIDER !== 's3_compatible' ||
-    config.IMMUTABLE_MEDIA_DELIVERY_PROVIDER !== 's3_compatible' ||
-    config.SOCIAL_MEDIA_UPLOADS_ENABLED ||
-    config.PASSWORD_RESET_DELIVERY_ENABLED
-  ) {
-    throw new Error(
-      'Staging managed-media delivery recovery composition runtime is not ready',
-    );
-  }
+export const createStagingManagedMediaDeliveryRecoveryCompositionRuntimeResources =
+  async (
+    plan: StagingSmokePlan,
+    env: NodeJS.ProcessEnv,
+    dependencies: StagingManagedMediaDeliveryRecoveryCompositionRuntimeDependencies = defaultDependencies,
+  ): Promise<StagingManagedMediaDeliveryRecoveryCompositionRuntimeResources> => {
+    const config = dependencies.loadConfig(env);
+    if (
+      config.NODE_ENV !== 'production' ||
+      config.PRIVATE_OBJECT_STORAGE_PROVIDER !== 's3_compatible' ||
+      config.IMMUTABLE_MEDIA_DELIVERY_PROVIDER !== 's3_compatible' ||
+      config.SOCIAL_MEDIA_UPLOADS_ENABLED ||
+      config.PASSWORD_RESET_DELIVERY_ENABLED
+    ) {
+      throw new Error(
+        'Staging managed-media delivery recovery composition runtime is not ready',
+      );
+    }
 
-  const providerRuntime = dependencies.createProviderRuntime(config);
-  if (
-    !configuredCompositionReady(providerRuntime) ||
-    !localCapabilitiesDisabled(providerRuntime) ||
-    !(await dependencies.verifyCapabilitiesDisabled(plan))
-  ) {
-    throw new Error(
-      'Staging managed-media delivery recovery composition runtime is not ready',
-    );
-  }
+    const providerRuntime = dependencies.createProviderRuntime(config);
+    if (
+      !configuredCompositionReady(providerRuntime) ||
+      !localCapabilitiesDisabled(providerRuntime) ||
+      !(await dependencies.verifyCapabilitiesDisabled(plan))
+    ) {
+      throw new Error(
+        'Staging managed-media delivery recovery composition runtime is not ready',
+      );
+    }
 
-  const database = dependencies.createDatabase(config.DATABASE_URL);
-  try {
-    const storage = providerRuntime.objectStorageProvider!;
-    const delivery = providerRuntime.mediaDeliveryProvider!;
-    const imageValidator = dependencies.createImageValidator();
-    const textModerator = dependencies.createTextModerator(config, database.db);
-    const moderationWorker = dependencies.createModerationWorker({
-      db: database.db,
-      storage,
-      classifierProvider: providerRuntime.mediaClassifierProvider,
-      ocrProvider: providerRuntime.mediaOcrProvider,
-      textModerator,
-      options: {
-        maxProviderAttempts: Math.min(
-          config.MEDIA_CLASSIFIER_MAX_ATTEMPTS,
-          config.MEDIA_OCR_MAX_ATTEMPTS,
-        ),
-        providerTimeoutMs: Math.min(
-          config.MEDIA_CLASSIFIER_TIMEOUT_MS,
-          config.MEDIA_OCR_TIMEOUT_MS,
-        ),
-      },
-    });
-    const moderationRecovery = dependencies.createModerationRecovery(database.db);
-    const moderationPreparation =
-      dependencies.createModerationPreparation(database.db);
-    const deliveryWorker = dependencies.createDeliveryWorker({
-      db: database.db,
-      storage,
-      delivery,
-    });
-    const deliveryPreparation = dependencies.createDeliveryPreparation({
-      db: database.db,
-    });
-    const deliveryRecovery = dependencies.createDeliveryRecovery({
-      db: database.db,
-      delivery,
-    });
-    const verifyCapabilitiesDisabled = (): Promise<boolean> =>
-      dependencies.verifyCapabilitiesDisabled(plan);
+    const database = dependencies.createDatabase(config.DATABASE_URL);
+    try {
+      const storage = providerRuntime.objectStorageProvider!;
+      const delivery = providerRuntime.mediaDeliveryProvider!;
+      const imageValidator = dependencies.createImageValidator();
+      const textModerator = dependencies.createTextModerator(
+        config,
+        database.db,
+      );
+      const moderationWorker = dependencies.createModerationWorker({
+        db: database.db,
+        storage,
+        classifierProvider: providerRuntime.mediaClassifierProvider,
+        ocrProvider: providerRuntime.mediaOcrProvider,
+        textModerator,
+        options: {
+          maxProviderAttempts: Math.min(
+            config.MEDIA_CLASSIFIER_MAX_ATTEMPTS,
+            config.MEDIA_OCR_MAX_ATTEMPTS,
+          ),
+          providerTimeoutMs: Math.min(
+            config.MEDIA_CLASSIFIER_TIMEOUT_MS,
+            config.MEDIA_OCR_TIMEOUT_MS,
+          ),
+        },
+      });
+      const moderationRecovery = dependencies.createModerationRecovery(
+        database.db,
+      );
+      const moderationPreparation = dependencies.createModerationPreparation(
+        database.db,
+      );
+      const deliveryWorker = dependencies.createDeliveryWorker({
+        db: database.db,
+        storage,
+        delivery,
+      });
+      const deliveryPreparation = dependencies.createDeliveryPreparation({
+        db: database.db,
+      });
+      const deliveryRecovery = dependencies.createDeliveryRecovery({
+        db: database.db,
+        delivery,
+      });
+      const verifyCapabilitiesDisabled = (): Promise<boolean> =>
+        dependencies.verifyCapabilitiesDisabled(plan);
 
-    return {
-      runtime: {
-        privateObjectStorageReady: true,
-        moderationProvidersReady: true,
-        immutableDeliveryReady: true,
-        publicCapabilitiesDisabled: true,
-        createUploadAdapter: (syntheticOwnerId) =>
-          dependencies.createUploadAdapter({
-            executionMode: 'staging_pre_enablement',
-            db: database.db,
-            syntheticOwnerId,
-            storage,
-            imageValidator,
-            delivery,
-            verifyCapabilitiesDisabled,
-          }),
-        createModerationAdapter: (syntheticOwnerId) =>
-          dependencies.createModerationAdapter({
-            executionMode: 'staging_pre_enablement',
-            db: database.db,
-            syntheticOwnerId,
-            worker: moderationWorker,
-            recovery: moderationRecovery,
-            preparation: moderationPreparation,
-            verifyCapabilitiesDisabled,
-          }),
-        createDeliveryAdapter: (syntheticOwnerId) =>
-          dependencies.createDeliveryAdapter({
-            executionMode: 'staging_pre_enablement',
-            db: database.db,
-            syntheticOwnerId,
-            worker: deliveryWorker,
-            preparation: deliveryPreparation,
-            recovery: deliveryRecovery,
-            verifyCapabilitiesDisabled,
-          }),
-      },
-      close: () => database.pool.end(),
-    };
-  } catch (error) {
-    await database.pool.end();
-    throw error;
-  }
-};
+      return {
+        runtime: {
+          privateObjectStorageReady: true,
+          moderationProvidersReady: true,
+          immutableDeliveryReady: true,
+          publicCapabilitiesDisabled: true,
+          createUploadAdapter: (syntheticOwnerId) =>
+            dependencies.createUploadAdapter({
+              executionMode: 'staging_pre_enablement',
+              db: database.db,
+              syntheticOwnerId,
+              storage,
+              imageValidator,
+              delivery,
+              verifyCapabilitiesDisabled,
+            }),
+          createModerationAdapter: (syntheticOwnerId) =>
+            dependencies.createModerationAdapter({
+              executionMode: 'staging_pre_enablement',
+              db: database.db,
+              syntheticOwnerId,
+              worker: moderationWorker,
+              recovery: moderationRecovery,
+              preparation: moderationPreparation,
+              verifyCapabilitiesDisabled,
+            }),
+          createDeliveryAdapter: (syntheticOwnerId) =>
+            dependencies.createDeliveryAdapter({
+              executionMode: 'staging_pre_enablement',
+              db: database.db,
+              syntheticOwnerId,
+              worker: deliveryWorker,
+              preparation: deliveryPreparation,
+              recovery: deliveryRecovery,
+              verifyCapabilitiesDisabled,
+            }),
+        },
+        close: () => database.pool.end(),
+      };
+    } catch (error) {
+      await database.pool.end();
+      throw error;
+    }
+  };

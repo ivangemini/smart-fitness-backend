@@ -209,9 +209,9 @@ describe('staging managed-media delivery recovery composition runtime', () => {
     const deliveryOptions = vi.mocked(
       harness.dependencies.createDeliveryAdapter,
     ).mock.calls[0]?.[0];
-    await expect(
-      deliveryOptions?.verifyCapabilitiesDisabled(),
-    ).resolves.toBe(true);
+    await expect(deliveryOptions?.verifyCapabilitiesDisabled()).resolves.toBe(
+      true,
+    );
     expect(
       harness.dependencies.verifyCapabilitiesDisabled,
     ).toHaveBeenCalledTimes(2);

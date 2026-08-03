@@ -348,7 +348,9 @@ describe('staging managed-media delivery recovery composition', () => {
     expect(serialized).not.toContain(assetId);
     expect(serialized).not.toContain(leaseExpiresAt.toISOString());
     expect(serialized).not.toContain(fixture.allowedUploadHostname);
-    expect(serialized).not.toContain('PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY');
+    expect(serialized).not.toContain(
+      'PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY',
+    );
   });
 
   it('rejects invalid confirmation before runtime preparation', async () => {
@@ -407,20 +409,23 @@ describe('staging managed-media delivery recovery composition', () => {
     [{ preparationFailure: true }, 'preparation'],
     [{ waitFailure: true }, 'preparation'],
     [{ recoveryFailure: true }, 'recovery'],
-  ] as const)('reports bounded %s failure and still closes', async (options, stage) => {
-    const harness = createHarness(options);
+  ] as const)(
+    'reports bounded %s failure and still closes',
+    async (options, stage) => {
+      const harness = createHarness(options);
 
-    const evidence = await runHarness(harness);
+      const evidence = await runHarness(harness);
 
-    expect(evidence).toMatchObject({
-      outcome: 'failed',
-      failureStage: stage,
-      runtime: { closed: true },
-      auth: { accountDeleted: true, sessionRevocationVerified: true },
-      media: { assetDeleted: true },
-    });
-    expect(JSON.stringify(evidence)).not.toMatch(/token=|object-key=/);
-  });
+      expect(evidence).toMatchObject({
+        outcome: 'failed',
+        failureStage: stage,
+        runtime: { closed: true },
+        auth: { accountDeleted: true, sessionRevocationVerified: true },
+        media: { assetDeleted: true },
+      });
+      expect(JSON.stringify(evidence)).not.toMatch(/token=|object-key=/);
+    },
+  );
 
   it('reports auth cleanup failure before media stages', async () => {
     const harness = createHarness({ authPassed: false });

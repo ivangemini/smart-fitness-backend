@@ -150,7 +150,11 @@ const runRecoveryCallback = async ({
     };
   }
 
-  if (!deliveryRecoveryModerationPassed(summarizeDeliveryRecoveryModeration(moderation))) {
+  if (
+    !deliveryRecoveryModerationPassed(
+      summarizeDeliveryRecoveryModeration(moderation),
+    )
+  ) {
     return {
       moderation,
       preparationOutcome: 'not_run',
@@ -249,8 +253,7 @@ export const runStagingManagedMediaDeliveryRecoveryComposition = async ({
   };
   const empty = emptyDeliveryRecoveryCompositionEvidence();
   let resources:
-    | StagingManagedMediaDeliveryRecoveryCompositionRuntimeResources
-    | undefined;
+    StagingManagedMediaDeliveryRecoveryCompositionRuntimeResources | undefined;
   let runtime = {
     prepared: false,
     privateObjectStorageReady: false,
@@ -265,8 +268,7 @@ export const runStagingManagedMediaDeliveryRecoveryComposition = async ({
   let preparation = empty.preparation;
   let recovery = empty.recovery;
   let failureStage:
-    | StagingManagedMediaDeliveryRecoveryCompositionFailureStage
-    | undefined;
+    StagingManagedMediaDeliveryRecoveryCompositionFailureStage | undefined;
 
   try {
     resources = await dependencies.prepareRuntime(plan, env);
