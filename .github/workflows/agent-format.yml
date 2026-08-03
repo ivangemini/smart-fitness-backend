@@ -1,7 +1,7 @@
 name: Agent Format Output
 
 on:
-  pull_request:
+  push:
     branches:
       - agent/p6-managed-media-moderation-composition
 
