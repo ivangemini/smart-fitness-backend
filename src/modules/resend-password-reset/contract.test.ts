@@ -55,7 +55,7 @@ describe('Resend password reset request contract', () => {
       authorization: 'Bearer re_test_contract_key',
       'content-type': 'application/json',
       'idempotency-key':
-        'password-reset-dcc760355fa42b1f9aa183881126bbce1737ee61638f873b10d5578e789c9719',
+        'password-reset-a1c0dc8e677c1804cf7cb1dc8354af689e7b398c55adb9b9e91e8043eac7d9d8',
       'user-agent': RESEND_PASSWORD_RESET_USER_AGENT,
     });
     expect(body.from).toBe('security@example.com');
