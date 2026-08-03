@@ -27,7 +27,7 @@ const createHarness = () => {
   const service = {
     createPrivateUpload: vi.fn().mockResolvedValue({ created: true }),
     completePrivateUpload: vi.fn().mockResolvedValue({ completed: true }),
-    deleteOwnAsset: vi.fn().mockResolvedValue({ deleted: true }),
+    deleteOwnedAsset: vi.fn().mockResolvedValue({ deleted: true }),
   };
   const row = { internal: 'row' } as never;
   const repository = {
@@ -116,7 +116,7 @@ describe('staging managed-media operational adapter', () => {
     );
     expect(harness.repository.getOwnedById).toHaveBeenCalledWith(ownerId, assetId);
     expect(harness.dependencies.toOwnerAssetDto).toHaveBeenCalledTimes(1);
-    expect(harness.service.deleteOwnAsset).toHaveBeenCalledWith(
+    expect(harness.service.deleteOwnedAsset).toHaveBeenCalledWith(
       ownerId,
       assetId,
       versionInput,
