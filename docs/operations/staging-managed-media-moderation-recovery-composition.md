@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This P6 source slice prepares one known synthetic-owned managed-media asset as an expired moderation processing lease and composes the existing exact-owner recovery evidence through mandatory asset/account cleanup and configured resource close.
+This P6 source slice prepares one known synthetic-owned managed-media asset with a bounded moderation processing lease, waits for that lease to expire, and composes the existing exact-owner recovery evidence through mandatory asset/account cleanup and configured resource close.
 
 It does not call global moderation processing or recovery selection. It does not execute a real staging/provider request in CI, deploy a backend or worker, schedule work, change credentials or infrastructure, enable a public capability, run migrations outside CI, build/install a native application, publish OTA/EAS, or activate production.
 
@@ -14,7 +14,8 @@ strict staging plan + exact confirmation
 → storage/classifier/OCR ready while public capabilities remain disabled
 → synthetic auth/session lease
 → replay-verified exact-owner private-quarantine lease
-→ exact-owner expired-processing preparation
+→ exact-owner bounded processing claim
+→ bounded wait until the exact lease expires
 → exact-owner recovery
 → recovery replay
 → exact-owner readback
@@ -26,7 +27,7 @@ strict staging plan + exact confirmation
 
 The full composition uses one provider runtime and one database pool. The upload, preparation, recovery, and owner-read operations are bound to the same synthetic owner and exact leased asset.
 
-## Exact-owner expired-processing preparation
+## Exact-owner processing-lease preparation
 
 `StagingManagedMediaModerationRecoveryPreparationService` uses only:
 
@@ -41,16 +42,37 @@ Preparation requires:
 - authoritative validated private source fields;
 - the expected state version.
 
-The service creates a bounded 30-second synthetic lease by setting:
+The service creates a bounded 30-second synthetic processing lease by setting:
 
-- processing start: injected `now - lease duration - 1 ms`;
-- lease expiry: injected `now - 1 ms`;
+- processing start: injected current time;
+- lease expiry: injected current time plus the bounded lease duration;
 - a generated processing token retained only in persistence;
 - state version: `n + 1` through the existing claim CAS.
 
-The returned internal lease contains only asset ID, asset type, and state version. It never exposes the processing token, lease timestamp, source metadata, or database row in evidence.
+It does not backdate `processingStartedAt` or create a lease that predates quarantine. This preserves monotonic lifecycle timestamps.
 
-A concurrent exact-owner claim is accepted only when owner-scoped readback is the exact next state version, remains `processing`, has an expired lease, has a processing token, has no moderation decision, and retains authoritative private source fields. Any other race fails with a bounded stale-result code.
+The internal preparation result contains:
+
+- asset ID, asset type, and state version for the exact processing lease;
+- the lease expiry timestamp used only by the composition wait boundary.
+
+Neither the processing token, lease timestamp, source metadata, nor database row is written to aggregate evidence.
+
+A concurrent exact-owner claim is accepted only when owner-scoped readback is the exact next state version, remains `processing`, has a non-null bounded lease, has a processing token, has no moderation decision, and retains authoritative private source fields. Any other race fails with a bounded stale-result code.
+
+## Bounded lease wait
+
+The composition waits until the returned exact lease expiry before invoking recovery.
+
+The default wait boundary:
+
+- derives delay only from the exact preparation result;
+- adds one millisecond to cross the expiry boundary;
+- rejects waits longer than the maximum 15-minute lease plus a one-second margin;
+- does not poll or select database rows;
+- is injected in deterministic tests, so CI performs no real 30-second delay.
+
+An authorized real staging execution would perform the bounded wait for the exact synthetic-owned lease. This is not worker scheduling and does not affect unrelated rows.
 
 ## Global selection prohibition
 
@@ -61,11 +83,11 @@ Synthetic preparation and recovery never call:
 - `listExpiredProcessing`;
 - `recoverExpiredProcessing`.
 
-Those operations may select unrelated staging rows. The composition uses only the exact owner/asset repository CAS methods.
+Those operations may select unrelated staging rows. The composition uses only exact owner/asset repository CAS methods.
 
 ## Runtime binding
 
-The configured moderation runtime now constructs one preparation service from the same database pool used by:
+The configured moderation runtime constructs one preparation service from the same database pool used by:
 
 - the private-quarantine upload adapter;
 - the moderation processing worker;
@@ -75,7 +97,7 @@ The configured moderation runtime now constructs one preparation service from th
 The owner-bound moderation operational adapter exposes:
 
 - `processOwnedAsset`;
-- `prepareExpiredOwnedAsset`;
+- `prepareOwnedRecoveryLease`;
 - `recoverExpiredOwnedAsset`;
 - `getOwnedAsset`;
 - `verifyCapabilitiesDisabled`.
@@ -96,7 +118,7 @@ It contains only:
 - aggregate runtime readiness/close outcomes;
 - aggregate auth/account cleanup outcomes;
 - aggregate quarantine/deletion/replay/cleanup outcomes;
-- aggregate expired-processing preparation outcome;
+- aggregate processing-lease preparation and expiry-observed outcomes;
 - aggregate recovery/replay/readback/capability outcomes.
 
 It excludes credentials, tokens, passwords, email, owner IDs, asset IDs, processing tokens, lease timestamps, session/device IDs, idempotency keys, signed URLs/headers, object keys, hashes, media, OCR text, provider payloads, request/response bodies, database rows, and raw exceptions.
@@ -106,8 +128,8 @@ It excludes credentials, tokens, passwords, email, owner IDs, asset IDs, process
 - `runtime` — configured runtime preparation/readiness failed;
 - `auth` — synthetic auth/session, account cleanup, or session revocation failed;
 - `media` — quarantine lifecycle, callback, mandatory deletion, replay, or cleanup failed;
-- `preparation` — exact-owner claim or lease binding failed;
-- `recovery` — recovery core failed or threw after successful preparation;
+- `preparation` — exact-owner claim, lease binding, or bounded expiry wait failed;
+- `recovery` — recovery core failed or threw after successful preparation and expiry observation;
 - `runtime_close` — configured resource cleanup failed.
 
 Resource-close failure is the final overall stage because closing the configured database pool is mandatory.
@@ -116,15 +138,16 @@ Resource-close failure is the final overall stage because closing the configured
 
 Offline tests cover:
 
-- exact owner/asset expired claim and bounded timestamps;
-- already-expired replay without another claim;
+- exact owner/asset claim with monotonic bounded timestamps;
+- already-prepared bounded processing replay without another claim;
 - exact concurrent-CAS replay;
 - owner-scoped not-found;
-- wrong state, existing moderation, missing source, and stale claim rejection;
+- wrong state, existing moderation, missing source, excessive lease, and stale claim rejection;
 - lease-duration bounds;
 - operational adapter owner drift and malformed identity rejection;
 - one runtime/database pool shared across upload, processing, preparation, and recovery;
-- successful auth → quarantine → preparation → recovery → cleanup → close order;
+- injected lease-expiry wait and wait failure;
+- successful auth → quarantine → claim → expiry → recovery → cleanup → close order;
 - runtime, auth, media, preparation, recovery, and close failures;
 - preparation/recovery binding drift;
 - raw-error redaction and identifier exclusion.
