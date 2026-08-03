@@ -14,6 +14,7 @@ import {
   ResendPasswordResetContractError,
   buildResendPasswordResetRequest,
   parseResendPasswordResetResponse,
+  type ResendPasswordResetRequest,
 } from './contract.js';
 
 const RESEND_PASSWORD_RESET_MIN_ATTEMPTS = 1;
@@ -185,18 +186,21 @@ const transportFailure = (error: unknown): AttemptFailure => {
   return { retryable: false, retryAfterMs: null };
 };
 
+const defaultSleep = (delayMs: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, delayMs);
+  });
+
 export const createResendPasswordResetDelivery = (
   options: ResendPasswordResetDeliveryOptions,
 ): PasswordResetDelivery => {
   validateRuntimeOptions(options);
-  const sleep = options.sleep ?? ((delayMs) => new Promise((resolve) => {
-    setTimeout(resolve, delayMs);
-  }));
+  const sleep = options.sleep ?? defaultSleep;
 
   return {
     enabled: true,
     send: async (request: PasswordResetDeliveryRequest): Promise<void> => {
-      let resendRequest;
+      let resendRequest: ResendPasswordResetRequest;
       try {
         resendRequest = buildResendPasswordResetRequest({
           ...request,
@@ -204,10 +208,7 @@ export const createResendPasswordResetDelivery = (
           fromAddress: options.fromAddress,
           appLinkBaseUrl: options.appLinkBaseUrl,
         });
-      } catch (error) {
-        if (error instanceof ResendPasswordResetContractError) {
-          throw new ResendPasswordResetRuntimeError('delivery_failed');
-        }
+      } catch {
         throw new ResendPasswordResetRuntimeError('delivery_failed');
       }
 
@@ -232,11 +233,10 @@ export const createResendPasswordResetDelivery = (
           }
           failure = classifyResponseFailure(response);
         } catch (error) {
-          if (error instanceof ResendPasswordResetContractError) {
-            failure = { retryable: false, retryAfterMs: null };
-          } else {
-            failure = transportFailure(error);
-          }
+          failure =
+            error instanceof ResendPasswordResetContractError
+              ? { retryable: false, retryAfterMs: null }
+              : transportFailure(error);
         }
 
         if (!failure.retryable || attempt >= options.maxAttempts) {
