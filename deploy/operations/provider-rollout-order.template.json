@@ -1,0 +1,346 @@
+{
+  "schemaVersion": "smart-fitness.provider-rollout-order.v1",
+  "templateStatus": "source_prepared_not_executed",
+  "targetEnvironment": "__REQUIRED_STAGING_OR_PRODUCTION__",
+  "changeId": "__REQUIRED_CHANGE_OR_RELEASE_ID__",
+  "exactBackendSha": "__REQUIRED_EXACT_GREEN_BACKEND_SHA__",
+  "exactMobileSha": "__REQUIRED_EXACT_GREEN_MOBILE_SHA__",
+  "authorization": {
+    "executionAuthorizedByTemplate": false,
+    "explicitEnvironmentConfirmationRequiredAtEveryMutation": true,
+    "stagingRehearsalRequiredBeforeProduction": true,
+    "separateApprovalRequiredForProduction": true,
+    "secretsMayBePrintedOrPersisted": false
+  },
+  "initialState": {
+    "SOCIAL_MEDIA_UPLOADS_ENABLED": false,
+    "PASSWORD_RESET_DELIVERY_ENABLED": false,
+    "workerSchedulesEnabled": false,
+    "workerSentinelPresent": false
+  },
+  "abortConditions": [
+    "target_environment_not_explicit",
+    "exact_green_sha_missing_or_changed",
+    "configuration_validation_failed",
+    "migration_plan_or_backup_evidence_missing",
+    "schema_compatibility_unproven",
+    "provider_readiness_incomplete",
+    "association_or_sender_verification_missing",
+    "worker_readiness_failed",
+    "smoke_evidence_missing_or_failed",
+    "rollback_owner_or_observer_missing",
+    "privacy_or_legal_hold_boundary_unclear"
+  ],
+  "rolloutPhases": [
+    {
+      "order": 1,
+      "id": "preflight",
+      "mutationAllowedByTemplate": false,
+      "requires": [
+        "explicit_target_environment",
+        "exact_green_backend_sha",
+        "exact_green_mobile_sha",
+        "approved_change_id",
+        "named_rollout_owner",
+        "named_rollback_owner",
+        "named_observer",
+        "environment_specific_secret_store",
+        "capability_flags_false",
+        "worker_schedules_disabled"
+      ],
+      "evidence": [
+        "source_and_contract_compatibility",
+        "privacy_safe_configuration_validation",
+        "provider_account_and_quota_review",
+        "storage_and_delivery_policy_review",
+        "sender_and_link_association_review"
+      ]
+    },
+    {
+      "order": 2,
+      "id": "migration_approval",
+      "mutationAllowedByTemplate": false,
+      "requires": [
+        "preflight_complete",
+        "forward_compatible_migration_review",
+        "database_backup_or_snapshot_evidence",
+        "restore_owner_and_restore_point_recorded",
+        "previous_backend_schema_compatibility_recorded"
+      ],
+      "rules": [
+        "one_migration_owner",
+        "one_explicit_target",
+        "no_automatic_down_migration",
+        "no_destructive_schema_change_without_separate_plan"
+      ]
+    },
+    {
+      "order": 3,
+      "id": "migrations",
+      "mutationAllowedByTemplate": false,
+      "executionIsExternal": true,
+      "requires": [
+        "migration_approval_complete",
+        "explicit_environment_confirmation_repeated",
+        "database_target_fingerprint_verified"
+      ],
+      "completionEvidence": [
+        "migration_exit_status",
+        "applied_migration_inventory",
+        "schema_validation",
+        "migration_idempotency_validation"
+      ]
+    },
+    {
+      "order": 4,
+      "id": "backend_rollout",
+      "mutationAllowedByTemplate": false,
+      "executionIsExternal": true,
+      "requires": [
+        "migrations_complete",
+        "exact_green_backend_sha_unchanged",
+        "provider_configuration_present",
+        "capability_flags_false"
+      ],
+      "requiredState": {
+        "SOCIAL_MEDIA_UPLOADS_ENABLED": false,
+        "PASSWORD_RESET_DELIVERY_ENABLED": false
+      },
+      "completionEvidence": [
+        "backend_startup",
+        "health_endpoint",
+        "privacy_safe_capability_contract",
+        "configured_ready_disabled_state"
+      ]
+    },
+    {
+      "order": 5,
+      "id": "worker_readiness",
+      "mutationAllowedByTemplate": false,
+      "requires": [
+        "backend_rollout_complete",
+        "worker_schedules_disabled",
+        "worker_sentinel_absent"
+      ],
+      "completionEvidence": [
+        "privacy_safe_worker_readiness_manifest",
+        "lease_and_retry_budget_review",
+        "aggregate_queue_and_failure_baseline"
+      ]
+    },
+    {
+      "order": 6,
+      "id": "worker_startup",
+      "mutationAllowedByTemplate": false,
+      "executionIsExternal": true,
+      "requires": [
+        "worker_readiness_complete",
+        "explicit_environment_confirmation_repeated",
+        "approved_worker_concurrency",
+        "rollback_owner_present"
+      ],
+      "startupOrder": [
+        "upload_expiry_one_shot",
+        "cleanup_one_shot",
+        "delivery_recovery_one_shot",
+        "moderation_recovery_one_shot",
+        "moderation_processing",
+        "derivative_delivery_processing"
+      ],
+      "completionEvidence": [
+        "aggregate_exit_status",
+        "no_unbounded_retry",
+        "claim_recovery_observation",
+        "no_private_content_in_logs"
+      ]
+    },
+    {
+      "order": 7,
+      "id": "pre_enablement_verification",
+      "mutationAllowedByTemplate": false,
+      "requires": [
+        "backend_rollout_complete",
+        "worker_startup_complete_for_managed_media",
+        "provider_readiness_confirmed",
+        "association_files_and_sender_verified",
+        "authorized_non_production_smoke_evidence",
+        "rollback_sequence_rehearsed_in_staging"
+      ],
+      "completionEvidence": [
+        "capability_contract_still_disabled",
+        "signed_upload_processing_delivery_deletion_evidence",
+        "password_reset_delivery_expiry_replay_evidence",
+        "aggregate_observability_baseline"
+      ]
+    },
+    {
+      "order": 8,
+      "id": "capability_enablement",
+      "mutationAllowedByTemplate": false,
+      "executionIsExternal": true,
+      "requires": [
+        "pre_enablement_verification_complete",
+        "explicit_environment_confirmation_repeated",
+        "separate_capability_approval",
+        "active_observer_and_rollback_owner"
+      ],
+      "rules": [
+        "enable_one_capability_at_a_time",
+        "observe_between_capabilities",
+        "do_not_enable_on_degraded_readiness",
+        "do_not_enable_by_credential_presence"
+      ],
+      "enablementOrder": ["password_reset_delivery", "managed_media_uploads"]
+    },
+    {
+      "order": 9,
+      "id": "post_enablement_verification",
+      "mutationAllowedByTemplate": false,
+      "requires": ["capability_enablement_complete_for_selected_capability"],
+      "completionEvidence": [
+        "capability_contract_enabled_and_ready",
+        "health_and_error_rate_within_approved_bounds",
+        "provider_and_worker_aggregate_metrics_within_approved_bounds",
+        "no_privacy_or_security_regression",
+        "rollback_window_owner_confirmed"
+      ]
+    }
+  ],
+  "capabilityGates": {
+    "password_reset_delivery": [
+      "backend_ready",
+      "resend_sender_verified",
+      "owned_https_reset_route_ready",
+      "apple_and_android_association_files_ready",
+      "real_non_production_delivery_evidence",
+      "expiry_replay_and_session_revocation_evidence",
+      "rollback_owner_present"
+    ],
+    "managed_media_uploads": [
+      "backend_ready",
+      "private_storage_ready",
+      "immutable_delivery_ready",
+      "classifier_ready",
+      "ocr_ready",
+      "all_worker_operations_ready",
+      "authorized_end_to_end_smoke_evidence",
+      "deletion_and_cleanup_evidence",
+      "rollback_owner_present"
+    ]
+  },
+  "rollbackPhases": [
+    {
+      "order": 1,
+      "id": "freeze_and_assess",
+      "mutationAllowedByTemplate": false,
+      "requires": [
+        "explicit_target_environment",
+        "incident_or_rollback_id",
+        "rollback_owner",
+        "current_exact_backend_sha",
+        "current_schema_version"
+      ]
+    },
+    {
+      "order": 2,
+      "id": "disable_capabilities",
+      "mutationAllowedByTemplate": false,
+      "executionIsExternal": true,
+      "requiredState": {
+        "SOCIAL_MEDIA_UPLOADS_ENABLED": false,
+        "PASSWORD_RESET_DELIVERY_ENABLED": false
+      },
+      "verification": [
+        "capability_contract_unavailable_or_disabled",
+        "new_public_operations_rejected_safely"
+      ]
+    },
+    {
+      "order": 3,
+      "id": "stop_worker_scheduling",
+      "mutationAllowedByTemplate": false,
+      "executionIsExternal": true,
+      "actions": [
+        "remove_worker_sentinel",
+        "stop_continuous_moderation",
+        "stop_continuous_delivery",
+        "stop_and_disable_worker_timers",
+        "allow_bounded_in_flight_settlement"
+      ]
+    },
+    {
+      "order": 4,
+      "id": "preserve_state_and_evidence",
+      "mutationAllowedByTemplate": false,
+      "rules": [
+        "do_not_delete_media_or_database_rows",
+        "do_not_clear_processing_tokens_or_state_versions",
+        "do_not_remove_legal_holds",
+        "do_not_purge_audit_history",
+        "record_only_privacy_safe_aggregate_evidence"
+      ]
+    },
+    {
+      "order": 5,
+      "id": "backend_code_rollback",
+      "mutationAllowedByTemplate": false,
+      "executionIsExternal": true,
+      "requires": [
+        "last_compatible_exact_green_backend_sha",
+        "proven_schema_compatibility",
+        "approved_release_owner"
+      ],
+      "rules": [
+        "prefer_forward_fix_when_schema_compatibility_is_uncertain",
+        "automatic_migration_rollback_prohibited",
+        "destructive_down_migration_prohibited"
+      ]
+    },
+    {
+      "order": 6,
+      "id": "credential_or_provider_response",
+      "mutationAllowedByTemplate": false,
+      "executionIsExternal": true,
+      "requires": [
+        "capabilities_disabled",
+        "worker_scheduling_stopped",
+        "evidence_preserved",
+        "security_owner_approval"
+      ],
+      "rules": [
+        "rotate_or_revoke_only_for_confirmed_security_or_provider_need",
+        "do_not_print_secret_values",
+        "do_not_destroy_provider_data_as_generic_rollback"
+      ]
+    },
+    {
+      "order": 7,
+      "id": "rollback_verification",
+      "mutationAllowedByTemplate": false,
+      "completionEvidence": [
+        "backend_health",
+        "capability_contract_disabled",
+        "privacy_safe_worker_readiness_manifest",
+        "schema_compatibility_confirmed",
+        "pending_state_preserved",
+        "incident_owner_acceptance"
+      ]
+    }
+  ],
+  "migrationPolicy": {
+    "forwardCompatibleByDefault": true,
+    "singleOwnerRequired": true,
+    "automaticDownMigrationAllowed": false,
+    "destructiveRollbackAllowed": false,
+    "codeRollbackRequiresSchemaCompatibility": true,
+    "dataDeletionIsNotARollbackMechanism": true
+  },
+  "evidencePolicy": {
+    "userContentAllowed": false,
+    "providerPayloadsAllowed": false,
+    "credentialsAllowed": false,
+    "signedUrlsAllowed": false,
+    "rawIdentifiersAllowed": false,
+    "aggregateBoundedEvidenceOnly": true
+  }
+}
