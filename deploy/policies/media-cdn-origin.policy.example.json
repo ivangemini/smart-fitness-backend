@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "smart-fitness.cdn-origin-policy.v1",
+  "templateStatus": "source_prepared_not_applied",
+  "targetEnvironment": "__REQUIRED_STAGING_OR_PRODUCTION__",
+  "distribution": {
+    "distributionOrService": "__REQUIRED_CDN_DISTRIBUTION__",
+    "publicBaseUrl": "__REQUIRED_EXACT_HTTPS_PUBLIC_BASE_URL__",
+    "managedPathPrefix": "public/social-media/v1/",
+    "httpsOnly": true
+  },
+  "origin": {
+    "endpoint": "__REQUIRED_PRIVATE_DELIVERY_ORIGIN_ENDPOINT__",
+    "bucketOrNamespace": "__REQUIRED_DELIVERY_BUCKET_OR_NAMESPACE__",
+    "accessMode": "private_origin_identity_only",
+    "originIdentity": "__REQUIRED_PRIVATE_CDN_ORIGIN_IDENTITY__",
+    "directPublicOriginAccess": false,
+    "allowedOriginMethods": ["GET", "HEAD"]
+  },
+  "requestPolicy": {
+    "allowedViewerMethods": ["GET", "HEAD"],
+    "queryStrings": "not_forwarded",
+    "cookies": "not_forwarded",
+    "authorizationHeader": "not_forwarded",
+    "requestBody": "not_allowed",
+    "directoryListing": "not_allowed"
+  },
+  "responsePolicy": {
+    "allowedContentTypes": ["image/jpeg"],
+    "originCacheControlRequired": "public, max-age=31536000, immutable",
+    "minimumTtlSeconds": 31536000,
+    "defaultTtlSeconds": 31536000,
+    "maximumTtlSeconds": 31536000,
+    "contentSniffing": "blocked",
+    "referrerPolicy": "no-referrer",
+    "frameEmbedding": "blocked"
+  },
+  "cacheAndDeletion": {
+    "objectKeysAreContentAddressed": true,
+    "overwrite": "forbidden",
+    "automaticInvalidationOnWrite": false,
+    "deletionRequiresDomainOwnedDecision": true,
+    "legalHoldMustBlockDeletion": true,
+    "emergencyInvalidationRequiresExplicitTarget": true
+  },
+  "evidence": {
+    "queryStringLogging": "forbidden",
+    "cookieLogging": "forbidden",
+    "authorizationLogging": "forbidden",
+    "objectKeyLogging": "forbidden",
+    "aggregateCacheAndFailureMetricsOnly": true
+  }
+}

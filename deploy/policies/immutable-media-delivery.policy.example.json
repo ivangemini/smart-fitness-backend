@@ -1,0 +1,65 @@
+{
+  "schemaVersion": "smart-fitness.storage-policy.v1",
+  "templateStatus": "source_prepared_not_applied",
+  "targetEnvironment": "__REQUIRED_STAGING_OR_PRODUCTION__",
+  "resource": {
+    "purpose": "immutable_public_media_delivery_origin",
+    "bucketOrNamespace": "__REQUIRED_DELIVERY_BUCKET_OR_NAMESPACE__",
+    "keyPrefixes": ["public/social-media/v1/"],
+    "separateFromPrivateStorage": true
+  },
+  "access": {
+    "publicAccess": "blocked_at_origin",
+    "anonymousRead": false,
+    "anonymousWrite": false,
+    "anonymousList": false,
+    "backendIdentity": "__REQUIRED_LEAST_PRIVILEGE_DELIVERY_IDENTITY__",
+    "backendActions": ["put", "head", "list_by_prefix", "delete"],
+    "cdnOriginIdentity": "__REQUIRED_PRIVATE_CDN_ORIGIN_IDENTITY__",
+    "cdnOriginActions": ["get", "head"],
+    "directOriginPublicRead": false,
+    "browserReadCors": {
+      "allowedMethods": ["GET", "HEAD"],
+      "allowedOrigins": ["__REQUIRED_EXACT_PUBLIC_APP_ORIGIN__"],
+      "allowedHeaders": [],
+      "exposedHeaders": [
+        "cache-control",
+        "content-length",
+        "content-type",
+        "etag"
+      ],
+      "wildcardOriginsForbidden": true,
+      "credentialsAllowed": false,
+      "maxAgeSeconds": 3600
+    }
+  },
+  "encryption": {
+    "atRest": "required",
+    "mode": "__REQUIRED_PROVIDER_MANAGED_OR_CUSTOMER_MANAGED_KEY__",
+    "transport": "https_only",
+    "keyRotationOwnedExternally": true
+  },
+  "immutableObjectControls": {
+    "contentType": "image/jpeg",
+    "cacheControl": "public, max-age=31536000, immutable",
+    "contentHashAlgorithm": "sha256",
+    "contentHashEmbeddedInObjectKey": true,
+    "requiredMetadataHeader": "x-amz-meta-smart-fitness-sha256",
+    "backendPutRequiresIfNoneMatch": true,
+    "overwrite": "forbidden",
+    "maximumObjectBytes": 16777216
+  },
+  "lifecycle": {
+    "automaticExpirationForManagedPrefixes": "forbidden",
+    "domainOwnedDeletionRequired": true,
+    "retentionDeadlineOwnedByDatabase": true,
+    "legalHoldMustBlockDeletion": true,
+    "noncurrentVersionCleanup": "__REQUIRED_REVIEW_OR_DISABLE__"
+  },
+  "evidence": {
+    "contentLogging": "forbidden",
+    "objectKeyLogging": "forbidden",
+    "originCredentialLogging": "forbidden",
+    "aggregateAccessAndFailureMetricsOnly": true
+  }
+}

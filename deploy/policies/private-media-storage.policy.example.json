@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "smart-fitness.storage-policy.v1",
+  "templateStatus": "source_prepared_not_applied",
+  "targetEnvironment": "__REQUIRED_STAGING_OR_PRODUCTION__",
+  "resource": {
+    "purpose": "private_media_quarantine_and_moderation_master",
+    "bucketOrNamespace": "__REQUIRED_PRIVATE_BUCKET_OR_NAMESPACE__",
+    "keyPrefixes": ["private/quarantine/v1/", "private/moderation/v1/"],
+    "separateFromPublicDelivery": true
+  },
+  "access": {
+    "publicAccess": "blocked",
+    "anonymousRead": false,
+    "anonymousWrite": false,
+    "backendIdentity": "__REQUIRED_LEAST_PRIVILEGE_PRIVATE_STORAGE_IDENTITY__",
+    "backendActions": ["put", "head", "get", "delete"],
+    "browserUpload": {
+      "enabledByPresignedPutOnly": true,
+      "allowedMethods": ["PUT"],
+      "allowedOrigins": ["__REQUIRED_EXACT_WEB_ORIGIN_OR_REMOVE_CORS__"],
+      "allowedHeaders": [
+        "content-type",
+        "x-amz-meta-smart-fitness-upload-scope"
+      ],
+      "exposedHeaders": ["etag"],
+      "wildcardOriginsForbidden": true,
+      "credentialsAllowed": false,
+      "maxAgeSeconds": 300
+    }
+  },
+  "encryption": {
+    "atRest": "required",
+    "mode": "__REQUIRED_PROVIDER_MANAGED_OR_CUSTOMER_MANAGED_KEY__",
+    "transport": "https_only",
+    "keyRotationOwnedExternally": true
+  },
+  "objectControls": {
+    "objectOwnership": "backend_account_enforced",
+    "versioning": "__REQUIRED_REVIEWED_SETTING__",
+    "immutableBackendPutUsesIfNoneMatch": true,
+    "requiredMetadataHeaders": [
+      "x-amz-meta-smart-fitness-upload-scope",
+      "x-amz-meta-smart-fitness-sha256"
+    ],
+    "maximumObjectBytes": 67108864
+  },
+  "lifecycle": {
+    "automaticExpirationForManagedPrefixes": "forbidden",
+    "domainOwnedDeletionRequired": true,
+    "retentionDeadlineOwnedByDatabase": true,
+    "legalHoldMustBlockDeletion": true,
+    "incompleteMultipartUploadHandling": "__REQUIRED_REVIEW_OR_DISABLE__"
+  },
+  "evidence": {
+    "contentLogging": "forbidden",
+    "objectKeyLogging": "forbidden",
+    "signedUrlLogging": "forbidden",
+    "aggregateAccessAndFailureMetricsOnly": true
+  }
+}
