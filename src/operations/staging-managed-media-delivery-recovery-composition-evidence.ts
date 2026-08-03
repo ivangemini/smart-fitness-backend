@@ -84,49 +84,55 @@ export type StagingManagedMediaDeliveryRecoveryCompositionEvidence = {
   };
 };
 
-export const emptyDeliveryRecoveryCompositionEvidence = () => ({
-  auth: {
-    started: false,
-    outcome: 'not_run' as const,
-    callbackOutcome: 'not_run' as const,
-    accountDeleted: false,
-    sessionRevocationVerified: false,
-  },
-  media: {
-    started: false,
-    outcome: 'not_run' as const,
-    callbackOutcome: 'not_run' as const,
-    capabilitiesRemainedDisabled: false,
-    assetDeleted: false,
-    replayVerified: false,
-    cleanupAttempted: false,
-    cleanupSucceeded: false,
-  },
-  moderation: {
-    started: false,
-    outcome: 'not_run' as const,
-    capabilitiesRemainedDisabled: false,
-    processingVerified: false,
-    replayVerified: false,
-    ownerReadVerified: false,
-    decision: 'not_observed' as const,
-  },
-  preparation: {
-    started: false,
-    outcome: 'not_run' as const,
-    processingLeasePrepared: false,
-    leaseExpiryObserved: false,
-  },
-  recovery: {
-    started: false,
-    outcome: 'not_run' as const,
-    capabilitiesRemainedDisabled: false,
-    immutablePrefixCleanupVerified: false,
-    recoveryVerified: false,
-    replayVerified: false,
-    ownerReadVerified: false,
-  },
-});
+type EmptyDeliveryRecoveryCompositionEvidence = Pick<
+  StagingManagedMediaDeliveryRecoveryCompositionEvidence,
+  'auth' | 'media' | 'moderation' | 'preparation' | 'recovery'
+>;
+
+export const emptyDeliveryRecoveryCompositionEvidence =
+  (): EmptyDeliveryRecoveryCompositionEvidence => ({
+    auth: {
+      started: false,
+      outcome: 'not_run',
+      callbackOutcome: 'not_run',
+      accountDeleted: false,
+      sessionRevocationVerified: false,
+    },
+    media: {
+      started: false,
+      outcome: 'not_run',
+      callbackOutcome: 'not_run',
+      capabilitiesRemainedDisabled: false,
+      assetDeleted: false,
+      replayVerified: false,
+      cleanupAttempted: false,
+      cleanupSucceeded: false,
+    },
+    moderation: {
+      started: false,
+      outcome: 'not_run',
+      capabilitiesRemainedDisabled: false,
+      processingVerified: false,
+      replayVerified: false,
+      ownerReadVerified: false,
+      decision: 'not_observed',
+    },
+    preparation: {
+      started: false,
+      outcome: 'not_run',
+      processingLeasePrepared: false,
+      leaseExpiryObserved: false,
+    },
+    recovery: {
+      started: false,
+      outcome: 'not_run',
+      capabilitiesRemainedDisabled: false,
+      immutablePrefixCleanupVerified: false,
+      recoveryVerified: false,
+      replayVerified: false,
+      ownerReadVerified: false,
+    },
+  });
 
 export const summarizeDeliveryRecoveryMedia = (
   result: StagingManagedMediaQuarantineLeaseResult<StagingManagedMediaDeliveryRecoveryCallbackResult>,
