@@ -127,13 +127,14 @@ const sameProcessedAsset = (
   right: SocialMediaOwnerAssetDto,
 ): boolean => JSON.stringify(left) === JSON.stringify(right);
 
-const createSteps = (): StagingManagedMediaModerationProcessingEvidence['steps'] => [
-  { id: 'capabilities_before', outcome: 'not_run' },
-  { id: 'process_owned_asset', outcome: 'not_run' },
-  { id: 'replay_owned_asset', outcome: 'not_run' },
-  { id: 'read_owned_asset', outcome: 'not_run' },
-  { id: 'capabilities_after', outcome: 'not_run' },
-];
+const createSteps =
+  (): StagingManagedMediaModerationProcessingEvidence['steps'] => [
+    { id: 'capabilities_before', outcome: 'not_run' },
+    { id: 'process_owned_asset', outcome: 'not_run' },
+    { id: 'replay_owned_asset', outcome: 'not_run' },
+    { id: 'read_owned_asset', outcome: 'not_run' },
+    { id: 'capabilities_after', outcome: 'not_run' },
+  ];
 
 export const runStagingManagedMediaModerationProcessing = async ({
   plan: rawPlan,
