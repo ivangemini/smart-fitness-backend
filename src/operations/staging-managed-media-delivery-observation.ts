@@ -333,6 +333,7 @@ export const runStagingManagedMediaDeliveryObservation = async ({
       steps[3]!.outcome = replayVerified ? 'passed' : 'failed';
       if (!replayVerified) failureStage = 'replay_variants';
     } catch {
+      replayVerified = false;
       steps[3]!.outcome = 'failed';
       failureStage = 'replay_variants';
     }
