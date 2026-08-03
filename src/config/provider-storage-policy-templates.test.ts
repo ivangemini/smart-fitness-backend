@@ -59,7 +59,10 @@ const numberAt = (record: JsonRecord, key: string): number => {
 
 const stringsAt = (record: JsonRecord, key: string): string[] => {
   const value = record[key];
-  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) {
+  if (
+    !Array.isArray(value) ||
+    !value.every((item) => typeof item === 'string')
+  ) {
     throw new Error(`${key} must be a string array`);
   }
   return value;
@@ -269,13 +272,16 @@ describe('provider storage and delivery policy templates', () => {
       'docs/operations/storage-and-delivery-policies.md',
     );
 
-    for (const path of TEMPLATE_PATHS) expect(document).toContain(`\`${path}\``);
+    for (const path of TEMPLATE_PATHS)
+      expect(document).toContain(`\`${path}\``);
     for (const prefix of [...PRIVATE_PREFIXES, PUBLIC_PREFIX]) {
       expect(document).toContain(prefix);
     }
     expect(document).toContain(IMMUTABLE_CACHE_CONTROL);
     expect(document).toContain('not directly deployable');
-    expect(document).toContain('No account, bucket, namespace, CDN distribution');
+    expect(document).toContain(
+      'No account, bucket, namespace, CDN distribution',
+    );
     expect(document).toContain('explicitly name either');
     expect(document).toContain('staging');
     expect(document).toContain('production');

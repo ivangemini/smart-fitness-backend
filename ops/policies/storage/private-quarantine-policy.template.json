@@ -8,10 +8,7 @@
     "region": "__PRIVATE_STORAGE_REGION__",
     "backendServiceIdentity": "__BACKEND_SERVICE_IDENTITY__"
   },
-  "namespaces": [
-    "private/quarantine/v1/",
-    "private/moderation/v1/"
-  ],
+  "namespaces": ["private/quarantine/v1/", "private/moderation/v1/"],
   "publicAccess": {
     "blockPublicAcls": true,
     "ignorePublicAcls": true,
@@ -41,10 +38,7 @@
       "get_object",
       "delete_object"
     ],
-    "allowedPrefixes": [
-      "private/quarantine/v1/",
-      "private/moderation/v1/"
-    ],
+    "allowedPrefixes": ["private/quarantine/v1/", "private/moderation/v1/"],
     "listBucketAllowed": false,
     "accessToOtherResourcesAllowed": false
   },
@@ -66,18 +60,13 @@
   "cors": {
     "enabled": false,
     "allowedOrigins": [],
-    "allowedMethodsWhenEnabled": [
-      "PUT",
-      "HEAD"
-    ],
+    "allowedMethodsWhenEnabled": ["PUT", "HEAD"],
     "allowedHeadersWhenEnabled": [
       "content-length",
       "content-type",
       "x-amz-meta-smart-fitness-upload-scope"
     ],
-    "exposedHeadersWhenEnabled": [
-      "etag"
-    ],
+    "exposedHeadersWhenEnabled": ["etag"],
     "wildcardOriginAllowed": false,
     "credentialsAllowed": false,
     "maxAgeSeconds": 300

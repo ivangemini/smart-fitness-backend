@@ -13,14 +13,8 @@
     "httpsRequired": true,
     "httpBehavior": "redirect_to_https",
     "minimumTlsVersion": "1.2",
-    "allowedMethods": [
-      "GET",
-      "HEAD"
-    ],
-    "cachedMethods": [
-      "GET",
-      "HEAD"
-    ],
+    "allowedMethods": ["GET", "HEAD"],
+    "cachedMethods": ["GET", "HEAD"],
     "requestBodyAllowed": false
   },
   "origin": {
@@ -28,10 +22,7 @@
     "directAnonymousAccessAllowed": false,
     "originIdentityRequired": true,
     "allowedPrefix": "public/social-media/v1/",
-    "allowedMethods": [
-      "GET",
-      "HEAD"
-    ],
+    "allowedMethods": ["GET", "HEAD"],
     "writeAllowed": false,
     "listAllowed": false,
     "deleteAllowed": false

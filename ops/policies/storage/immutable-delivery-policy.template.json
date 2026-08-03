@@ -35,14 +35,8 @@
   },
   "backendAccess": {
     "identity": "__BACKEND_SERVICE_IDENTITY__",
-    "allowedObjectActions": [
-      "put_object",
-      "head_object",
-      "delete_object"
-    ],
-    "allowedBucketActions": [
-      "list_objects_v2"
-    ],
+    "allowedObjectActions": ["put_object", "head_object", "delete_object"],
+    "allowedBucketActions": ["list_objects_v2"],
     "allowedPrefix": "public/social-media/v1/",
     "listPrefixConditionRequired": true,
     "getObjectAllowed": false,
@@ -50,10 +44,7 @@
   },
   "cdnOriginAccess": {
     "identity": "__CDN_ORIGIN_IDENTITY__",
-    "allowedActions": [
-      "get_object",
-      "head_object"
-    ],
+    "allowedActions": ["get_object", "head_object"],
     "allowedPrefix": "public/social-media/v1/",
     "writeAllowed": false,
     "listAllowed": false,
@@ -73,10 +64,7 @@
   "cors": {
     "enabled": false,
     "allowedOrigins": [],
-    "allowedMethodsWhenEnabled": [
-      "GET",
-      "HEAD"
-    ],
+    "allowedMethodsWhenEnabled": ["GET", "HEAD"],
     "allowedHeadersWhenEnabled": [],
     "exposedHeadersWhenEnabled": [
       "cache-control",
