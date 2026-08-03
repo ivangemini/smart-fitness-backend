@@ -52,11 +52,11 @@ class FakeTransport implements ProviderHttpTransport {
   constructor(private readonly outcomes: Array<ProviderHttpResponse | Error>) {}
 
   async request(input: ProviderHttpRequest): Promise<ProviderHttpResponse> {
-    this.requests.push({
-      ...input,
-      headers: input.headers ? { ...input.headers } : undefined,
-      body: input.body ? Buffer.from(input.body) : undefined,
-    });
+    const recorded: ProviderHttpRequest = { ...input };
+    if (input.headers) recorded.headers = { ...input.headers };
+    if (input.body) recorded.body = Buffer.from(input.body);
+    this.requests.push(recorded);
+
     const outcome = this.outcomes.shift();
     if (!outcome) throw new Error('Missing fake transport outcome');
     if (outcome instanceof Error) throw outcome;
