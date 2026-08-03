@@ -1,15 +1,16 @@
 import type { AppConfig } from '../config/env.js';
 import { loadEnv } from '../config/env.js';
-import { createProviderRuntime, type ProviderRuntime } from '../app/provider-runtime.js';
+import {
+  createProviderRuntime,
+  type ProviderRuntime,
+} from '../app/provider-runtime.js';
 import { createDatabase } from '../db/client.js';
 import { SocialMediaImageValidator } from '../modules/social-media/image-validator.js';
 import {
   createStagingManagedMediaOperationalAdapter,
   type StagingManagedMediaOperationalAdapterOptions,
 } from './staging-managed-media-operational-adapter.js';
-import type {
-  StagingManagedMediaRuntime,
-} from './staging-managed-media-composition.js';
+import type { StagingManagedMediaRuntime } from './staging-managed-media-composition.js';
 import type { StagingManagedMediaSmokeAdapter } from './staging-managed-media-smoke-contracts.js';
 import {
   runStagingSmoke,
@@ -65,10 +66,7 @@ const verifyReleasedCapabilitiesDisabled = async (
     plan: checkPlan,
     confirmation: stagingSmokeConfirmation(checkPlan),
   });
-  return (
-    evidence.outcome === 'passed' &&
-    evidence.capabilitiesRemainedDisabled
-  );
+  return evidence.outcome === 'passed' && evidence.capabilitiesRemainedDisabled;
 };
 
 const defaultDependencies: StagingManagedMediaRuntimeBindingDependencies = {
@@ -99,8 +97,7 @@ const privateStorageReady = (runtime: ProviderRuntime): boolean => {
 export const createStagingManagedMediaRuntimeResources = async (
   plan: StagingSmokePlan,
   env: NodeJS.ProcessEnv,
-  dependencies: StagingManagedMediaRuntimeBindingDependencies =
-    defaultDependencies,
+  dependencies: StagingManagedMediaRuntimeBindingDependencies = defaultDependencies,
 ): Promise<StagingManagedMediaRuntimeResources> => {
   const config = dependencies.loadConfig(env);
   if (

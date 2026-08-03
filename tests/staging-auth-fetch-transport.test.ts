@@ -13,11 +13,12 @@ const request = {
 
 describe('staging auth fetch transport', () => {
   it('sends one bounded no-redirect request and parses captured JSON', async () => {
-    const fetchImpl = vi.fn(async () =>
-      new Response(JSON.stringify({ success: true }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      }),
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ success: true }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
     );
     const transport = createStagingAuthFetchTransport(fetchImpl);
 
@@ -42,11 +43,12 @@ describe('staging auth fetch transport', () => {
 
   it('rejects a declared oversized auth response before retaining its body', async () => {
     const secret = `token=${'x'.repeat(64)}`;
-    const fetchImpl = vi.fn(async () =>
-      new Response(JSON.stringify({ secret }), {
-        status: 200,
-        headers: { 'content-length': String(128 * 1024 + 1) },
-      }),
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ secret }), {
+          status: 200,
+          headers: { 'content-length': String(128 * 1024 + 1) },
+        }),
     );
     const transport = createStagingAuthFetchTransport(fetchImpl);
 
@@ -56,8 +58,8 @@ describe('staging auth fetch transport', () => {
   });
 
   it('does not parse response bodies when capture is disabled', async () => {
-    const fetchImpl = vi.fn(async () =>
-      new Response('not-json-and-not-retained', { status: 401 }),
+    const fetchImpl = vi.fn(
+      async () => new Response('not-json-and-not-retained', { status: 401 }),
     );
     const transport = createStagingAuthFetchTransport(fetchImpl);
 

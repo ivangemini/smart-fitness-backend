@@ -46,10 +46,11 @@ const readBoundedJson = async (response: Response): Promise<unknown> => {
   ) as unknown;
 };
 
-export const createStagingAuthFetchTransport = (
-  fetchImpl: typeof fetch = fetch,
-): StagingAuthSmokeTransport =>
-  async (request: StagingAuthSmokeRequest): Promise<StagingAuthSmokeResponse> => {
+export const createStagingAuthFetchTransport =
+  (fetchImpl: typeof fetch = fetch): StagingAuthSmokeTransport =>
+  async (
+    request: StagingAuthSmokeRequest,
+  ): Promise<StagingAuthSmokeResponse> => {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), request.timeoutMs);
     try {
@@ -71,7 +72,10 @@ export const createStagingAuthFetchTransport = (
         response.status >= 200 &&
         response.status < 500
       ) {
-        return { status: response.status, body: await readBoundedJson(response) };
+        return {
+          status: response.status,
+          body: await readBoundedJson(response),
+        };
       }
       return { status: response.status };
     } finally {

@@ -89,7 +89,9 @@ const evidence: StagingManagedMediaCompositionEvidence = {
   },
 };
 
-const commandArgs = (confirmation = stagingSmokeConfirmation(plan)): string[] => [
+const commandArgs = (
+  confirmation = stagingSmokeConfirmation(plan),
+): string[] => [
   '--plan',
   '/private/plan.json',
   '--auth-secrets',
@@ -173,10 +175,14 @@ describe('staging managed-media command', () => {
     const createRuntimeResources = vi.fn();
 
     await expect(
-      runStagingManagedMediaCommand(commandArgs('INVALID'), {}, {
-        files,
-        createRuntimeResources,
-      }),
+      runStagingManagedMediaCommand(
+        commandArgs('INVALID'),
+        {},
+        {
+          files,
+          createRuntimeResources,
+        },
+      ),
     ).rejects.toMatchObject({
       kind: 'invalid_arguments',
     });
@@ -218,12 +224,16 @@ describe('staging managed-media command', () => {
     };
 
     await expect(
-      runStagingManagedMediaCommand(commandArgs(), { SECRET: 'not-read-early' }, {
-        files,
-        createRuntimeResources,
-        createAuthLeaseProvider,
-        runComposition,
-      }),
+      runStagingManagedMediaCommand(
+        commandArgs(),
+        { SECRET: 'not-read-early' },
+        {
+          files,
+          createRuntimeResources,
+          createAuthLeaseProvider,
+          runComposition,
+        },
+      ),
     ).resolves.toEqual(evidence);
 
     expect(events).toEqual([
@@ -253,15 +263,19 @@ describe('staging managed-media command', () => {
     const writeCreateOnly = vi.mocked(files.writeCreateOnly);
 
     await expect(
-      runStagingManagedMediaCommand(commandArgs(), {}, {
-        files,
-        createRuntimeResources: async () => ({ runtime, close }),
-        createAuthLeaseProvider: () => createAuthProvider(events),
-        runComposition: async (input) => {
-          await input.dependencies.prepareRuntime(plan);
-          throw new Error(`token=${'x'.repeat(64)}`);
+      runStagingManagedMediaCommand(
+        commandArgs(),
+        {},
+        {
+          files,
+          createRuntimeResources: async () => ({ runtime, close }),
+          createAuthLeaseProvider: () => createAuthProvider(events),
+          runComposition: async (input) => {
+            await input.dependencies.prepareRuntime(plan);
+            throw new Error(`token=${'x'.repeat(64)}`);
+          },
         },
-      }),
+      ),
     ).rejects.toMatchObject({
       kind: 'execution_failed',
     });
@@ -287,10 +301,14 @@ describe('staging managed-media command', () => {
     const createRuntimeResources = vi.fn();
 
     await expect(
-      runStagingManagedMediaCommand(commandArgs(), {}, {
-        files,
-        createRuntimeResources,
-      }),
+      runStagingManagedMediaCommand(
+        commandArgs(),
+        {},
+        {
+          files,
+          createRuntimeResources,
+        },
+      ),
     ).rejects.toMatchObject({
       kind: 'invalid_arguments',
     });

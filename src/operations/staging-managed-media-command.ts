@@ -41,8 +41,7 @@ export type StagingManagedMediaCommand = {
 };
 
 export type StagingManagedMediaCommandErrorKind =
-  | 'invalid_arguments'
-  | 'execution_failed';
+  'invalid_arguments' | 'execution_failed';
 
 export class StagingManagedMediaCommandError extends Error {
   constructor(readonly kind: StagingManagedMediaCommandErrorKind) {
@@ -120,16 +119,17 @@ const readBoundedFile = async (
   }
 };
 
-export const stagingManagedMediaCommandFilePort: StagingManagedMediaCommandFilePort = {
-  readText: async (path, maxBytes) =>
-    new TextDecoder('utf-8', { fatal: true }).decode(
-      await readBoundedFile(path, maxBytes),
-    ),
-  readBytes: async (path, maxBytes) =>
-    new Uint8Array(await readBoundedFile(path, maxBytes)),
-  writeCreateOnly: (path, content) =>
-    writeFile(path, content, { encoding: 'utf8', flag: 'wx' }),
-};
+export const stagingManagedMediaCommandFilePort: StagingManagedMediaCommandFilePort =
+  {
+    readText: async (path, maxBytes) =>
+      new TextDecoder('utf-8', { fatal: true }).decode(
+        await readBoundedFile(path, maxBytes),
+      ),
+    readBytes: async (path, maxBytes) =>
+      new Uint8Array(await readBoundedFile(path, maxBytes)),
+    writeCreateOnly: (path, content) =>
+      writeFile(path, content, { encoding: 'utf8', flag: 'wx' }),
+  };
 
 const parseFlags = (args: string[]): Map<string, string> => {
   if (args.length % 2 !== 0) {

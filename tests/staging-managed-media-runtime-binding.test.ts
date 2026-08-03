@@ -113,9 +113,9 @@ describe('staging managed-media runtime binding', () => {
 
     expect(resources.runtime.privateObjectStorageReady).toBe(true);
     expect(resources.runtime.publicCapabilitiesDisabled).toBe(true);
-    expect(harness.dependencies.verifyCapabilitiesDisabled).toHaveBeenCalledWith(
-      plan,
-    );
+    expect(
+      harness.dependencies.verifyCapabilitiesDisabled,
+    ).toHaveBeenCalledWith(plan);
     expect(harness.dependencies.createDatabase).toHaveBeenCalledWith(
       config.DATABASE_URL,
     );
@@ -132,11 +132,12 @@ describe('staging managed-media runtime binding', () => {
       verifyCapabilitiesDisabled: expect.any(Function),
     });
 
-    const options = vi.mocked(harness.dependencies.createAdapter).mock.calls[0]?.[0];
+    const options = vi.mocked(harness.dependencies.createAdapter).mock
+      .calls[0]?.[0];
     await expect(options?.verifyCapabilitiesDisabled()).resolves.toBe(true);
-    expect(harness.dependencies.verifyCapabilitiesDisabled).toHaveBeenCalledTimes(
-      2,
-    );
+    expect(
+      harness.dependencies.verifyCapabilitiesDisabled,
+    ).toHaveBeenCalledTimes(2);
 
     await resources.close();
     expect(harness.pool.end).toHaveBeenCalledTimes(1);
@@ -153,22 +154,25 @@ describe('staging managed-media runtime binding', () => {
       { ...config, PASSWORD_RESET_DELIVERY_ENABLED: true },
       'password reset enabled',
     ],
-  ] as const)('rejects %s config before provider or database access', async (candidate) => {
-    const harness = createHarness();
-    vi.mocked(harness.dependencies.loadConfig).mockReturnValue(
-      candidate as AppConfig,
-    );
+  ] as const)(
+    'rejects %s config before provider or database access',
+    async (candidate) => {
+      const harness = createHarness();
+      vi.mocked(harness.dependencies.loadConfig).mockReturnValue(
+        candidate as AppConfig,
+      );
 
-    await expect(
-      createStagingManagedMediaRuntimeResources(
-        plan,
-        {},
-        harness.dependencies,
-      ),
-    ).rejects.toThrow('not ready');
-    expect(harness.dependencies.createProviderRuntime).not.toHaveBeenCalled();
-    expect(harness.dependencies.createDatabase).not.toHaveBeenCalled();
-  });
+      await expect(
+        createStagingManagedMediaRuntimeResources(
+          plan,
+          {},
+          harness.dependencies,
+        ),
+      ).rejects.toThrow('not ready');
+      expect(harness.dependencies.createProviderRuntime).not.toHaveBeenCalled();
+      expect(harness.dependencies.createDatabase).not.toHaveBeenCalled();
+    },
+  );
 
   it('rejects a remote enabled-capability result before opening the database', async () => {
     const harness = createHarness();
@@ -177,27 +181,21 @@ describe('staging managed-media runtime binding', () => {
     ).mockResolvedValue(false);
 
     await expect(
-      createStagingManagedMediaRuntimeResources(
-        plan,
-        {},
-        harness.dependencies,
-      ),
+      createStagingManagedMediaRuntimeResources(plan, {}, harness.dependencies),
     ).rejects.toThrow('not ready');
     expect(harness.dependencies.createDatabase).not.toHaveBeenCalled();
   });
 
   it('closes the database if post-open resource construction fails', async () => {
     const harness = createHarness();
-    vi.mocked(harness.dependencies.createImageValidator).mockImplementation(() => {
-      throw new Error(`secret=${'x'.repeat(64)}`);
-    });
+    vi.mocked(harness.dependencies.createImageValidator).mockImplementation(
+      () => {
+        throw new Error(`secret=${'x'.repeat(64)}`);
+      },
+    );
 
     await expect(
-      createStagingManagedMediaRuntimeResources(
-        plan,
-        {},
-        harness.dependencies,
-      ),
+      createStagingManagedMediaRuntimeResources(plan, {}, harness.dependencies),
     ).rejects.toThrow();
     expect(harness.pool.end).toHaveBeenCalledTimes(1);
   });

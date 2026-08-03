@@ -1,6 +1,4 @@
-import { Buffer } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import process from 'node:process';
 
 const prettierExtensions = new Set([
@@ -45,16 +43,14 @@ const changedFiles = read('git', [
     return dot >= 0 && prettierExtensions.has(file.slice(dot));
   });
 
-execFileSync('npx', ['prettier', '--write', ...changedFiles], {
-  stdio: 'inherit',
-});
-
-for (const file of changedFiles) {
-  const encodedPath = Buffer.from(file, 'utf8').toString('base64');
-  const encodedContent = readFileSync(file).toString('base64');
-  process.stdout.write(
-    `FORMATTED_FILE ${encodedPath} ${encodedContent}\n`,
-  );
+if (changedFiles.length === 0) {
+  process.stdout.write('No changed Prettier-supported files.\n');
+  process.exit(0);
 }
 
-process.exitCode = 1;
+process.stdout.write(
+  `Checking formatting for ${changedFiles.length} changed files.\n`,
+);
+execFileSync('npx', ['prettier', '--check', ...changedFiles], {
+  stdio: 'inherit',
+});

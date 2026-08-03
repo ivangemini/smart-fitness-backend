@@ -186,9 +186,7 @@ describe('provider staging managed-media CLI', () => {
       createDependencies(async () => failedEvidence),
       streams,
     );
-    expect(exitCode).toBe(
-      STAGING_MANAGED_MEDIA_CLI_EXIT_CODES.scenarioFailed,
-    );
+    expect(exitCode).toBe(STAGING_MANAGED_MEDIA_CLI_EXIT_CODES.scenarioFailed);
     expect(String(streams.stdout.write.mock.calls[0]?.[0])).toContain(
       '"failureStage":"runtime"',
     );

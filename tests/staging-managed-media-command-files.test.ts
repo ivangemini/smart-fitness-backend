@@ -16,9 +16,9 @@ const createDirectory = async (): Promise<string> => {
 
 afterEach(async () => {
   await Promise.all(
-    createdDirectories.splice(0).map((directory) =>
-      rm(directory, { recursive: true, force: true }),
-    ),
+    createdDirectories
+      .splice(0)
+      .map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
@@ -55,7 +55,10 @@ describe('staging managed-media command file port', () => {
       stagingManagedMediaCommandFilePort.writeCreateOnly(path, '{}\n'),
     ).resolves.toBeUndefined();
     await expect(
-      stagingManagedMediaCommandFilePort.writeCreateOnly(path, '{"new":true}\n'),
+      stagingManagedMediaCommandFilePort.writeCreateOnly(
+        path,
+        '{"new":true}\n',
+      ),
     ).rejects.toMatchObject({ code: 'EEXIST' });
   });
 });

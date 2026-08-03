@@ -47,9 +47,7 @@ export const runProviderStagingManagedMediaCli = async (
       scenario: evidence.scenario,
       targetEnvironment: evidence.targetEnvironment,
       outcome: evidence.outcome,
-      ...(evidence.failureStage
-        ? { failureStage: evidence.failureStage }
-        : {}),
+      ...(evidence.failureStage ? { failureStage: evidence.failureStage } : {}),
       runtimePrepared: evidence.runtime.prepared,
       authOutcome: evidence.auth.outcome,
       mediaOutcome: evidence.media.outcome,
