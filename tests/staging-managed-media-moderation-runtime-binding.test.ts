@@ -201,7 +201,6 @@ describe('staging managed-media moderation runtime binding', () => {
       harness.providerRuntime.configurationSummary[summaryKey] = {
         ...disabledCapability,
         ready: false,
-        state: 'configured',
       };
 
       await expect(
