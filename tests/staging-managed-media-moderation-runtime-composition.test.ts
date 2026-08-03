@@ -70,16 +70,15 @@ const passingMedia = (): StagingManagedMediaSmokeEvidence =>
     cleanupSucceeded: false,
   }) as StagingManagedMediaSmokeEvidence;
 
-const passingModeration =
-  (): StagingManagedMediaModerationProcessingEvidence =>
-    ({
-      outcome: 'passed',
-      capabilitiesRemainedDisabled: true,
-      processingVerified: true,
-      replayVerified: true,
-      ownerReadVerified: true,
-      decision: 'allow',
-    }) as StagingManagedMediaModerationProcessingEvidence;
+const passingModeration = (): StagingManagedMediaModerationProcessingEvidence =>
+  ({
+    outcome: 'passed',
+    capabilitiesRemainedDisabled: true,
+    processingVerified: true,
+    replayVerified: true,
+    ownerReadVerified: true,
+    decision: 'allow',
+  }) as StagingManagedMediaModerationProcessingEvidence;
 
 const createHarness = (options?: {
   runtimeReady?: boolean;
@@ -116,8 +115,7 @@ const createHarness = (options?: {
   } as unknown as StagingManagedMediaModerationRuntimeResources;
 
   const mediaEvidence = options?.mediaEvidence ?? passingMedia();
-  const moderationEvidence =
-    options?.moderationEvidence ?? passingModeration();
+  const moderationEvidence = options?.moderationEvidence ?? passingModeration();
   const mediaCallbackPassed = options?.mediaCallbackPassed ?? true;
 
   const quarantineProvider: StagingManagedMediaQuarantineLeaseProvider = {
@@ -274,7 +272,9 @@ describe('staging managed-media moderation runtime composition', () => {
     expect(serialized).not.toContain(ownerId);
     expect(serialized).not.toContain(assetId);
     expect(serialized).not.toContain(fixture.allowedUploadHostname);
-    expect(serialized).not.toContain('PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY');
+    expect(serialized).not.toContain(
+      'PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY',
+    );
   });
 
   it('rejects invalid confirmation before runtime preparation', async () => {
