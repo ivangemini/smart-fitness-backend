@@ -1,9 +1,9 @@
-# Resend Password Reset Delivery Contract
+# Resend Password Reset Delivery
 
 ## Status
 
-This document selects and defines the first provider-specific Provider and
-Release Readiness P5 password-reset delivery contract.
+This document defines the selected Provider and Release Readiness P5
+password-reset delivery contract and runtime boundary.
 
 Selected provider and operation:
 
@@ -12,271 +12,224 @@ Selected provider and operation:
 - endpoint: `POST https://api.resend.com/emails`;
 - authentication: Bearer API key;
 - content type: `application/json`;
-- required direct-HTTP header: bounded `User-Agent`;
+- direct-HTTP user agent: `smart-fitness-backend/password-reset`;
 - duplicate suppression: deterministic `Idempotency-Key`;
-- success response: strict bounded object containing only `id`.
+- success: HTTP `200` plus a strict bounded object containing only `id`.
 
 Official contract references:
 
 - `https://resend.com/docs/api-reference/introduction`;
 - `https://resend.com/docs/api-reference/emails/send-email`;
-- `https://resend.com/docs/api-reference/errors`.
+- `https://resend.com/docs/api-reference/errors`;
+- `https://resend.com/docs/dashboard/emails/idempotency-keys`;
+- `https://resend.com/docs/api-reference/rate-limit`.
 
-This source slice contains only deterministic request construction, trusted reset
-link construction, bilingual plain-text/HTML templates, strict success parsing,
-and deterministic no-network conformance.
+The source boundary now contains deterministic request construction, trusted
+reset-link construction, bilingual plain-text/HTML templates, strict success
+parsing, one shared bounded HTTP call per runtime attempt, bounded adapter-owned
+retry, official status/error-name classification, and mapping into the existing
+`PasswordResetDelivery` contract.
 
 It does not add a Resend account, API key, verified sender/domain, DNS records,
-network call, delivery retries, provider factory, environment selector change,
-production source-support validation, readiness, capability enablement,
-deployment, or production email activation.
+real network call, provider factory, environment selector change, production
+source-support validation, readiness, capability enablement, deployment, or
+production email activation.
 
 ## Selection rationale
 
-Resend was selected because its public REST contract is small and explicit:
+Resend exposes a small explicit REST contract: one HTTPS base, one send-email
+operation, Bearer authentication, direct plain-text and HTML bodies, a bounded
+idempotency header, standard HTTP classes, and documented error identifiers.
 
-- one fixed HTTPS base URL;
-- one `POST /emails` operation;
-- Bearer authentication;
-- direct plain-text and HTML bodies in the request;
-- one required sender, one or more recipients, and a subject;
-- a bounded idempotency header;
-- standard HTTP response classes and provider error identifiers.
+The backend already has a provider-neutral HTTPS transport with bounded timeout,
+request/response sizes, cancellation, rate-limit metadata, retryable/terminal
+status classification, redirect blocking, and redacted transport failures. The
+runtime therefore adds no provider SDK or second transport abstraction.
 
-The existing backend already has a bounded provider-neutral HTTPS transport that
-supports `POST`, strict timeouts, response-size limits, cancellation, rate-limit
-metadata, retryable/terminal status classes, redirect blocking, and redacted
-transport errors. A later runtime slice can therefore integrate Resend without a
-provider SDK or a second transport abstraction.
+Selection and source completion are not commercial or operational commitments.
+Verified sender/domain setup, account review, quotas, costs, credentials, real
+delivery, and production activation remain external.
 
-Selection is a source-contract decision, not a commercial or operational
-commitment. Verified sender/domain setup, account review, quotas, costs,
-credentials, real delivery, and production activation remain external.
+## Request and template boundary
 
-## Request contract
+The request builder accepts the existing provider-neutral delivery request plus:
 
-The builder accepts the existing provider-neutral
-`PasswordResetDeliveryRequest` plus source-local runtime inputs:
-
-- recipient email;
-- opaque reset token;
-- token expiry date;
 - Resend API key;
 - sender email address;
-- trusted application-link base URL.
+- trusted application reset-route base URL.
 
-Bounds and invariants:
+It validates bounded recipient/sender addresses, a bounded non-reflective API
+key, URL-safe opaque token, valid expiry, and an exact HTTPS route with no URL
+credentials, existing query, fragment, or origin-only `/` path.
 
-- recipient and sender are normalized valid email addresses up to 320 characters;
-- sender uses a plain address only in this source version; display names are not
-  accepted;
-- API keys are bounded, non-empty, and cannot contain whitespace or line breaks;
-- reset tokens are bounded URL-safe opaque values and cannot contain query,
-  fragment, whitespace, or line-break injection;
-- the application-link base must be an exact HTTPS route with no credentials,
-  query, or fragment;
-- the base path cannot be `/` because the configured value must identify the
-  reset route, not merely an origin;
-- the builder adds the token through `URLSearchParams` as the single `token`
-  query parameter;
-- callers cannot override the Resend endpoint, HTTP method, content type,
-  authorization scheme, user agent, idempotency key, extra recipients, custom
-  headers, attachments, tags, schedules, provider templates, or arbitrary JSON;
-- the request body is capped at 32 KiB;
-- the response budget is capped at 16 KiB.
-
-The request body contains exactly:
+The builder adds exactly one URL-encoded `token` query parameter and emits only:
 
 - `from`;
-- `to`, with one recipient;
+- one-item `to`;
 - `subject`;
 - `html`;
 - `text`.
 
-No CC, BCC, reply-to, attachments, custom headers, tags, scheduling, provider
-stored template, or React payload is emitted.
+Callers cannot override the endpoint, method, authorization scheme, user agent,
+idempotency identity, extra recipients, attachments, tags, scheduling, provider
+templates, custom headers, or arbitrary JSON. Request bytes are capped at 32
+KiB and response bytes at 16 KiB.
+
+One message contains bounded English and Russian subject, plain-text, and HTML
+content because the current account/token model has no trusted locale. The copy
+contains the reset link, exact ISO-8601 UTC expiry, and guidance to ignore an
+unrequested reset. It contains no account email in message copy, identity,
+device/IP/location metadata, analytics pixel, remote image, attachment, or
+tracking link. Dynamic URL and expiry values are HTML-escaped.
 
 ## Authentication and secret boundary
 
-The API key is used only in:
+The API key appears only in the outbound authorization header:
 
 ```text
 Authorization: Bearer <api-key>
 ```
 
-It is not included in the JSON body, reset link, templates, idempotency key,
-errors, provider-neutral delivery request, or parser output.
+It is excluded from the JSON body, link, templates, idempotency key, errors,
+provider-neutral request, parser output, and tests. API keys are not committed;
+later composition may read them only from the backend environment or deployment
+secret store.
 
-Contract errors use a constant non-reflective message and a bounded internal
-code. The source tests verify that unsafe API-key input is not reflected through
-stringification or JSON serialization of errors.
-
-The API key is not committed. A later configuration/runtime slice may accept it
-only from the backend environment or deployment secret store.
-
-## Trusted reset-link boundary
-
-The configured base URL must be the exact HTTPS password-reset application route,
-for example:
-
-```text
-https://app.example.invalid/auth/reset-password
-```
-
-The builder appends only:
-
-```text
-?token=<url-encoded-opaque-token>
-```
-
-The builder rejects:
-
-- HTTP or custom schemes;
-- URL credentials;
-- pre-existing query or fragment;
-- origin-only `/` paths;
-- malformed URLs.
-
-This source contract does not configure an app-link domain, universal-link
-association file, DNS, native entitlement, Android intent filter, or production
-route. Those remain later source and external validation boundaries.
-
-## Template boundary
-
-One delivery contains both English and Russian content because the current
-password-reset token record and user account do not store a trusted locale.
-Inferring locale from email, request headers, IP address, or current mobile state
-would be unreliable and would expand privacy surface.
-
-The template contains:
-
-- a bilingual subject;
-- English plain-text security guidance;
-- Russian plain-text security guidance;
-- English HTML content;
-- Russian HTML content;
-- the exact trusted reset link;
-- the exact ISO-8601 UTC expiry time;
-- guidance to ignore an unrequested reset.
-
-The template does not contain:
-
-- the account email inside message copy;
-- display name or identity;
-- provider name;
-- internal error or status;
-- device, IP, location, or request metadata;
-- analytics pixels, remote images, attachments, or tracking links.
-
-Dynamic URL and expiry content is HTML-escaped. Subject, plain text, and HTML are
-independently bounded. Template construction failures are constant and
-non-reflective.
-
-A later product decision may introduce an explicitly persisted account locale.
-That requires its own schema, sync, privacy, migration, and fallback review; this
-adapter must not invent it.
+Runtime and contract errors expose only constant messages and bounded internal
+codes. They never reflect email, token, reset URL, API key, sender, request body,
+provider message, response body, endpoint, or idempotency key.
 
 ## Idempotency boundary
 
-The `Idempotency-Key` is deterministic for one recipient/token pair and changes
-when either changes. It is derived from a SHA-256 digest and does not contain the
-raw email or token.
+The idempotency key is a SHA-256-derived identity for one normalized recipient
+and opaque token. It changes when either changes and contains neither value.
 
-This allows a later runtime to retry an ambiguous transport attempt without
-creating a different provider request identity. The current source slice does
-not implement retries or network calls.
+The runtime builds one request before the attempt loop, so every attempt reuses
+exactly the same URL, body, and idempotency key. Resend documents a 24-hour
+idempotency window and returns the original success for a safely repeated
+request. `concurrent_idempotent_requests` permits a later retry;
+`invalid_idempotent_request` is terminal because the same key was paired with a
+different payload.
 
-The existing password-reset service still owns token creation, cooldown,
-undelivered-token invalidation, reset consumption, replay rejection, password
-change, and all-session revocation. Provider idempotency does not replace those
-domain contracts.
+Provider idempotency does not replace domain ownership. The existing
+password-reset service still owns token creation, cooldown, undelivered-token
+invalidation, reset consumption, replay rejection, password replacement, and
+all-session revocation.
 
-## Success response boundary
+## Runtime and retry ownership
 
-The strict parser accepts only a bounded JSON object containing:
+`createResendPasswordResetDelivery` returns the existing
+`PasswordResetDelivery` interface and marks it enabled only as an instantiated
+source adapter. This does not imply application-root composition, readiness, or
+product capability enablement.
 
-```json
-{ "id": "<bounded-provider-message-id>" }
-```
+Runtime configuration is bounded to:
 
-It rejects:
+- timeout `100..30000` ms;
+- attempts `1..3`;
+- injected provider HTTP transport;
+- optional injected sleep function for deterministic tests.
 
-- empty bodies;
-- malformed JSON;
-- missing or empty IDs;
-- IDs with whitespace or unsupported characters;
-- unknown fields;
-- responses above 16 KiB.
+Each adapter attempt performs exactly one shared transport call. There is no
+nested transport retry. Default retry delays after attempts one and two are 250
+ms and 1000 ms. A validated `Retry-After` value takes precedence and is capped at
+30 seconds.
 
-The parsed provider message ID is needed only to prove contract-valid success in
-a later runtime. It must not be persisted in password-reset tokens, public DTOs,
-capabilities, logs, analytics, or user-visible state without a separate bounded
-operational requirement.
+The password-reset service invokes delivery once. The adapter owns only its
+bounded provider attempts. After final adapter failure, it throws one constant
+error; the existing service then consumes the undelivered token exactly as
+before.
 
-## Failure and retry boundary
+The current delivery interface has no caller `AbortSignal`. The adapter does not
+claim caller-cancellation propagation. Shared transport timeout remains active;
+a transport `cancelled` result is terminal rather than silently retried.
 
-Resend documents standard HTTP classes and provider error types including
-validation/authentication failures, idempotency conflicts, quota/rate limiting,
-security failures, and server failures.
+## Success boundary
 
-This contract-only slice does not parse provider error messages or implement
-retries. A later runtime must:
+Success requires all of:
 
-- use the shared bounded provider HTTP transport;
-- accept only the fixed Resend endpoint;
-- validate `application/json` success responses;
-- treat timeout, network failure, rate limiting, supported transient conflicts,
-  and server failures according to an explicit bounded retry policy;
-- treat authentication, sender verification, validation, security, malformed
-  success, and contract drift as terminal or unavailable according to the
-  provider factory/readiness contract;
-- ignore provider error messages and retain only bounded error identifiers when
-  required for classification;
-- never reflect provider payloads, email, reset URL, token, API key, sender,
-  endpoint, or response body into errors or logs;
-- preserve password-reset-service invalidation of tokens after final delivery
-  failure.
+- HTTP status `200`;
+- shared classification `success`;
+- media type `application/json` with optional parameters;
+- strict response body `{ "id": "<bounded-id>" }`.
 
-No hidden runtime retry is authorized by this document.
+The parser rejects empty, malformed, oversized, unknown-field, missing-ID, and
+unsupported-ID responses. The provider message ID is validated and then
+discarded; it is not persisted, logged, returned to mobile, exposed through
+capabilities, or included in user-visible state.
+
+## Provider error classification
+
+The runtime reads only a bounded documented `name` identifier and an optional
+numeric `statusCode` that must match the HTTP status. It does not read, retain,
+or expose the provider `message`. Unknown identifiers, malformed JSON, and
+status mismatches fail closed.
+
+Retryable outcomes:
+
+- shared transport timeout, network failure, or open circuit;
+- HTTP `408`, `425`, `502`, `503`, or `504` through the shared retryable status
+  classification;
+- any `5xx` response;
+- HTTP `429` only with `rate_limit_exceeded`;
+- HTTP `409` only with `concurrent_idempotent_requests`.
+
+Terminal outcomes include:
+
+- `invalid_idempotency_key` and `validation_error`;
+- `missing_api_key`, `restricted_api_key`, and `invalid_api_key`;
+- `not_found` and `method_not_allowed`;
+- `invalid_idempotent_request`;
+- request/field/from/access/parameter/region failures;
+- daily or monthly quota exhaustion;
+- `security_error`;
+- transport cancellation, invalid request/response, response overflow, malformed
+  success, wrong content type, contract drift, and unknown failures.
+
+Quota exhaustion is deliberately terminal for this bounded request because
+immediate attempts cannot repair account quota. Provider messages are never used
+to distinguish sender-domain or testing-recipient failures; those remain
+configuration/readiness concerns for the later factory slice.
 
 ## Conformance boundary
 
 Deterministic tests cover:
 
-- fixed HTTPS endpoint and method;
-- required Bearer, content-type, idempotency, and user-agent headers;
-- exact bounded JSON fields;
-- bilingual plain-text and HTML template content;
-- trusted reset-link construction and HTML escaping;
-- stable non-token idempotency keys;
-- unsafe API key, email, token, expiry, and link-base rejection;
-- API-key non-disclosure from the body and contract errors;
-- strict bounded success parsing;
-- malformed, unknown-field, invalid-ID, empty, and oversized response rejection.
+- fixed endpoint, method, timeout, response budget, and headers;
+- one-call success and exact JSON/media-type validation;
+- stable URL/body/idempotency identity across attempts;
+- bounded default and `Retry-After` delays;
+- rate-limit and concurrent-idempotency retry followed by success/failure;
+- timeout, network, and server retry exhaustion;
+- terminal authentication, validation, sender, quota, idempotency, and security
+  outcomes;
+- malformed success, wrong media type, cancellation, unknown error identifier,
+  and status-code mismatch;
+- invalid timeout/attempt configuration;
+- email, token, link, API key, sender, provider message/payload, body, endpoint,
+  and idempotency-key non-disclosure.
 
-Tests make no network calls and require no credentials, provider account, sender
-domain, or DNS configuration.
+Tests inject transport and sleep. They make no network calls and require no
+provider account, credentials, sender domain, or DNS configuration.
 
 ## Remaining P5 source work
 
-Before Resend can become source-ready:
+Before Resend can become source-ready in the application:
 
-1. add exactly one bounded Resend transport attempt through the shared provider
-   HTTP boundary;
-2. add explicit provider status/error classification and bounded retry ownership;
-3. map final success/failure into the existing `PasswordResetDelivery` contract;
-4. add deterministic timeout, network, cancellation, rate-limit, idempotency,
-   terminal/auth/configuration, malformed-response, and secret/token/plaintext
-   non-disclosure conformance;
-5. add strict backend configuration and composition-root support;
-6. replace the generic `external_http` selector with the documented Resend
-   selector only after the runtime is complete;
-7. update production source-support validation and password-reset readiness only
-   after complete adapter/factory conformance;
-8. complete mobile app/universal-link source configuration and release-grade
-   token/navigation/accessibility tests;
-9. keep sender-domain/DNS setup, provider credentials, real email delivery,
-   deployment, physical-device link validation, and production activation
-   external.
+1. add strict backend environment support for the documented `resend` selector;
+2. compose the complete adapter only in the backend application root with the
+   existing fetch transport;
+3. update production source-support validation and password-reset runtime
+   readiness only after configuration/factory conformance is green;
+4. keep configured, ready, enabled, and operational states separate;
+5. preserve unavailable defaults when settings are absent and fail production
+   startup closed when an enabled capability is incomplete;
+6. add deterministic configuration, composition, readiness, capability, and
+   secret-redaction tests without real delivery;
+7. complete mobile app/universal-link source configuration and release-grade
+   token/navigation/accessibility coverage;
+8. keep sender-domain/DNS setup, provider credentials, account/quota evidence,
+   real email delivery, deployment, physical-device link validation, and
+   production activation external.
 
 No production or staging activation is authorized by this document.
