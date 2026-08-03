@@ -11,9 +11,17 @@ const assetId = '33333333-3333-4333-8333-333333333333';
 
 const createHarness = () => {
   const deliveredRow = { id: assetId, state: 'approved' } as never;
+  const recoveredRow = {
+    id: assetId,
+    state: 'quarantined',
+    stateReasonCode: 'worker_lease_expired',
+  } as never;
   const readRow = { id: assetId, state: 'approved' } as never;
   const worker = {
     processOwnedAsset: vi.fn(async () => deliveredRow),
+  };
+  const recovery = {
+    recoverExpiredOwnedAsset: vi.fn(async () => recoveredRow),
   };
   const repository = {
     getOwnedById: vi.fn(async () => readRow),
@@ -29,6 +37,7 @@ const createHarness = () => {
       db: { kind: 'db' } as never,
       syntheticOwnerId: ownerId,
       worker,
+      recovery,
       verifyCapabilitiesDisabled,
     },
     dependencies,
@@ -36,15 +45,17 @@ const createHarness = () => {
   return {
     adapter,
     worker,
+    recovery,
     repository,
     dependencies,
     deliveredRow,
+    recoveredRow,
     readRow,
   };
 };
 
 describe('staging managed-media delivery operational adapter', () => {
-  it('binds delivery processing and readback to one exact synthetic owner', async () => {
+  it('binds delivery processing, recovery, and readback to one exact synthetic owner', async () => {
     const harness = createHarness();
 
     await expect(
@@ -56,28 +67,40 @@ describe('staging managed-media delivery operational adapter', () => {
     );
 
     await expect(
+      harness.adapter.recoverExpiredOwnedAsset(ownerId, assetId),
+    ).resolves.toEqual({ dtoFor: harness.recoveredRow });
+    expect(harness.recovery.recoverExpiredOwnedAsset).toHaveBeenCalledWith(
+      ownerId,
+      assetId,
+    );
+
+    await expect(
       harness.adapter.getOwnedAsset(ownerId, assetId),
     ).resolves.toEqual({ dtoFor: harness.readRow });
     expect(harness.repository.getOwnedById).toHaveBeenCalledWith(
       ownerId,
       assetId,
     );
-    expect(harness.dependencies.toOwnerAssetDto).toHaveBeenCalledTimes(2);
+    expect(harness.dependencies.toOwnerAssetDto).toHaveBeenCalledTimes(3);
     await expect(harness.adapter.verifyCapabilitiesDisabled()).resolves.toBe(
       true,
     );
   });
 
-  it('rejects owner drift before worker or repository access', async () => {
+  it('rejects owner drift before worker, recovery, or repository access', async () => {
     const harness = createHarness();
 
     await expect(
       harness.adapter.processOwnedAsset(otherOwnerId, assetId),
     ).rejects.toThrow('owner binding failed');
     await expect(
+      harness.adapter.recoverExpiredOwnedAsset(otherOwnerId, assetId),
+    ).rejects.toThrow('owner binding failed');
+    await expect(
       harness.adapter.getOwnedAsset(otherOwnerId, assetId),
     ).rejects.toThrow('owner binding failed');
     expect(harness.worker.processOwnedAsset).not.toHaveBeenCalled();
+    expect(harness.recovery.recoverExpiredOwnedAsset).not.toHaveBeenCalled();
     expect(harness.repository.getOwnedById).not.toHaveBeenCalled();
   });
 
@@ -87,7 +110,11 @@ describe('staging managed-media delivery operational adapter', () => {
     await expect(
       harness.adapter.processOwnedAsset(ownerId, 'not-an-asset-id'),
     ).rejects.toThrow();
+    await expect(
+      harness.adapter.recoverExpiredOwnedAsset(ownerId, 'not-an-asset-id'),
+    ).rejects.toThrow();
     expect(harness.worker.processOwnedAsset).not.toHaveBeenCalled();
+    expect(harness.recovery.recoverExpiredOwnedAsset).not.toHaveBeenCalled();
 
     harness.repository.getOwnedById.mockResolvedValueOnce(null as never);
     await expect(
@@ -102,6 +129,7 @@ describe('staging managed-media delivery operational adapter', () => {
         db: { kind: 'db' } as never,
         syntheticOwnerId: ownerId,
         worker: { processOwnedAsset: vi.fn() },
+        recovery: { recoverExpiredOwnedAsset: vi.fn() },
         verifyCapabilitiesDisabled: vi.fn(),
       }),
     ).toThrow('mode is invalid');
