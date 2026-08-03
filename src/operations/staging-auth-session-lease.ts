@@ -72,9 +72,13 @@ export const createStagingSyntheticAuthLeaseProvider = ({
   monotonicNow,
 }: StagingSyntheticAuthLeaseProviderOptions): StagingSyntheticAuthLeaseProvider => ({
   async withSyntheticSession<T>(
-    { plan, confirmation },
+    input: {
+      plan: StagingSmokePlan;
+      confirmation: string;
+    },
     useSession: (lease: StagingSyntheticAuthLease) => Promise<T>,
   ): Promise<StagingSyntheticAuthLeaseResult<T>> {
+    const { plan, confirmation } = input;
     let refreshedOwnerId: string | undefined;
     let callbackStarted = false;
     let callbackSucceeded = false;
