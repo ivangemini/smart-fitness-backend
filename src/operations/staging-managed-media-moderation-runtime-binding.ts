@@ -14,6 +14,7 @@ import type {
 } from '../modules/media-moderation/index.js';
 import type { PrivateObjectStorageProvider } from '../modules/object-storage/index.js';
 import { SocialMediaImageValidator } from '../modules/social-media/image-validator.js';
+import { SocialMediaModerationRepository } from '../repositories/social-media-moderation-repository.js';
 import {
   createSocialMediaModerationRecoveryService,
   createSocialMediaModerationWorker,
@@ -27,6 +28,10 @@ import {
   type StagingManagedMediaModerationOperationalAdapter,
   type StagingManagedMediaModerationOperationalAdapterOptions,
 } from './staging-managed-media-moderation-operational-adapter.js';
+import {
+  StagingManagedMediaModerationRecoveryPreparationService,
+  type StagingManagedMediaModerationPreparationAdapter,
+} from './staging-managed-media-moderation-recovery-preparation.js';
 import {
   createStagingManagedMediaOperationalAdapter,
   type StagingManagedMediaOperationalAdapterOptions,
@@ -89,6 +94,7 @@ export type StagingManagedMediaModerationRuntimeBindingDependencies = {
     options: SocialMediaModerationWorkerOptions;
   }): ModerationWorkerPort;
   createRecovery(db: RepositoryDb): ModerationRecoveryPort;
+  createPreparation(db: RepositoryDb): StagingManagedMediaModerationPreparationAdapter;
   createUploadAdapter(
     options: StagingManagedMediaOperationalAdapterOptions,
   ): StagingManagedMediaSmokeAdapter;
@@ -159,6 +165,10 @@ const defaultDependencies: StagingManagedMediaModerationRuntimeBindingDependenci
         options,
       ),
     createRecovery: (db) => createSocialMediaModerationRecoveryService(db),
+    createPreparation: (db) =>
+      new StagingManagedMediaModerationRecoveryPreparationService(
+        new SocialMediaModerationRepository(db),
+      ),
     createUploadAdapter: (options) =>
       createStagingManagedMediaOperationalAdapter(options),
     createAdapter: (options) =>
@@ -234,6 +244,7 @@ export const createStagingManagedMediaModerationRuntimeResources = async (
       },
     });
     const recovery = dependencies.createRecovery(database.db);
+    const preparation = dependencies.createPreparation(database.db);
     const verifyCapabilitiesDisabled = (): Promise<boolean> =>
       dependencies.verifyCapabilitiesDisabled(plan);
 
@@ -261,6 +272,7 @@ export const createStagingManagedMediaModerationRuntimeResources = async (
             syntheticOwnerId,
             worker,
             recovery,
+            preparation,
             verifyCapabilitiesDisabled,
           }),
       },
