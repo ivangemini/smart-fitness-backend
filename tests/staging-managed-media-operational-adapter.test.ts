@@ -114,7 +114,10 @@ describe('staging managed-media operational adapter', () => {
       assetId,
       versionInput,
     );
-    expect(harness.repository.getOwnedById).toHaveBeenCalledWith(ownerId, assetId);
+    expect(harness.repository.getOwnedById).toHaveBeenCalledWith(
+      ownerId,
+      assetId,
+    );
     expect(harness.dependencies.toOwnerAssetDto).toHaveBeenCalledTimes(1);
     expect(harness.service.deleteOwnedAsset).toHaveBeenCalledWith(
       ownerId,
@@ -244,12 +247,13 @@ describe('bounded staging signed upload transport', () => {
   it('aborts one in-flight request at the configured timeout', async () => {
     vi.useFakeTimers();
     try {
-      const fetchImpl = vi.fn<typeof fetch>((_url, init) =>
-        new Promise<Response>((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => {
-            reject(new Error('aborted-private-request'));
-          });
-        }),
+      const fetchImpl = vi.fn<typeof fetch>(
+        (_url, init) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              reject(new Error('aborted-private-request'));
+            });
+          }),
       );
       const transport = createBoundedStagingSignedUploadTransport(fetchImpl);
       const result = transport({

@@ -76,9 +76,8 @@ const defaultDependencies: StagingManagedMediaOperationalDependencies = {
   toOwnerAssetDto: (row): unknown => toSocialMediaOwnerAssetDto(row),
 };
 
-export const createBoundedStagingSignedUploadTransport = (
-  fetchImpl: typeof fetch = fetch,
-): StagingSignedUploadTransport =>
+export const createBoundedStagingSignedUploadTransport =
+  (fetchImpl: typeof fetch = fetch): StagingSignedUploadTransport =>
   async (input): Promise<void> => {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), input.timeoutMs);
@@ -115,7 +114,8 @@ export const createStagingManagedMediaOperationalAdapter = (
   });
   const repository = dependencies.createUploadRepository(options.db);
   const signedUploadTransport =
-    options.signedUploadTransport ?? createBoundedStagingSignedUploadTransport();
+    options.signedUploadTransport ??
+    createBoundedStagingSignedUploadTransport();
 
   return {
     verifyCapabilitiesDisabled: options.verifyCapabilitiesDisabled,
