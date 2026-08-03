@@ -27,10 +27,7 @@ const optionalResendApiKey = z.preprocess(
     .string()
     .min(8)
     .max(512)
-    .refine(
-      (value) => !/[\r\n\s]/u.test(value),
-      'Resend API key is invalid',
-    )
+    .refine((value) => !/[\r\n\s]/u.test(value), 'Resend API key is invalid')
     .optional(),
 );
 
@@ -173,7 +170,7 @@ const isHttpsUrl = (value: string | undefined): boolean => {
   }
 };
 
-const isTrustedResetRouteUrl = (value: string | undefined): boolean => {
+const isTrustedResetRouteUrl = (value: string | undefined): value is string => {
   if (!value) return false;
   try {
     const url = new URL(value);

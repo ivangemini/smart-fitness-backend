@@ -64,9 +64,12 @@ describe('Resend provider runtime composition', () => {
 
   it('composes the complete adapter through the shared bounded transport', async () => {
     const transport = new SuccessTransport();
-    const runtime = createConfiguredResendPasswordResetDelivery(completeConfig(), {
-      providerHttpTransport: transport,
-    });
+    const runtime = createConfiguredResendPasswordResetDelivery(
+      completeConfig(),
+      {
+        providerHttpTransport: transport,
+      },
+    );
 
     expect(runtime.configured).toBe(true);
     expect(runtime.delivery?.enabled).toBe(true);
