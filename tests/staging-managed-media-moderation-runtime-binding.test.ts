@@ -84,6 +84,7 @@ const createHarness = () => {
   const imageValidator = { validate: vi.fn() } as never;
   const textModerator = { moderateText: vi.fn() };
   const worker = { processOwnedAsset: vi.fn() };
+  const recovery = { recoverExpiredOwnedAsset: vi.fn() };
   const uploadAdapter = {
     verifyCapabilitiesDisabled: vi.fn(),
     createUpload: vi.fn(),
@@ -95,6 +96,7 @@ const createHarness = () => {
   const moderationAdapter = {
     verifyCapabilitiesDisabled: vi.fn(),
     processOwnedAsset: vi.fn(),
+    recoverExpiredOwnedAsset: vi.fn(),
     getOwnedAsset: vi.fn(),
   };
   const dependencies: StagingManagedMediaModerationRuntimeBindingDependencies =
@@ -106,6 +108,7 @@ const createHarness = () => {
       createImageValidator: vi.fn(() => imageValidator),
       createTextModerator: vi.fn(() => textModerator),
       createWorker: vi.fn(() => worker),
+      createRecovery: vi.fn(() => recovery),
       createUploadAdapter: vi.fn(() => uploadAdapter),
       createAdapter: vi.fn(() => moderationAdapter),
     };
@@ -116,6 +119,7 @@ const createHarness = () => {
     imageValidator,
     textModerator,
     worker,
+    recovery,
     uploadAdapter,
     moderationAdapter,
     dependencies,
@@ -123,7 +127,7 @@ const createHarness = () => {
 };
 
 describe('staging managed-media moderation runtime binding', () => {
-  it('shares one configured runtime across quarantine and moderation adapters', async () => {
+  it('shares one configured runtime across quarantine, processing, and recovery adapters', async () => {
     const harness = createHarness();
     const resources = await createStagingManagedMediaModerationRuntimeResources(
       plan,
@@ -156,6 +160,9 @@ describe('staging managed-media moderation runtime binding', () => {
         providerTimeoutMs: 7_000,
       },
     });
+    expect(harness.dependencies.createRecovery).toHaveBeenCalledWith(
+      harness.db,
+    );
 
     const ownerId = '11111111-1111-4111-8111-111111111111';
     expect(resources.runtime.createUploadAdapter(ownerId)).toBe(
@@ -179,6 +186,7 @@ describe('staging managed-media moderation runtime binding', () => {
       db: harness.db,
       syntheticOwnerId: ownerId,
       worker: harness.worker,
+      recovery: harness.recovery,
       verifyCapabilitiesDisabled: expect.any(Function),
     });
 
@@ -269,7 +277,7 @@ describe('staging managed-media moderation runtime binding', () => {
 
   it('closes the database if post-open resource construction fails', async () => {
     const harness = createHarness();
-    vi.mocked(harness.dependencies.createWorker).mockImplementation(() => {
+    vi.mocked(harness.dependencies.createRecovery).mockImplementation(() => {
       throw new Error(`secret=${'x'.repeat(64)}`);
     });
 
