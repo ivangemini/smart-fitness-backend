@@ -90,7 +90,7 @@ describe('staging managed-media moderation operational adapter', () => {
     ).rejects.toThrow();
     expect(harness.worker.processOwnedAsset).not.toHaveBeenCalled();
 
-    harness.repository.getOwnedById.mockResolvedValueOnce(null);
+    harness.repository.getOwnedById.mockResolvedValueOnce(null as never);
     await expect(
       harness.adapter.getOwnedAsset(ownerId, assetId),
     ).rejects.toThrow('was not found');
