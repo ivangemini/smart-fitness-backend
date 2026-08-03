@@ -301,8 +301,9 @@ export const runStagingManagedMediaModerationRecoveryComposition = async ({
           return quarantineProvider.withQuarantinedAsset(
             { plan, confirmation, fixture },
             async (lease) => {
+              let expiredLease;
               try {
-                const expiredLease =
+                expiredLease =
                   await moderationAdapter.prepareExpiredOwnedAsset(
                     syntheticOwnerId,
                     lease.assetId,
@@ -314,6 +315,11 @@ export const runStagingManagedMediaModerationRecoveryComposition = async ({
                 ) {
                   throw new Error('Expired processing lease binding failed');
                 }
+              } catch {
+                return { preparationOutcome: 'failed' };
+              }
+
+              try {
                 const recoveryEvidence = await dependencies.runRecovery({
                   plan,
                   confirmation,
@@ -327,7 +333,7 @@ export const runStagingManagedMediaModerationRecoveryComposition = async ({
                   recovery: recoveryEvidence,
                 };
               } catch {
-                return { preparationOutcome: 'failed' };
+                return { preparationOutcome: 'passed' };
               }
             },
           );
