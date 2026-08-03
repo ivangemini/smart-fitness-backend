@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "templateKind": "immutable_media_cdn_origin",
+  "targetEnvironment": "__TARGET_ENVIRONMENT__",
+  "providerTranslation": "cdn_account_specific_translation_required",
+  "distribution": {
+    "publicDomain": "__PUBLIC_MEDIA_DOMAIN__",
+    "originEndpoint": "https://__DELIVERY_ORIGIN_ENDPOINT__",
+    "originIdentity": "__CDN_ORIGIN_IDENTITY__",
+    "originPath": "/public/social-media/v1"
+  },
+  "viewer": {
+    "httpsRequired": true,
+    "httpBehavior": "redirect_to_https",
+    "minimumTlsVersion": "1.2",
+    "allowedMethods": [
+      "GET",
+      "HEAD"
+    ],
+    "cachedMethods": [
+      "GET",
+      "HEAD"
+    ],
+    "requestBodyAllowed": false
+  },
+  "origin": {
+    "httpsOnly": true,
+    "directAnonymousAccessAllowed": false,
+    "originIdentityRequired": true,
+    "allowedPrefix": "public/social-media/v1/",
+    "allowedMethods": [
+      "GET",
+      "HEAD"
+    ],
+    "writeAllowed": false,
+    "listAllowed": false,
+    "deleteAllowed": false
+  },
+  "forwarding": {
+    "queryStrings": false,
+    "cookies": false,
+    "authorizationHeader": false,
+    "viewerHeaders": [],
+    "hostHeaderMode": "origin_managed"
+  },
+  "cache": {
+    "respectOriginCacheControl": true,
+    "requiredOriginCacheControl": "public, max-age=31536000, immutable",
+    "minimumTtlSeconds": 31536000,
+    "defaultTtlSeconds": 31536000,
+    "maximumTtlSeconds": 31536000,
+    "compressionAllowed": false,
+    "cacheKeyIncludesQuery": false,
+    "cacheKeyIncludesCookies": false
+  },
+  "responses": {
+    "contentType": "image/jpeg",
+    "securityHeadersRequired": true,
+    "contentTypeSniffingBlocked": true,
+    "crossOriginResourcePolicy": "same-site",
+    "errorResponseCachingMaximumSeconds": 60
+  },
+  "invalidation": {
+    "routineInvalidationRequired": false,
+    "immutableNamesRequired": true,
+    "emergencyInvalidationRequiresApproval": true
+  },
+  "logging": {
+    "aggregateAccessMetricsAllowed": true,
+    "queryStringLoggingAllowed": false,
+    "cookieLoggingAllowed": false,
+    "authorizationLoggingAllowed": false,
+    "objectKeyLoggingAllowed": false,
+    "retentionDaysPlaceholder": "__APPROVED_CDN_LOG_RETENTION_DAYS__"
+  }
+}
