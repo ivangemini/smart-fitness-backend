@@ -88,9 +88,9 @@ export const createStagingManagedMediaModerationOperationalAdapter = (
       );
       return dependencies.toOwnerAssetDto(row);
     },
-    prepareExpiredOwnedAsset: (ownerId, assetId) => {
+    prepareOwnedRecoveryLease: (ownerId, assetId) => {
       const parsedAssetId = requireBoundIdentity(ownerId, assetId);
-      return options.preparation.prepareExpiredOwnedAsset(
+      return options.preparation.prepareOwnedRecoveryLease(
         syntheticOwnerId,
         parsedAssetId,
       );
