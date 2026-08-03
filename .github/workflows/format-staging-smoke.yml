@@ -1,0 +1,36 @@
+name: Format staging smoke slice
+
+on:
+  push:
+    branches:
+      - agent/p6-staging-smoke-runner
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/p6-staging-smoke-runner
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Format and clean up
+        shell: bash
+        run: |
+          npx prettier --write \
+            src/operations/staging-smoke-runner.test.ts \
+            src/operations/staging-smoke-runner.ts \
+            src/scripts/provider-staging-smoke.ts
+          rm -f .github/workflows/format-staging-smoke.yml .format-staging-smoke-trigger
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add src/operations/staging-smoke-runner.test.ts src/operations/staging-smoke-runner.ts src/scripts/provider-staging-smoke.ts .github/workflows/format-staging-smoke.yml .format-staging-smoke-trigger
+          git commit -m "style: format staging smoke runner"
+          git push
