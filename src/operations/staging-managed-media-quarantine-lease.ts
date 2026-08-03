@@ -41,6 +41,26 @@ export type StagingManagedMediaQuarantineLeaseProviderOptions = {
   monotonicNow?: () => number;
 };
 
+const toLease = (
+  assetId: string,
+  response: unknown,
+): StagingManagedMediaQuarantineLease | undefined => {
+  const asset = stagingManagedMediaAssetResultSchema.parse(response);
+  if (
+    asset.assetId !== assetId ||
+    asset.state !== 'quarantined' ||
+    asset.source === null ||
+    asset.publicDescriptor !== null
+  ) {
+    return undefined;
+  }
+  return Object.freeze({
+    assetId: asset.assetId,
+    assetType: asset.assetType,
+    stateVersion: asset.stateVersion,
+  });
+};
+
 export const createStagingManagedMediaQuarantineLeaseProvider = ({
   adapter,
   now,
@@ -55,6 +75,8 @@ export const createStagingManagedMediaQuarantineLeaseProvider = ({
     useAsset: (lease: StagingManagedMediaQuarantineLease) => Promise<T>,
   ): Promise<StagingManagedMediaQuarantineLeaseResult<T>> {
     let completedLease: StagingManagedMediaQuarantineLease | undefined;
+    let matchingCompletionCount = 0;
+    let ownerReadObserved = false;
     let validatedLease: StagingManagedMediaQuarantineLease | undefined;
     let callbackStarted = false;
     let callbackSucceeded = false;
@@ -64,36 +86,45 @@ export const createStagingManagedMediaQuarantineLeaseProvider = ({
       ...adapter,
       completeUpload: async (assetId, versionInput) => {
         const response = await adapter.completeUpload(assetId, versionInput);
-        const asset = stagingManagedMediaAssetResultSchema.parse(response);
+        const candidate = toLease(assetId, response);
         if (
-          asset.assetId === assetId &&
-          asset.state === 'quarantined' &&
-          asset.source !== null &&
-          asset.publicDescriptor === null
+          candidate &&
+          completedLease &&
+          candidate.assetId === completedLease.assetId &&
+          candidate.assetType === completedLease.assetType &&
+          candidate.stateVersion === completedLease.stateVersion
         ) {
-          completedLease = Object.freeze({
-            assetId: asset.assetId,
-            assetType: asset.assetType,
-            stateVersion: asset.stateVersion,
-          });
+          matchingCompletionCount += 1;
+        } else if (candidate) {
+          completedLease = candidate;
+          matchingCompletionCount = 1;
+          ownerReadObserved = false;
+          validatedLease = undefined;
         } else {
           completedLease = undefined;
+          matchingCompletionCount = 0;
+          ownerReadObserved = false;
+          validatedLease = undefined;
         }
         return response;
       },
       getAsset: async (assetId) => {
         const response = await adapter.getAsset(assetId);
         const asset = stagingManagedMediaAssetResultSchema.parse(response);
-        if (
-          completedLease &&
-          asset.assetId === completedLease.assetId &&
-          asset.assetType === completedLease.assetType &&
-          asset.state === 'quarantined' &&
-          asset.stateVersion === completedLease.stateVersion &&
-          asset.source !== null &&
-          asset.publicDescriptor === null
-        ) {
-          validatedLease = completedLease;
+        if (!ownerReadObserved) {
+          ownerReadObserved = true;
+          if (
+            matchingCompletionCount >= 2 &&
+            completedLease &&
+            asset.assetId === completedLease.assetId &&
+            asset.assetType === completedLease.assetType &&
+            asset.state === 'quarantined' &&
+            asset.stateVersion === completedLease.stateVersion &&
+            asset.source !== null &&
+            asset.publicDescriptor === null
+          ) {
+            validatedLease = completedLease;
+          }
         }
         return response;
       },
