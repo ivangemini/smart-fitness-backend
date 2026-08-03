@@ -30,21 +30,21 @@ versa.
 
 ## Shared core matrix
 
-| Configuration | Staging | Production | Secret |
-| --- | --- | --- | --- |
-| `NODE_ENV` | `production` | `production` | No |
-| `PORT` | Explicit service port | Explicit service port | No |
-| `HOST` | `0.0.0.0` inside container | `0.0.0.0` inside container | No |
-| `LOG_LEVEL` | `info` or approved temporary `debug` | `info` | No |
-| `DATABASE_URL` | Staging database only | Production database only | Yes |
-| `AUTH_ACCESS_TOKEN_SECRET` | Unique staging secret | Unique production secret | Yes |
-| `AUTH_REFRESH_TOKEN_SECRET` | Unique staging secret | Unique production secret | Yes |
-| `AUTH_ACCESS_TOKEN_TTL_SECONDS` | Reviewed default | Reviewed default | No |
-| `AUTH_REFRESH_TOKEN_TTL_SECONDS` | Reviewed default | Reviewed default | No |
-| `AUTH_ISSUER` | Environment-specific or canonical | Canonical | No |
-| `AUTH_AUDIENCE` | Environment-specific or canonical | Canonical | No |
-| `CORS_ALLOWLIST` | Exact staging web origins | Exact production web origins | No |
-| `TRUST_PROXY` | Exact staging proxy boundary | Exact production proxy boundary | No |
+| Configuration                    | Staging                              | Production                      | Secret |
+| -------------------------------- | ------------------------------------ | ------------------------------- | ------ |
+| `NODE_ENV`                       | `production`                         | `production`                    | No     |
+| `PORT`                           | Explicit service port                | Explicit service port           | No     |
+| `HOST`                           | `0.0.0.0` inside container           | `0.0.0.0` inside container      | No     |
+| `LOG_LEVEL`                      | `info` or approved temporary `debug` | `info`                          | No     |
+| `DATABASE_URL`                   | Staging database only                | Production database only        | Yes    |
+| `AUTH_ACCESS_TOKEN_SECRET`       | Unique staging secret                | Unique production secret        | Yes    |
+| `AUTH_REFRESH_TOKEN_SECRET`      | Unique staging secret                | Unique production secret        | Yes    |
+| `AUTH_ACCESS_TOKEN_TTL_SECONDS`  | Reviewed default                     | Reviewed default                | No     |
+| `AUTH_REFRESH_TOKEN_TTL_SECONDS` | Reviewed default                     | Reviewed default                | No     |
+| `AUTH_ISSUER`                    | Environment-specific or canonical    | Canonical                       | No     |
+| `AUTH_AUDIENCE`                  | Environment-specific or canonical    | Canonical                       | No     |
+| `CORS_ALLOWLIST`                 | Exact staging web origins            | Exact production web origins    | No     |
+| `TRUST_PROXY`                    | Exact staging proxy boundary         | Exact production proxy boundary | No     |
 
 `APP_DOMAIN`, `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` belong to
 the production Compose wrapper. `POSTGRES_PASSWORD` and every URL embedding it
@@ -102,38 +102,38 @@ enable uploads.
 
 ### Product and worker controls
 
-| Configuration | Staging preparation | Production preparation | Secret |
-| --- | --- | --- | --- |
-| `SOCIAL_MEDIA_UPLOADS_ENABLED` | `false` until smoke gate | `false` until rollout gate | No |
-| `SOCIAL_MEDIA_WORKER_CONCURRENCY` | Start at `1` or reviewed low value | Reviewed capacity value | No |
+| Configuration                     | Staging preparation                | Production preparation     | Secret |
+| --------------------------------- | ---------------------------------- | -------------------------- | ------ |
+| `SOCIAL_MEDIA_UPLOADS_ENABLED`    | `false` until smoke gate           | `false` until rollout gate | No     |
+| `SOCIAL_MEDIA_WORKER_CONCURRENCY` | Start at `1` or reviewed low value | Reviewed capacity value    | No     |
 
 ### Private object storage
 
-| Configuration | Required staged value | Secret |
-| --- | --- | --- |
-| `PRIVATE_OBJECT_STORAGE_PROVIDER` | `s3_compatible` after infrastructure review | No |
-| `PRIVATE_OBJECT_STORAGE_ENDPOINT_URL` | Exact HTTPS private-storage endpoint | No |
-| `PRIVATE_OBJECT_STORAGE_REGION` | Provider region identifier | No |
-| `PRIVATE_OBJECT_STORAGE_BUCKET` | Private quarantine bucket | No |
-| `PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID` | Least-privilege identity | Yes |
-| `PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY` | Least-privilege secret | Yes |
-| `PRIVATE_OBJECT_STORAGE_TIMEOUT_MS` | Reviewed bounded timeout | No |
+| Configuration                              | Required staged value                       | Secret |
+| ------------------------------------------ | ------------------------------------------- | ------ |
+| `PRIVATE_OBJECT_STORAGE_PROVIDER`          | `s3_compatible` after infrastructure review | No     |
+| `PRIVATE_OBJECT_STORAGE_ENDPOINT_URL`      | Exact HTTPS private-storage endpoint        | No     |
+| `PRIVATE_OBJECT_STORAGE_REGION`            | Provider region identifier                  | No     |
+| `PRIVATE_OBJECT_STORAGE_BUCKET`            | Private quarantine bucket                   | No     |
+| `PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID`     | Least-privilege identity                    | Yes    |
+| `PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY` | Least-privilege secret                      | Yes    |
+| `PRIVATE_OBJECT_STORAGE_TIMEOUT_MS`        | Reviewed bounded timeout                    | No     |
 
 The private identity must not grant public-read access or access to unrelated
 buckets.
 
 ### Immutable media delivery
 
-| Configuration | Required staged value | Secret |
-| --- | --- | --- |
-| `IMMUTABLE_MEDIA_DELIVERY_PROVIDER` | `s3_compatible` after infrastructure review | No |
-| `IMMUTABLE_MEDIA_DELIVERY_ENDPOINT_URL` | Exact HTTPS delivery-origin endpoint | No |
-| `IMMUTABLE_MEDIA_DELIVERY_REGION` | Provider region identifier | No |
-| `IMMUTABLE_MEDIA_DELIVERY_BUCKET` | Separate public-delivery bucket or namespace | No |
-| `IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL` | Exact trusted HTTPS public base | No |
-| `IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID` | Least-privilege write/delete identity | Yes |
-| `IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY` | Least-privilege secret | Yes |
-| `IMMUTABLE_MEDIA_DELIVERY_TIMEOUT_MS` | Reviewed bounded timeout | No |
+| Configuration                                | Required staged value                        | Secret |
+| -------------------------------------------- | -------------------------------------------- | ------ |
+| `IMMUTABLE_MEDIA_DELIVERY_PROVIDER`          | `s3_compatible` after infrastructure review  | No     |
+| `IMMUTABLE_MEDIA_DELIVERY_ENDPOINT_URL`      | Exact HTTPS delivery-origin endpoint         | No     |
+| `IMMUTABLE_MEDIA_DELIVERY_REGION`            | Provider region identifier                   | No     |
+| `IMMUTABLE_MEDIA_DELIVERY_BUCKET`            | Separate public-delivery bucket or namespace | No     |
+| `IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL`   | Exact trusted HTTPS public base              | No     |
+| `IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID`     | Least-privilege write/delete identity        | Yes    |
+| `IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY` | Least-privilege secret                       | Yes    |
+| `IMMUTABLE_MEDIA_DELIVERY_TIMEOUT_MS`        | Reviewed bounded timeout                     | No     |
 
 Do not reuse a public delivery URL as a private object-storage endpoint. Public
 readability is controlled by the later bucket/CDN policy slice, not by this
@@ -141,33 +141,33 @@ template.
 
 ### Amazon Rekognition
 
-| Configuration | Required staged value | Secret |
-| --- | --- | --- |
-| `AMAZON_REKOGNITION_REGION` | Source-supported AWS region | No |
-| `AMAZON_REKOGNITION_ACCESS_KEY_ID` | Least-privilege Rekognition identity | Yes |
-| `AMAZON_REKOGNITION_SECRET_ACCESS_KEY` | Least-privilege secret | Yes |
-| `AMAZON_REKOGNITION_SESSION_TOKEN` | Optional short-lived session token | Yes |
-| `MEDIA_CLASSIFIER_PROVIDER` | `amazon_rekognition` | No |
-| `MEDIA_CLASSIFIER_TIMEOUT_MS` | Reviewed bounded timeout | No |
-| `MEDIA_CLASSIFIER_MAX_ATTEMPTS` | `1..3`, accounting for worker retry ownership | No |
-| `MEDIA_OCR_PROVIDER` | `amazon_rekognition` | No |
-| `MEDIA_OCR_TIMEOUT_MS` | Reviewed bounded timeout | No |
-| `MEDIA_OCR_MAX_ATTEMPTS` | `1..3`, accounting for worker retry ownership | No |
+| Configuration                          | Required staged value                         | Secret |
+| -------------------------------------- | --------------------------------------------- | ------ |
+| `AMAZON_REKOGNITION_REGION`            | Source-supported AWS region                   | No     |
+| `AMAZON_REKOGNITION_ACCESS_KEY_ID`     | Least-privilege Rekognition identity          | Yes    |
+| `AMAZON_REKOGNITION_SECRET_ACCESS_KEY` | Least-privilege secret                        | Yes    |
+| `AMAZON_REKOGNITION_SESSION_TOKEN`     | Optional short-lived session token            | Yes    |
+| `MEDIA_CLASSIFIER_PROVIDER`            | `amazon_rekognition`                          | No     |
+| `MEDIA_CLASSIFIER_TIMEOUT_MS`          | Reviewed bounded timeout                      | No     |
+| `MEDIA_CLASSIFIER_MAX_ATTEMPTS`        | `1..3`, accounting for worker retry ownership | No     |
+| `MEDIA_OCR_PROVIDER`                   | `amazon_rekognition`                          | No     |
+| `MEDIA_OCR_TIMEOUT_MS`                 | Reviewed bounded timeout                      | No     |
+| `MEDIA_OCR_MAX_ATTEMPTS`               | `1..3`, accounting for worker retry ownership | No     |
 
 Staging and production must use separate identities or independently scoped
 credentials. Never place these values in Expo configuration.
 
 ## Password-reset delivery matrix
 
-| Configuration | Staging preparation | Production preparation | Secret |
-| --- | --- | --- | --- |
-| `PASSWORD_RESET_DELIVERY_ENABLED` | `false` until real non-production evidence | `false` until production gate | No |
-| `PASSWORD_RESET_DELIVERY_PROVIDER` | `resend` after account review | `resend` after production review | No |
-| `PASSWORD_RESET_DELIVERY_API_KEY` | Staging-scoped API key | Production-scoped API key | Yes |
-| `PASSWORD_RESET_FROM_ADDRESS` | Verified staging sender | Verified production sender | No |
-| `PASSWORD_RESET_APP_LINK_BASE_URL` | Exact owned staging HTTPS reset route | Exact owned production HTTPS reset route | No |
-| `PASSWORD_RESET_DELIVERY_TIMEOUT_MS` | Reviewed bounded timeout | Reviewed bounded timeout | No |
-| `PASSWORD_RESET_DELIVERY_MAX_ATTEMPTS` | `1..3`; default `1` | `1..3`; default `1` | No |
+| Configuration                          | Staging preparation                        | Production preparation                   | Secret |
+| -------------------------------------- | ------------------------------------------ | ---------------------------------------- | ------ |
+| `PASSWORD_RESET_DELIVERY_ENABLED`      | `false` until real non-production evidence | `false` until production gate            | No     |
+| `PASSWORD_RESET_DELIVERY_PROVIDER`     | `resend` after account review              | `resend` after production review         | No     |
+| `PASSWORD_RESET_DELIVERY_API_KEY`      | Staging-scoped API key                     | Production-scoped API key                | Yes    |
+| `PASSWORD_RESET_FROM_ADDRESS`          | Verified staging sender                    | Verified production sender               | No     |
+| `PASSWORD_RESET_APP_LINK_BASE_URL`     | Exact owned staging HTTPS reset route      | Exact owned production HTTPS reset route | No     |
+| `PASSWORD_RESET_DELIVERY_TIMEOUT_MS`   | Reviewed bounded timeout                   | Reviewed bounded timeout                 | No     |
+| `PASSWORD_RESET_DELIVERY_MAX_ATTEMPTS` | `1..3`; default `1`                        | `1..3`; default `1`                      | No     |
 
 `PASSWORD_RESET_APP_LINK_BASE_URL` must end exactly in
 `/auth/reset-password`, contain no query or fragment, and match the value used

@@ -81,21 +81,24 @@ const parseTemplate = (content: string): Map<string, string> => {
 };
 
 describe('provider deployment environment templates', () => {
-  it.each(TEMPLATE_PATHS)('%s contains the complete safe provider matrix', (path) => {
-    const values = parseTemplate(readRepositoryFile(path));
+  it.each(TEMPLATE_PATHS)(
+    '%s contains the complete safe provider matrix',
+    (path) => {
+      const values = parseTemplate(readRepositoryFile(path));
 
-    for (const key of PROVIDER_ENV_KEYS) {
-      expect(values.has(key), `${path} is missing ${key}`).toBe(true);
-    }
-    for (const [key, expected] of Object.entries(SAFE_DEFAULTS)) {
-      expect(values.get(key), `${path} must keep ${key} fail-closed`).toBe(
-        expected,
-      );
-    }
-    for (const key of PROVIDER_SECRET_KEYS) {
-      expect(values.get(key), `${path} must not contain ${key}`).toBe('');
-    }
-  });
+      for (const key of PROVIDER_ENV_KEYS) {
+        expect(values.has(key), `${path} is missing ${key}`).toBe(true);
+      }
+      for (const [key, expected] of Object.entries(SAFE_DEFAULTS)) {
+        expect(values.get(key), `${path} must keep ${key} fail-closed`).toBe(
+          expected,
+        );
+      }
+      for (const key of PROVIDER_SECRET_KEYS) {
+        expect(values.get(key), `${path} must not contain ${key}`).toBe('');
+      }
+    },
+  );
 
   it('documents every provider key and keeps staging/production targeting explicit', () => {
     const document = readRepositoryFile(
