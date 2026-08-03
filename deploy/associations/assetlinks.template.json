@@ -1,0 +1,25 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.dzahard28.smartfitnessapp",
+      "sha256_cert_fingerprints": [
+        "__REQUIRED_ANDROID_RELEASE_SIGNING_SHA256_FINGERPRINT__"
+      ]
+    },
+    "relation_extensions": {
+      "delegate_permission/common.handle_all_urls": {
+        "dynamic_app_link_components": [
+          {
+            "/": "/auth/reset-password"
+          },
+          {
+            "/": "*",
+            "exclude": true
+          }
+        ]
+      }
+    }
+  }
+]
