@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["__REQUIRED_APPLE_TEAM_ID__.com.dzahard28.smartfitnessapp"],
+        "components": [
+          {
+            "/": "/auth/reset-password",
+            "comment": "Exact Smart Fitness password-reset route; token validation remains application-owned"
+          }
+        ]
+      }
+    ]
+  }
+}
