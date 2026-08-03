@@ -29,19 +29,20 @@ const main = async (): Promise<void> => {
       schemaVersion: evidence.schemaVersion,
       targetEnvironment: evidence.targetEnvironment,
       outcome: evidence.outcome,
+      capabilitiesRemainedDisabled: evidence.capabilitiesRemainedDisabled,
       completedSteps: evidence.steps.length,
-      evidencePath,
     })}\n`,
   );
 
   if (evidence.outcome !== 'passed') process.exitCode = 1;
 };
 
-main().catch((error: unknown) => {
-  const message =
-    error instanceof Error ? error.message : 'unknown staging smoke failure';
+main().catch(() => {
   process.stderr.write(
-    `${JSON.stringify({ outcome: 'failed', error: message })}\n`,
+    `${JSON.stringify({
+      outcome: 'failed',
+      errorCode: 'STAGING_SMOKE_FAILED',
+    })}\n`,
   );
   process.exitCode = 1;
 });
