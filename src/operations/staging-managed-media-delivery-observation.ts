@@ -223,7 +223,7 @@ export const runStagingManagedMediaDeliveryObservation = async ({
   adapter,
   now = () => new Date(),
 }: StagingManagedMediaDeliveryObservationInput): Promise<StagingManagedMediaDeliveryObservationEvidence> => {
-  let plan : StagingSmokePlan;
+  let plan: StagingSmokePlan;
   let syntheticOwnerId: string;
   let assetId: string;
   let trustedDeliveryHostname: string;
@@ -327,8 +327,7 @@ export const runStagingManagedMediaDeliveryObservation = async ({
           variant.contentHash,
         );
         if (
-          JSON.stringify(firstObservations.get(name)) !==
-          JSON.stringify(replay)
+          JSON.stringify(firstObservations.get(name)) !== JSON.stringify(replay)
         ) {
           replayVerified = false;
         }
