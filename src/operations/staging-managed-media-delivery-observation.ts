@@ -4,7 +4,10 @@ import {
   socialMediaOwnerAssetDtoSchema,
   type SocialMediaOwnerAssetDto,
 } from '../modules/social-media/upload-contracts.js';
-import type { SocialMediaVariantName } from '../modules/social-media/contracts.js';
+import type {
+  SocialMediaVariant,
+  SocialMediaVariantName,
+} from '../modules/social-media/contracts.js';
 import {
   parseStagingSmokePlan,
   stagingSmokeConfirmation,
@@ -161,12 +164,7 @@ const parseDeletedAsset = (
 
 const variantEntries = (asset: SocialMediaOwnerAssetDto) =>
   Object.entries(asset.publicDescriptor!.variants) as Array<
-    [
-      SocialMediaVariantName,
-      NonNullable<
-        (typeof asset.publicDescriptor)['variants'][SocialMediaVariantName]
-      >,
-    ]
+    [SocialMediaVariantName, SocialMediaVariant]
   >;
 
 const validatePublicUrl = (
