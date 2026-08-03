@@ -94,7 +94,9 @@ export type StagingManagedMediaModerationRuntimeBindingDependencies = {
     options: SocialMediaModerationWorkerOptions;
   }): ModerationWorkerPort;
   createRecovery(db: RepositoryDb): ModerationRecoveryPort;
-  createPreparation(db: RepositoryDb): StagingManagedMediaModerationPreparationAdapter;
+  createPreparation(
+    db: RepositoryDb,
+  ): StagingManagedMediaModerationPreparationAdapter;
   createUploadAdapter(
     options: StagingManagedMediaOperationalAdapterOptions,
   ): StagingManagedMediaSmokeAdapter;
