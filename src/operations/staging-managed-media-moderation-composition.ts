@@ -18,10 +18,7 @@ import {
   type StagingManagedMediaQuarantineLeaseProvider,
   type StagingManagedMediaQuarantineLeaseResult,
 } from './staging-managed-media-quarantine-lease.js';
-import type {
-  StagingManagedMediaFixture,
-  StagingManagedMediaSmokeEvidence,
-} from './staging-managed-media-smoke-contracts.js';
+import type { StagingManagedMediaFixture } from './staging-managed-media-smoke-contracts.js';
 import {
   parseStagingSmokePlan,
   stagingSmokeConfirmation,
