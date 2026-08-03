@@ -54,7 +54,9 @@ export type StagingManagedMediaModerationRuntime = {
   privateObjectStorageReady: true;
   moderationProvidersReady: true;
   publicCapabilitiesDisabled: true;
-  createUploadAdapter(syntheticOwnerId: string): StagingManagedMediaSmokeAdapter;
+  createUploadAdapter(
+    syntheticOwnerId: string,
+  ): StagingManagedMediaSmokeAdapter;
   createAdapter(
     syntheticOwnerId: string,
   ): StagingManagedMediaModerationProcessingAdapter;
