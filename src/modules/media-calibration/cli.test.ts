@@ -176,8 +176,15 @@ describe('media calibration CLI process', () => {
       exitCode: 2,
       result: { outcome: 'invalid_arguments' },
     });
+    const unavailableDependencies = {
+      ocr: base.ocr,
+      loadCorpus: base.loadCorpus,
+      moderateOcrText: base.moderateOcrText,
+      writeReports: base.writeReports,
+      runnerOptions: base.runnerOptions,
+    };
     await expect(
-      executeMediaCalibrationCli(validArgs, { ...base, classifier: undefined }),
+      executeMediaCalibrationCli(validArgs, unavailableDependencies),
     ).resolves.toMatchObject({
       exitCode: 3,
       result: { outcome: 'unavailable' },
