@@ -81,9 +81,18 @@ const createHarness = () => {
   const providerRuntime = createProviderRuntimeFixture();
   const pool = { end: vi.fn(async () => undefined) };
   const db = { kind: 'db' } as never;
+  const imageValidator = { validate: vi.fn() } as never;
   const textModerator = { moderateText: vi.fn() };
   const worker = { processOwnedAsset: vi.fn() };
-  const adapter = {
+  const uploadAdapter = {
+    verifyCapabilitiesDisabled: vi.fn(),
+    createUpload: vi.fn(),
+    uploadObject: vi.fn(),
+    completeUpload: vi.fn(),
+    getAsset: vi.fn(),
+    deleteAsset: vi.fn(),
+  };
+  const moderationAdapter = {
     verifyCapabilitiesDisabled: vi.fn(),
     processOwnedAsset: vi.fn(),
     getOwnedAsset: vi.fn(),
@@ -94,23 +103,27 @@ const createHarness = () => {
       createProviderRuntime: vi.fn(() => providerRuntime),
       verifyCapabilitiesDisabled: vi.fn(async () => true),
       createDatabase: vi.fn(() => ({ db, pool }) as never),
+      createImageValidator: vi.fn(() => imageValidator),
       createTextModerator: vi.fn(() => textModerator),
       createWorker: vi.fn(() => worker),
-      createAdapter: vi.fn(() => adapter),
+      createUploadAdapter: vi.fn(() => uploadAdapter),
+      createAdapter: vi.fn(() => moderationAdapter),
     };
   return {
     providerRuntime,
     pool,
     db,
+    imageValidator,
     textModerator,
     worker,
-    adapter,
+    uploadAdapter,
+    moderationAdapter,
     dependencies,
   };
 };
 
 describe('staging managed-media moderation runtime binding', () => {
-  it('requires configured-ready providers while public capabilities stay disabled', async () => {
+  it('shares one configured runtime across quarantine and moderation adapters', async () => {
     const harness = createHarness();
     const resources = await createStagingManagedMediaModerationRuntimeResources(
       plan,
@@ -127,6 +140,7 @@ describe('staging managed-media moderation runtime binding', () => {
     expect(harness.dependencies.createDatabase).toHaveBeenCalledWith(
       config.DATABASE_URL,
     );
+    expect(harness.dependencies.createImageValidator).toHaveBeenCalledTimes(1);
     expect(harness.dependencies.createTextModerator).toHaveBeenCalledWith(
       config,
       harness.db,
@@ -144,7 +158,22 @@ describe('staging managed-media moderation runtime binding', () => {
     });
 
     const ownerId = '11111111-1111-4111-8111-111111111111';
-    expect(resources.runtime.createAdapter(ownerId)).toBe(harness.adapter);
+    expect(resources.runtime.createUploadAdapter(ownerId)).toBe(
+      harness.uploadAdapter,
+    );
+    expect(harness.dependencies.createUploadAdapter).toHaveBeenCalledWith({
+      executionMode: 'staging_pre_enablement',
+      db: harness.db,
+      syntheticOwnerId: ownerId,
+      storage: harness.providerRuntime.objectStorageProvider,
+      imageValidator: harness.imageValidator,
+      delivery: harness.providerRuntime.mediaDeliveryProvider,
+      verifyCapabilitiesDisabled: expect.any(Function),
+    });
+
+    expect(resources.runtime.createAdapter(ownerId)).toBe(
+      harness.moderationAdapter,
+    );
     expect(harness.dependencies.createAdapter).toHaveBeenCalledWith({
       executionMode: 'staging_pre_enablement',
       db: harness.db,
@@ -153,12 +182,19 @@ describe('staging managed-media moderation runtime binding', () => {
       verifyCapabilitiesDisabled: expect.any(Function),
     });
 
-    const options = vi.mocked(harness.dependencies.createAdapter).mock
+    const uploadOptions = vi.mocked(harness.dependencies.createUploadAdapter)
+      .mock.calls[0]?.[0];
+    const moderationOptions = vi.mocked(harness.dependencies.createAdapter).mock
       .calls[0]?.[0];
-    await expect(options?.verifyCapabilitiesDisabled()).resolves.toBe(true);
+    await expect(uploadOptions?.verifyCapabilitiesDisabled()).resolves.toBe(
+      true,
+    );
+    await expect(
+      moderationOptions?.verifyCapabilitiesDisabled(),
+    ).resolves.toBe(true);
     expect(
       harness.dependencies.verifyCapabilitiesDisabled,
-    ).toHaveBeenCalledTimes(2);
+    ).toHaveBeenCalledTimes(3);
 
     await resources.close();
     expect(harness.pool.end).toHaveBeenCalledTimes(1);
