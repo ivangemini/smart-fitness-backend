@@ -47,10 +47,14 @@ const createHarness = () => {
   };
   const delivery = {
     deleteImmutableObjectsByPrefix: vi.fn(async () => 4),
-  } as never;
-  const service = new SocialMediaDeliveryRecoveryService(store, delivery, {
-    now: () => now,
-  });
+  };
+  const service = new SocialMediaDeliveryRecoveryService(
+    store,
+    delivery as never,
+    {
+      now: () => now,
+    },
+  );
   return { store, delivery, service };
 };
 
