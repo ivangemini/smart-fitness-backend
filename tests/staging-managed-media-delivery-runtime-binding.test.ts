@@ -77,9 +77,11 @@ const createHarness = () => {
   const pool = { end: vi.fn(async () => undefined) };
   const db = { kind: 'db' } as never;
   const worker = { processOwnedAsset: vi.fn() };
+  const recovery = { recoverExpiredOwnedAsset: vi.fn() };
   const adapter = {
     verifyCapabilitiesDisabled: vi.fn(),
     processOwnedAsset: vi.fn(),
+    recoverExpiredOwnedAsset: vi.fn(),
     getOwnedAsset: vi.fn(),
   };
   const dependencies: StagingManagedMediaDeliveryRuntimeBindingDependencies = {
@@ -88,6 +90,7 @@ const createHarness = () => {
     verifyCapabilitiesDisabled: vi.fn(async () => true),
     createDatabase: vi.fn(() => ({ db, pool }) as never),
     createWorker: vi.fn(() => worker),
+    createRecovery: vi.fn(() => recovery),
     createAdapter: vi.fn(() => adapter),
   };
   return {
@@ -95,13 +98,14 @@ const createHarness = () => {
     pool,
     db,
     worker,
+    recovery,
     adapter,
     dependencies,
   };
 };
 
 describe('staging managed-media delivery runtime binding', () => {
-  it('requires configured-ready storage and immutable delivery while capabilities stay disabled', async () => {
+  it('shares one configured runtime across delivery processing and recovery', async () => {
     const harness = createHarness();
     const resources = await createStagingManagedMediaDeliveryRuntimeResources(
       plan,
@@ -123,6 +127,10 @@ describe('staging managed-media delivery runtime binding', () => {
       storage: harness.providerRuntime.objectStorageProvider,
       delivery: harness.providerRuntime.mediaDeliveryProvider,
     });
+    expect(harness.dependencies.createRecovery).toHaveBeenCalledWith({
+      db: harness.db,
+      delivery: harness.providerRuntime.mediaDeliveryProvider,
+    });
 
     const ownerId = '11111111-1111-4111-8111-111111111111';
     expect(resources.runtime.createAdapter(ownerId)).toBe(harness.adapter);
@@ -131,6 +139,7 @@ describe('staging managed-media delivery runtime binding', () => {
       db: harness.db,
       syntheticOwnerId: ownerId,
       worker: harness.worker,
+      recovery: harness.recovery,
       verifyCapabilitiesDisabled: expect.any(Function),
     });
 
@@ -230,9 +239,9 @@ describe('staging managed-media delivery runtime binding', () => {
     expect(harness.dependencies.createDatabase).not.toHaveBeenCalled();
   });
 
-  it('closes the database when worker construction fails', async () => {
+  it('closes the database when recovery construction fails', async () => {
     const harness = createHarness();
-    vi.mocked(harness.dependencies.createWorker).mockImplementation(() => {
+    vi.mocked(harness.dependencies.createRecovery).mockImplementation(() => {
       throw new Error(`secret=${'x'.repeat(64)}`);
     });
 
