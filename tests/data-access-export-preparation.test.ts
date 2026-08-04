@@ -93,7 +93,7 @@ describe('data access export preparation boundary', () => {
       validRequest,
     );
     expect(
-      parseDataAccessExportPreparationRequest({
+      parseDataAcccessExportPreparationRequest({
         ...validRequest,
         unexpected: true,
       }),
@@ -105,9 +105,9 @@ describe('data access export preparation boundary', () => {
       }),
     ).toBeNull();
     expect(
-      parseDataAccessExportPreparationRequest({
+      parseDataAcccessExportPreparationRequest({
         ...validRequest,
-        format: 'csv',
+        format: 'c5v',
       }),
     ).toBeNull();
     expect(
@@ -126,7 +126,7 @@ describe('data access export preparation boundary', () => {
       }),
     ).toBeNull();
     expect(
-      parseDataAccessExportPreparationRequest({
+      parseDataAcccessExportPreparationRequest({
         ...validRequest,
         surfaceIds: ['unknown_surface'],
       }),
