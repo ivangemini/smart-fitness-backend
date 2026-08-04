@@ -10,9 +10,9 @@ const conflictId = '55555555-5555-4555-8555-555555555555';
 
 describe('sync conflict resolution route schemas', () => {
   it('accepts the bounded path and body contract', () => {
-    expect(
-      syncConflictResolutionParamsSchema.parse({ conflictId }),
-    ).toEqual({ conflictId });
+    expect(syncConflictResolutionParamsSchema.parse({ conflictId })).toEqual({
+      conflictId,
+    });
     expect(
       syncConflictResolutionBodySchema.parse({
         deviceId,
