@@ -1,6 +1,7 @@
 name: Temporary Receipt Purge Format
 
 on:
+  pull_request:
   push:
     branches: [agent/p9-account-deletion-receipt-purge]
 
