@@ -1,0 +1,138 @@
+name: P9 Account Deletion Receipt Maintenance
+
+on:
+  push:
+    branches:
+      - agent/p9-account-deletion-receipts
+
+permissions:
+  contents: write
+
+jobs:
+  maintain:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: agent/p9-account-deletion-receipts
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Update generated registries and CI
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const journalPath = 'src/db/migrations/meta/_journal.json';
+          const journal = JSON.parse(fs.readFileSync(journalPath, 'utf8'));
+          if (!journal.entries.some((entry) => entry.tag === '0036_account_deletion_receipts')) {
+            journal.entries.push({
+              idx: 36,
+              version: '7',
+              when: 1785852000000,
+              tag: '0036_account_deletion_receipts',
+              breakpoints: true,
+            });
+            fs.writeFileSync(journalPath, `${JSON.stringify(journal, null, 2)}\n`);
+          }
+
+          const inventoryPath = 'src/privacy/backend-data-inventory.ts';
+          let inventory = fs.readFileSync(inventoryPath, 'utf8');
+          if (!inventory.includes("id: 'account_deletion_confirmation'")) {
+            const marker = "  {\n    id: 'private_fitness_and_profile',";
+            const group = `  {
+            id: 'account_deletion_confirmation',
+            tables: ['account_deletion_receipts'],
+            category: 'account_deletion_confirmation',
+            contains:
+              'Opaque deletion request UUID, SHA-256 status-secret hash, bounded state/blocker codes, expiry/completion timestamps and owner user ID only until completion.',
+            purpose:
+              'Restart-safe confirmation after account deletion commits but the final HTTP response is uncertain.',
+            ownership: 'mixed_policy_controlled',
+            retention:
+              'Source-enforced 30-day expiry. Completion removes owner identity; operational purging of expired receipts is not yet scheduled.',
+            deletion:
+              'Owner identity is removed atomically with account deletion. Expired receipt rows require a later authorized purge mechanism.',
+            transmission: ['authenticated_api'],
+            userControls:
+              'Initiate receipt-enabled account deletion and query bounded status using the opaque request identity and secret.',
+          },
+          `;
+            if (!inventory.includes(marker)) throw new Error('Inventory insertion marker missing');
+            inventory = inventory.replace(marker, `${group}${marker}`);
+            fs.writeFileSync(inventoryPath, inventory);
+          }
+
+          const inventoryDocPath = 'docs/privacy/backend-data-inventory.md';
+          let inventoryDoc = fs.readFileSync(inventoryDocPath, 'utf8');
+          const receiptRow = '| Account deletion confirmation | Opaque request UUID, status-secret hash, bounded status/blocker and expiry/completion timestamps | Mixed policy-controlled | Owner identity removed on completion; bounded receipt expiry |';
+          if (!inventoryDoc.includes(receiptRow)) {
+            const identityRow = '| Identity and authentication | Email, password hash, device/session metadata, refresh/reset token hashes | Account-owned | Account cascade plus expiry/revocation paths |';
+            if (!inventoryDoc.includes(identityRow)) throw new Error('Inventory document marker missing');
+            inventoryDoc = inventoryDoc.replace(identityRow, `${identityRow}\n${receiptRow}`);
+            fs.writeFileSync(inventoryDocPath, inventoryDoc);
+          }
+
+          const ciPath = '.github/workflows/ci.yml';
+          let ci = fs.readFileSync(ciPath, 'utf8');
+          const testLine = '          tests/account-deletion-receipts-postgres.test.ts\n';
+          if (!ci.includes(testLine)) {
+            const anchor = '          tests/migration.test.ts\n';
+            if (!ci.includes(anchor)) throw new Error('CI insertion marker missing');
+            ci = ci.replace(anchor, `${anchor}${testLine}`);
+            fs.writeFileSync(ciPath, ci);
+          }
+          NODE
+
+      - name: Format receipt files
+        run: >-
+          npx prettier --write
+          .github/workflows/ci.yml
+          docs/privacy/account-deletion-receipts.md
+          docs/privacy/backend-data-inventory.md
+          src/db/migrations/meta/_journal.json
+          src/privacy/backend-data-inventory.ts
+          src/repositories/account-deletion-receipt-repository.ts
+          src/routes/auth/index.ts
+          src/routes/auth/schemas.ts
+          src/schema/account-deletion-receipts.ts
+          src/schema/index.ts
+          src/services/auth/account-deletion-receipt-service.ts
+          src/services/auth/index.ts
+          tests/account-deletion-receipts-postgres.test.ts
+          tests/helpers/expected-public-tables.ts
+
+      - name: Commit maintained source
+        shell: bash
+        run: |
+          if git diff --quiet; then
+            exit 0
+          fi
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add \
+            .github/workflows/ci.yml \
+            docs/privacy/account-deletion-receipts.md \
+            docs/privacy/backend-data-inventory.md \
+            src/db/migrations/meta/_journal.json \
+            src/privacy/backend-data-inventory.ts \
+            src/repositories/account-deletion-receipt-repository.ts \
+            src/routes/auth/index.ts \
+            src/routes/auth/schemas.ts \
+            src/schema/account-deletion-receipts.ts \
+            src/schema/index.ts \
+            src/services/auth/account-deletion-receipt-service.ts \
+            src/services/auth/index.ts \
+            tests/account-deletion-receipts-postgres.test.ts \
+            tests/helpers/expected-public-tables.ts
+          git commit -m "style: finalize account deletion receipt source"
+          git push origin HEAD:agent/p9-account-deletion-receipts
