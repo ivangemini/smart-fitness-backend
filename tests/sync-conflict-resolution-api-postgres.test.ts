@@ -273,7 +273,7 @@ runTests('sync conflict resolution API against PostgreSQL', () => {
     });
   });
 
-  it('serializes equivalent delivery across independent app and database instances', async () => {
+  it('serializes equivalent delivery across independent instances', async () => {
     if (!databaseUrl) throw new Error('DATABASE_URL is required');
     const auth = await register();
     const fixture = await seedDeleteConflict(auth);
@@ -303,7 +303,8 @@ runTests('sync conflict resolution API against PostgreSQL', () => {
       ]);
     }
 
-    expect(responses.map((response) => response.statusCode)).toEqual([200, 200]);
+    const statusCodes = responses.map((response) => response.statusCode);
+    expect(statusCodes).toEqual([200, 200]);
     const bodies = responses.map((response) => response.json());
     expect(bodies).toEqual(
       expect.arrayContaining([
