@@ -5,7 +5,6 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { createApp } from '../src/app/createApp.js';
 import { createDatabase, type Database } from '../src/db/client.js';
-import { devices } from '../src/schema/devices.js';
 import { weightHistory } from '../src/schema/fitness/weight-history.js';
 import { conflicts } from '../src/schema/sync/conflicts.js';
 import { syncOperations } from '../src/schema/sync/sync-operations.js';
