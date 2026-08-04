@@ -1,9 +1,15 @@
 import { and, asc, desc, eq, gt, sql } from 'drizzle-orm';
 
-import { BaseRepository } from './base.js';
-import { ConflictRepositoryError, ValidationRepositoryError } from '../lib/repository-errors.js';
+import {
+  ConflictRepositoryError,
+  ValidationRepositoryError,
+} from '../lib/repository-errors.js';
 import { conflicts, type ConflictRow } from '../schema/sync/conflicts.js';
-import { syncOperations, type SyncOperationRow } from '../schema/sync/sync-operations.js';
+import {
+  syncOperations,
+  type SyncOperationRow,
+} from '../schema/sync/sync-operations.js';
+import { BaseRepository } from './base.js';
 
 export type CreateSyncOperationInput = {
   userId: string;
@@ -38,6 +44,20 @@ export type CreateConflictInput = {
   revision: number;
 };
 
+export type ResolveOwnedConflictInput = {
+  userId: string;
+  conflictId: string;
+  expectedConflictRevision: number;
+  expectedRemoteRevision: number;
+  resolvedPayload: Record<string, unknown> | null;
+  resolutionStrategy: 'keep_local' | 'keep_remote';
+  resolutionIdempotencyKey: string;
+  resolutionRequestHash: string;
+  resolvedByDeviceId: string;
+  revision: number;
+  resolvedAt: Date;
+};
+
 export class SyncRepository extends BaseRepository {
   async lockUserRevision(userId: string): Promise<void> {
     await this.execute(async () => {
@@ -50,7 +70,9 @@ export class SyncRepository extends BaseRepository {
   async getServerRevision(userId: string): Promise<bigint> {
     return this.execute(async () => {
       const opMax = await this.db
-        .select({ revision: sql<bigint | null>`max(${syncOperations.revision})` })
+        .select({
+          revision: sql<bigint | null>`max(${syncOperations.revision})`,
+        })
         .from(syncOperations)
         .where(eq(syncOperations.userId, userId));
       const conflictMax = await this.db
@@ -59,7 +81,9 @@ export class SyncRepository extends BaseRepository {
         .where(eq(conflicts.userId, userId));
 
       const maxRevision = [opMax[0]?.revision, conflictMax[0]?.revision]
-        .filter((value): value is bigint => value !== null && value !== undefined)
+        .filter(
+          (value): value is bigint => value !== null && value !== undefined,
+        )
         .sort((a, b) => (a > b ? 1 : -1))
         .at(-1);
       return maxRevision ?? 0n;
@@ -108,9 +132,16 @@ export class SyncRepository extends BaseRepository {
   async getLastSuccessfulSync(userId: string): Promise<Date | null> {
     return this.execute(async () => {
       const [row] = await this.db
-        .select({ appliedAt: sql<Date | null>`max(${syncOperations.appliedAt})` })
+        .select({
+          appliedAt: sql<Date | null>`max(${syncOperations.appliedAt})`,
+        })
         .from(syncOperations)
-        .where(and(eq(syncOperations.userId, userId), eq(syncOperations.status, 'applied')));
+        .where(
+          and(
+            eq(syncOperations.userId, userId),
+            eq(syncOperations.status, 'applied'),
+          ),
+        );
       return row?.appliedAt ?? null;
     }, 'Failed to load last successful sync');
   }
@@ -120,7 +151,9 @@ export class SyncRepository extends BaseRepository {
       const [row] = await this.db
         .select({ count: sql<number>`count(*)::int` })
         .from(conflicts)
-        .where(and(eq(conflicts.userId, userId), eq(conflicts.status, 'pending')));
+        .where(
+          and(eq(conflicts.userId, userId), eq(conflicts.status, 'pending')),
+        );
       return row?.count ?? 0;
     }, 'Failed to count pending conflicts');
   }
@@ -144,7 +177,10 @@ export class SyncRepository extends BaseRepository {
     }, 'Failed to load sync operation by idempotency key');
   }
 
-  async listOperationsSinceRevision(userId: string, revision: number): Promise<SyncOperationRow[]> {
+  async listOperationsSinceRevision(
+    userId: string,
+    revision: number,
+  ): Promise<SyncOperationRow[]> {
     return this.execute(
       async () =>
         this.db
@@ -161,21 +197,29 @@ export class SyncRepository extends BaseRepository {
     );
   }
 
-  async listConflictsSinceRevision(userId: string, revision: number): Promise<ConflictRow[]> {
+  async listConflictsSinceRevision(
+    userId: string,
+    revision: number,
+  ): Promise<ConflictRow[]> {
     return this.execute(
       async () =>
         this.db
           .select()
           .from(conflicts)
           .where(
-            and(eq(conflicts.userId, userId), gt(conflicts.revision, BigInt(revision))),
+            and(
+              eq(conflicts.userId, userId),
+              gt(conflicts.revision, BigInt(revision)),
+            ),
           )
           .orderBy(asc(conflicts.revision), asc(conflicts.createdAt)),
       'Failed to list conflicts since revision',
     );
   }
 
-  async createOperation(input: CreateSyncOperationInput): Promise<SyncOperationRow> {
+  async createOperation(
+    input: CreateSyncOperationInput,
+  ): Promise<SyncOperationRow> {
     return this.execute(async () => {
       const [row] = await this.db
         .insert(syncOperations)
@@ -227,8 +271,10 @@ export class SyncRepository extends BaseRepository {
           conflictType: input.conflictType,
           status: input.status,
           baseRevision: BigInt(input.baseRevision),
-          localRevision: input.localRevision === null ? null : BigInt(input.localRevision),
-          remoteRevision: input.remoteRevision === null ? null : BigInt(input.remoteRevision),
+          localRevision:
+            input.localRevision === null ? null : BigInt(input.localRevision),
+          remoteRevision:
+            input.remoteRevision === null ? null : BigInt(input.remoteRevision),
           localPayload: input.localPayload ?? null,
           remotePayload: input.remotePayload ?? null,
           resolvedPayload: input.resolvedPayload ?? null,
@@ -262,6 +308,74 @@ export class SyncRepository extends BaseRepository {
         baseRevision: input.baseRevision,
       });
     }, 'Failed to create conflict');
+  }
+
+  async getOwnedConflictById(
+    userId: string,
+    conflictId: string,
+  ): Promise<ConflictRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(conflicts)
+        .where(and(eq(conflicts.id, conflictId), eq(conflicts.userId, userId)))
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to load owned sync conflict');
+  }
+
+  async getResolvedConflictByIdempotencyKey(
+    userId: string,
+    idempotencyKey: string,
+  ): Promise<ConflictRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(conflicts)
+        .where(
+          and(
+            eq(conflicts.userId, userId),
+            eq(conflicts.resolutionIdempotencyKey, idempotencyKey),
+          ),
+        )
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to load resolved sync conflict by idempotency key');
+  }
+
+  async resolveOwnedConflict(
+    input: ResolveOwnedConflictInput,
+  ): Promise<ConflictRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .update(conflicts)
+        .set({
+          status: 'resolved',
+          resolvedPayload: input.resolvedPayload,
+          resolutionStrategy: input.resolutionStrategy,
+          resolutionIdempotencyKey: input.resolutionIdempotencyKey,
+          resolutionRequestHash: input.resolutionRequestHash,
+          resolvedByDeviceId: input.resolvedByDeviceId,
+          reason:
+            input.resolutionStrategy === 'keep_local'
+              ? 'User selected the local version'
+              : 'User selected the remote version',
+          resolvedAt: input.resolvedAt,
+          revision: BigInt(input.revision),
+          updatedAt: input.resolvedAt,
+        })
+        .where(
+          and(
+            eq(conflicts.id, input.conflictId),
+            eq(conflicts.userId, input.userId),
+            eq(conflicts.status, 'pending'),
+            eq(conflicts.revision, BigInt(input.expectedConflictRevision)),
+            eq(conflicts.remoteRevision, BigInt(input.expectedRemoteRevision)),
+          ),
+        )
+        .returning();
+      return row ?? null;
+    }, 'Failed to resolve owned sync conflict');
   }
 
   async getConflictByEntity(

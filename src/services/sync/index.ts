@@ -1,4 +1,14 @@
 export { createSyncService } from './sync-service.js';
+export type { SyncService } from './sync-service.js';
+export {
+  SYNC_CONFLICT_RESOLUTION_VERSION,
+  syncConflictResolutionChoiceSchema,
+  syncConflictResolutionInputSchema,
+} from './sync-conflict-resolution-contract.js';
 export type {
-  SyncService,
-} from './sync-service.js';
+  SyncConflictResolutionChoice,
+  SyncConflictResolutionInput,
+  SyncConflictResolutionResult,
+} from './sync-conflict-resolution-contract.js';
+export { createSyncConflictResolutionService } from './sync-conflict-resolution-service.js';
+export type { SyncConflictResolutionService } from './sync-conflict-resolution-service.js';
