@@ -273,6 +273,85 @@ runTests('sync conflict resolution API against PostgreSQL', () => {
     });
   });
 
+  it('serializes equivalent delivery across independent app and database instances', async () => {
+    if (!databaseUrl) throw new Error('DATABASE_URL is required');
+    const auth = await register();
+    const fixture = await seedDeleteConflict(auth);
+    const firstRuntime = createDatabase(databaseUrl);
+    const secondRuntime = createDatabase(databaseUrl);
+    const firstApp = createApp({ db: firstRuntime.db });
+    const secondApp = createApp({ db: secondRuntime.db });
+    const request = {
+      method: 'POST' as const,
+      url: `/v1/sync/conflicts/${fixture.conflictId}/resolve`,
+      headers: { authorization: `Bearer ${auth.accessToken}` },
+      payload: resolutionPayload(auth, fixture.conflictId),
+    };
+
+    let responses;
+    try {
+      responses = await Promise.all([
+        firstApp.inject(request),
+        secondApp.inject(request),
+      ]);
+    } finally {
+      await Promise.all([
+        firstApp.close(),
+        secondApp.close(),
+        firstRuntime.pool.end(),
+        secondRuntime.pool.end(),
+      ]);
+    }
+
+    expect(responses.map((response) => response.statusCode)).toEqual([200, 200]);
+    const bodies = responses.map((response) => response.json());
+    expect(bodies).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ revision: 12, duplicate: false }),
+        expect.objectContaining({ revision: 12, duplicate: true }),
+      ]),
+    );
+
+    const idempotencyKey = `resolve:${fixture.conflictId}`;
+    const resolutionOperations = await db
+      .select()
+      .from(syncOperations)
+      .where(
+        and(
+          eq(syncOperations.userId, auth.user.id),
+          eq(syncOperations.idempotencyKey, idempotencyKey),
+        ),
+      );
+    const [storedConflict] = await db
+      .select()
+      .from(conflicts)
+      .where(eq(conflicts.id, fixture.conflictId));
+    const storedWeights = await db
+      .select()
+      .from(weightHistory)
+      .where(eq(weightHistory.id, fixture.entityId));
+
+    expect(resolutionOperations).toHaveLength(1);
+    expect(resolutionOperations[0]).toMatchObject({
+      entityId: fixture.entityId,
+      operationType: 'delete',
+      revision: 12n,
+      status: 'applied',
+      payload: null,
+    });
+    expect(storedConflict).toMatchObject({
+      status: 'resolved',
+      revision: 12n,
+      resolutionIdempotencyKey: idempotencyKey,
+      resolvedPayload: null,
+    });
+    expect(storedWeights).toHaveLength(1);
+    expect(storedWeights[0]).toMatchObject({
+      revision: 12n,
+      deletedAt: expect.any(Date),
+    });
+  });
+
   it('rejects stale and cross-owner resolution attempts', async () => {
     const owner = await register();
     const other = await register();
