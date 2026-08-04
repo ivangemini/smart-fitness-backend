@@ -182,8 +182,9 @@ const installRepositories = ({
     operationLookupCount += 1;
     return operationLookupCount === 1 ? existingOperation : replayOperation;
   });
-  const createOperation = vi.fn(async (value: Record<string, unknown>) =>
-    createdOperation ??
+  const createOperation = vi.fn(
+    async (value: Record<string, unknown>) =>
+      createdOperation ??
       resolutionOperationRow(
         input,
         (value.payload as Record<string, unknown> | null) ?? null,
@@ -313,11 +314,16 @@ describe('sync conflict resolution service', () => {
 
   it('rejects upsert-versus-upsert conflicts without a base payload', async () => {
     const { sync } = installRepositories({
-      pendingConflict: conflictRow({ localPayload: { ...remotePayload, weight: 71 } }),
+      pendingConflict: conflictRow({
+        localPayload: { ...remotePayload, weight: 71 },
+      }),
     });
 
     await expect(
-      createSyncConflictResolutionService({} as Database).resolve(userId, input),
+      createSyncConflictResolutionService({} as Database).resolve(
+        userId,
+        input,
+      ),
     ).rejects.toMatchObject({ code: 'SYNC_CONFLICT_NOT_USER_RESOLVABLE' });
     expect(sync.createOperation).not.toHaveBeenCalled();
     expect(applyOperationMock).not.toHaveBeenCalled();
@@ -329,7 +335,10 @@ describe('sync conflict resolution service', () => {
     });
 
     await expect(
-      createSyncConflictResolutionService({} as Database).resolve(userId, input),
+      createSyncConflictResolutionService({} as Database).resolve(
+        userId,
+        input,
+      ),
     ).rejects.toMatchObject({ code: 'SYNC_CONFLICT_STALE' });
     expect(sync.createOperation).not.toHaveBeenCalled();
   });
@@ -378,7 +387,10 @@ describe('sync conflict resolution service', () => {
     });
 
     await expect(
-      createSyncConflictResolutionService({} as Database).resolve(userId, input),
+      createSyncConflictResolutionService({} as Database).resolve(
+        userId,
+        input,
+      ),
     ).rejects.toMatchObject({ code: 'SYNC_CONFLICT_IDEMPOTENCY_KEY_REUSE' });
   });
 
@@ -399,7 +411,10 @@ describe('sync conflict resolution service', () => {
     });
 
     await expect(
-      createSyncConflictResolutionService({} as Database).resolve(userId, input),
+      createSyncConflictResolutionService({} as Database).resolve(
+        userId,
+        input,
+      ),
     ).rejects.toMatchObject({ code: 'SYNC_OWNERSHIP_VIOLATION' });
     expect(layer.runInTransaction).not.toHaveBeenCalled();
   });
@@ -411,7 +426,10 @@ describe('sync conflict resolution service', () => {
     });
 
     await expect(
-      createSyncConflictResolutionService({} as Database).resolve(userId, input),
+      createSyncConflictResolutionService({} as Database).resolve(
+        userId,
+        input,
+      ),
     ).rejects.toMatchObject({ code: 'SYNC_CONFLICT_NOT_USER_RESOLVABLE' });
   });
 });
