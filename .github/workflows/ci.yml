@@ -214,6 +214,26 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+      - name: Validate sync conflict resolution against PostgreSQL
+        id: sync-conflict-test
+        env:
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+        run: >-
+          npx vitest run
+          tests/sync-conflict-resolution-postgres.test.ts
+          tests/sync-conflict-resolution-api-postgres.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          > sync-conflict-test.log 2>&1
+
+      - name: Upload sync conflict integration log
+        if: failure() && steps.sync-conflict-test.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-sync-conflict-integration-log
+          path: sync-conflict-test.log
+          if-no-files-found: error
+          retention-days: 3
+
       - name: Test
         id: test
         env:
