@@ -21,9 +21,7 @@ export const ACCOUNT_DELETION_RECEIPT_SCHEMA_VERSION = 1 as const;
 export const ACCOUNT_DELETION_RECEIPT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type AccountDeletionReceiptPublicStatus =
-  | 'blocked'
-  | 'completed'
-  | 'pending';
+  'blocked' | 'completed' | 'pending';
 
 export type AccountDeletionReceiptStatusDto = {
   schemaVersion: typeof ACCOUNT_DELETION_RECEIPT_SCHEMA_VERSION;
@@ -99,9 +97,7 @@ const toDto = (
   completedAt: row.completedAt?.toISOString() ?? null,
 });
 
-const classifyBlocker = (
-  error: unknown,
-): AccountDeletionReceiptBlockerCode => {
+const classifyBlocker = (error: unknown): AccountDeletionReceiptBlockerCode => {
   if (!isAppError(error)) return 'server_cleanup_incomplete';
   switch (error.code) {
     case 'SOCIAL_MEDIA_CLEANUP_LEGAL_HOLD_ACTIVE':

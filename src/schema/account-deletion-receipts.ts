@@ -39,9 +39,9 @@ export const accountDeletionReceipts = pgTable(
       .$type<AccountDeletionReceiptStatus>()
       .notNull()
       .default('pending'),
-    blockerCode: varchar('blocker_code', { length: 64 }).$type<
-      AccountDeletionReceiptBlockerCode
-    >(),
+    blockerCode: varchar('blocker_code', {
+      length: 64,
+    }).$type<AccountDeletionReceiptBlockerCode>(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),
@@ -52,7 +52,10 @@ export const accountDeletionReceipts = pgTable(
       withTimezone: true,
       mode: 'date',
     }).notNull(),
-    completedAt: timestamp('completed_at', { withTimezone: true, mode: 'date' }),
+    completedAt: timestamp('completed_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
   },
   (table) => [
     check(
