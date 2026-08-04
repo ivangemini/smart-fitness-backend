@@ -217,7 +217,10 @@ jobs:
       - name: Validate sync conflict resolution against PostgreSQL
         id: sync-conflict-test
         env:
+          NODE_ENV: test
           DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+          AUTH_ACCESS_TOKEN_SECRET: ci-access-token-secret-at-least-32-characters
+          AUTH_REFRESH_TOKEN_SECRET: ci-refresh-token-secret-at-least-32-characters
         run: >-
           npx vitest run
           tests/sync-conflict-resolution-postgres.test.ts
