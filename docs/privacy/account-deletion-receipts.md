@@ -67,7 +67,11 @@ The status endpoint returns only the versioned receipt status, bounded blocker, 
 
 Receipts have a source-enforced 30-day expiry from creation. Completion removes `ownerUserId` from the receipt while retaining only the opaque request UUID, secret hash, bounded state, and timestamps.
 
-The source contract does not claim that an operational purge schedule is deployed. A later authorized worker or database policy must delete expired receipts and prove retry/failure evidence before production activation.
+The source includes a bounded purge worker for expired receipt rows. It selects only rows whose `expiresAt` is at or before the worker clock, orders them by expiry and opaque request UUID, rechecks expiry during deletion, and deletes no more than 100 rows per runtime batch.
+
+The worker supports one-shot execution and bounded continuous polling. It emits aggregate counts and fixed status codes only; it never emits receipt UUIDs, owner IDs, secret hashes, email, tokens, or database rows. A failed run leaves unpurged rows eligible for the next invocation, and an already-purged row is a stable no-op.
+
+No operational schedule, process-manager unit, deployment, production database execution, alert route, or retention evidence run is activated by this source contract. Those actions remain separately authorized operational work.
 
 ## Retry and concurrency
 
@@ -77,6 +81,7 @@ The source contract does not claim that an operational purge schedule is deploye
 - Database deletion and receipt completion occur in one transaction.
 - A committed result is recovered through the status endpoint rather than replaying authentication after the account is gone.
 - A blocked request may be retried with the same identity after its blocker is resolved.
+- Receipt purge counts only rows actually deleted and is safe to invoke again after success, partial progress, process failure, or overlapping execution.
 
 ## Mobile continuation
 
@@ -90,7 +95,7 @@ The coordinated mobile slice must:
 6. retain the existing local cleanup marker until both account data and authentication cleanup finish;
 7. remove the receipt secret after terminal local cleanup.
 
-A generic authentication failure is not deletion confirmation.
+A generic authentication failure is not deletion confirmation. A missing or expired receipt also does not prove deletion and therefore does not authorize local account-data cleanup.
 
 ## Boundaries
 

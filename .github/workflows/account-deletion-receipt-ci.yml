@@ -39,11 +39,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Validate receipt migration and runtime
+      - name: Validate receipt migration, runtime, and purge
         env:
           NODE_ENV: test
           DATABASE_URL: postgresql://smart_fitness:smart_fitness_receipt_ci_password@127.0.0.1:5432/smart_fitness_receipt_ci
         run: >-
           npx vitest run
+          src/scripts/account-deletion-receipt-purge-worker.test.ts
           tests/account-deletion-receipts-postgres.test.ts
+          tests/account-deletion-receipt-purge-postgres.test.ts
           --maxWorkers=1 --no-file-parallelism

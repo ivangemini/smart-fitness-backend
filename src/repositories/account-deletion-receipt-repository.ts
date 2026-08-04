@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, lte } from 'drizzle-orm';
 
 import type { RepositoryDb } from '../db/repository.js';
 import {
@@ -100,6 +100,42 @@ export const markAccountDeletionReceiptBlocked = async (
     .returning();
   return row ?? null;
 };
+
+export type PurgeExpiredAccountDeletionReceiptsInput = {
+  now: Date;
+  limit: number;
+};
+
+export const purgeExpiredAccountDeletionReceipts = async (
+  db: RepositoryDb,
+  input: PurgeExpiredAccountDeletionReceiptsInput,
+): Promise<number> =>
+  db.transaction(async (tx) => {
+    const candidates = await tx
+      .select({ requestId: accountDeletionReceipts.requestId })
+      .from(accountDeletionReceipts)
+      .where(lte(accountDeletionReceipts.expiresAt, input.now))
+      .orderBy(
+        asc(accountDeletionReceipts.expiresAt),
+        asc(accountDeletionReceipts.requestId),
+      )
+      .limit(input.limit);
+    if (candidates.length === 0) return 0;
+
+    const deleted = await tx
+      .delete(accountDeletionReceipts)
+      .where(
+        and(
+          inArray(
+            accountDeletionReceipts.requestId,
+            candidates.map(({ requestId }) => requestId),
+          ),
+          lte(accountDeletionReceipts.expiresAt, input.now),
+        ),
+      )
+      .returning({ requestId: accountDeletionReceipts.requestId });
+    return deleted.length;
+  });
 
 export type CompleteAccountDeletionInput = {
   requestId: string;
