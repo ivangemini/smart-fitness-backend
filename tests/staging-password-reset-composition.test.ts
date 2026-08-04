@@ -94,9 +94,7 @@ describe('staging password-reset composition', () => {
     let capabilityCheck = 0;
     adapter.verifyCapabilitiesDisabled = vi.fn(async () => {
       calls.push(
-        capabilityCheck++ === 0
-          ? 'capabilities_before'
-          : 'capabilities_after',
+        capabilityCheck++ === 0 ? 'capabilities_before' : 'capabilities_after',
       );
       return true;
     });
@@ -307,8 +305,8 @@ describe('staging password-reset composition', () => {
       cleanupVerified: false,
       runtimeClosed: true,
     });
-    expect(
-      evidence.steps.find((step) => step.id === 'cleanup'),
-    ).toMatchObject({ outcome: 'failed' });
+    expect(evidence.steps.find((step) => step.id === 'cleanup')).toMatchObject({
+      outcome: 'failed',
+    });
   });
 });
