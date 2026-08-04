@@ -3,8 +3,14 @@ import { z } from 'zod';
 import type { SocialMediaAssetRow } from '../schema/social-media-assets.js';
 
 export type StagingManagedMediaCleanupAdapter = {
-  getOwnedAsset(ownerId: string, assetId: string): Promise<SocialMediaAssetRow | null>;
-  cleanupDeletedAsset(ownerId: string, assetId: string): Promise<SocialMediaAssetRow>;
+  getOwnedAsset(
+    ownerId: string,
+    assetId: string,
+  ): Promise<SocialMediaAssetRow | null>;
+  cleanupDeletedAsset(
+    ownerId: string,
+    assetId: string,
+  ): Promise<SocialMediaAssetRow>;
 };
 
 export type StagingManagedMediaCleanupEvidence = {
@@ -50,7 +56,11 @@ export const runStagingManagedMediaExactOwnerCleanupEvidence = async (input: {
   if (!before) {
     throw new StagingManagedMediaCleanupEvidenceError('not_found');
   }
-  if (before.userId !== ownerId || before.id !== assetId || before.state !== 'deleted') {
+  if (
+    before.userId !== ownerId ||
+    before.id !== assetId ||
+    before.state !== 'deleted'
+  ) {
     throw new StagingManagedMediaCleanupEvidenceError('invalid_state');
   }
 
@@ -66,7 +76,8 @@ export const runStagingManagedMediaExactOwnerCleanupEvidence = async (input: {
     replay.userId !== cleaned.userId ||
     replay.stateVersion !== cleaned.stateVersion ||
     replay.originCleanupAt?.getTime() !== cleaned.originCleanupAt?.getTime() ||
-    replay.deliveryCleanupAt?.getTime() !== cleaned.deliveryCleanupAt?.getTime()
+    replay.deliveryCleanupAt?.getTime() !==
+      cleaned.deliveryCleanupAt?.getTime()
   ) {
     throw new StagingManagedMediaCleanupEvidenceError('replay_drift');
   }
