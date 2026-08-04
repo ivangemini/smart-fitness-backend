@@ -71,28 +71,22 @@ export class SyncRepository extends BaseRepository {
     return this.execute(async () => {
       const opMax = await this.db
         .select({
-          revision: sql<string | bigint | null>`max(${syncOperations.revision})`,
+          revision: sql<bigint | null>`max(${syncOperations.revision})`,
         })
         .from(syncOperations)
         .where(eq(syncOperations.userId, userId));
       const conflictMax = await this.db
-        .select({
-          revision: sql<string | bigint | null>`max(${conflicts.revision})`,
-        })
+        .select({ revision: sql<bigint | null>`max(${conflicts.revision})` })
         .from(conflicts)
         .where(eq(conflicts.userId, userId));
 
-      return [opMax[0]?.revision, conflictMax[0]?.revision]
-        .filter(
-          (value): value is string | bigint =>
-            value !== null && value !== undefined,
-        )
-        .map((value) => BigInt(value))
-        .reduce(
-          (maxRevision, revision) =>
-            revision > maxRevision ? revision : maxRevision,
-          0n,
-        );
+      let maxRevision = 0n;
+      for (const value of [opMax[0]?.revision, conflictMax[0]?.revision]) {
+        if (value === null || value === undefined) continue;
+        const revision = BigInt(value);
+        if (revision > maxRevision) maxRevision = revision;
+      }
+      return maxRevision;
     }, 'Failed to load server revision');
   }
 
