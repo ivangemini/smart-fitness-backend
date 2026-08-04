@@ -1,4 +1,12 @@
 export {
+  ACCOUNT_DELETION_RECEIPT_PURGE_MAX_BATCH_SIZE,
+  createAccountDeletionReceiptPurgeService,
+} from './account-deletion-receipt-purge-service.js';
+export type {
+  AccountDeletionReceiptPurgeService,
+  AccountDeletionReceiptPurgeServiceOptions,
+} from './account-deletion-receipt-purge-service.js';
+export {
   ACCOUNT_DELETION_RECEIPT_SCHEMA_VERSION,
   ACCOUNT_DELETION_RECEIPT_TTL_MS,
   createAccountDeletionReceiptService,
