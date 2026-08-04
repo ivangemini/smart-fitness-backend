@@ -82,8 +82,7 @@ export class SyncRepository extends BaseRepository {
 
       const maxRevision = [opMax[0]?.revision, conflictMax[0]?.revision]
         .filter(
-          (value): value is bigint =>
-            value !== null && value !== undefined,
+          (value): value is bigint => value !== null && value !== undefined,
         )
         .sort((a, b) => (a > b ? 1 : -1))
         .at(-1);
@@ -101,10 +100,7 @@ export class SyncRepository extends BaseRepository {
         .select()
         .from(syncOperations)
         .where(eq(syncOperations.userId, userId))
-        .orderBy(
-          desc(syncOperations.revision),
-          desc(syncOperations.createdAt),
-        )
+        .orderBy(desc(syncOperations.revision), desc(syncOperations.createdAt))
         .limit(1);
       return row ?? null;
     }, 'Failed to load latest sync operation');
@@ -127,10 +123,7 @@ export class SyncRepository extends BaseRepository {
             eq(syncOperations.status, 'applied'),
           ),
         )
-        .orderBy(
-          desc(syncOperations.revision),
-          desc(syncOperations.createdAt),
-        )
+        .orderBy(desc(syncOperations.revision), desc(syncOperations.createdAt))
         .limit(1);
       return row ?? null;
     }, 'Failed to load latest sync operation for entity');
@@ -159,10 +152,7 @@ export class SyncRepository extends BaseRepository {
         .select({ count: sql<number>`count(*)::int` })
         .from(conflicts)
         .where(
-          and(
-            eq(conflicts.userId, userId),
-            eq(conflicts.status, 'pending'),
-          ),
+          and(eq(conflicts.userId, userId), eq(conflicts.status, 'pending')),
         );
       return row?.count ?? 0;
     }, 'Failed to count pending conflicts');
@@ -202,10 +192,7 @@ export class SyncRepository extends BaseRepository {
               gt(syncOperations.revision, BigInt(revision)),
             ),
           )
-          .orderBy(
-            asc(syncOperations.revision),
-            asc(syncOperations.createdAt),
-          ),
+          .orderBy(asc(syncOperations.revision), asc(syncOperations.createdAt)),
       'Failed to list sync operations since revision',
     );
   }
@@ -263,10 +250,9 @@ export class SyncRepository extends BaseRepository {
         input.idempotencyKey,
       );
       if (!existing) {
-        throw new ValidationRepositoryError(
-          'Failed to create sync operation',
-          { idempotencyKey: input.idempotencyKey },
-        );
+        throw new ValidationRepositoryError('Failed to create sync operation', {
+          idempotencyKey: input.idempotencyKey,
+        });
       }
 
       return existing;
@@ -286,13 +272,9 @@ export class SyncRepository extends BaseRepository {
           status: input.status,
           baseRevision: BigInt(input.baseRevision),
           localRevision:
-            input.localRevision === null
-              ? null
-              : BigInt(input.localRevision),
+            input.localRevision === null ? null : BigInt(input.localRevision),
           remoteRevision:
-            input.remoteRevision === null
-              ? null
-              : BigInt(input.remoteRevision),
+            input.remoteRevision === null ? null : BigInt(input.remoteRevision),
           localPayload: input.localPayload ?? null,
           remotePayload: input.remotePayload ?? null,
           resolvedPayload: input.resolvedPayload ?? null,
@@ -336,12 +318,7 @@ export class SyncRepository extends BaseRepository {
       const [row] = await this.db
         .select()
         .from(conflicts)
-        .where(
-          and(
-            eq(conflicts.id, conflictId),
-            eq(conflicts.userId, userId),
-          ),
-        )
+        .where(and(eq(conflicts.id, conflictId), eq(conflicts.userId, userId)))
         .limit(1);
       return row ?? null;
     }, 'Failed to load owned sync conflict');
@@ -392,14 +369,8 @@ export class SyncRepository extends BaseRepository {
             eq(conflicts.id, input.conflictId),
             eq(conflicts.userId, input.userId),
             eq(conflicts.status, 'pending'),
-            eq(
-              conflicts.revision,
-              BigInt(input.expectedConflictRevision),
-            ),
-            eq(
-              conflicts.remoteRevision,
-              BigInt(input.expectedRemoteRevision),
-            ),
+            eq(conflicts.revision, BigInt(input.expectedConflictRevision)),
+            eq(conflicts.remoteRevision, BigInt(input.expectedRemoteRevision)),
           ),
         )
         .returning();
