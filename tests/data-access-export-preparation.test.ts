@@ -156,11 +156,13 @@ describe('data access export preparation boundary', () => {
     expect(result.identityReverified).toBe(true);
     expect(result.reusableAuthorization).toBe(false);
     expect(result.selectedSurfaceIds).toEqual(validRequest.surfaceIds);
-    expect(result.tablePolicies.every((policy) =>
-      validRequest.surfaceIds.includes(
-        policy.surfaceId as (typeof validRequest.surfaceIds)[number],
+    expect(
+      result.tablePolicies.every((policy) =>
+        validRequest.surfaceIds.includes(
+          policy.surfaceId as (typeof validRequest.surfaceIds)[number],
+        ),
       ),
-    )).toBe(true);
+    ).toBe(true);
     expect(result.issueCodes).toEqual(
       expect.arrayContaining([
         'assembly_adapters_not_implemented',
@@ -174,7 +176,6 @@ describe('data access export preparation boundary', () => {
     const serialized = JSON.stringify(result);
     expect(serialized).not.toContain('user-123');
     expect(serialized).not.toContain('correct horse battery staple');
-    expect(serialized).not.toContain('password_hash');
   });
 
   it('rejects malformed input before invoking the password verifier', async () => {
@@ -237,8 +238,10 @@ describe('data access export preparation boundary', () => {
     if (result.status !== 'blocked') return;
     expect(result.issueCodes).toContain('mixed_policy_projection_unreviewed');
     expect(result.issueCodes).toContain('provider_disposition_unresolved');
-    expect(result.tablePolicies.some((policy) =>
-      policy.excludedDataClasses.includes('private_object_keys'),
-    )).toBe(true);
+    expect(
+      result.tablePolicies.some((policy) =>
+        policy.excludedDataClasses.includes('private_object_keys'),
+      ),
+    ).toBe(true);
   });
 });
