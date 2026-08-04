@@ -10,6 +10,7 @@ import { users } from '../src/schema/users.js';
 
 const databaseUrl = process.env.DATABASE_URL;
 const runTests = databaseUrl ? describe : describe.skip;
+const recordedAt = '2026-08-04T10:00:00.000Z';
 
 type RegisteredAuth = {
   user: { id: string };
@@ -68,18 +69,27 @@ runTests('sync idempotency against PostgreSQL', () => {
   const buildOperation = ({
     idempotencyKey,
     entityId = randomUUID(),
-    name = 'Morning workout',
+    calories = 2200,
   }: {
     idempotencyKey: string;
     entityId?: string;
-    name?: string;
+    calories?: number;
   }) => ({
-    entityType: 'workout_session',
+    entityType: 'nutritionTargets',
     entityId,
     operationType: 'upsert',
     baseRevision: 0,
     idempotencyKey,
-    payload: { name },
+    payload: {
+      schemaVersion: 1,
+      id: entityId,
+      calories,
+      protein: 160,
+      carbs: 250,
+      fats: 70,
+      effectiveFrom: recordedAt,
+      createdAt: recordedAt,
+    },
   });
 
   const push = async (auth: RegisteredAuth, operation: unknown) =>
@@ -132,11 +142,11 @@ runTests('sync idempotency against PostgreSQL', () => {
 
     const first = await push(
       auth,
-      buildOperation({ idempotencyKey, entityId, name: 'Morning workout' }),
+      buildOperation({ idempotencyKey, entityId, calories: 2200 }),
     );
     const mismatch = await push(
       auth,
-      buildOperation({ idempotencyKey, entityId, name: 'Evening workout' }),
+      buildOperation({ idempotencyKey, entityId, calories: 2300 }),
     );
 
     expect(first.statusCode).toBe(200);
