@@ -39,16 +39,15 @@ describe('data access export preparation boundary', () => {
       const inventoryGroup = inventoryById.get(policy.inventoryGroupId);
       expect(inventoryGroup, policy.table).toBeDefined();
       expect(inventoryGroup?.tables, policy.table).toContain(policy.table);
-      expect(policy.excludedDataClasses.length, policy.table).toBeGreaterThan(0);
+      expect(policy.excludedDataClasses.length, policy.table).toBeGreaterThan(
+        0,
+      );
     }
   });
 
   it('keeps security secrets and shared catalogs out of candidate exports', () => {
     const byTable = new Map(
-      DATA_ACCESS_EXPORT_TABLE_POLICIES.map((policy) => [
-        policy.table,
-        policy,
-      ]),
+      DATA_ACCESS_EXPORT_TABLE_POLICIES.map((policy) => [policy.table, policy]),
     );
 
     for (const table of [
@@ -62,9 +61,7 @@ describe('data access export preparation boundary', () => {
     }
 
     for (const table of ['exercise_catalog', 'food_catalog', 'food_cache']) {
-      expect(byTable.get(table)?.disposition, table).toBe(
-        'not_account_scoped',
-      );
+      expect(byTable.get(table)?.disposition, table).toBe('not_account_scoped');
       expect(byTable.get(table)?.surfaceId, table).toBeNull();
     }
 
