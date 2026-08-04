@@ -13,15 +13,10 @@ export type DataAccessExportSurfaceId =
   | 'provider_and_operational_copies';
 
 export type DataAccessExportDisposition =
-  | 'candidate_export'
-  | 'excluded_secret'
-  | 'not_account_scoped'
-  | 'notice_only';
+  'candidate_export' | 'excluded_secret' | 'not_account_scoped' | 'notice_only';
 
 export type DataAccessExportRowScope =
-  | 'authenticated_user'
-  | 'mixed_policy_review'
-  | 'none';
+  'authenticated_user' | 'mixed_policy_review' | 'none';
 
 export type DataAccessExportTablePolicy = {
   table: string;
@@ -48,238 +43,251 @@ const tablePolicy = (
   excludedDataClasses,
 });
 
-export const DATA_ACCESS_EXPORT_TABLE_POLICIES: readonly DataAccessExportTablePolicy[] = [
-  tablePolicy(
-    'users',
-    'identity_and_authentication',
-    'profile_and_account_metadata',
-    'candidate_export',
-    'authenticated_user',
-    ['password_hash', 'internal_primary_key', 'deleted_at_internal_state'],
-  ),
-  tablePolicy(
-    'devices',
-    'identity_and_authentication',
-    'profile_and_account_metadata',
-    'candidate_export',
-    'authenticated_user',
-    ['internal_device_id', 'last_seen_security_metadata'],
-  ),
-  tablePolicy(
-    'sessions',
-    'identity_and_authentication',
-    null,
-    'excluded_secret',
-    'none',
-    ['refresh_token_hash', 'session_id', 'device_id', 'revocation_metadata'],
-  ),
-  tablePolicy(
-    'password_reset_tokens',
-    'identity_and_authentication',
-    null,
-    'excluded_secret',
-    'none',
-    ['password_reset_token_hash', 'security_control_material'],
-  ),
-  tablePolicy(
-    'account_deletion_receipts',
-    'account_deletion_confirmation',
-    null,
-    'excluded_secret',
-    'none',
-    ['status_secret_hash', 'opaque_request_identity', 'internal_blocker_state'],
-  ),
-  tablePolicy(
-    'fitness_profiles',
-    'private_fitness_and_profile',
-    'profile_and_account_metadata',
-    'candidate_export',
-    'authenticated_user',
-    ['internal_revision_metadata'],
-  ),
-  tablePolicy(
-    'user_limitations',
-    'private_fitness_and_profile',
-    'limitations_recovery_and_safety_context',
-    'candidate_export',
-    'authenticated_user',
-    ['internal_revision_metadata'],
-  ),
-  tablePolicy(
-    'recovery_check_ins',
-    'private_fitness_and_profile',
-    'limitations_recovery_and_safety_context',
-    'candidate_export',
-    'authenticated_user',
-    ['internal_revision_metadata'],
-  ),
-  tablePolicy(
-    'weight_history',
-    'private_fitness_and_profile',
-    'progress_measurements_and_weight',
-    'candidate_export',
-    'authenticated_user',
-    ['internal_revision_metadata'],
-  ),
-  tablePolicy(
-    'body_measurements',
-    'private_fitness_and_profile',
-    'progress_measurements_and_weight',
-    'candidate_export',
-    'authenticated_user',
-    ['internal_revision_metadata'],
-  ),
-  ...[
-    'workout_templates',
-    'workout_sessions',
-    'workout_session_exercises',
-    'workout_sets',
-    'training_programs',
-    'custom_exercises',
-  ].map((table) =>
+export const DATA_ACCESS_EXPORT_TABLE_POLICIES: readonly DataAccessExportTablePolicy[] =
+  [
     tablePolicy(
-      table,
-      'private_workouts',
-      'workouts_programs_and_exercises',
+      'users',
+      'identity_and_authentication',
+      'profile_and_account_metadata',
       'candidate_export',
       'authenticated_user',
-      ['internal_revision_metadata', 'internal_ownership_ids'],
+      ['password_hash', 'internal_primary_key', 'deleted_at_internal_state'],
     ),
-  ),
-  ...[
-    'food_entries',
-    'meal_templates',
-    'nutrition_targets',
-    'nutrition_library_items',
-  ].map((table) =>
     tablePolicy(
-      table,
-      'private_nutrition',
-      'nutrition_and_meal_data',
+      'devices',
+      'identity_and_authentication',
+      'profile_and_account_metadata',
       'candidate_export',
       'authenticated_user',
-      ['internal_revision_metadata', 'provider_cache_internals'],
+      ['internal_device_id', 'last_seen_security_metadata'],
     ),
-  ),
-  ...['sync_operations', 'conflicts'].map((table) =>
     tablePolicy(
-      table,
-      'synchronization_control',
-      'sync_conflict_and_recovery_metadata',
-      'notice_only',
-      'authenticated_user',
+      'sessions',
+      'identity_and_authentication',
+      null,
+      'excluded_secret',
+      'none',
+      ['refresh_token_hash', 'session_id', 'device_id', 'revocation_metadata'],
+    ),
+    tablePolicy(
+      'password_reset_tokens',
+      'identity_and_authentication',
+      null,
+      'excluded_secret',
+      'none',
+      ['password_reset_token_hash', 'security_control_material'],
+    ),
+    tablePolicy(
+      'account_deletion_receipts',
+      'account_deletion_confirmation',
+      null,
+      'excluded_secret',
+      'none',
       [
-        'raw_sync_payloads',
-        'full_idempotency_keys',
-        'internal_revisions',
-        'ownership_ids',
-        'device_ids',
+        'status_secret_hash',
+        'opaque_request_identity',
+        'internal_blocker_state',
       ],
     ),
-  ),
-  ...['coach_runs', 'coach_agent_runs'].map((table) =>
     tablePolicy(
-      table,
-      'coach_runs',
-      'coach_reviews_proposals_and_run_history',
+      'fitness_profiles',
+      'private_fitness_and_profile',
+      'profile_and_account_metadata',
       'candidate_export',
       'authenticated_user',
-      ['hidden_model_reasoning', 'raw_provider_payloads', 'internal_snapshot_hashes'],
+      ['internal_revision_metadata'],
     ),
-  ),
-  ...[
-    'social_profiles',
-    'social_follows',
-    'social_follow_requests',
-    'social_blocks',
-  ].map((table) =>
     tablePolicy(
-      table,
-      'social_identity_and_graph',
-      'social_relationships_and_account_activity',
+      'user_limitations',
+      'private_fitness_and_profile',
+      'limitations_recovery_and_safety_context',
       'candidate_export',
       'authenticated_user',
-      ['other_users_private_fields', 'internal_ownership_ids'],
+      ['internal_revision_metadata'],
     ),
-  ),
-  ...[
-    'social_workout_posts',
-    'social_workout_reactions',
-    'social_workout_comments',
-    'social_notifications',
-  ].map((table) =>
     tablePolicy(
-      table,
+      'recovery_check_ins',
+      'private_fitness_and_profile',
+      'limitations_recovery_and_safety_context',
+      'candidate_export',
+      'authenticated_user',
+      ['internal_revision_metadata'],
+    ),
+    tablePolicy(
+      'weight_history',
+      'private_fitness_and_profile',
+      'progress_measurements_and_weight',
+      'candidate_export',
+      'authenticated_user',
+      ['internal_revision_metadata'],
+    ),
+    tablePolicy(
+      'body_measurements',
+      'private_fitness_and_profile',
+      'progress_measurements_and_weight',
+      'candidate_export',
+      'authenticated_user',
+      ['internal_revision_metadata'],
+    ),
+    ...[
+      'workout_templates',
+      'workout_sessions',
+      'workout_session_exercises',
+      'workout_sets',
+      'training_programs',
+      'custom_exercises',
+    ].map((table) =>
+      tablePolicy(
+        table,
+        'private_workouts',
+        'workouts_programs_and_exercises',
+        'candidate_export',
+        'authenticated_user',
+        ['internal_revision_metadata', 'internal_ownership_ids'],
+      ),
+    ),
+    ...[
+      'food_entries',
+      'meal_templates',
+      'nutrition_targets',
+      'nutrition_library_items',
+    ].map((table) =>
+      tablePolicy(
+        table,
+        'private_nutrition',
+        'nutrition_and_meal_data',
+        'candidate_export',
+        'authenticated_user',
+        ['internal_revision_metadata', 'provider_cache_internals'],
+      ),
+    ),
+    ...['sync_operations', 'conflicts'].map((table) =>
+      tablePolicy(
+        table,
+        'synchronization_control',
+        'sync_conflict_and_recovery_metadata',
+        'notice_only',
+        'authenticated_user',
+        [
+          'raw_sync_payloads',
+          'full_idempotency_keys',
+          'internal_revisions',
+          'ownership_ids',
+          'device_ids',
+        ],
+      ),
+    ),
+    ...['coach_runs', 'coach_agent_runs'].map((table) =>
+      tablePolicy(
+        table,
+        'coach_runs',
+        'coach_reviews_proposals_and_run_history',
+        'candidate_export',
+        'authenticated_user',
+        [
+          'hidden_model_reasoning',
+          'raw_provider_payloads',
+          'internal_snapshot_hashes',
+        ],
+      ),
+    ),
+    ...[
+      'social_profiles',
+      'social_follows',
+      'social_follow_requests',
+      'social_blocks',
+    ].map((table) =>
+      tablePolicy(
+        table,
+        'social_identity_and_graph',
+        'social_relationships_and_account_activity',
+        'candidate_export',
+        'authenticated_user',
+        ['other_users_private_fields', 'internal_ownership_ids'],
+      ),
+    ),
+    ...[
+      'social_workout_posts',
+      'social_workout_reactions',
+      'social_workout_comments',
+      'social_notifications',
+    ].map((table) =>
+      tablePolicy(
+        table,
+        'social_content_and_engagement',
+        'social_relationships_and_account_activity',
+        'candidate_export',
+        'authenticated_user',
+        ['other_users_private_fields', 'internal_delivery_metadata'],
+      ),
+    ),
+    tablePolicy(
+      'social_write_rate_limits',
       'social_content_and_engagement',
-      'social_relationships_and_account_activity',
-      'candidate_export',
-      'authenticated_user',
-      ['other_users_private_fields', 'internal_delivery_metadata'],
-    ),
-  ),
-  tablePolicy(
-    'social_write_rate_limits',
-    'social_content_and_engagement',
-    'provider_and_operational_copies',
-    'notice_only',
-    'authenticated_user',
-    ['anti_abuse_control_state', 'internal_rate_limit_keys'],
-  ),
-  ...[
-    'social_reports',
-    'social_moderation_actions',
-    'social_moderation_restrictions',
-    'social_moderation_restriction_actions',
-    'social_content_moderation_runs',
-  ].map((table) =>
-    tablePolicy(
-      table,
-      'social_safety_and_moderation',
       'provider_and_operational_copies',
       'notice_only',
-      'mixed_policy_review',
-      [
-        'other_users_private_fields',
-        'moderation_internals',
-        'provider_payloads',
-        'security_control_material',
-      ],
+      'authenticated_user',
+      ['anti_abuse_control_state', 'internal_rate_limit_keys'],
     ),
-  ),
-  ...[
-    'social_media_appeals',
-    'social_media_assets',
-    'social_media_cleanup_events',
-    'social_media_cleanup_operations',
-    'social_media_legal_holds',
-    'social_media_review_actions',
-    'social_media_review_evidence_exports',
-  ].map((table) =>
-    tablePolicy(
-      table,
-      'social_media_governance',
-      'managed_media_metadata',
-      'notice_only',
-      'mixed_policy_review',
-      [
-        'private_object_keys',
-        'moderation_provider_payloads',
-        'reviewer_security_metadata',
-        'legal_hold_authorization_material',
-      ],
+    ...[
+      'social_reports',
+      'social_moderation_actions',
+      'social_moderation_restrictions',
+      'social_moderation_restriction_actions',
+      'social_content_moderation_runs',
+    ].map((table) =>
+      tablePolicy(
+        table,
+        'social_safety_and_moderation',
+        'provider_and_operational_copies',
+        'notice_only',
+        'mixed_policy_review',
+        [
+          'other_users_private_fields',
+          'moderation_internals',
+          'provider_payloads',
+          'security_control_material',
+        ],
+      ),
     ),
-  ),
-  ...['exercise_catalog', 'food_catalog', 'food_cache'].map((table) =>
-    tablePolicy(
-      table,
-      'shared_catalogs_and_provider_cache',
-      null,
-      'not_account_scoped',
-      'none',
-      ['provider_credentials', 'raw_provider_payloads', 'shared_catalog_internals'],
+    ...[
+      'social_media_appeals',
+      'social_media_assets',
+      'social_media_cleanup_events',
+      'social_media_cleanup_operations',
+      'social_media_legal_holds',
+      'social_media_review_actions',
+      'social_media_review_evidence_exports',
+    ].map((table) =>
+      tablePolicy(
+        table,
+        'social_media_governance',
+        'managed_media_metadata',
+        'notice_only',
+        'mixed_policy_review',
+        [
+          'private_object_keys',
+          'moderation_provider_payloads',
+          'reviewer_security_metadata',
+          'legal_hold_authorization_material',
+        ],
+      ),
     ),
-  ),
-];
+    ...['exercise_catalog', 'food_catalog', 'food_cache'].map((table) =>
+      tablePolicy(
+        table,
+        'shared_catalogs_and_provider_cache',
+        null,
+        'not_account_scoped',
+        'none',
+        [
+          'provider_credentials',
+          'raw_provider_payloads',
+          'shared_catalog_internals',
+        ],
+      ),
+    ),
+  ];
 
 export const DATA_ACCESS_EXPORT_SURFACE_IDS = [
   'profile_and_account_metadata',
@@ -348,7 +356,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const hasExactKeys = (value: Record<string, unknown>): boolean => {
   const keys = Object.keys(value).sort();
   const expected = [...REQUEST_KEYS].sort();
-  return keys.length === expected.length && keys.every((key, index) => key === expected[index]);
+  return (
+    keys.length === expected.length &&
+    keys.every((key, index) => key === expected[index])
+  );
 };
 
 export const parseDataAccessExportPreparationRequest = (
@@ -368,7 +379,9 @@ export const parseDataAccessExportPreparationRequest = (
   for (const surfaceId of value.surfaceIds) {
     if (
       typeof surfaceId !== 'string' ||
-      !DATA_ACCESS_EXPORT_SURFACE_IDS.includes(surfaceId as DataAccessExportSurfaceId) ||
+      !DATA_ACCESS_EXPORT_SURFACE_IDS.includes(
+        surfaceId as DataAccessExportSurfaceId,
+      ) ||
       uniqueSurfaceIds.has(surfaceId)
     ) {
       return null;
@@ -410,11 +423,15 @@ export const prepareDataAccessExport = async (input: {
 
   const selectedSurfaceIds = [...request.surfaceIds];
   const tablePolicies = DATA_ACCESS_EXPORT_TABLE_POLICIES.filter(
-    (policy) => policy.surfaceId !== null && selectedSurfaceIds.includes(policy.surfaceId),
+    (policy) =>
+      policy.surfaceId !== null &&
+      selectedSurfaceIds.includes(policy.surfaceId),
   );
   const issueCodes = [...ALWAYS_BLOCKED_ISSUES];
 
-  if (tablePolicies.some((policy) => policy.rowScope === 'mixed_policy_review')) {
+  if (
+    tablePolicies.some((policy) => policy.rowScope === 'mixed_policy_review')
+  ) {
     issueCodes.push('mixed_policy_projection_unreviewed');
   }
   if (selectedSurfaceIds.includes('provider_and_operational_copies')) {
