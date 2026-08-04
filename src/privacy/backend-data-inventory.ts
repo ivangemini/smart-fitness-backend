@@ -1,0 +1,244 @@
+export type BackendDataOwnership =
+  | 'account_owned'
+  | 'mixed_policy_controlled'
+  | 'service_shared';
+
+export type BackendDataTransmission =
+  | 'authenticated_api'
+  | 'internal_only'
+  | 'provider_boundary'
+  | 'public_social_api';
+
+export type BackendDataInventoryGroup = {
+  id: string;
+  tables: readonly string[];
+  category: string;
+  contains: string;
+  purpose: string;
+  ownership: BackendDataOwnership;
+  retention: string;
+  deletion: string;
+  transmission: readonly BackendDataTransmission[];
+  userControls: string;
+  exceptionalRetention?: string;
+};
+
+export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
+  {
+    id: 'identity_and_authentication',
+    tables: ['users', 'devices', 'sessions', 'password_reset_tokens'],
+    category: 'identity_and_authentication',
+    contains:
+      'Email, password hash, display name, avatar URL, device metadata, session state, refresh-token hashes and password-reset token hashes.',
+    purpose: 'Account registration, authentication, profile access, session management and password recovery.',
+    ownership: 'account_owned',
+    retention:
+      'Account lifetime plus session/token expiry or revocation. A maximum cleanup interval for expired rows is not yet codified.',
+    deletion:
+      'Authenticated account deletion removes the user row and cascades owned device, session and password-reset records.',
+    transmission: ['authenticated_api', 'provider_boundary'],
+    userControls:
+      'Profile update, password change/reset, sign-out, session management and authenticated account deletion.',
+  },
+  {
+    id: 'private_fitness_and_profile',
+    tables: [
+      'fitness_profiles',
+      'user_limitations',
+      'recovery_check_ins',
+      'weight_history',
+      'body_measurements',
+    ],
+    category: 'fitness_profile_and_health_context',
+    contains:
+      'Profile calculation inputs, body weight, typed measurements, self-reported limitations and recovery check-ins.',
+    purpose: 'Progress tracking, deterministic calculations, synchronization and bounded Coach safety context.',
+    ownership: 'account_owned',
+    retention:
+      'Until user deletion of supported records or account deletion; immutable historical provenance may remain inside completed workout or Coach records until those records are deleted.',
+    deletion:
+      'Entity-specific delete/tombstone flows where supported and database cascade on account deletion.',
+    transmission: ['authenticated_api', 'provider_boundary'],
+    userControls:
+      'Edit/delete supported records, synchronize tombstones and delete the account. Provider transmission remains capability-gated.',
+  },
+  {
+    id: 'private_workouts',
+    tables: [
+      'workout_templates',
+      'workout_sessions',
+      'workout_session_exercises',
+      'workout_sets',
+      'training_programs',
+      'custom_exercises',
+    ],
+    category: 'workout_and_training_history',
+    contains:
+      'Templates, programs, custom exercise definitions, completed sessions, exercise references, sets, loads, repetitions, RPE and safety provenance.',
+    purpose: 'Workout planning, logging, progress analysis, synchronization and Strength Coach calculations.',
+    ownership: 'account_owned',
+    retention: 'Until record deletion where supported or account deletion.',
+    deletion:
+      'Entity-specific delete/tombstone flows for mutable synchronized records and cascade on account deletion.',
+    transmission: ['authenticated_api', 'provider_boundary'],
+    userControls:
+      'Create/edit/delete supported templates, programs and custom exercises; delete the account. Completed-history controls remain product-specific.',
+  },
+  {
+    id: 'private_nutrition',
+    tables: [
+      'food_entries',
+      'meal_templates',
+      'nutrition_targets',
+      'nutrition_library_items',
+    ],
+    category: 'nutrition_history_and_preferences',
+    contains:
+      'Consumed food entries, reusable meal snapshots, calorie/macro targets and account-scoped Nutrition library items.',
+    purpose: 'Nutrition diary, target tracking, synchronization and deterministic Nutrition Coach review.',
+    ownership: 'account_owned',
+    retention: 'Until record deletion where supported or account deletion.',
+    deletion:
+      'Entity-specific delete/tombstone flows and database cascade on account deletion.',
+    transmission: ['authenticated_api', 'provider_boundary'],
+    userControls:
+      'Edit/delete diary, template, target and library data through supported flows or delete the account.',
+  },
+  {
+    id: 'synchronization_control',
+    tables: ['sync_operations', 'conflicts'],
+    category: 'synchronization_metadata_and_payloads',
+    contains:
+      'Versioned operation payloads, entity IDs, revisions, idempotency keys, device identity, conflict snapshots and resolution audit metadata.',
+    purpose: 'Offline delivery, authoritative revisions, duplicate safety, conflict detection and explicit resolution.',
+    ownership: 'account_owned',
+    retention:
+      'Required while operations or conflicts remain relevant. A bounded post-terminal cleanup interval is not yet specified.',
+    deletion:
+      'Terminal workflow cleanup where implemented and database cascade on account deletion.',
+    transmission: ['authenticated_api'],
+    userControls:
+      'Retry synchronization, explicitly resolve eligible conflicts and delete the account.',
+  },
+  {
+    id: 'coach_runs',
+    tables: ['coach_runs', 'coach_agent_runs'],
+    category: 'structured_coach_history',
+    contains:
+      'Versioned structured context/output, statuses, validation issues, snapshot hashes, provider/model identifiers, attempts, latency and token usage. Hidden chain-of-thought is excluded.',
+    purpose: 'Deterministic review, proposal confirmation, provenance, auditability and retry-safe background execution.',
+    ownership: 'account_owned',
+    retention:
+      'Account lifetime unless a shorter Coach-history policy is introduced. No independent maximum retention is currently codified.',
+    deletion: 'Database cascade on account deletion.',
+    transmission: ['authenticated_api', 'provider_boundary'],
+    userControls:
+      'Review generated history and delete the account. Automatic application is prohibited.',
+  },
+  {
+    id: 'social_identity_and_graph',
+    tables: [
+      'social_profiles',
+      'social_follows',
+      'social_follow_requests',
+      'social_blocks',
+    ],
+    category: 'social_identity_and_relationships',
+    contains:
+      'Public profile fields, usernames, relationship edges, follow requests and block relationships.',
+    purpose: 'Public profiles, relationship visibility, feed selection and abuse prevention.',
+    ownership: 'account_owned',
+    retention: 'Account lifetime or until relationship/profile changes.',
+    deletion: 'Table-specific ownership cascades on account deletion.',
+    transmission: ['authenticated_api', 'public_social_api', 'provider_boundary'],
+    userControls:
+      'Edit the Social profile, follow/unfollow, approve/reject requests, block/unblock and delete the account.',
+  },
+  {
+    id: 'social_content_and_engagement',
+    tables: [
+      'social_workout_posts',
+      'social_workout_reactions',
+      'social_workout_comments',
+      'social_notifications',
+      'social_write_rate_limits',
+    ],
+    category: 'social_content_and_activity',
+    contains:
+      'Workout-post content, comments, reactions, notification metadata and bounded write-rate state.',
+    purpose: 'Social publishing, engagement, notifications, anti-abuse throttling and feed delivery.',
+    ownership: 'account_owned',
+    retention:
+      'Until content/action deletion, notification cleanup or account deletion. Exact notification and rate-limit cleanup intervals are not yet codified.',
+    deletion: 'Content-specific delete paths and table-specific account cascades.',
+    transmission: ['authenticated_api', 'public_social_api', 'provider_boundary'],
+    userControls:
+      'Create/delete supported content, manage reactions and relationships, report content and delete the account.',
+  },
+  {
+    id: 'social_safety_and_moderation',
+    tables: [
+      'social_reports',
+      'social_moderation_actions',
+      'social_moderation_restrictions',
+      'social_moderation_restriction_actions',
+      'social_content_moderation_runs',
+    ],
+    category: 'trust_safety_and_audit',
+    contains:
+      'Reports, bounded reason codes, moderation decisions, restrictions, action history, content hashes, category signals and provider/model audit metadata. Raw provider payloads and raw moderated text are excluded from moderation runs.',
+    purpose: 'Abuse reporting, deterministic policy enforcement, reviewer accountability and restriction history.',
+    ownership: 'mixed_policy_controlled',
+    retention:
+      'Policy-controlled audit lifetime. Source account deletion cascades account-linked rows, but legal/policy requirements for independent audit retention require explicit review before activation.',
+    deletion:
+      'Current account-deletion cascades apply where declared; operational deletion must respect authorized audit and restriction policy.',
+    transmission: ['authenticated_api', 'provider_boundary'],
+    userControls:
+      'Submit reports, use supported appeal/review flows and delete the account. Users cannot directly rewrite moderation audit history.',
+    exceptionalRetention:
+      'Do not introduce legal-hold or audit-retention exceptions without a documented purpose, access control, expiry and deletion path.',
+  },
+  {
+    id: 'social_media_governance',
+    tables: [
+      'social_media_appeals',
+      'social_media_assets',
+      'social_media_cleanup_events',
+      'social_media_cleanup_operations',
+      'social_media_legal_holds',
+      'social_media_review_actions',
+      'social_media_review_evidence_exports',
+    ],
+    category: 'private_media_moderation_and_cleanup',
+    contains:
+      'Asset ownership, private object keys, hashes, dimensions, bounded classifier/OCR signals, review decisions, appeals, cleanup state, evidence exports and legal-hold metadata. Raw OCR text and provider payloads are excluded.',
+    purpose: 'Private upload quarantine, moderation, controlled delivery, manual review, appeals, cleanup and reproducible review evidence.',
+    ownership: 'mixed_policy_controlled',
+    retention:
+      'Asset state carries explicit expiry/retention timestamps. Cleanup can be delayed by a bounded legal hold; event/evidence retention is policy-controlled and must not be assumed to match account lifetime.',
+    deletion:
+      'Asset/account cascades plus explicit object-cleanup operations. Legal holds block destructive cleanup only until their authorized expiry.',
+    transmission: ['authenticated_api', 'provider_boundary', 'public_social_api'],
+    userControls:
+      'Delete supported media/content, submit appeals and delete the account. Review evidence and active legal holds are not directly editable by the user.',
+    exceptionalRetention:
+      'Every legal hold requires a bounded reason code and expiry. Production policy, reviewer access and evidence-export deletion remain authorization-gated.',
+  },
+  {
+    id: 'shared_catalogs_and_provider_cache',
+    tables: ['exercise_catalog', 'food_catalog', 'food_cache'],
+    category: 'shared_reference_and_provider_cache',
+    contains:
+      'Shared exercise data, normalized food catalog records, provider attribution and cached provider responses/lookup metadata.',
+    purpose: 'Reference lookup, food search/barcode functionality, attribution and provider request reduction.',
+    ownership: 'service_shared',
+    retention:
+      'Not tied to one account. Provider terms, attribution requirements and cache expiry must define retention; permanent provider caching is not assumed.',
+    deletion:
+      'Service-level catalog/cache maintenance rather than account deletion. User-created account-scoped Nutrition items are stored separately.',
+    transmission: ['authenticated_api', 'provider_boundary'],
+    userControls:
+      'No direct deletion control for shared catalogs; users control their own diary, templates and account-scoped library data.',
+  },
+];
