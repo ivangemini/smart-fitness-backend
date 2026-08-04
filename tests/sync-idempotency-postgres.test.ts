@@ -1,7 +1,14 @@
 import { randomUUID } from 'node:crypto';
 
 import { and, eq } from 'drizzle-orm';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from 'vitest';
 
 import { createApp } from '../src/app/createApp.js';
 import { createDatabase, type Database } from '../src/db/client.js';
@@ -163,9 +170,9 @@ runTests('sync idempotency against PostgreSQL', () => {
 
     expect(first.statusCode).toBe(200);
     expect(second.statusCode).toBe(200);
-    expect(await listOperations(firstUser.user.id, idempotencyKey)).toHaveLength(
-      1,
-    );
+    expect(
+      await listOperations(firstUser.user.id, idempotencyKey),
+    ).toHaveLength(1);
     expect(
       await listOperations(secondUser.user.id, idempotencyKey),
     ).toHaveLength(1);
@@ -185,9 +192,9 @@ runTests('sync idempotency against PostgreSQL', () => {
       true,
     );
     const bodies = responses.map((response) => response.json<SyncPushBody>());
-    expect(new Set(bodies.map((body) => body.appliedOperations[0]?.id)).size).toBe(
-      1,
-    );
+    expect(
+      new Set(bodies.map((body) => body.appliedOperations[0]?.id)).size,
+    ).toBe(1);
     expect(
       bodies.filter((body) =>
         body.duplicateIdempotencyKeys.includes(idempotencyKey),
