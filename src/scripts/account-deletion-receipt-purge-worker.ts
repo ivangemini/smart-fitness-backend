@@ -15,9 +15,7 @@ import {
   type WorkerRuntimeMode,
   type WorkerRuntimeSummary,
 } from '../modules/worker-runtime/index.js';
-import {
-  createAccountDeletionReceiptPurgeService,
-} from '../services/auth/index.js';
+import { createAccountDeletionReceiptPurgeService } from '../services/auth/index.js';
 
 const DEFAULT_BATCH_SIZE = 25;
 const DEFAULT_POLL_INTERVAL_MS = 60_000;
@@ -227,9 +225,7 @@ const main = async (): Promise<void> => {
     process.exitCode = ACCOUNT_DELETION_RECEIPT_PURGE_EXIT_CODES.success;
   } catch (error) {
     const kind =
-      error instanceof AccountDeletionReceiptPurgeError
-        ? error.kind
-        : 'failed';
+      error instanceof AccountDeletionReceiptPurgeError ? error.kind : 'failed';
     writeJson(process.stderr, {
       workerSchemaVersion: ACCOUNT_DELETION_RECEIPT_PURGE_SCHEMA_VERSION,
       worker: 'account_deletion_receipt_purge',
