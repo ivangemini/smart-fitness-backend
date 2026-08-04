@@ -6,6 +6,7 @@ import { schema } from '../src/schema/index.js';
 describe('database schema foundation', () => {
   it('exports the canonical table map', () => {
     expect(Object.keys(schema).sort()).toEqual([
+      'accountDeletionReceipts',
       'bodyMeasurements',
       'coachAgentRuns',
       'coachRuns',

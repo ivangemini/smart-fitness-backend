@@ -40,6 +40,23 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
       'Profile update, password change/reset, sign-out, session management and authenticated account deletion.',
   },
   {
+    id: 'account_deletion_confirmation',
+    tables: ['account_deletion_receipts'],
+    category: 'account_deletion_confirmation',
+    contains:
+      'Opaque deletion request UUID, SHA-256 status-secret hash, bounded state/blocker codes, expiry/completion timestamps and owner user ID only until completion.',
+    purpose:
+      'Restart-safe confirmation after account deletion commits but the final HTTP response is uncertain.',
+    ownership: 'mixed_policy_controlled',
+    retention:
+      'Source-enforced 30-day expiry. Completion removes owner identity; operational purging of expired receipts is not yet scheduled.',
+    deletion:
+      'Owner identity is removed atomically with account deletion. Expired receipt rows require a later authorized purge mechanism.',
+    transmission: ['authenticated_api'],
+    userControls:
+      'Initiate receipt-enabled account deletion and query bounded status using the opaque request identity and secret.',
+  },
+  {
     id: 'private_fitness_and_profile',
     tables: [
       'fitness_profiles',

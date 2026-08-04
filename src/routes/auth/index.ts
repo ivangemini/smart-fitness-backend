@@ -1,11 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 
 import type { Database } from '../../db/client.js';
+import { AppError } from '../../lib/errors.js';
 import type { ManagedMediaDeliveryProvider } from '../../modules/media-delivery/index.js';
 import type { PrivateObjectStorageProvider } from '../../modules/object-storage/index.js';
-import { AppError } from '../../lib/errors.js';
 import { requireAuth } from '../../plugins/auth.js';
 import {
+  createAccountDeletionReceiptService,
   createAuthService,
   createPasswordResetService,
   type AuthResult,
@@ -17,6 +18,7 @@ import {
 } from '../../services/social-media-cleanup/index.js';
 import { registerUserRoutes } from '../user/index.js';
 import {
+  accountDeletionStatusBodySchema,
   changePasswordBodySchema,
   deleteAccountBodySchema,
   forgotPasswordBodySchema,
@@ -78,6 +80,28 @@ export const registerAuthRoutes = (
         ? { delivery: options.passwordResetDelivery }
         : {},
     );
+
+  const createAccountCleanup = (db: Database) => {
+    const cleanup = createSocialMediaCleanupService(
+      db,
+      options.objectStorageProvider,
+      options.mediaDeliveryProvider,
+    );
+    return async (userId: string): Promise<void> => {
+      try {
+        await cleanup.prepareAccountDeletion(userId);
+      } catch (error) {
+        if (error instanceof SocialMediaCleanupError) {
+          throw new AppError(
+            error.code === 'SOCIAL_MEDIA_CLEANUP_STALE_STATE' ? 409 : 503,
+            error.code,
+            'Managed media cleanup blocked account deletion',
+          );
+        }
+        throw error;
+      }
+    };
+  };
 
   app.post('/v1/auth/register', async (request) => {
     const body = registerBodySchema.parse(request.body);
@@ -158,26 +182,22 @@ export const registerAuthRoutes = (
 
       const body = deleteAccountBodySchema.parse(request.body);
       const db = getDb(request.server);
-      const cleanup = createSocialMediaCleanupService(
-        db,
-        options.objectStorageProvider,
-        options.mediaDeliveryProvider,
-      );
+      const prepareAccountDeletion = createAccountCleanup(db);
+
+      if (body.requestId && body.statusSecret) {
+        const deletion = await createAccountDeletionReceiptService(db, {
+          prepareAccountDeletion,
+        }).deleteAccount({
+          userId: request.auth.user.id,
+          password: body.password,
+          requestId: body.requestId,
+          statusSecret: body.statusSecret,
+        });
+        return { success: true, deletion };
+      }
+
       const auth = createAuthService(db, undefined, {
-        beforeDeleteAccount: async (userId) => {
-          try {
-            await cleanup.prepareAccountDeletion(userId);
-          } catch (error) {
-            if (error instanceof SocialMediaCleanupError) {
-              throw new AppError(
-                error.code === 'SOCIAL_MEDIA_CLEANUP_STALE_STATE' ? 409 : 503,
-                error.code,
-                'Managed media cleanup blocked account deletion',
-              );
-            }
-            throw error;
-          }
-        },
+        beforeDeleteAccount: prepareAccountDeletion,
       });
       await auth.deleteAccount({
         userId: request.auth.user.id,
@@ -186,6 +206,14 @@ export const registerAuthRoutes = (
       return { success: true };
     },
   );
+
+  app.post('/v1/auth/account-deletion/status', async (request) => {
+    const body = accountDeletionStatusBodySchema.parse(request.body);
+    const deletion = await createAccountDeletionReceiptService(
+      getDb(request.server),
+    ).getStatus(body);
+    return { deletion };
+  });
 
   app.get('/v1/auth/me', { preHandler: requireAuth }, async (request) => {
     if (!request.auth) {

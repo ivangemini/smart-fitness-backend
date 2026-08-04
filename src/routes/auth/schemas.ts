@@ -2,6 +2,13 @@ import { z } from 'zod';
 
 const email = z.string().trim().email();
 const password = z.string().min(8).max(200);
+const accountDeletionRequestId = z.string().uuid();
+const accountDeletionStatusSecret = z
+  .string()
+  .trim()
+  .min(43)
+  .max(128)
+  .regex(/^[A-Za-z0-9_-]+$/);
 const deviceShape = {
   deviceName: z.string().trim().min(1).max(160),
   platform: z.string().trim().min(1).max(32),
@@ -53,6 +60,23 @@ export const changePasswordBodySchema = z
 export const deleteAccountBodySchema = z
   .object({
     password,
+    requestId: accountDeletionRequestId.optional(),
+    statusSecret: accountDeletionStatusSecret.optional(),
+  })
+  .strict()
+  .superRefine((value, context) => {
+    if (Boolean(value.requestId) === Boolean(value.statusSecret)) return;
+    context.addIssue({
+      code: 'custom',
+      path: value.requestId ? ['statusSecret'] : ['requestId'],
+      message: 'requestId and statusSecret must be supplied together',
+    });
+  });
+
+export const accountDeletionStatusBodySchema = z
+  .object({
+    requestId: accountDeletionRequestId,
+    statusSecret: accountDeletionStatusSecret,
   })
   .strict();
 
@@ -63,3 +87,6 @@ export type ForgotPasswordBody = z.infer<typeof forgotPasswordBodySchema>;
 export type ResetPasswordBody = z.infer<typeof resetPasswordBodySchema>;
 export type ChangePasswordBody = z.infer<typeof changePasswordBodySchema>;
 export type DeleteAccountBody = z.infer<typeof deleteAccountBodySchema>;
+export type AccountDeletionStatusBody = z.infer<
+  typeof accountDeletionStatusBodySchema
+>;

@@ -1,3 +1,16 @@
+export {
+  ACCOUNT_DELETION_RECEIPT_SCHEMA_VERSION,
+  ACCOUNT_DELETION_RECEIPT_TTL_MS,
+  createAccountDeletionReceiptService,
+} from './account-deletion-receipt-service.js';
+export type {
+  AccountDeletionReceiptPublicStatus,
+  AccountDeletionReceiptRequest,
+  AccountDeletionReceiptService,
+  AccountDeletionReceiptServiceOptions,
+  AccountDeletionReceiptStatusDto,
+  AccountDeletionReceiptStatusRequest,
+} from './account-deletion-receipt-service.js';
 export { createAuthService } from './auth-service.js';
 export type {
   AuthContext,
