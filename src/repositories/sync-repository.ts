@@ -1,6 +1,9 @@
 import { and, asc, desc, eq, gt, sql } from 'drizzle-orm';
 
-import { ConflictRepositoryError, ValidationRepositoryError } from '../lib/repository-errors.js';
+import {
+  ConflictRepositoryError,
+  ValidationRepositoryError,
+} from '../lib/repository-errors.js';
 import { conflicts, type ConflictRow } from '../schema/sync/conflicts.js';
 import {
   syncOperations,
@@ -48,6 +51,9 @@ export type ResolveOwnedConflictInput = {
   expectedRemoteRevision: number;
   resolvedPayload: Record<string, unknown> | null;
   resolutionStrategy: 'keep_local' | 'keep_remote';
+  resolutionIdempotencyKey: string;
+  resolutionRequestHash: string;
+  resolvedByDeviceId: string;
   revision: number;
   resolvedAt: Date;
 };
@@ -64,7 +70,9 @@ export class SyncRepository extends BaseRepository {
   async getServerRevision(userId: string): Promise<bigint> {
     return this.execute(async () => {
       const opMax = await this.db
-        .select({ revision: sql<bigint | null>`max(${syncOperations.revision})` })
+        .select({
+          revision: sql<bigint | null>`max(${syncOperations.revision})`,
+        })
         .from(syncOperations)
         .where(eq(syncOperations.userId, userId));
       const conflictMax = await this.db
@@ -257,9 +265,7 @@ export class SyncRepository extends BaseRepository {
       if (!existing) {
         throw new ValidationRepositoryError(
           'Failed to create sync operation',
-          {
-            idempotencyKey: input.idempotencyKey,
-          },
+          { idempotencyKey: input.idempotencyKey },
         );
       }
 
@@ -341,6 +347,25 @@ export class SyncRepository extends BaseRepository {
     }, 'Failed to load owned sync conflict');
   }
 
+  async getResolvedConflictByIdempotencyKey(
+    userId: string,
+    idempotencyKey: string,
+  ): Promise<ConflictRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(conflicts)
+        .where(
+          and(
+            eq(conflicts.userId, userId),
+            eq(conflicts.resolutionIdempotencyKey, idempotencyKey),
+          ),
+        )
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to load resolved sync conflict by idempotency key');
+  }
+
   async resolveOwnedConflict(
     input: ResolveOwnedConflictInput,
   ): Promise<ConflictRow | null> {
@@ -351,6 +376,9 @@ export class SyncRepository extends BaseRepository {
           status: 'resolved',
           resolvedPayload: input.resolvedPayload,
           resolutionStrategy: input.resolutionStrategy,
+          resolutionIdempotencyKey: input.resolutionIdempotencyKey,
+          resolutionRequestHash: input.resolutionRequestHash,
+          resolvedByDeviceId: input.resolvedByDeviceId,
           reason:
             input.resolutionStrategy === 'keep_local'
               ? 'User selected the local version'
@@ -368,7 +396,10 @@ export class SyncRepository extends BaseRepository {
               conflicts.revision,
               BigInt(input.expectedConflictRevision),
             ),
-            eq(conflicts.remoteRevision, BigInt(input.expectedRemoteRevision)),
+            eq(
+              conflicts.remoteRevision,
+              BigInt(input.expectedRemoteRevision),
+            ),
           ),
         )
         .returning();
