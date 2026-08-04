@@ -88,12 +88,7 @@ runTests('durable account deletion receipts against PostgreSQL', () => {
   afterAll(async () => {
     if (app) await app.close();
     await pool?.end();
-    if (adminPool) {
-      await adminPool.query(
-        `drop database if exists "${databaseName}" with (force);`,
-      );
-      await adminPool.end();
-    }
+    await adminPool?.end();
   });
 
   const register = async (label: string): Promise<AuthResponse> => {
@@ -189,12 +184,14 @@ runTests('durable account deletion receipts against PostgreSQL', () => {
           'injected cleanup failure',
         );
       },
-    }).deleteAccount({
-      userId: user.user.id,
-      password: 'StrongPass123!',
-      requestId,
-      statusSecret,
-    }).catch(() => undefined);
+    })
+      .deleteAccount({
+        userId: user.user.id,
+        password: 'StrongPass123!',
+        requestId,
+        statusSecret,
+      })
+      .catch(() => undefined);
 
     const response = await readStatus(requestId, createStatusSecret());
     expect(response.statusCode).toBe(404);
