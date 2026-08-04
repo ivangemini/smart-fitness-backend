@@ -53,9 +53,7 @@ const chosenPayload = (
     ? (conflict.localPayload ?? null)
     : (conflict.remotePayload ?? null);
 
-const resolutionRequestHash = (
-  input: SyncConflictResolutionInput,
-): string =>
+const resolutionRequestHash = (input: SyncConflictResolutionInput): string =>
   createHash('sha256')
     .update(
       JSON.stringify({
@@ -214,12 +212,9 @@ export const createSyncConflictResolutionService = (
       const requestHash = resolutionRequestHash(input);
       const device = await repositories.devices.getById(input.deviceId);
       if (!device) {
-        throw new AppError(
-          404,
-          'SYNC_DEVICE_NOT_FOUND',
-          'Device not found',
-          { deviceId: input.deviceId },
-        );
+        throw new AppError(404, 'SYNC_DEVICE_NOT_FOUND', 'Device not found', {
+          deviceId: input.deviceId,
+        });
       }
       if (device.userId !== userId) {
         throw new AppError(
