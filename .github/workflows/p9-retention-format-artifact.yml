@@ -1,53 +1,14 @@
-name: P9 Retention Formatter
+name: P9 Retention Formatter Disabled
 
 on:
-  push:
-    branches:
-      - agent/p9-operational-retention-contracts
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  format:
+  disabled:
+    if: false
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: agent/p9-operational-retention-contracts
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Format retention files
-        run: >-
-          npx prettier --write
-          docs/privacy/operational-retention-contracts.md
-          src/plugins/logger.ts
-          src/privacy/operational-retention-registry.ts
-          tests/logger-privacy.test.ts
-          tests/operational-retention-registry.test.ts
-
-      - name: Commit formatted files
-        shell: bash
-        run: |
-          if git diff --quiet; then
-            exit 0
-          fi
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add \
-            docs/privacy/operational-retention-contracts.md \
-            src/plugins/logger.ts \
-            src/privacy/operational-retention-registry.ts \
-            tests/logger-privacy.test.ts \
-            tests/operational-retention-registry.test.ts
-          git commit -m "style: format operational retention contracts"
-          git push origin HEAD:agent/p9-operational-retention-contracts
+      - run: echo disabled
