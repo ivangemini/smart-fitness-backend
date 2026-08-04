@@ -10,8 +10,17 @@ export default tseslint.config(
     files: ['**/*.ts'],
     languageOptions: {
       parserOptions: {
+        project: './tsconfig.eslint.json',
         sourceType: 'module',
+        tsconfigRootDir: import.meta.dirname,
       },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': [
+        'error',
+        { ignoreVoid: true },
+      ],
+      '@typescript-eslint/no-misused-promises': 'error',
     },
   },
   prettier,
