@@ -1,4 +1,5 @@
 export const EXPECTED_PUBLIC_TABLES = [
+  'account_deletion_receipts',
   'body_measurements',
   'coach_agent_runs',
   'coach_runs',
