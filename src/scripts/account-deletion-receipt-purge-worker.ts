@@ -15,7 +15,9 @@ import {
   type WorkerRuntimeMode,
   type WorkerRuntimeSummary,
 } from '../modules/worker-runtime/index.js';
-import { createAccountDeletionReceiptPurgeService } from '../services/auth/index.js';
+import {
+  createAccountDeletionReceiptPurgeService,
+} from '../services/auth/index.js';
 
 const DEFAULT_BATCH_SIZE = 25;
 const DEFAULT_POLL_INTERVAL_MS = 60_000;
@@ -53,9 +55,7 @@ export type AccountDeletionReceiptPurgeDependencies = {
   runtime?: WorkerRuntimeDependencies;
 };
 
-type AccountDeletionReceiptPurgeErrorKind =
-  | 'invalid_arguments'
-  | 'not_ready';
+type AccountDeletionReceiptPurgeErrorKind = 'invalid_arguments' | 'not_ready';
 
 export class AccountDeletionReceiptPurgeError extends Error {
   constructor(readonly kind: AccountDeletionReceiptPurgeErrorKind) {
