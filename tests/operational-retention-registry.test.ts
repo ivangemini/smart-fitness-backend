@@ -8,7 +8,9 @@ import {
 const registryIds = OPERATIONAL_RETENTION_REGISTRY.map((surface) => surface.id);
 
 const getSurface = (id: string) => {
-  const surface = OPERATIONAL_RETENTION_REGISTRY.find((entry) => entry.id === id);
+  const surface = OPERATIONAL_RETENTION_REGISTRY.find(
+    (entry) => entry.id === id,
+  );
   if (!surface) throw new Error(`Missing retention surface: ${id}`);
   return surface;
 };
@@ -37,7 +39,9 @@ describe('operational retention registry', () => {
     for (const surface of OPERATIONAL_RETENTION_REGISTRY) {
       expect(surface.purpose.trim(), surface.id).not.toBe('');
       expect(surface.allowedDataClasses.length, surface.id).toBeGreaterThan(0);
-      expect(surface.forbiddenDataClasses.length, surface.id).toBeGreaterThan(0);
+      expect(surface.forbiddenDataClasses.length, surface.id).toBeGreaterThan(
+        0,
+      );
       expect(surface.accessBoundary.trim(), surface.id).not.toBe('');
       expect(surface.deletionMechanism.trim(), surface.id).not.toBe('');
       expect(surface.failureEvidence.trim(), surface.id).not.toBe('');
@@ -114,8 +118,8 @@ describe('operational retention registry', () => {
     expect(
       getSurface('content_moderation_provider_requests').forbiddenDataClasses,
     ).toContain('raw_provider_response_storage');
-    expect(getSurface('media_ocr_provider_requests').forbiddenDataClasses).toContain(
-      'raw_ocr_text_persistence',
-    );
+    expect(
+      getSurface('media_ocr_provider_requests').forbiddenDataClasses,
+    ).toContain('raw_ocr_text_persistence');
   });
 });
