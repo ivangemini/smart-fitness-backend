@@ -1,0 +1,45 @@
+name: P9 Retention Format Artifact
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Format retention files
+        run: >-
+          npx prettier --write
+          docs/privacy/operational-retention-contracts.md
+          src/plugins/logger.ts
+          src/privacy/operational-retention-registry.ts
+          tests/logger-privacy.test.ts
+          tests/operational-retention-registry.test.ts
+
+      - name: Upload formatted files
+        uses: actions/upload-artifact@v4
+        with:
+          name: p9-retention-formatted
+          path: |
+            docs/privacy/operational-retention-contracts.md
+            src/plugins/logger.ts
+            src/privacy/operational-retention-registry.ts
+            tests/logger-privacy.test.ts
+            tests/operational-retention-registry.test.ts
+          if-no-files-found: error
+          retention-days: 1
