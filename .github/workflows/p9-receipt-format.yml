@@ -1,0 +1,49 @@
+name: P9 Receipt Formatter
+
+on:
+  push:
+    branches:
+      - agent/p9-account-deletion-receipts
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: agent/p9-account-deletion-receipts
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Format receipt source
+        run: >-
+          npx prettier --write
+          src/schema/account-deletion-receipts.ts
+          src/services/auth/account-deletion-receipt-service.ts
+          tests/account-deletion-receipts-postgres.test.ts
+
+      - name: Commit formatting
+        shell: bash
+        run: |
+          if git diff --quiet; then
+            exit 0
+          fi
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add \
+            src/schema/account-deletion-receipts.ts \
+            src/services/auth/account-deletion-receipt-service.ts \
+            tests/account-deletion-receipts-postgres.test.ts
+          git commit -m "style: format account deletion receipt source"
+          git push origin HEAD:agent/p9-account-deletion-receipts
