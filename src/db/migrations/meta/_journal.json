@@ -253,6 +253,13 @@
       "when": 1785837000000,
       "tag": "0035_sync_operation_idempotency_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1785852000000,
+      "tag": "0036_account_deletion_receipts",
+      "breakpoints": true
     }
   ]
 }
