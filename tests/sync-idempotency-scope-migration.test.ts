@@ -48,11 +48,11 @@ runDbTests('sync operation idempotency scope migration', () => {
   ) =>
     pool.query(
       `insert into sync_operations
-       (user_id, device_id, entity_type, entity_id, operation_type, status,
+       (id, user_id, device_id, entity_type, entity_id, operation_type, status,
         base_revision, revision, payload, idempotency_key, applied_at)
-       values ($1, $2, 'weightHistory', $3, 'upsert', 'applied',
-        0, 1, '{}'::jsonb, $4, now());`,
-      [userId, deviceId, randomUUID(), idempotencyKey],
+       values ($1, $2, $3, 'weightHistory', $4, 'upsert', 'applied',
+        0, 1, '{}'::jsonb, $5, now());`,
+      [randomUUID(), userId, deviceId, randomUUID(), idempotencyKey],
     );
 
   it('keeps the unique key scoped to one authenticated user', async () => {
