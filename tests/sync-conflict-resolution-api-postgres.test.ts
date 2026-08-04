@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { createApp } from '../src/app/createApp.js';
@@ -116,6 +116,19 @@ runTests('sync conflict resolution API against PostgreSQL', () => {
     return { conflictId, entityId };
   };
 
+  const resolutionPayload = (
+    auth: RegisteredAuth,
+    conflictId: string,
+    overrides: Record<string, unknown> = {},
+  ) => ({
+    deviceId: auth.device.id,
+    expectedConflictRevision: 11,
+    expectedRemoteRevision: 8,
+    choice: 'keep_local',
+    idempotencyKey: `resolve:${conflictId}`,
+    ...overrides,
+  });
+
   const resolve = async (
     auth: RegisteredAuth,
     conflictId: string,
@@ -126,14 +139,7 @@ runTests('sync conflict resolution API against PostgreSQL', () => {
       method: 'POST',
       url: `/v1/sync/conflicts/${conflictId}/resolve`,
       headers: { authorization: `Bearer ${auth.accessToken}` },
-      payload: {
-        deviceId: auth.device.id,
-        expectedConflictRevision: 11,
-        expectedRemoteRevision: 8,
-        choice: 'keep_local',
-        idempotencyKey: `resolve:${conflictId}`,
-        ...overrides,
-      },
+      payload: resolutionPayload(auth, conflictId, overrides),
     });
     await app.close();
     return response;
@@ -187,6 +193,84 @@ runTests('sync conflict resolution API against PostgreSQL', () => {
         revision: 12,
       }),
     );
+  });
+
+  it('replays one durable effect when the success response is lost after commit', async () => {
+    const auth = await register();
+    const fixture = await seedDeleteConflict(auth);
+    const idempotencyKey = `resolve:${fixture.conflictId}`;
+    const app = createApp({ db });
+    let dropSuccessResponse = true;
+    app.addHook('onSend', async (request, reply, payload) => {
+      if (
+        dropSuccessResponse &&
+        request.method === 'POST' &&
+        request.url === `/v1/sync/conflicts/${fixture.conflictId}/resolve` &&
+        reply.statusCode === 200
+      ) {
+        dropSuccessResponse = false;
+        throw new Error('simulated post-commit response loss');
+      }
+      return payload;
+    });
+
+    const lostResponse = await app.inject({
+      method: 'POST',
+      url: `/v1/sync/conflicts/${fixture.conflictId}/resolve`,
+      headers: { authorization: `Bearer ${auth.accessToken}` },
+      payload: resolutionPayload(auth, fixture.conflictId),
+    });
+    await app.close();
+
+    expect(lostResponse.statusCode).toBe(500);
+    const replay = await resolve(auth, fixture.conflictId);
+    expect(replay.statusCode).toBe(200);
+    expect(replay.json()).toMatchObject({
+      conflictId: fixture.conflictId,
+      entityId: fixture.entityId,
+      revision: 12,
+      resolvedPayload: null,
+      duplicate: true,
+    });
+
+    const [storedConflict] = await db
+      .select()
+      .from(conflicts)
+      .where(eq(conflicts.id, fixture.conflictId));
+    const resolutionOperations = await db
+      .select()
+      .from(syncOperations)
+      .where(
+        and(
+          eq(syncOperations.userId, auth.user.id),
+          eq(syncOperations.idempotencyKey, idempotencyKey),
+        ),
+      );
+    const storedWeights = await db
+      .select()
+      .from(weightHistory)
+      .where(eq(weightHistory.id, fixture.entityId));
+
+    expect(storedConflict).toMatchObject({
+      status: 'resolved',
+      revision: 12n,
+      resolutionIdempotencyKey: idempotencyKey,
+      resolvedPayload: null,
+    });
+    expect(resolutionOperations).toHaveLength(1);
+    expect(resolutionOperations[0]).toMatchObject({
+      entityId: fixture.entityId,
+      operationType: 'delete',
+      revision: 12n,
+      status: 'applied',
+      payload: null,
+    });
+    expect(storedWeights).toHaveLength(1);
+    expect(storedWeights[0]).toMatchObject({
+      id: fixture.entityId,
+      revision: 12n,
+      deletedAt: expect.any(Date),
+    });
   });
 
   it('rejects stale and cross-owner resolution attempts', async () => {
