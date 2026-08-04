@@ -1,4 +1,5 @@
 export * from './common.js';
+export * from './account-deletion-receipts.js';
 export * from './users.js';
 export * from './devices.js';
 export * from './sessions.js';
@@ -24,6 +25,7 @@ export * from './catalog/index.js';
 export * from './sync/index.js';
 export * from './coach/index.js';
 
+import { accountDeletionReceipts } from './account-deletion-receipts.js';
 import { bodyMeasurements } from './fitness/body-measurements.js';
 import { customExercises } from './fitness/custom-exercises.js';
 import { fitnessProfiles } from './fitness/fitness-profiles.js';
@@ -79,6 +81,7 @@ import { coachRuns } from './coach/coach-runs.js';
 import { coachAgentRuns } from './coach/coach-agent-runs.js';
 
 export const schema = {
+  accountDeletionReceipts,
   users,
   devices,
   sessions,
