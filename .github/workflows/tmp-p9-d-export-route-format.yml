@@ -1,0 +1,45 @@
+name: Temporary P9-D Export Route Formatter
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/tmp-p9-d-export-route-format.yml'
+      - 'docs/privacy/data-access-export-route-boundary.md'
+      - 'src/app/createApp.ts'
+      - 'src/routes/privacy/data-access-export-routes.ts'
+      - 'tests/data-access-export-route.test.ts'
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Format bounded files
+        run: >-
+          npx prettier --write
+          docs/privacy/data-access-export-route-boundary.md
+          src/app/createApp.ts
+          src/routes/privacy/data-access-export-routes.ts
+          tests/data-access-export-route.test.ts
+      - name: Upload exact formatted files
+        uses: actions/upload-artifact@v4
+        with:
+          name: p9-d-export-route-formatted-files
+          path: |
+            docs/privacy/data-access-export-route-boundary.md
+            src/app/createApp.ts
+            src/routes/privacy/data-access-export-routes.ts
+            tests/data-access-export-route.test.ts
+          if-no-files-found: error
+          retention-days: 1
