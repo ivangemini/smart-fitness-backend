@@ -8,19 +8,19 @@ The executable registry is `src/privacy/backend-data-inventory.ts`. `tests/backe
 
 ## PostgreSQL groups
 
-| Group | Representative data | Ownership | Deletion boundary |
-| --- | --- | --- | --- |
-| Identity and authentication | Email, password hash, device/session metadata, refresh/reset token hashes | Account-owned | Account cascade plus expiry/revocation paths |
-| Fitness and profile | Calculation inputs, weight, measurements, limitations, recovery check-ins | Account-owned | Entity deletion/tombstones and account cascade |
-| Workouts | Templates, programs, custom exercises, completed sessions, sets, RPE and safety provenance | Account-owned | Entity-specific controls and account cascade |
-| Nutrition | Diary entries, meal templates, targets and account Nutrition library | Account-owned | Entity-specific controls and account cascade |
-| Synchronization control | Versioned payloads, revisions, idempotency keys, cursors/conflicts and audit metadata | Account-owned | Terminal cleanup where implemented and account cascade |
-| Coach history | Structured inputs/outputs, validation, hashes, attempts, latency and token usage | Account-owned | Account cascade; independent maximum retention not yet defined |
-| Social identity/graph | Public profile, follows, requests and blocks | Account-owned | Relationship/profile controls and account cascade |
-| Social content/activity | Posts, comments, reactions, notifications and rate-limit state | Account-owned | Content controls, cleanup and account cascade |
-| Social safety/moderation | Reports, decisions, restrictions, content hashes, signals and action history | Mixed policy-controlled | Table cascades plus explicit audit-policy requirements |
-| Social media governance | Private object keys, hashes, moderation signals, review, appeals, cleanup, evidence and legal holds | Mixed policy-controlled | Asset/object cleanup, cascades and bounded legal-hold exceptions |
-| Shared catalogs/cache | Exercise/food reference data and provider cache | Service-shared | Service/provider policy rather than account deletion |
+| Group                       | Representative data                                                                                 | Ownership               | Deletion boundary                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------- |
+| Identity and authentication | Email, password hash, device/session metadata, refresh/reset token hashes                           | Account-owned           | Account cascade plus expiry/revocation paths                     |
+| Fitness and profile         | Calculation inputs, weight, measurements, limitations, recovery check-ins                           | Account-owned           | Entity deletion/tombstones and account cascade                   |
+| Workouts                    | Templates, programs, custom exercises, completed sessions, sets, RPE and safety provenance          | Account-owned           | Entity-specific controls and account cascade                     |
+| Nutrition                   | Diary entries, meal templates, targets and account Nutrition library                                | Account-owned           | Entity-specific controls and account cascade                     |
+| Synchronization control     | Versioned payloads, revisions, idempotency keys, cursors/conflicts and audit metadata               | Account-owned           | Terminal cleanup where implemented and account cascade           |
+| Coach history               | Structured inputs/outputs, validation, hashes, attempts, latency and token usage                    | Account-owned           | Account cascade; independent maximum retention not yet defined   |
+| Social identity/graph       | Public profile, follows, requests and blocks                                                        | Account-owned           | Relationship/profile controls and account cascade                |
+| Social content/activity     | Posts, comments, reactions, notifications and rate-limit state                                      | Account-owned           | Content controls, cleanup and account cascade                    |
+| Social safety/moderation    | Reports, decisions, restrictions, content hashes, signals and action history                        | Mixed policy-controlled | Table cascades plus explicit audit-policy requirements           |
+| Social media governance     | Private object keys, hashes, moderation signals, review, appeals, cleanup, evidence and legal holds | Mixed policy-controlled | Asset/object cleanup, cascades and bounded legal-hold exceptions |
+| Shared catalogs/cache       | Exercise/food reference data and provider cache                                                     | Service-shared          | Service/provider policy rather than account deletion             |
 
 The registry contains all current public PostgreSQL tables exactly once.
 
