@@ -26,10 +26,7 @@ export type StagingManagedMediaCleanupEvidence = {
 export class StagingManagedMediaCleanupEvidenceError extends Error {
   constructor(
     readonly code:
-      | 'not_found'
-      | 'invalid_state'
-      | 'cleanup_incomplete'
-      | 'replay_drift',
+      'not_found' | 'invalid_state' | 'cleanup_incomplete' | 'replay_drift',
   ) {
     super('Staging managed-media cleanup evidence failed');
     this.name = 'StagingManagedMediaCleanupEvidenceError';
@@ -76,8 +73,7 @@ export const runStagingManagedMediaExactOwnerCleanupEvidence = async (input: {
     replay.userId !== cleaned.userId ||
     replay.stateVersion !== cleaned.stateVersion ||
     replay.originCleanupAt?.getTime() !== cleaned.originCleanupAt?.getTime() ||
-    replay.deliveryCleanupAt?.getTime() !==
-      cleaned.deliveryCleanupAt?.getTime()
+    replay.deliveryCleanupAt?.getTime() !== cleaned.deliveryCleanupAt?.getTime()
   ) {
     throw new StagingManagedMediaCleanupEvidenceError('replay_drift');
   }
