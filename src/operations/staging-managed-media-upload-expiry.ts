@@ -2,7 +2,6 @@ import { z } from 'zod';
 
 import type { PrivateObjectStorageProvider } from '../modules/object-storage/index.js';
 import type { SocialMediaAssetRow } from '../schema/social-media-assets.js';
-import { toSocialMediaOwnerAssetDto } from '../services/social-media-upload/index.js';
 
 export type StagingManagedMediaUploadExpiryStore = {
   getOwnedById(ownerId: string, assetId: string): Promise<SocialMediaAssetRow | null>;
