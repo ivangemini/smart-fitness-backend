@@ -47,7 +47,9 @@ export const registerSyncRoutes = (app: FastifyInstance): void => {
           operationType: operation.operationType,
           baseRevision: operation.baseRevision,
           idempotencyKey: operation.idempotencyKey,
-          ...(operation.payload === undefined ? {} : { payload: operation.payload }),
+          ...(operation.payload === undefined
+            ? {}
+            : { payload: operation.payload }),
         })),
       });
     } catch (error) {
