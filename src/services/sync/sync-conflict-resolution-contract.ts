@@ -27,13 +27,18 @@ export type SyncConflictResolutionInput = z.infer<
   typeof syncConflictResolutionInputSchema
 >;
 
-export type SyncConflictResolutionRequestSnapshot = {
-  schemaVersion: typeof SYNC_CONFLICT_RESOLUTION_VERSION;
-  conflictId: string;
-  expectedConflictRevision: number;
-  expectedRemoteRevision: number;
-  choice: SyncConflictResolutionChoice;
-};
+export const syncConflictResolutionRequestSnapshotSchema = z
+  .object({
+    schemaVersion: z.literal(SYNC_CONFLICT_RESOLUTION_VERSION),
+    conflictId: z.string().uuid(),
+    expectedConflictRevision: z.number().int().nonnegative(),
+    expectedRemoteRevision: z.number().int().positive(),
+    choice: syncConflictResolutionChoiceSchema,
+  })
+  .strict();
+export type SyncConflictResolutionRequestSnapshot = z.infer<
+  typeof syncConflictResolutionRequestSnapshotSchema
+>;
 
 export type SyncConflictResolutionResult = {
   schemaVersion: typeof SYNC_CONFLICT_RESOLUTION_VERSION;
