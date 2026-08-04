@@ -169,14 +169,22 @@ runTests('sync conflict resolution API against PostgreSQL', () => {
     await app.close();
 
     expect(pull.statusCode).toBe(200);
-    expect(pull.json()).toMatchObject({ serverRevision: 12 });
-    expect(pull.json().operations).toContainEqual(
+    const pullBody = pull.json();
+    expect(pullBody).toMatchObject({ revision: 12 });
+    expect(pullBody.changedEntities).toContainEqual(
       expect.objectContaining({
         entityType: 'weightHistory',
         entityId: fixture.entityId,
         operationType: 'delete',
         revision: 12,
         payload: null,
+      }),
+    );
+    expect(pullBody.deletedEntities).toContainEqual(
+      expect.objectContaining({
+        entityType: 'weightHistory',
+        entityId: fixture.entityId,
+        revision: 12,
       }),
     );
   });
@@ -195,7 +203,9 @@ runTests('sync conflict resolution API against PostgreSQL', () => {
     });
 
     expect(stale.statusCode).toBe(409);
-    expect(stale.json()).toMatchObject({ code: 'SYNC_CONFLICT_STALE' });
+    expect(stale.json()).toMatchObject({
+      error: { code: 'SYNC_CONFLICT_STALE' },
+    });
     expect(foreign.statusCode).toBe(404);
 
     const [conflict] = await db
@@ -230,6 +240,9 @@ runTests('sync conflict resolution API against PostgreSQL', () => {
     });
 
     expect(unauthenticated.statusCode).toBe(401);
-    expect(wrongDevice.statusCode).toBe(404);
+    expect(wrongDevice.statusCode).toBe(403);
+    expect(wrongDevice.json()).toMatchObject({
+      error: { code: 'SYNC_OWNERSHIP_VIOLATION' },
+    });
   });
 });
