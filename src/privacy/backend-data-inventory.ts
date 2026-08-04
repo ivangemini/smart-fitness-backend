@@ -1,7 +1,5 @@
 export type BackendDataOwnership =
-  | 'account_owned'
-  | 'mixed_policy_controlled'
-  | 'service_shared';
+  'account_owned' | 'mixed_policy_controlled' | 'service_shared';
 
 export type BackendDataTransmission =
   | 'authenticated_api'
@@ -30,7 +28,8 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
     category: 'identity_and_authentication',
     contains:
       'Email, password hash, display name, avatar URL, device metadata, session state, refresh-token hashes and password-reset token hashes.',
-    purpose: 'Account registration, authentication, profile access, session management and password recovery.',
+    purpose:
+      'Account registration, authentication, profile access, session management and password recovery.',
     ownership: 'account_owned',
     retention:
       'Account lifetime plus session/token expiry or revocation. A maximum cleanup interval for expired rows is not yet codified.',
@@ -52,7 +51,8 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
     category: 'fitness_profile_and_health_context',
     contains:
       'Profile calculation inputs, body weight, typed measurements, self-reported limitations and recovery check-ins.',
-    purpose: 'Progress tracking, deterministic calculations, synchronization and bounded Coach safety context.',
+    purpose:
+      'Progress tracking, deterministic calculations, synchronization and bounded Coach safety context.',
     ownership: 'account_owned',
     retention:
       'Until user deletion of supported records or account deletion; immutable historical provenance may remain inside completed workout or Coach records until those records are deleted.',
@@ -75,7 +75,8 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
     category: 'workout_and_training_history',
     contains:
       'Templates, programs, custom exercise definitions, completed sessions, exercise references, sets, loads, repetitions, RPE and safety provenance.',
-    purpose: 'Workout planning, logging, progress analysis, synchronization and Strength Coach calculations.',
+    purpose:
+      'Workout planning, logging, progress analysis, synchronization and Strength Coach calculations.',
     ownership: 'account_owned',
     retention: 'Until record deletion where supported or account deletion.',
     deletion:
@@ -95,7 +96,8 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
     category: 'nutrition_history_and_preferences',
     contains:
       'Consumed food entries, reusable meal snapshots, calorie/macro targets and account-scoped Nutrition library items.',
-    purpose: 'Nutrition diary, target tracking, synchronization and deterministic Nutrition Coach review.',
+    purpose:
+      'Nutrition diary, target tracking, synchronization and deterministic Nutrition Coach review.',
     ownership: 'account_owned',
     retention: 'Until record deletion where supported or account deletion.',
     deletion:
@@ -110,7 +112,8 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
     category: 'synchronization_metadata_and_payloads',
     contains:
       'Versioned operation payloads, entity IDs, revisions, idempotency keys, device identity, conflict snapshots and resolution audit metadata.',
-    purpose: 'Offline delivery, authoritative revisions, duplicate safety, conflict detection and explicit resolution.',
+    purpose:
+      'Offline delivery, authoritative revisions, duplicate safety, conflict detection and explicit resolution.',
     ownership: 'account_owned',
     retention:
       'Required while operations or conflicts remain relevant. A bounded post-terminal cleanup interval is not yet specified.',
@@ -126,7 +129,8 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
     category: 'structured_coach_history',
     contains:
       'Versioned structured context/output, statuses, validation issues, snapshot hashes, provider/model identifiers, attempts, latency and token usage. Hidden chain-of-thought is excluded.',
-    purpose: 'Deterministic review, proposal confirmation, provenance, auditability and retry-safe background execution.',
+    purpose:
+      'Deterministic review, proposal confirmation, provenance, auditability and retry-safe background execution.',
     ownership: 'account_owned',
     retention:
       'Account lifetime unless a shorter Coach-history policy is introduced. No independent maximum retention is currently codified.',
@@ -146,11 +150,16 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
     category: 'social_identity_and_relationships',
     contains:
       'Public profile fields, usernames, relationship edges, follow requests and block relationships.',
-    purpose: 'Public profiles, relationship visibility, feed selection and abuse prevention.',
+    purpose:
+      'Public profiles, relationship visibility, feed selection and abuse prevention.',
     ownership: 'account_owned',
     retention: 'Account lifetime or until relationship/profile changes.',
     deletion: 'Table-specific ownership cascades on account deletion.',
-    transmission: ['authenticated_api', 'public_social_api', 'provider_boundary'],
+    transmission: [
+      'authenticated_api',
+      'public_social_api',
+      'provider_boundary',
+    ],
     userControls:
       'Edit the Social profile, follow/unfollow, approve/reject requests, block/unblock and delete the account.',
   },
@@ -166,12 +175,18 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
     category: 'social_content_and_activity',
     contains:
       'Workout-post content, comments, reactions, notification metadata and bounded write-rate state.',
-    purpose: 'Social publishing, engagement, notifications, anti-abuse throttling and feed delivery.',
+    purpose:
+      'Social publishing, engagement, notifications, anti-abuse throttling and feed delivery.',
     ownership: 'account_owned',
     retention:
       'Until content/action deletion, notification cleanup or account deletion. Exact notification and rate-limit cleanup intervals are not yet codified.',
-    deletion: 'Content-specific delete paths and table-specific account cascades.',
-    transmission: ['authenticated_api', 'public_social_api', 'provider_boundary'],
+    deletion:
+      'Content-specific delete paths and table-specific account cascades.',
+    transmission: [
+      'authenticated_api',
+      'public_social_api',
+      'provider_boundary',
+    ],
     userControls:
       'Create/delete supported content, manage reactions and relationships, report content and delete the account.',
   },
@@ -187,7 +202,8 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
     category: 'trust_safety_and_audit',
     contains:
       'Reports, bounded reason codes, moderation decisions, restrictions, action history, content hashes, category signals and provider/model audit metadata. Raw provider payloads and raw moderated text are excluded from moderation runs.',
-    purpose: 'Abuse reporting, deterministic policy enforcement, reviewer accountability and restriction history.',
+    purpose:
+      'Abuse reporting, deterministic policy enforcement, reviewer accountability and restriction history.',
     ownership: 'mixed_policy_controlled',
     retention:
       'Policy-controlled audit lifetime. Source account deletion cascades account-linked rows, but legal/policy requirements for independent audit retention require explicit review before activation.',
@@ -213,13 +229,18 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
     category: 'private_media_moderation_and_cleanup',
     contains:
       'Asset ownership, private object keys, hashes, dimensions, bounded classifier/OCR signals, review decisions, appeals, cleanup state, evidence exports and legal-hold metadata. Raw OCR text and provider payloads are excluded.',
-    purpose: 'Private upload quarantine, moderation, controlled delivery, manual review, appeals, cleanup and reproducible review evidence.',
+    purpose:
+      'Private upload quarantine, moderation, controlled delivery, manual review, appeals, cleanup and reproducible review evidence.',
     ownership: 'mixed_policy_controlled',
     retention:
       'Asset state carries explicit expiry/retention timestamps. Cleanup can be delayed by a bounded legal hold; event/evidence retention is policy-controlled and must not be assumed to match account lifetime.',
     deletion:
       'Asset/account cascades plus explicit object-cleanup operations. Legal holds block destructive cleanup only until their authorized expiry.',
-    transmission: ['authenticated_api', 'provider_boundary', 'public_social_api'],
+    transmission: [
+      'authenticated_api',
+      'provider_boundary',
+      'public_social_api',
+    ],
     userControls:
       'Delete supported media/content, submit appeals and delete the account. Review evidence and active legal holds are not directly editable by the user.',
     exceptionalRetention:
@@ -231,7 +252,8 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
     category: 'shared_reference_and_provider_cache',
     contains:
       'Shared exercise data, normalized food catalog records, provider attribution and cached provider responses/lookup metadata.',
-    purpose: 'Reference lookup, food search/barcode functionality, attribution and provider request reduction.',
+    purpose:
+      'Reference lookup, food search/barcode functionality, attribution and provider request reduction.',
     ownership: 'service_shared',
     retention:
       'Not tied to one account. Provider terms, attribution requirements and cache expiry must define retention; permanent provider caching is not assumed.',
