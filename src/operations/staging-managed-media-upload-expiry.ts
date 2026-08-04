@@ -4,7 +4,10 @@ import type { PrivateObjectStorageProvider } from '../modules/object-storage/ind
 import type { SocialMediaAssetRow } from '../schema/social-media-assets.js';
 
 export type StagingManagedMediaUploadExpiryStore = {
-  getOwnedById(ownerId: string, assetId: string): Promise<SocialMediaAssetRow | null>;
+  getOwnedById(
+    ownerId: string,
+    assetId: string,
+  ): Promise<SocialMediaAssetRow | null>;
   markUploadFailed(input: {
     assetId: string;
     userId: string;
@@ -24,7 +27,14 @@ export type StagingManagedMediaUploadExpiryEvidence = {
 };
 
 export class StagingManagedMediaUploadExpiryError extends Error {
-  constructor(readonly code: 'not_found' | 'not_expired' | 'invalid_state' | 'storage_unavailable' | 'stale_state') {
+  constructor(
+    readonly code:
+      | 'not_found'
+      | 'not_expired'
+      | 'invalid_state'
+      | 'storage_unavailable'
+      | 'stale_state',
+  ) {
     super('Staging managed-media upload expiry failed');
     this.name = 'StagingManagedMediaUploadExpiryError';
   }
@@ -51,7 +61,8 @@ export const expireStagingManagedMediaOwnedUpload = async (input: {
   if (!row) throw new StagingManagedMediaUploadExpiryError('not_found');
   if (isExpiredReplay(row)) {
     return {
-      schemaVersion: 'smart-fitness.staging-managed-media-upload-expiry-evidence.v1',
+      schemaVersion:
+        'smart-fitness.staging-managed-media-upload-expiry-evidence.v1',
       scenario: 'managed_media_upload_expiry',
       outcome: 'passed',
       objectDeletionVerified: true,
@@ -88,12 +99,16 @@ export const expireStagingManagedMediaOwnedUpload = async (input: {
     if (!replay || !isExpiredReplay(replay)) {
       throw new StagingManagedMediaUploadExpiryError('stale_state');
     }
-  } else if (!isExpiredReplay(updated) || updated.stateVersion <= row.stateVersion) {
+  } else if (
+    !isExpiredReplay(updated) ||
+    updated.stateVersion <= row.stateVersion
+  ) {
     throw new StagingManagedMediaUploadExpiryError('stale_state');
   }
 
   return {
-    schemaVersion: 'smart-fitness.staging-managed-media-upload-expiry-evidence.v1',
+    schemaVersion:
+      'smart-fitness.staging-managed-media-upload-expiry-evidence.v1',
     scenario: 'managed_media_upload_expiry',
     outcome: 'passed',
     objectDeletionVerified: true,
