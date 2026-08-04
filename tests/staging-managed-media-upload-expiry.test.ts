@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { SocialMediaAssetRow } from '../src/schema/social-media-assets.js';
 import {
   expireStagingManagedMediaOwnedUpload,
   StagingManagedMediaUploadExpiryError,
   type StagingManagedMediaUploadExpiryStore,
 } from '../src/operations/staging-managed-media-upload-expiry.js';
+import type { SocialMediaAssetRow } from '../src/schema/social-media-assets.js';
 
 const assetId = '11111111-1111-4111-8111-111111111111';
 const ownerId = '22222222-2222-4222-8222-222222222222';
@@ -33,7 +33,10 @@ const createStore = (): StagingManagedMediaUploadExpiryStore => ({
   markUploadFailed: vi.fn(async () => expired),
 });
 
-const run = (store = createStore(), deletePrivateObject = vi.fn(async () => undefined)) =>
+const run = (
+  store = createStore(),
+  deletePrivateObject = vi.fn(async () => undefined),
+) =>
   expireStagingManagedMediaOwnedUpload({
     syntheticOwnerId: ownerId,
     assetId,
@@ -61,7 +64,9 @@ describe('exact-owner managed-media upload expiry', () => {
       replayVerified: true,
     });
     expect(calls).toEqual(['delete', 'cas']);
-    expect(deletePrivateObject).toHaveBeenCalledWith(pending.quarantineObjectKey);
+    expect(deletePrivateObject).toHaveBeenCalledWith(
+      pending.quarantineObjectKey,
+    );
     expect(store.markUploadFailed).toHaveBeenCalledWith({
       assetId,
       userId: ownerId,
