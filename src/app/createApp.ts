@@ -30,6 +30,10 @@ import { registerCapabilityRoutes } from '../routes/capabilities.js';
 import { registerCoachRoutes } from '../routes/coach/index.js';
 import { registerFoodRoutes } from '../routes/foods/index.js';
 import { registerHealthRoutes } from '../routes/health.js';
+import {
+  registerDataAccessExportRoutes,
+  type DataAccessExportRouteOptions,
+} from '../routes/privacy/data-access-export-routes.js';
 import { registerSocialRoutes } from '../routes/social/index.js';
 import { registerSocialReportRoutes } from '../routes/social/report-routes.js';
 import { registerSyncRoutes } from '../routes/sync/index.js';
@@ -47,6 +51,7 @@ export type CreateAppOptions = {
   mediaOcrProvider?: MediaOcrProvider;
   socialMediaImageValidator?: SocialMediaImageValidator;
   passwordResetDelivery?: PasswordResetDelivery;
+  dataAccessExportRoutes?: DataAccessExportRouteOptions;
 };
 
 export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
@@ -101,6 +106,9 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
       ? { mediaDeliveryProvider: providerRuntime.mediaDeliveryProvider }
       : {}),
   });
+  if (options.dataAccessExportRoutes) {
+    registerDataAccessExportRoutes(app, options.dataAccessExportRoutes);
+  }
   registerCoachRoutes(app, modelClient ? { modelClient } : {});
   registerFoodRoutes(app);
   registerSocialRoutes(app, {
