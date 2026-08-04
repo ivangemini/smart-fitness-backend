@@ -1,7 +1,15 @@
 import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 import { createApp } from '../src/app/createApp.js';
 import type {
@@ -78,7 +86,9 @@ runRouteTests('guarded data access export route', () => {
       await adminPool.query(`create database ${databaseName};`);
     }
 
-    await pool.query('drop schema if exists public cascade; create schema public;');
+    await pool.query(
+      'drop schema if exists public cascade; create schema public;',
+    );
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: databaseUrl.toString() },
