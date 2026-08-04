@@ -246,7 +246,7 @@ runTests('sync conflict resolution API against PostgreSQL', () => {
           eq(syncOperations.idempotencyKey, idempotencyKey),
         ),
       );
-    const remainingWeights = await db
+    const storedWeights = await db
       .select()
       .from(weightHistory)
       .where(eq(weightHistory.id, fixture.entityId));
@@ -265,7 +265,12 @@ runTests('sync conflict resolution API against PostgreSQL', () => {
       status: 'applied',
       payload: null,
     });
-    expect(remainingWeights).toEqual([]);
+    expect(storedWeights).toHaveLength(1);
+    expect(storedWeights[0]).toMatchObject({
+      id: fixture.entityId,
+      revision: 12n,
+      deletedAt: expect.any(Date),
+    });
   });
 
   it('rejects stale and cross-owner resolution attempts', async () => {
