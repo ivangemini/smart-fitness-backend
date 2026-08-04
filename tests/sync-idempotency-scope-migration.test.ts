@@ -88,9 +88,7 @@ runDbTests('sync operation idempotency scope migration', () => {
     );
     const names = rows.map((row) => row.indexname);
 
-    expect(names).toContain(
-      'sync_operations_user_id_idempotency_key_unique',
-    );
+    expect(names).toContain('sync_operations_user_id_idempotency_key_unique');
     expect(names).not.toContain('sync_operations_idempotency_key_unique');
   });
 });
