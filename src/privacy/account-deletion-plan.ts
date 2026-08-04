@@ -3,11 +3,7 @@ import type { AccountDeletionRelationship } from './operational-retention-regist
 export const ACCOUNT_DELETION_PLAN_VERSION = 1 as const;
 
 export type AccountDeletionStepState =
-  | 'blocked'
-  | 'completed'
-  | 'not_applicable'
-  | 'pending'
-  | 'unknown';
+  'blocked' | 'completed' | 'not_applicable' | 'pending' | 'unknown';
 
 export type AccountDeletionLegalHoldState = 'active' | 'clear' | 'unknown';
 
@@ -69,9 +65,11 @@ export const ACCOUNT_DELETION_PLAN: readonly AccountDeletionPlanStep[] = [
   {
     id: 'authenticate_request',
     executor: 'backend',
-    purpose: 'Verify the active account and current password before destructive work.',
+    purpose:
+      'Verify the active account and current password before destructive work.',
     dependsOn: [],
-    completionEvidence: 'Authenticated user identity and successful password verification.',
+    completionEvidence:
+      'Authenticated user identity and successful password verification.',
     retryContract: 'A rejected password attempt makes no deletion progress.',
     failureContract: 'Fail closed with a bounded authentication error.',
     retentionSurfaceIds: [],
@@ -81,19 +79,28 @@ export const ACCOUNT_DELETION_PLAN: readonly AccountDeletionPlanStep[] = [
     executor: 'backend',
     purpose: 'Block destructive cleanup while an active legal hold exists.',
     dependsOn: ['authenticate_request'],
-    completionEvidence: 'No active owner- or asset-scoped legal hold at the evaluation time.',
-    retryContract: 'A later retry may proceed after an authorized hold expires or is released.',
+    completionEvidence:
+      'No active owner- or asset-scoped legal hold at the evaluation time.',
+    retryContract:
+      'A later retry may proceed after an authorized hold expires or is released.',
     failureContract: 'Unknown or active hold state blocks deletion.',
-    retentionSurfaceIds: ['review_evidence_exports', 'incident_response_copies'],
+    retentionSurfaceIds: [
+      'review_evidence_exports',
+      'incident_response_copies',
+    ],
   },
   {
     id: 'delete_private_media_origins',
     executor: 'backend',
-    purpose: 'Delete quarantine and normalized private media before the account row is removed.',
+    purpose:
+      'Delete quarantine and normalized private media before the account row is removed.',
     dependsOn: ['check_exceptional_retention'],
-    completionEvidence: 'Provider deletion succeeds and cleanup timestamps/operations are durable.',
-    retryContract: 'Provider deletion and cleanup operations must be idempotent and restart-safe.',
-    failureContract: 'Unavailable storage or deletion failure keeps the account row intact.',
+    completionEvidence:
+      'Provider deletion succeeds and cleanup timestamps/operations are durable.',
+    retryContract:
+      'Provider deletion and cleanup operations must be idempotent and restart-safe.',
+    failureContract:
+      'Unavailable storage or deletion failure keeps the account row intact.',
     retentionSurfaceIds: [
       'private_media_quarantine',
       'private_media_normalized_masters',
@@ -102,21 +109,29 @@ export const ACCOUNT_DELETION_PLAN: readonly AccountDeletionPlanStep[] = [
   {
     id: 'delete_delivery_derivatives',
     executor: 'backend',
-    purpose: 'Delete approved public delivery derivatives before account deletion completes.',
+    purpose:
+      'Delete approved public delivery derivatives before account deletion completes.',
     dependsOn: ['check_exceptional_retention'],
-    completionEvidence: 'Delivery-prefix deletion succeeds and durable cleanup state is recorded.',
-    retryContract: 'Prefix deletion and cleanup-state transitions must tolerate replay.',
-    failureContract: 'Unavailable delivery storage or deletion failure blocks database deletion.',
+    completionEvidence:
+      'Delivery-prefix deletion succeeds and durable cleanup state is recorded.',
+    retryContract:
+      'Prefix deletion and cleanup-state transitions must tolerate replay.',
+    failureContract:
+      'Unavailable delivery storage or deletion failure blocks database deletion.',
     retentionSurfaceIds: ['media_delivery_derivatives'],
   },
   {
     id: 'resolve_external_provider_disposition',
     executor: 'operator_policy',
-    purpose: 'Prove deletion, non-retention, or an authorized bounded exception for provider data.',
+    purpose:
+      'Prove deletion, non-retention, or an authorized bounded exception for provider data.',
     dependsOn: ['authenticate_request'],
-    completionEvidence: 'Provider-specific deletion/expiry evidence or explicit not-applicable status.',
-    retryContract: 'Unknown provider state remains retryable but cannot be treated as complete.',
-    failureContract: 'Unselected or unverifiable provider retention fails closed.',
+    completionEvidence:
+      'Provider-specific deletion/expiry evidence or explicit not-applicable status.',
+    retryContract:
+      'Unknown provider state remains retryable but cannot be treated as complete.',
+    failureContract:
+      'Unselected or unverifiable provider retention fails closed.',
     retentionSurfaceIds: [
       'email_delivery_metadata',
       'model_provider_requests',
@@ -128,46 +143,62 @@ export const ACCOUNT_DELETION_PLAN: readonly AccountDeletionPlanStep[] = [
   {
     id: 'resolve_review_evidence_disposition',
     executor: 'operator_policy',
-    purpose: 'Delete exported evidence bytes or record an authorized bounded retention exception.',
+    purpose:
+      'Delete exported evidence bytes or record an authorized bounded retention exception.',
     dependsOn: ['check_exceptional_retention'],
-    completionEvidence: 'Destination deletion evidence, not-applicable status, or bounded exception.',
-    retryContract: 'Unknown destination state remains incomplete across retries.',
-    failureContract: 'Database cascade alone cannot claim external export deletion.',
+    completionEvidence:
+      'Destination deletion evidence, not-applicable status, or bounded exception.',
+    retryContract:
+      'Unknown destination state remains incomplete across retries.',
+    failureContract:
+      'Database cascade alone cannot claim external export deletion.',
     retentionSurfaceIds: ['review_evidence_exports'],
   },
   {
     id: 'delete_database_account',
     executor: 'backend',
-    purpose: 'Delete the authenticated user and cascade account-owned PostgreSQL rows.',
+    purpose:
+      'Delete the authenticated user and cascade account-owned PostgreSQL rows.',
     dependsOn: [
       'delete_private_media_origins',
       'delete_delivery_derivatives',
       'resolve_external_provider_disposition',
       'resolve_review_evidence_disposition',
     ],
-    completionEvidence: 'The user row no longer exists and the transaction commits.',
-    retryContract: 'A repeated request must not create a second destructive effect.',
-    failureContract: 'Database failure cannot be reported as completed deletion.',
+    completionEvidence:
+      'The user row no longer exists and the transaction commits.',
+    retryContract:
+      'A repeated request must not create a second destructive effect.',
+    failureContract:
+      'Database failure cannot be reported as completed deletion.',
     retentionSurfaceIds: ['database_backups'],
   },
   {
     id: 'confirm_server_outcome',
     executor: 'backend',
-    purpose: 'Provide a durable, privacy-safe confirmation after uncertain network outcomes.',
+    purpose:
+      'Provide a durable, privacy-safe confirmation after uncertain network outcomes.',
     dependsOn: ['delete_database_account'],
-    completionEvidence: 'A restart-safe receipt proves completed, blocked, or pending state.',
-    retryContract: 'The same opaque request identity returns the same terminal result.',
-    failureContract: 'A lost HTTP response without a durable receipt remains confirmation-required.',
+    completionEvidence:
+      'A restart-safe receipt proves completed, blocked, or pending state.',
+    retryContract:
+      'The same opaque request identity returns the same terminal result.',
+    failureContract:
+      'A lost HTTP response without a durable receipt remains confirmation-required.',
     retentionSurfaceIds: [],
   },
   {
     id: 'delete_mobile_account_data',
     executor: 'mobile',
-    purpose: 'Remove account-linked AsyncStorage data after authoritative server confirmation.',
+    purpose:
+      'Remove account-linked AsyncStorage data after authoritative server confirmation.',
     dependsOn: ['confirm_server_outcome'],
-    completionEvidence: 'All inventoried static and user-scoped keys are removed.',
-    retryContract: 'A durable cleanup marker resumes interrupted deletion after restart.',
-    failureContract: 'Partial cleanup retains the marker and cannot be reported as complete.',
+    completionEvidence:
+      'All inventoried static and user-scoped keys are removed.',
+    retryContract:
+      'A durable cleanup marker resumes interrupted deletion after restart.',
+    failureContract:
+      'Partial cleanup retains the marker and cannot be reported as complete.',
     retentionSurfaceIds: [],
   },
   {
@@ -175,17 +206,17 @@ export const ACCOUNT_DELETION_PLAN: readonly AccountDeletionPlanStep[] = [
     executor: 'mobile',
     purpose: 'Remove cached session metadata and native access/refresh tokens.',
     dependsOn: ['confirm_server_outcome'],
-    completionEvidence: 'AsyncStorage session metadata and SecureStore tokens are absent.',
+    completionEvidence:
+      'AsyncStorage session metadata and SecureStore tokens are absent.',
     retryContract: 'Authentication cleanup is safe to repeat.',
-    failureContract: 'The cleanup marker remains until account data and auth cleanup both finish.',
+    failureContract:
+      'The cleanup marker remains until account data and auth cleanup both finish.',
     retentionSurfaceIds: [],
   },
 ];
 
-export const ACCOUNT_DELETION_RETENTION_RELATIONSHIPS: readonly AccountDeletionRelationship[] = [
-  'account_scoped_cleanup_required',
-  'exceptional_retention_review_required',
-];
+export const ACCOUNT_DELETION_RETENTION_RELATIONSHIPS: readonly AccountDeletionRelationship[] =
+  ['account_scoped_cleanup_required', 'exceptional_retention_review_required'];
 
 const isComplete = (state: AccountDeletionStepState): boolean =>
   state === 'completed' || state === 'not_applicable';
@@ -201,7 +232,11 @@ export const evaluateAccountDeletion = (
   } as const;
 
   if (evidence.authentication !== 'completed') {
-    return { ...base, stage: 'blocked', blockerCode: 'authentication_required' };
+    return {
+      ...base,
+      stage: 'blocked',
+      blockerCode: 'authentication_required',
+    };
   }
   if (evidence.legalHold === 'active') {
     return { ...base, stage: 'blocked', blockerCode: 'legal_hold_active' };
