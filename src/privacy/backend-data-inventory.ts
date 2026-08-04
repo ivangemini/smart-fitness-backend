@@ -49,9 +49,9 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
       'Restart-safe confirmation after account deletion commits but the final HTTP response is uncertain.',
     ownership: 'mixed_policy_controlled',
     retention:
-      'Source-enforced 30-day expiry. Completion removes owner identity; operational purging of expired receipts is not yet scheduled.',
+      'Source-enforced 30-day expiry. Completion removes owner identity; a bounded source purge command exists, but operational scheduling is not activated.',
     deletion:
-      'Owner identity is removed atomically with account deletion. Expired receipt rows require a later authorized purge mechanism.',
+      'Owner identity is removed atomically with account deletion. The source purge command deletes only expired rows in bounded batches; operational execution remains authorization-gated.',
     transmission: ['authenticated_api'],
     userControls:
       'Initiate receipt-enabled account deletion and query bounded status using the opaque request identity and secret.',
