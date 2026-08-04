@@ -1,0 +1,222 @@
+# Data access export preparation boundary
+
+Status: P9-D provider-neutral source preparation.
+
+The executable source contract is:
+
+- `src/privacy/data-access-export-preparation.ts`;
+- `tests/data-access-export-preparation.test.ts`.
+
+This boundary prepares future authenticated data-access exports without adding an export route, executing database queries, generating an archive or selecting a delivery provider.
+
+It does not make a legal determination about access rights, response deadlines, required export scope or regional applicability.
+
+## Current source result
+
+Every valid request remains `blocked`.
+
+The source now provides:
+
+- a strict versioned `json_v1` request shape;
+- a closed set of selectable export surfaces;
+- exact mapping from every inventoried PostgreSQL table to one export policy;
+- explicit `candidate_export`, `notice_only`, `excluded_secret` and `not_account_scoped` dispositions;
+- same-invocation current-password re-verification through an injected verifier;
+- no reusable authorization token or persisted password proof;
+- bounded internal issue codes for unresolved implementation and policy work.
+
+The source does not provide:
+
+- a public API endpoint;
+- table or repository queries;
+- field projection or serialization adapters;
+- export job persistence;
+- idempotency or rate-limit state;
+- audit records;
+- downloadable files;
+- email, object-storage or other delivery;
+- expiry or revocation of delivered material;
+- mobile-local data transformation;
+- public privacy copy.
+
+## Request contract
+
+The structural request contains exactly:
+
+- `schemaVersion: 1`;
+- `format: json_v1`;
+- a non-empty duplicate-free array of registered `surfaceIds`.
+
+Unknown keys, versions, formats, surfaces, duplicates and empty requests fail closed before password verification.
+
+The password and authenticated user identity are separate service inputs. They are never returned in the preparation result.
+
+## Identity re-verification
+
+A future route must authenticate the session first and derive the user identity from that session.
+
+The preparation service then requires the current password in the same invocation.
+
+The verifier receives only:
+
+- authenticated `userId`;
+- current password supplied for this request.
+
+The result exposes only:
+
+- whether re-verification succeeded;
+- bounded rejection status when it failed or was unavailable.
+
+The preparation result explicitly sets `reusableAuthorization: false`.
+
+The source does not create:
+
+- a bearer token;
+- a signed export capability;
+- a reusable password-verification receipt;
+- a database record containing the password;
+- an authentication bypass for later assembly or delivery.
+
+A future implementation must rerun or atomically couple re-verification with the authorized export request according to the reviewed lifecycle design.
+
+## Table mapping
+
+Every table in `BACKEND_DATA_INVENTORY` is covered exactly once.
+
+### Candidate export
+
+Candidate tables include bounded user-facing data from:
+
+- account/profile metadata;
+- fitness profile inputs;
+- weight and typed measurements;
+- limitations and recovery check-ins;
+- workouts, sets, templates, programs and custom exercises;
+- nutrition diary, targets, meal templates and account-scoped library items;
+- structured Coach reviews, proposals and run history;
+- user-owned Social profile, relationship and authored activity records.
+
+`candidate_export` means only that a reviewed field-level adapter may later include user-facing values. It does not authorize direct `SELECT *`, raw row serialization or release of internal identifiers.
+
+### Notice only
+
+Notice-only tables include:
+
+- synchronization operations and conflicts;
+- Social anti-abuse state;
+- moderation and restriction records;
+- managed-media assets, cleanup operations, reviews, appeals, evidence exports and legal holds.
+
+These tables contain mixed-policy, security, third-party or internal lifecycle fields. A future response may need a bounded human-readable explanation or a reviewed subset, not raw records.
+
+### Excluded secrets
+
+The following tables are not selectable export sources:
+
+- sessions;
+- password-reset tokens;
+- account-deletion receipts.
+
+Forbidden classes include:
+
+- refresh-token hashes;
+- password-reset token hashes;
+- deletion status-secret hashes;
+- session and device security identities;
+- security-control material;
+- internal blocker state.
+
+The `users` candidate policy also excludes the password hash and internal primary-key state.
+
+### Not account scoped
+
+Shared exercise catalogs, food catalogs and provider cache records are classified as `not_account_scoped`.
+
+They are not user export records merely because an account used search or lookup functionality. Provider/cache disclosure remains part of policy and operational notices.
+
+## Field minimization
+
+Every table policy includes forbidden data classes. These exclusions are requirements for future adapters, not proof that adapters already exist.
+
+High-risk exclusions include:
+
+- password and token hashes;
+- full idempotency keys;
+- raw sync payloads and internal revisions;
+- ownership and device identifiers;
+- private object-storage keys;
+- moderation/provider payloads;
+- hidden model reasoning;
+- internal snapshot hashes;
+- reviewer and legal-hold authorization material;
+- other users' private fields.
+
+A future adapter must use an explicit allowlist. Removing a value after raw serialization is not an accepted minimization design.
+
+## Failure semantics
+
+Malformed requests return `request_invalid` without invoking the password verifier.
+
+Incorrect passwords return `identity_reverification_failed`.
+
+Verifier/database unavailability returns `identity_reverification_unavailable` without exposing infrastructure details.
+
+A successfully re-verified request still returns `blocked` with unresolved issue codes, including:
+
+- assembly adapters not implemented;
+- audit record not implemented;
+- rate-limit integration not implemented;
+- secure delivery not implemented;
+- mobile companion export not implemented;
+- mixed-policy projection review when required;
+- provider disposition evidence when required.
+
+No preparation result authorizes data assembly or delivery.
+
+## Required future backend work
+
+Before a backend export route can be considered complete:
+
+1. Define authenticated route schemas and stable error codes.
+2. Bind session authentication and current-password verification to the same request lifecycle.
+3. Add bounded per-account rate limits and abuse controls.
+4. Implement table-specific ownership-safe repositories and field allowlists.
+5. Add deterministic ordering, pagination/snapshot semantics and maximum export size.
+6. Exclude secrets before serialization.
+7. Define idempotency, duplicate requests and committed-response-loss behavior.
+8. Persist privacy-safe audit state without export contents or credentials.
+9. Decide synchronous response versus secure expiring/revocable delivery.
+10. Add provider/environment lifecycle evidence where external delivery is selected.
+11. Define cleanup of generated artifacts and failed jobs.
+12. Add PostgreSQL integration tests for cross-user isolation and malformed data.
+
+## Required mobile and review work
+
+Backend source alone cannot complete the user-facing control.
+
+Remaining work includes:
+
+- mobile-local data transformation where required;
+- explicit user confirmation and progress/status presentation;
+- EN/RU localization;
+- accessibility review;
+- retry and unavailable-state copy;
+- reviewed privacy disclosure and exceptional-retention wording;
+- policy/legal review for actual scope and regional behavior;
+- real-device and deployed-backend validation after authorization.
+
+## Authorization boundaries
+
+This source slice does not authorize:
+
+- deployment or migration outside CI;
+- production or staging data access;
+- provider selection or credentials;
+- object-storage/email delivery;
+- worker scheduling;
+- production export generation;
+- legal-hold or moderation-record mutation;
+- native build or OTA/EAS publication;
+- public policy publication.
+
+Those remain separate direct-authorization and review actions.
