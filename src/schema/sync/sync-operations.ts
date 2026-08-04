@@ -24,7 +24,10 @@ export const syncOperations = pgTable(
   },
   (table) => [
     createUserIndex('sync_operations', table),
-    uniqueIndex('sync_operations_idempotency_key_unique').on(table.idempotencyKey),
+    uniqueIndex('sync_operations_user_id_idempotency_key_unique').on(
+      table.userId,
+      table.idempotencyKey,
+    ),
     index('sync_operations_entity_idx').on(table.entityType, table.entityId),
     ...createSyncIndexes('sync_operations', table),
   ],
