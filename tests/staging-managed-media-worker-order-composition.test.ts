@@ -84,48 +84,53 @@ const deliveryRecoveryEvidence: StagingManagedMediaDeliveryRecoveryEvidence = {
   steps: [],
 };
 
-const moderationRecoveryEvidence: StagingManagedMediaModerationRecoveryEvidence = {
-  ...planEvidence,
-  schemaVersion:
-    'smart-fitness.staging-managed-media-moderation-recovery-evidence.v1',
-  scenario: 'managed_media_moderation_recovery',
-  recoveryVerified: true,
-  replayVerified: true,
-  ownerReadVerified: true,
-  steps: [],
-};
+const moderationRecoveryEvidence: StagingManagedMediaModerationRecoveryEvidence =
+  {
+    ...planEvidence,
+    schemaVersion:
+      'smart-fitness.staging-managed-media-moderation-recovery-evidence.v1',
+    scenario: 'managed_media_moderation_recovery',
+    recoveryVerified: true,
+    replayVerified: true,
+    ownerReadVerified: true,
+    steps: [],
+  };
 
-const moderationProcessingEvidence: StagingManagedMediaModerationProcessingEvidence = {
-  ...planEvidence,
-  schemaVersion:
-    'smart-fitness.staging-managed-media-moderation-processing-evidence.v1',
-  scenario: 'managed_media_moderation_processing',
-  processingVerified: true,
-  replayVerified: true,
-  ownerReadVerified: true,
-  decision: 'allow',
-  steps: [],
-};
+const moderationProcessingEvidence: StagingManagedMediaModerationProcessingEvidence =
+  {
+    ...planEvidence,
+    schemaVersion:
+      'smart-fitness.staging-managed-media-moderation-processing-evidence.v1',
+    scenario: 'managed_media_moderation_processing',
+    processingVerified: true,
+    replayVerified: true,
+    ownerReadVerified: true,
+    decision: 'allow',
+    steps: [],
+  };
 
-const deliveryProcessingEvidence: StagingManagedMediaDeliveryProcessingEvidence = {
-  ...planEvidence,
-  schemaVersion:
-    'smart-fitness.staging-managed-media-delivery-processing-evidence.v1',
-  scenario: 'managed_media_delivery_processing',
-  processingVerified: true,
-  descriptorVerified: true,
-  replayVerified: true,
-  ownerReadVerified: true,
-  variantCount: 4,
-  steps: [],
-};
+const deliveryProcessingEvidence: StagingManagedMediaDeliveryProcessingEvidence =
+  {
+    ...planEvidence,
+    schemaVersion:
+      'smart-fitness.staging-managed-media-delivery-processing-evidence.v1',
+    scenario: 'managed_media_delivery_processing',
+    processingVerified: true,
+    descriptorVerified: true,
+    replayVerified: true,
+    ownerReadVerified: true,
+    variantCount: 4,
+    steps: [],
+  };
 
 const createAdapter = (): StagingManagedMediaWorkerOrderAdapter => ({
   verifyCapabilitiesDisabled: vi.fn(async () => true),
   runExactOwnerUploadExpiry: vi.fn(async () => uploadExpiryEvidence),
   runExactOwnerCleanup: vi.fn(async () => cleanupEvidence),
   runExactOwnerDeliveryRecovery: vi.fn(async () => deliveryRecoveryEvidence),
-  runExactOwnerModerationRecovery: vi.fn(async () => moderationRecoveryEvidence),
+  runExactOwnerModerationRecovery: vi.fn(
+    async () => moderationRecoveryEvidence,
+  ),
   runExactOwnerModerationProcessing: vi.fn(
     async () => moderationProcessingEvidence,
   ),
@@ -157,9 +162,7 @@ describe('staging managed-media worker order composition', () => {
     let capabilityCheck = 0;
     adapter.verifyCapabilitiesDisabled = vi.fn(async () => {
       calls.push(
-        capabilityCheck++ === 0
-          ? 'capabilities_before'
-          : 'capabilities_after',
+        capabilityCheck++ === 0 ? 'capabilities_before' : 'capabilities_after',
       );
       return true;
     });
@@ -281,9 +284,9 @@ describe('staging managed-media worker order composition', () => {
   it('rejects an invalid confirmation before any operation runs', async () => {
     const adapter = createAdapter();
 
-    await expect(run(adapter, 'STAGING:wrong:confirmation')).rejects.toBeInstanceOf(
-      StagingManagedMediaWorkerOrderError,
-    );
+    await expect(
+      run(adapter, 'STAGING:wrong:confirmation'),
+    ).rejects.toBeInstanceOf(StagingManagedMediaWorkerOrderError);
     expect(adapter.verifyCapabilitiesDisabled).not.toHaveBeenCalled();
     expect(adapter.runExactOwnerUploadExpiry).not.toHaveBeenCalled();
   });
