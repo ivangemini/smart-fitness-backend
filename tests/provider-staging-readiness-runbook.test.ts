@@ -77,7 +77,7 @@ describe('provider staging readiness runbook', () => {
       'recheck `/v1/capabilities` and prove every provider-backed product capability remains disabled',
     );
     expect(runbook).toContain(
-      'A public provider-backed capability is enabled before or after a scenario',
+      'a public provider-backed capability is enabled before or after a scenario',
     );
   });
 
