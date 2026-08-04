@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 
 import type { Database } from '../../db/client.js';
@@ -7,11 +8,8 @@ import { createRepositoryLayer } from '../../repositories/index.js';
 import type { ConflictRow } from '../../schema/sync/conflicts.js';
 import type { SyncOperationRow } from '../../schema/sync/sync-operations.js';
 import {
-  SYNC_CONFLICT_RESOLUTION_OPERATION_ENTITY,
   SYNC_CONFLICT_RESOLUTION_VERSION,
   syncConflictResolutionInputSchema,
-  syncConflictResolutionRequestSnapshotSchema,
-  toSyncConflictResolutionRequestSnapshot,
   type SyncConflictResolutionChoice,
   type SyncConflictResolutionInput,
   type SyncConflictResolutionResult,
@@ -55,6 +53,22 @@ const chosenPayload = (
     ? (conflict.localPayload ?? null)
     : (conflict.remotePayload ?? null);
 
+const resolutionRequestHash = (
+  input: SyncConflictResolutionInput,
+): string =>
+  createHash('sha256')
+    .update(
+      JSON.stringify({
+        schemaVersion: SYNC_CONFLICT_RESOLUTION_VERSION,
+        deviceId: input.deviceId,
+        conflictId: input.conflictId,
+        expectedConflictRevision: input.expectedConflictRevision,
+        expectedRemoteRevision: input.expectedRemoteRevision,
+        choice: input.choice,
+      }),
+    )
+    .digest('hex');
+
 const toResult = (
   conflict: ConflictRow,
   choice: SyncConflictResolutionChoice,
@@ -83,21 +97,29 @@ const toResult = (
 };
 
 const assertEquivalentResolutionReplay = (
-  operation: SyncOperationRow,
+  conflict: ConflictRow,
+  operation: SyncOperationRow | null,
   input: SyncConflictResolutionInput,
-): void => {
-  const snapshot = syncConflictResolutionRequestSnapshotSchema.safeParse(
-    operation.payload,
-  );
-  const expected = toSyncConflictResolutionRequestSnapshot(input);
+  requestHash: string,
+): SyncOperationRow => {
+  const payload = conflict.resolvedPayload ?? null;
   if (
-    operation.entityType !== SYNC_CONFLICT_RESOLUTION_OPERATION_ENTITY ||
-    operation.entityId !== input.conflictId ||
-    operation.operationType !== 'upsert' ||
+    conflict.id !== input.conflictId ||
+    conflict.status !== 'resolved' ||
+    conflict.resolutionStrategy !== input.choice ||
+    conflict.resolutionIdempotencyKey !== input.idempotencyKey ||
+    conflict.resolutionRequestHash !== requestHash ||
+    conflict.resolvedByDeviceId !== input.deviceId ||
+    conflict.remoteRevision === null ||
+    Number(conflict.remoteRevision) !== input.expectedRemoteRevision ||
+    operation === null ||
+    operation.entityType !== conflict.entityType ||
+    operation.entityId !== conflict.entityId ||
+    operation.operationType !== inferOperationType(payload) ||
     operation.status !== 'applied' ||
-    Number(operation.baseRevision) !== input.expectedConflictRevision ||
-    !snapshot.success ||
-    !isDeepStrictEqual(snapshot.data, expected)
+    Number(operation.baseRevision) !== input.expectedRemoteRevision ||
+    Number(operation.revision) !== Number(conflict.revision) ||
+    !isDeepStrictEqual(operation.payload ?? null, payload)
   ) {
     throw new AppError(
       409,
@@ -105,6 +127,7 @@ const assertEquivalentResolutionReplay = (
       'Conflict resolution idempotency key was reused for another request',
     );
   }
+  return operation;
 };
 
 const assertAuthoritativeRemote = (
@@ -119,7 +142,8 @@ const assertAuthoritativeRemote = (
     Number(latest.revision) !== input.expectedRemoteRevision ||
     latest.entityType !== conflict.entityType ||
     latest.entityId !== conflict.entityId ||
-    latest.operationType !== inferOperationType(conflict.remotePayload ?? null) ||
+    latest.operationType !==
+      inferOperationType(conflict.remotePayload ?? null) ||
     !isDeepStrictEqual(latest.payload ?? null, conflict.remotePayload ?? null)
   ) {
     throw new AppError(
@@ -187,6 +211,7 @@ export const createSyncConflictResolutionService = (
       rawInput: unknown,
     ): Promise<SyncConflictResolutionResult> => {
       const input = syncConflictResolutionInputSchema.parse(rawInput);
+      const requestHash = resolutionRequestHash(input);
       const device = await repositories.devices.getById(input.deviceId);
       if (!device) {
         throw new AppError(
@@ -204,55 +229,61 @@ export const createSyncConflictResolutionService = (
         );
       }
 
-      const existing = await repositories.sync.findOperationByIdempotencyKey(
-        userId,
-        input.idempotencyKey,
-      );
-      if (existing) {
-        assertEquivalentResolutionReplay(existing, input);
-        const conflict = await repositories.sync.getOwnedConflictById(
+      const existingConflict =
+        await repositories.sync.getResolvedConflictByIdempotencyKey(
           userId,
-          input.conflictId,
+          input.idempotencyKey,
         );
-        if (
-          !conflict ||
-          conflict.resolutionStrategy !== input.choice ||
-          Number(conflict.revision) !== Number(existing.revision)
-        ) {
+      const existingOperation =
+        await repositories.sync.findOperationByIdempotencyKey(
+          userId,
+          input.idempotencyKey,
+        );
+      if (existingConflict || existingOperation) {
+        if (!existingConflict) {
           throw new AppError(
             409,
-            'SYNC_CONFLICT_STALE',
-            'Conflict resolution replay does not match authoritative state',
+            'SYNC_CONFLICT_IDEMPOTENCY_KEY_REUSE',
+            'Conflict resolution idempotency key was already used',
           );
         }
-        return toResult(conflict, input.choice, true);
+        assertEquivalentResolutionReplay(
+          existingConflict,
+          existingOperation,
+          input,
+          requestHash,
+        );
+        return toResult(existingConflict, input.choice, true);
       }
 
       return repositories.runInTransaction(async (txRepositories) => {
         await txRepositories.sync.lockUserRevision(userId);
 
-        const replay = await txRepositories.sync.findOperationByIdempotencyKey(
-          userId,
-          input.idempotencyKey,
-        );
-        if (replay) {
-          assertEquivalentResolutionReplay(replay, input);
-          const conflict = await txRepositories.sync.getOwnedConflictById(
+        const replayConflict =
+          await txRepositories.sync.getResolvedConflictByIdempotencyKey(
             userId,
-            input.conflictId,
+            input.idempotencyKey,
           );
-          if (
-            !conflict ||
-            conflict.resolutionStrategy !== input.choice ||
-            Number(conflict.revision) !== Number(replay.revision)
-          ) {
+        const replayOperation =
+          await txRepositories.sync.findOperationByIdempotencyKey(
+            userId,
+            input.idempotencyKey,
+          );
+        if (replayConflict || replayOperation) {
+          if (!replayConflict) {
             throw new AppError(
               409,
-              'SYNC_CONFLICT_STALE',
-              'Conflict resolution replay does not match authoritative state',
+              'SYNC_CONFLICT_IDEMPOTENCY_KEY_REUSE',
+              'Conflict resolution idempotency key was already used',
             );
           }
-          return toResult(conflict, input.choice, true);
+          assertEquivalentResolutionReplay(
+            replayConflict,
+            replayOperation,
+            input,
+            requestHash,
+          );
+          return toResult(replayConflict, input.choice, true);
         }
 
         const conflict = assertPendingResolvableConflict(
@@ -311,13 +342,13 @@ export const createSyncConflictResolutionService = (
         const operation = await txRepositories.sync.createOperation({
           userId,
           deviceId: device.id,
-          entityType: SYNC_CONFLICT_RESOLUTION_OPERATION_ENTITY,
-          entityId: conflict.id,
-          operationType: 'upsert',
+          entityType: conflict.entityType,
+          entityId: conflict.entityId,
+          operationType: resolvedOperation.operationType,
           status: 'applied',
-          baseRevision: input.expectedConflictRevision,
+          baseRevision: input.expectedRemoteRevision,
           revision,
-          payload: toSyncConflictResolutionRequestSnapshot(input),
+          payload: resolvedPayload,
           idempotencyKey: input.idempotencyKey,
           appliedAt: resolvedAt,
         });
@@ -336,6 +367,9 @@ export const createSyncConflictResolutionService = (
           expectedRemoteRevision: input.expectedRemoteRevision,
           resolvedPayload,
           resolutionStrategy: input.choice,
+          resolutionIdempotencyKey: input.idempotencyKey,
+          resolutionRequestHash: requestHash,
+          resolvedByDeviceId: device.id,
           revision,
           resolvedAt,
         });
