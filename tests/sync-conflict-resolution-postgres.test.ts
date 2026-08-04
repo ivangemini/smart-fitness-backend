@@ -1,7 +1,14 @@
 import { randomUUID } from 'node:crypto';
 
-import { eq } from 'drizzle-orm';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { and, eq } from 'drizzle-orm';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from 'vitest';
 
 import { createDatabase, type Database } from '../src/db/client.js';
 import { conflicts } from '../src/schema/sync/conflicts.js';
@@ -152,7 +159,10 @@ runTests('sync conflict resolution PostgreSQL contract', () => {
       .from(syncOperations)
       .where(eq(syncOperations.idempotencyKey, idempotencyKey));
 
-    expect(entity).toMatchObject({ deletedAt: expect.any(Date), revision: 12n });
+    expect(entity).toMatchObject({
+      deletedAt: expect.any(Date),
+      revision: 12n,
+    });
     expect(conflict).toMatchObject({
       status: 'resolved',
       resolutionStrategy: 'keep_local',
@@ -197,10 +207,15 @@ runTests('sync conflict resolution PostgreSQL contract', () => {
       }),
     ]);
 
-    expect(outcomes.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1);
-    expect(outcomes.filter((outcome) => outcome.status === 'rejected')).toHaveLength(1);
+    expect(
+      outcomes.filter((outcome) => outcome.status === 'fulfilled'),
+    ).toHaveLength(1);
+    expect(
+      outcomes.filter((outcome) => outcome.status === 'rejected'),
+    ).toHaveLength(1);
     const rejected = outcomes.find(
-      (outcome): outcome is PromiseRejectedResult => outcome.status === 'rejected',
+      (outcome): outcome is PromiseRejectedResult =>
+        outcome.status === 'rejected',
     );
     expect(rejected?.reason).toMatchObject({
       code: 'SYNC_CONFLICT_ALREADY_RESOLVED',
@@ -213,7 +228,12 @@ runTests('sync conflict resolution PostgreSQL contract', () => {
     const resolutionOperations = await db
       .select()
       .from(syncOperations)
-      .where(eq(syncOperations.revision, 12n));
+      .where(
+        and(
+          eq(syncOperations.userId, fixture.userId),
+          eq(syncOperations.revision, 12n),
+        ),
+      );
 
     expect(conflict?.status).toBe('resolved');
     expect(['keep_local', 'keep_remote']).toContain(
