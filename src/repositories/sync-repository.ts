@@ -80,13 +80,13 @@ export class SyncRepository extends BaseRepository {
         .from(conflicts)
         .where(eq(conflicts.userId, userId));
 
-      const maxRevision = [opMax[0]?.revision, conflictMax[0]?.revision]
-        .filter(
-          (value): value is bigint => value !== null && value !== undefined,
-        )
-        .sort((a, b) => (a > b ? 1 : -1))
-        .at(-1);
-      return maxRevision ?? 0n;
+      let maxRevision = 0n;
+      for (const value of [opMax[0]?.revision, conflictMax[0]?.revision]) {
+        if (value === null || value === undefined) continue;
+        const revision = BigInt(value);
+        if (revision > maxRevision) maxRevision = revision;
+      }
+      return maxRevision;
     }, 'Failed to load server revision');
   }
 
