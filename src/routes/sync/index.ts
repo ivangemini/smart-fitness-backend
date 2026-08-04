@@ -83,7 +83,9 @@ export const registerSyncRoutes = (app: FastifyInstance): void => {
 
       const params = syncConflictResolutionParamsSchema.parse(request.params);
       const body = syncConflictResolutionBodySchema.parse(request.body);
-      const service = createSyncConflictResolutionService(getDb(request.server));
+      const service = createSyncConflictResolutionService(
+        getDb(request.server),
+      );
 
       try {
         return await service.resolve(request.auth.user.id, {
