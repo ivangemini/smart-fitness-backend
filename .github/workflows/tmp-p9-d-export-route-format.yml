@@ -11,7 +11,7 @@ on:
       - 'tests/data-access-export-route.test.ts'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   format:
@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.head_ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -32,14 +32,17 @@ jobs:
           src/app/createApp.ts
           src/routes/privacy/data-access-export-routes.ts
           tests/data-access-export-route.test.ts
-      - name: Upload exact formatted files
-        uses: actions/upload-artifact@v4
-        with:
-          name: p9-d-export-route-formatted-files
-          path: |
-            docs/privacy/data-access-export-route-boundary.md
-            src/app/createApp.ts
-            src/routes/privacy/data-access-export-routes.ts
+      - name: Commit exact formatter output
+        run: |
+          if git diff --quiet; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            docs/privacy/data-access-export-route-boundary.md \
+            src/app/createApp.ts \
+            src/routes/privacy/data-access-export-routes.ts \
             tests/data-access-export-route.test.ts
-          if-no-files-found: error
-          retention-days: 1
+          git commit -m "style: apply exact Prettier output"
+          git push origin HEAD:${{ github.head_ref }}
