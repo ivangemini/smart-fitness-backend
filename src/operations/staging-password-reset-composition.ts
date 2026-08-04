@@ -43,16 +43,24 @@ export type StagingPasswordResetAdapter = {
   verifySendOnlyDeliveryReady(): Promise<boolean>;
   verifySyntheticFixtureScope(): Promise<boolean>;
   registerSyntheticAccount(): Promise<unknown>;
-  verifySessionActive(session: StagingPasswordResetSessionLease): Promise<boolean>;
+  verifySessionActive(
+    session: StagingPasswordResetSessionLease,
+  ): Promise<boolean>;
   requestResetAndCaptureDelivery(): Promise<unknown>;
   resetPassword(token: string): Promise<void>;
-  verifyAccessRejected(session: StagingPasswordResetSessionLease): Promise<boolean>;
-  verifyRefreshRejected(session: StagingPasswordResetSessionLease): Promise<boolean>;
+  verifyAccessRejected(
+    session: StagingPasswordResetSessionLease,
+  ): Promise<boolean>;
+  verifyRefreshRejected(
+    session: StagingPasswordResetSessionLease,
+  ): Promise<boolean>;
   verifyResetReplayRejected(token: string): Promise<boolean>;
   verifyOldPasswordRejected(): Promise<boolean>;
   loginWithNewPassword(): Promise<unknown>;
   deleteSyntheticAccount(): Promise<void>;
-  verifySessionRejected(session: StagingPasswordResetSessionLease): Promise<boolean>;
+  verifySessionRejected(
+    session: StagingPasswordResetSessionLease,
+  ): Promise<boolean>;
   verifyAccountDeleted(): Promise<boolean>;
   cleanupSyntheticAccount(): Promise<boolean>;
   close(): Promise<void>;
