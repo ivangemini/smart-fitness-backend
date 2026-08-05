@@ -97,9 +97,12 @@ export type DataAccessExportWorkoutRecords = {
 
 const assertBound = (actual: number, maximum: number, field: string): void => {
   if (actual <= maximum) return;
-  throw new ValidationRepositoryError('Data export workout record limit exceeded', {
-    [field]: maximum,
-  });
+  throw new ValidationRepositoryError(
+    'Data export workout record limit exceeded',
+    {
+      [field]: maximum,
+    },
+  );
 };
 
 const invalidNormalizedWorkout = (): ValidationRepositoryError =>
@@ -157,7 +160,10 @@ export class DataAccessExportWorkoutsRepository extends BaseRepository {
                 isNull(workoutTemplates.deletedAt),
               ),
             )
-            .orderBy(asc(workoutTemplates.createdAt), asc(workoutTemplates.name))
+            .orderBy(
+              asc(workoutTemplates.createdAt),
+              asc(workoutTemplates.name),
+            )
             .limit(DATA_ACCESS_EXPORT_MAX_WORKOUT_TEMPLATES + 1);
           assertBound(
             templateRows.length,
@@ -207,8 +213,7 @@ export class DataAccessExportWorkoutsRepository extends BaseRepository {
               : await transaction
                   .select({
                     id: workoutSessionExercises.id,
-                    workoutSessionId:
-                      workoutSessionExercises.workoutSessionId,
+                    workoutSessionId: workoutSessionExercises.workoutSessionId,
                     exerciseId: workoutSessionExercises.exerciseId,
                     exerciseName: workoutSessionExercises.exerciseName,
                     exerciseOrder: workoutSessionExercises.exerciseOrder,
@@ -297,7 +302,8 @@ export class DataAccessExportWorkoutsRepository extends BaseRepository {
               throw invalidNormalizedWorkout();
             }
             const orderKey = `${exercise.workoutSessionId}:${exercise.exerciseOrder}`;
-            if (exerciseOrderKeys.has(orderKey)) throw invalidNormalizedWorkout();
+            if (exerciseOrderKeys.has(orderKey))
+              throw invalidNormalizedWorkout();
             exerciseOrderKeys.add(orderKey);
           }
 
@@ -349,7 +355,9 @@ export class DataAccessExportWorkoutsRepository extends BaseRepository {
             const current = exercisesBySessionId.get(exercise.workoutSessionId);
             if (current) current.push(safeExercise);
             else
-              exercisesBySessionId.set(exercise.workoutSessionId, [safeExercise]);
+              exercisesBySessionId.set(exercise.workoutSessionId, [
+                safeExercise,
+              ]);
           }
 
           const safeSessions = sessionRows.map(({ id, ...session }) => {
@@ -388,7 +396,10 @@ export class DataAccessExportWorkoutsRepository extends BaseRepository {
                 isNull(trainingPrograms.deletedAt),
               ),
             )
-            .orderBy(asc(trainingPrograms.createdAt), asc(trainingPrograms.name))
+            .orderBy(
+              asc(trainingPrograms.createdAt),
+              asc(trainingPrograms.name),
+            )
             .limit(DATA_ACCESS_EXPORT_MAX_TRAINING_PROGRAMS + 1);
           assertBound(
             programRows.length,
