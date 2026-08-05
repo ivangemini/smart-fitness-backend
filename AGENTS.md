@@ -1,38 +1,54 @@
 # Smart Fitness Backend — Agent Instructions
 
-## Project
+## Repository role
 
 This repository is the production backend for `hon4olo/smart-fitness-app`.
 
 Production stack:
-- Node.js 22
-- TypeScript
-- Fastify
-- PostgreSQL 16
-- Drizzle ORM
-- Zod
-- Pino
-- Docker Compose
-- Caddy
-- Vitest
 
-Production API:
-- `https://api.peptonio.com`
+- Node.js 22;
+- TypeScript;
+- Fastify;
+- PostgreSQL 16;
+- Drizzle ORM;
+- Zod;
+- Pino;
+- Docker Compose;
+- Caddy;
+- Vitest.
+
+Production API: `https://api.peptonio.com`.
 
 The mobile application is offline-first and synchronizes incrementally with this backend.
 
-The cross-repository execution plan is maintained in the mobile repository at `docs/implementation-plan.md`.
+## Documentation source of truth
+
+Read these documents before changing code:
+
+1. `AGENTS.md` — permanent execution and safety rules.
+2. `docs/project-context.md` — stable backend and cross-repository context.
+3. `docs/current-status.md` — verified current repository and roadmap state.
+4. `docs/handoffs/latest.md` — the latest continuation checkpoint.
+5. `README.md` — public repository entry point and supported API overview.
+6. Mobile `docs/implementation-plan.md` — canonical cross-repository execution plan.
+7. Relevant focused documents under `docs/architecture/`, `docs/privacy/`, `docs/operations/`, `docs/security/`, and `docs/deployment.md`.
+
+Code, migrations, tests, and exact Git history override stale prose. When a change materially alters architecture, supported contracts, roadmap status, active blockers, or continuation state, update the relevant documentation in the same pull request.
+
+Do not create duplicate broad architecture files when focused canonical documents already exist. Use `docs/architecture/README.md` as the backend architecture index.
 
 ## Required workflow
 
 Before changes:
-1. Read `AGENTS.md` once per working session.
-2. Inspect current `main`; concurrent work may have landed.
-3. Read `README.md` and only relevant architecture/deployment documents.
-4. Read the cross-repository implementation plan when working on roadmap items.
-5. Inspect existing routes, services, repositories, schemas, and tests before adding abstractions.
-6. Preserve released mobile compatibility unless the task explicitly includes a coordinated migration.
-7. Make small, targeted changes.
+
+1. Inspect exact current `main` in both repositories.
+2. Inspect open pull requests in both repositories.
+3. Read the documentation source-of-truth set above.
+4. Inspect existing routes, services, repositories, schemas, migrations, and tests before adding abstractions.
+5. Preserve released mobile compatibility unless the task includes a coordinated migration.
+6. Work from a clean branch based on exact current `main`.
+7. Avoid overlapping an active pull request unless coordination is explicit.
+8. Keep changes small and bounded.
 
 After TypeScript changes, run:
 
@@ -45,25 +61,20 @@ npm run format:check
 
 For schema changes, generate and inspect a forward-safe Drizzle migration. Never reset or destroy production data.
 
+Documentation-only changes do not require runtime test execution, but paths, links, baselines, active PRs, supported entities, and cross-repository claims must be verified.
+
 ## File-size policy
 
-Hand-written source and architecture files should not exceed 500 physical lines.
+Hand-written source and architecture files must remain at or below 500 physical lines.
 
-Rules:
-- when touching an oversized hand-written file, extract cohesive contracts, workers, services, repositories, tests, or documentation sections when safe;
-- keep every new hand-written file at or below 500 lines;
-- independent extractions may run in parallel branches when they do not overlap;
-- preserve dependency direction and public contracts;
-- do not create generic abstractions solely to reduce line count;
-- lockfiles and generated migration artifacts are excluded from the limit;
-- moved logic retains focused tests.
+- Extract cohesive contracts, workers, services, repositories, tests, or documentation sections.
+- Do not create generic abstractions solely to reduce line count.
+- Keep every new hand-written file below the limit.
+- Preserve dependency direction and public contracts.
+- Generated migrations, lockfiles, and packed artifacts are excluded.
+- Moved logic retains focused tests.
 
-Current audit status:
-- the Nutrition Coach orchestrator has been split below the limit;
-- the AI Coach architecture ADR has been split into focused documents;
-- no known hand-written backend source or architecture file exceeds 500 lines.
-
-Re-run the audit after major additions rather than assuming this remains true indefinitely.
+Re-run the audit after major additions rather than assuming the current result remains true.
 
 ## Layering
 
@@ -79,6 +90,7 @@ routes
 Cross-cutting plugins may provide authentication, database access, logging, CORS, and error handling.
 
 Routes:
+
 - parse request data with Zod;
 - authenticate and authorize;
 - invoke application services;
@@ -86,13 +98,12 @@ Routes:
 
 Routes must not contain provider prompts, business calculations, SQL, or orchestration logic.
 
-## Current implementation status
+## Synchronization baseline
 
-### Revisioned sync
+The backend has ownership-safe revisioned synchronization for:
 
-The backend has entity-specific ownership-safe sync for:
 - weight history;
-- normalized workout sessions and sets;
+- normalized completed workout sessions and sets;
 - custom workout templates;
 - food entries;
 - nutrition targets;
@@ -100,43 +111,55 @@ The backend has entity-specific ownership-safe sync for:
 - user limitations;
 - recovery check-ins;
 - typed body measurements;
-- training programs.
+- training programs;
+- custom exercises with canonical cross-entity references;
+- meal templates with strict nested food snapshots;
+- account-scoped Nutrition library items.
 
-Remaining synchronized entities:
-- meal templates;
-- custom exercises.
+Do not describe custom-exercise or meal-template sync as incomplete. Do not describe the backend as supporting only the older normalized subset.
 
-Remaining hardening includes restart/retry behavior, token refresh during synchronization, and two-device conflict coverage across every mutable entity. Do not describe body measurements or training programs as unsynchronized.
+Current source hardening includes:
 
-### AI Coach
+- entity-specific schema validation and repositories;
+- authenticated user and device ownership;
+- server revisions and tombstones;
+- idempotent operation processing;
+- persisted conflicts;
+- deterministic duplicate delivery;
+- restart/retry and token-refresh preservation on the coordinated mobile boundary;
+- source-level two-device conflict coverage across mutable entities;
+- PostgreSQL concurrency evidence for Nutrition library operations;
+- explicit conflict-resolution serialization, rollback, and response-loss replay.
 
-Implemented:
-- persisted Coach runs and agent runs;
+Remaining validation is operational and physical: matching standalone-runtime offline restart/reconnect and real second-device conflict/reconciliation.
+
+## AI Coach baseline
+
+Implemented backend capabilities include:
+
+- persisted Coach runs and specialized agent runs;
 - deterministic Nutrition metrics and review;
 - structured Nutrition Strategy with bounded validation retries;
 - revision-safe Nutrition Strategy confirmation;
 - deterministic Strength review and metrics;
-- structured Strength Strategy and guardrails;
-- revision-safe Strength Strategy confirmation into a new workout template;
-- deterministic Safety & Recovery context, readiness worker, review route, and persistence;
-- read-only Combined Coach review with a deterministic final guardrail;
-- provider-neutral `StructuredModelClient` and a feature-flagged OpenAI-compatible adapter;
-- capability-gated mobile contracts.
+- structured Strength Strategy with deterministic guardrails;
+- revision-safe Strength confirmation into a new workout template;
+- deterministic Safety & Recovery context and review;
+- read-only Combined Review;
+- Combined Proposal with effective Safety-capped Strength;
+- separate explicit Strength-template and Nutrition-target confirmations;
+- immutable run history, provenance, before/after summaries, trust state, and privacy-safe coverage;
+- provider-neutral `StructuredModelClient` and feature-gated provider adapters.
 
-Not yet complete:
-- production provider activation is environment-dependent and must not be assumed from source code;
-- model configuration naming should be provider-neutral with optional domain overrides;
-- full Combined Strategy proposal composition is incomplete until its request/response contract, capability flag, deterministic final guardrail, strict mobile parser, and UI are merged together;
-- meal-template and custom-exercise sync remain incomplete;
-- release readiness requires blocking full-regression CI and staging smoke tests.
+Provider activation is environment-dependent and disabled or unavailable by default. Do not infer production activation from source capability.
 
-Secure token storage is already implemented in the mobile client and remains a mobile native-build concern, not a backend storage change.
+Automatic application is prohibited.
 
 ## API and contract rules
 
 - Use explicit versioned authenticated routes under `/v1`.
 - Validate request body, params, query, and external provider responses.
-- Do not expose raw FatSecret, Open Food Facts, or model-provider responses.
+- Do not expose raw food-provider, model-provider, moderation, classifier, OCR, storage, or email responses.
 - Do not return secrets, internal stack traces, hidden prompts, or chain-of-thought.
 - Preserve stable error codes and typed failure states.
 - Use idempotency keys for retryable writes.
@@ -149,26 +172,28 @@ Secure token storage is already implemented in the mobile client and remains a m
 - Never accept `userId`, `ownerId`, or `accountId` from an untrusted payload as ownership authority.
 - Access and refresh signing secrets remain backend-only.
 - Refresh tokens are stored only as hashes.
-- Preserve device/session ownership checks.
+- Preserve device and session ownership checks.
+- Current-password re-verification must occur inside the same bounded invocation when required; do not create reusable authorization proofs.
 
-## Synchronization
+## Synchronization invariants
 
 Required properties:
+
 - idempotent operation processing;
 - user and device ownership checks;
 - persisted server revisions;
 - explicit conflict records;
-- deletion/tombstone support;
+- deletion and tombstone support;
 - entity-specific adapters;
 - bounded payload sizes;
 - schema-versioned payloads;
 - deterministic duplicate-delivery behavior.
 
-Do not treat every entity as weight history. Each synchronized entity needs an explicit contract, repository behavior, ownership tests, malformed-payload tests, deletion tests, round-trip tests, and conflict tests.
+Each synchronized entity requires an explicit contract, repository behavior, ownership tests, malformed-payload tests, deletion tests, round-trip tests, and conflict tests.
 
-When adding custom-exercise sync, preserve canonical exercise references used by workout templates, sessions, training programs, and Coach contexts.
+Custom exercises must preserve canonical references used by workout templates, sessions, training programs, and Coach contexts.
 
-When adding meal-template sync, validate embedded food snapshots at the trust boundary and keep template identity separate from daily food-entry identity.
+Meal templates must validate embedded food snapshots at the trust boundary and keep reusable template identity separate from consumed food-entry identity.
 
 ## AI Trainer invariant
 
@@ -186,9 +211,10 @@ Fastify endpoint
 A monolithic LLM prompt is prohibited.
 
 Required subagent roles:
-- Nutrition Agent
-- Strength & Volume Agent
-- Safety & Recovery Agent
+
+- Nutrition Agent;
+- Strength & Volume Agent;
+- Safety & Recovery Agent.
 
 Every subagent returns strictly typed, versioned Zod structured output.
 
@@ -197,6 +223,7 @@ Every subagent returns strictly typed, versioned Zod structured output.
 Authoritative calculations and hard limits belong in pure TypeScript workers.
 
 Workers own:
+
 - BMR and TDEE when inputs are complete;
 - macro reconciliation using `4 * protein + 4 * carbs + 9 * fat`;
 - tonnage and volume;
@@ -218,7 +245,7 @@ Models interpret validated facts and propose strategies. They cannot override de
 6. Validate every structured output with Zod.
 7. Run deterministic proposal validators.
 8. Retry only bounded recoverable validation failures.
-9. Run Safety & Recovery over validated proposals when the request type requires it.
+9. Run Safety & Recovery over validated proposals when required.
 10. Run final hard guardrails.
 11. Persist stage state, versions, validation, latency, token usage, and snapshot hashes.
 12. Return a versioned DTO.
@@ -228,14 +255,13 @@ Models interpret validated facts and propose strategies. They cannot override de
 Model providers are accessed only through `StructuredModelClient`.
 
 Provider SDKs, model IDs, payloads, prompts, and secrets must not leak into:
+
 - routes;
 - domain contracts;
 - deterministic workers;
 - mobile DTOs.
 
-Provider activation requires explicit server-side configuration. `COACH_MODEL_ENABLED=false` remains the safe default.
-
-Prefer a provider-neutral default model setting with optional Nutrition, Strength, and Combined overrides. Do not require a Nutrition-named model variable to enable unrelated domains.
+Provider activation requires explicit server-side configuration. Safe disabled defaults remain mandatory.
 
 ### Retry policy
 
@@ -246,16 +272,17 @@ Prefer a provider-neutral default model setting with optional Nutrition, Strengt
 - Persist and return `rejected` or `failed` after the final attempt.
 - Never create an unbounded loop.
 
-Do not retry ownership failures, missing required data, uncorrectable hard blocks, invalid scope, cancellation, or non-transient provider authentication/configuration failures.
+Do not retry ownership failures, missing required data, hard blocks, invalid scope, cancellation, or non-transient provider configuration failures.
 
 ### Persistence and observability
 
 Persist:
+
 - run and stage status;
 - request type;
-- context/input/output schema versions;
+- context, input, and output schema versions;
 - prompt and policy versions;
-- provider/model identifiers when a provider is used;
+- provider and model identifiers when used;
 - structured output;
 - validation issues;
 - attempt count;
@@ -268,7 +295,7 @@ Do not persist chain-of-thought. Store only structured results and concise audit
 
 ## Background execution
 
-Multi-agent runs use persisted job state rather than keeping a mobile request open indefinitely.
+Multi-agent runs use persisted job state rather than holding a mobile request open indefinitely.
 
 Preferred shape:
 
@@ -280,16 +307,17 @@ GET /v1/coach/runs/:runId
 → queued | running | completed | needs_input | rejected | failed
 ```
 
-Database-backed execution is acceptable initially, but recovery, duplicate execution, and idempotency behavior must be explicit.
+Recovery, duplicate execution, cancellation, and idempotency behavior must be explicit.
 
 ## Safety scope
 
 The product may provide fitness and nutrition planning support. Do not implement diagnosis, emergency triage, prescriptions, pharmacology, hormone/SARM protocols, or medication dosing.
 
 Safety outputs distinguish:
+
 - hard block;
 - needs input;
-- modify/reduce recommendation;
+- modify or reduce recommendation;
 - informational caution;
 - clear.
 
@@ -298,10 +326,21 @@ Unknown data remains unknown. Never infer absent injuries, conditions, age, sex,
 ## Database rules
 
 - Prefer typed columns for queried analytics fields.
-- Use JSONB for genuinely variable/versioned payloads, not as a substitute for core relational modeling.
-- Workout analytics use normalized session/exercise/set records.
+- Use JSONB for genuinely variable or versioned payloads, not as a substitute for core relational modeling.
+- Workout analytics use normalized session, exercise, and set records.
 - Every user-owned table needs user indexes and ownership-safe repository methods.
 - Migrations must be forward-safe and reviewed before deployment.
+- Technical data inventory and export-policy classification must be updated when tables or ownership semantics change.
+
+## Privacy and export boundaries
+
+Privacy work must remain fail closed.
+
+- Data-access export preparation and route composition remain disabled by default unless explicitly composed.
+- Export sources must be ownership-safe, allowlisted, bounded, and serialized from selected columns or strict parsers.
+- Do not export raw database rows, secret fields, provider payloads, internal IDs, full idempotency keys, private object keys, hidden reasoning, or mixed-policy internal data.
+- Multi-surface assembly, archive generation, audit delivery, secure delivery, mobile UI, deployment, and production activation are separate scopes.
+- Product analytics, crash collection, performance telemetry, attribution, and advertising tracking remain disabled until all policy, consent, provider, persistence, disclosure, and regional requirements are resolved.
 
 ## Deployment and secrets
 
@@ -309,17 +348,19 @@ Unknown data remains unknown. Never infer absent injuries, conditions, age, sex,
 - Keep PostgreSQL and backend ports private behind Caddy.
 - Do not run `docker compose down -v` for routine deployment.
 - Do not delete or overwrite production environment files.
-- Food-provider and model-provider credentials remain backend-only.
+- Provider credentials remain backend-only.
 - Preserve `/health` and container health checks.
 
-## Current priority order
+Do not perform or claim backend deployment, staging/provider activation, production migration execution, worker scheduling, destructive cleanup, credential changes, DNS changes, or production activation unless explicitly requested.
 
-1. Keep architecture and implementation-status documentation accurate.
-2. Finish custom-exercise sync with canonical cross-entity references.
-3. Finish meal-template sync with strict embedded-item validation.
-4. Complete restart, retry, token-refresh, and two-device sync hardening.
-5. Introduce provider-neutral model configuration and validate the provider in staging.
-6. Complete Combined Strategy proposal composition without enabling automatic application.
-7. Expose Combined Strategy only through a separate capability flag and coordinated strict mobile contract.
-8. Make backend validation and cross-repository regression checks release-blocking.
-9. Preserve deterministic guardrails and explicit user confirmation for every applying workflow.
+## Priority handling
+
+The mutable priority order belongs in mobile `docs/implementation-plan.md`, backend `docs/current-status.md`, and `docs/handoffs/latest.md`.
+
+Default order:
+
+1. keep architecture, status, and handoff documentation accurate;
+2. continue only the currently approved roadmap package without overlapping active pull requests;
+3. keep provider-backed capabilities, analytics collection, and export delivery fail closed until listed blockers and approvals are resolved;
+4. preserve deterministic guardrails, authenticated ownership, explicit confirmation, and mobile compatibility;
+5. execute deployment, provider, lifecycle, and physical evidence only with direct authorization.
