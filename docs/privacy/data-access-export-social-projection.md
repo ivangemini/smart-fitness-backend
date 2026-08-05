@@ -49,9 +49,25 @@ The notice surface remains `mixed_policy_review`, and its projection implementat
 
 Evidence: `docs/privacy/data-access-export-social-media-disposition.md`.
 
+## Notification representation
+
+Decision `notification_metadata_without_actor_or_target` does not add notifications to this source.
+
+It defines only the maximum future notification shape:
+
+- closed notification type;
+- read timestamp;
+- creation timestamp.
+
+Actor and target representation are always omitted. No actor ID/profile data, post/comment ID, target content, dedupe key, or delivery metadata may be exposed. Actor or target deletion, blocking, privacy changes, or inaccessibility have no representation effect because those entities are absent.
+
+Received-notification disclosure and notification source implementation remain blocked. Bounds, ordering, repeatable-read semantics, deleted-owner behavior, and PostgreSQL isolation evidence are not yet defined.
+
+Evidence: `docs/privacy/data-access-export-social-notification-disposition.md`.
+
 ## Snapshot and transaction rules
 
-All reads occur in one read-only `REPEATABLE READ` PostgreSQL transaction after verifying that the authenticated owner exists and is not soft deleted.
+All owned-content reads occur in one read-only `REPEATABLE READ` PostgreSQL transaction after verifying that the authenticated owner exists and is not soft deleted.
 
 The source:
 
@@ -67,10 +83,11 @@ The 1,000-post cap is a source-safety bound, not product pagination or legal-res
 
 ## Evidence
 
-Implementation:
+Implementation and decisions:
 
 - `src/privacy/data-access-export-social-audit.ts`;
 - `src/privacy/data-access-export-social-media-disposition.ts`;
+- `src/privacy/data-access-export-social-notification-disposition.ts`;
 - `src/repositories/data-access-export-social-snapshot-parser.ts`;
 - `src/repositories/data-access-export-social-records.ts`;
 - `src/repositories/data-access-export-social-repository.ts`;
@@ -91,17 +108,16 @@ PostgreSQL evidence covers owner and cross-user isolation, deleted owners and po
 The complete registered Social surface remains blocked on:
 
 - counterpart identity representation;
-- incoming third-party relationship and activity disclosure;
+- incoming third-party relationship and activity disclosure, including whether minimized notification metadata is included at all;
 - outgoing block counterpart representation while permanently excluding incoming blocks;
 - target representation for authored comments and reactions;
-- notification actor and target representation;
-- deleted, blocked, private, and inaccessible target semantics;
-- deterministic bounds and snapshot semantics for every remaining table.
+- deleted, blocked, private, and inaccessible target semantics where target data exists;
+- deterministic bounds and snapshot semantics for every remaining table, including notifications.
 
-Managed media is no longer an unresolved Social-surface decision: it is conservatively assigned to a separate notice-only mixed-policy surface and remains excluded here.
+Managed media is conservatively assigned to a separate notice-only mixed-policy surface. Notification actor and target representation are resolved by omission. Neither decision authorizes a new source.
 
 No graph, action, received-activity, notification, or media source may be added to this output merely because own profile and own posts are bounded.
 
 ## Authorization boundary
 
-This source remains disconnected from export preparation and optional route composition. It does not authorize route activation, registered-surface assembly, archive generation, audit persistence, secure delivery, mobile integration, deployment, or production use.
+This source remains disconnected from export preparation and optional route composition. It does not authorize route activation, registered-surface assembly, notification disclosure, managed-media notice/binary implementation, archive generation, audit persistence, secure delivery, mobile integration, deployment, or production use.
