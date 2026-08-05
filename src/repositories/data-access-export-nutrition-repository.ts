@@ -70,15 +70,14 @@ export type DataAccessExportNutritionRecords = {
   libraryItems: readonly DataAccessExportNutritionLibraryRecord[];
 };
 
-const assertBound = (
-  actual: number,
-  maximum: number,
-  field: string,
-): void => {
+const assertBound = (actual: number, maximum: number, field: string): void => {
   if (actual <= maximum) return;
-  throw new ValidationRepositoryError('Data export nutrition record limit exceeded', {
-    [field]: maximum,
-  });
+  throw new ValidationRepositoryError(
+    'Data export nutrition record limit exceeded',
+    {
+      [field]: maximum,
+    },
+  );
 };
 
 export class DataAccessExportNutritionRepository extends BaseRepository {
@@ -156,10 +155,7 @@ export class DataAccessExportNutritionRepository extends BaseRepository {
                 isNull(mealTemplates.deletedAt),
               ),
             )
-            .orderBy(
-              asc(mealTemplates.createdAt),
-              asc(mealTemplates.name),
-            )
+            .orderBy(asc(mealTemplates.createdAt), asc(mealTemplates.name))
             .limit(DATA_ACCESS_EXPORT_MAX_MEAL_TEMPLATES + 1);
           assertBound(
             templateRows.length,
