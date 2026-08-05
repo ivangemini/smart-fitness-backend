@@ -41,9 +41,12 @@ runTests('data access export progress projection', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
+    if (!rows[0]?.exists)
+      await adminPool.query(`create database ${databaseName};`);
 
-    await pool.query('drop schema if exists public cascade; create schema public;');
+    await pool.query(
+      'drop schema if exists public cascade; create schema public;',
+    );
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },
@@ -317,7 +320,9 @@ runTests('data access export progress projection', () => {
         }),
       ),
     );
-    await expect(repository().loadForUser(weightOwner.id)).rejects.toMatchObject({
+    await expect(
+      repository().loadForUser(weightOwner.id),
+    ).rejects.toMatchObject({
       name: ValidationRepositoryError.name,
       code: 'REPOSITORY_VALIDATION_ERROR',
       details: { maxWeightRecords: DATA_ACCESS_EXPORT_MAX_WEIGHT_RECORDS },
