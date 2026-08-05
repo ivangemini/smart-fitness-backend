@@ -11,7 +11,7 @@ This boundary prepares future authenticated data-access exports without generati
 
 A separate durable PostgreSQL attempt limiter now exists in source, but it is not injected by the default production composition and no deployed route activation is authorized by this work.
 
-Separate ownership-safe allowlisted projections now exist for `profile_and_account_metadata`, `progress_measurements_and_weight` and `limitations_recovery_and_safety_context`, but the preparation service does not invoke them and no multi-surface assembly path exists.
+Separate ownership-safe allowlisted projections now exist for `profile_and_account_metadata`, `progress_measurements_and_weight`, `limitations_recovery_and_safety_context` and `nutrition_and_meal_data`, but the preparation service does not invoke them and no multi-surface assembly path exists.
 
 It does not make a legal determination about access rights, response deadlines, required export scope or regional applicability.
 
@@ -28,7 +28,7 @@ The source now provides:
 - same-invocation current-password re-verification through an injected verifier;
 - no reusable authorization token or persisted password proof;
 - a separately implemented durable multi-instance attempt limiter for optional route composition;
-- separately implemented ownership-safe, repeatable-read projections for profile/account, progress and health/recovery data;
+- separately implemented ownership-safe, repeatable-read projections for profile/account, progress, health/recovery and nutrition data;
 - bounded internal issue codes for unresolved implementation and policy work.
 
 The preparation service itself does not provide:
@@ -151,6 +151,23 @@ This projection is not invoked by export preparation or the optional route. It i
 
 Evidence: `docs/privacy/data-access-export-health-projection.md`.
 
+### Implemented nutrition projection
+
+The separate `nutrition_and_meal_data` source projection covers allowlisted values from:
+
+- the authenticated owner's active `food_entries` rows;
+- the authenticated owner's active `meal_templates` rows;
+- the authenticated owner's active `nutrition_targets` rows;
+- the authenticated owner's active `nutrition_library_items` rows.
+
+It uses explicit column projections, strict versioned parsers for JSON-backed records, deterministic ordering, fail-closed per-table source bounds and one PostgreSQL read-only repeatable-read transaction.
+
+Raw `entryData`, `templateData` and saved-library `snapshot` objects are never serialized directly. Internal IDs, ownership/device metadata, revisions, tombstones, catalog/library identifiers, external provider identifiers, attribution objects and provider URLs are excluded before serialization. Malformed or inconsistent JSON fails closed rather than being skipped.
+
+This projection is not invoked by export preparation or the optional route. It is not assembled with the other projections and does not remove the global assembly blocker.
+
+Evidence: `docs/privacy/data-access-export-nutrition-projection.md`.
+
 ### Notice only
 
 Notice-only tables include:
@@ -194,7 +211,7 @@ They are not user export records merely because an account used search or lookup
 
 Every table policy includes forbidden data classes. These exclusions are requirements for every projection, not proof that all projections already exist.
 
-The profile/account, progress and health/recovery projections implement explicit allowlists before serialization. Remaining surfaces must follow the same pattern.
+The profile/account, progress, health/recovery and nutrition projections implement explicit allowlists before serialization. Remaining surfaces must follow the same pattern.
 
 High-risk exclusions include:
 
@@ -230,7 +247,7 @@ A successfully re-verified request still returns `blocked` with unresolved issue
 - mixed-policy projection review when required;
 - provider disposition evidence when required.
 
-The durable limiter and three allowlisted projections reduce source-design blockers but do not activate the route or authorize assembly and delivery.
+The durable limiter and four allowlisted projections reduce source-design blockers but do not activate the route or authorize assembly and delivery.
 
 ## Required future backend work
 
