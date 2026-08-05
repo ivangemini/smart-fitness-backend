@@ -85,9 +85,12 @@ export const assertSocialExportBound = (
   field: string,
 ): void => {
   if (actual <= maximum) return;
-  throw new ValidationRepositoryError('Data export social record limit exceeded', {
-    [field]: maximum,
-  });
+  throw new ValidationRepositoryError(
+    'Data export social record limit exceeded',
+    {
+      [field]: maximum,
+    },
+  );
 };
 
 export const invalidSocialExportData = (

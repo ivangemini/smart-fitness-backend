@@ -99,7 +99,11 @@ runTests('data access export social repository', () => {
     return { id, passwordHash, username };
   };
 
-  const insertPost = async (userId: string, title: string, deletedAt?: Date) => {
+  const insertPost = async (
+    userId: string,
+    title: string,
+    deletedAt?: Date,
+  ) => {
     if (!database) throw new Error('Test database was not initialized');
     const id = randomUUID();
     await database.db.insert(socialWorkoutPosts).values({
@@ -111,9 +115,7 @@ runTests('data access export social repository', () => {
         schemaVersion: 1,
         title,
         durationMinutes: 45,
-        exercises: [
-          { name: 'Bench Press', sets: [{ weight: 80, reps: 8 }] },
-        ],
+        exercises: [{ name: 'Bench Press', sets: [{ weight: 80, reps: 8 }] }],
         totalVolume: 640,
       },
       caption: `${title} caption`,
@@ -232,12 +234,8 @@ runTests('data access export social repository', () => {
       profile: { username: 'owner_user', visibility: 'private' },
       following: [{ counterparty: { username: 'followed_user' } }],
       followers: [{ counterparty: { username: 'follower_user' } }],
-      sentFollowRequests: [
-        { counterparty: { username: 'blocked_user' } },
-      ],
-      receivedFollowRequests: [
-        { counterparty: { username: 'followed_user' } },
-      ],
+      sentFollowRequests: [{ counterparty: { username: 'blocked_user' } }],
+      receivedFollowRequests: [{ counterparty: { username: 'followed_user' } }],
       blocksByYou: [{ counterparty: { username: 'blocked_user' } }],
       authoredPosts: [
         {
@@ -246,9 +244,7 @@ runTests('data access export social repository', () => {
           receivedCommentCount: 1,
         },
       ],
-      authoredReactions: [
-        { targetPostAuthor: { username: 'followed_user' } },
-      ],
+      authoredReactions: [{ targetPostAuthor: { username: 'followed_user' } }],
       authoredComments: [
         {
           targetPostAuthor: { username: 'followed_user' },

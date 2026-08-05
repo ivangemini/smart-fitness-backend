@@ -3,7 +3,12 @@ import { z } from 'zod';
 import { ValidationRepositoryError } from '../lib/repository-errors.js';
 
 const boundedText = (maximum: number) => z.string().trim().min(1).max(maximum);
-const optionalMetric = z.number().finite().nonnegative().max(1_000_000).optional();
+const optionalMetric = z
+  .number()
+  .finite()
+  .nonnegative()
+  .max(1_000_000)
+  .optional();
 
 const socialWorkoutSetSchema = z
   .object({
