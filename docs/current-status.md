@@ -4,12 +4,12 @@ Updated: 2026-08-05
 
 ## Verified repository baseline
 
-Verified before the workout export projection slice:
+Verified before the Coach export projection slice:
 
-- backend `main`: `0685ad1ad45106fa3647a7cf950b0c34736fa9c2`;
-- mobile `main`: `5669c445000c4e6d3782826049d16feb78975858`;
+- backend `main`: `cbcecff4c0def1771bd91a67ff389ae517f48d8a`;
+- mobile `main`: `bceedc3c49ad5ef417b3debfa3bb58c8d2439351`;
 - no open mobile or backend pull requests;
-- the canonical mobile implementation plan recorded four ownership-safe export projections.
+- the canonical mobile implementation plan recorded five ownership-safe export projections.
 
 Always re-check both repositories and open pull requests before work. This file records a checkpoint, not a live Git query.
 
@@ -18,24 +18,22 @@ Always re-check both repositories and open pull requests before work. This file 
 Backend source contains:
 
 - ownership-safe revisioned synchronization for the full current mobile entity set;
-- custom-exercise, meal-template, and Nutrition-library sync;
 - deterministic and structured Nutrition, Strength, Safety & Recovery, and Combined Coach flows;
 - provider-neutral capability gates and safe disabled defaults;
-- Social and managed-media source boundaries;
 - account deletion and durable deletion-receipt recovery;
-- executable technical data inventory;
-- operational retention contracts;
+- executable technical and operational-retention inventories;
 - fail-closed analytics and consent prerequisites;
 - disabled-by-default data-access export preparation and route composition;
 - durable PostgreSQL export-attempt limiting;
-- five ownership-safe export projections:
+- six ownership-safe export projections:
   - `profile_and_account_metadata`;
   - `progress_measurements_and_weight`;
   - `limitations_recovery_and_safety_context`;
   - `nutrition_and_meal_data`;
-  - `workouts_programs_and_exercises`.
+  - `workouts_programs_and_exercises`;
+  - `coach_reviews_proposals_and_run_history`.
 
-The workout projection reads six owner-scoped tables in one repeatable-read transaction, strictly parses JSON-backed templates/programs/custom exercises, rebuilds sessions from normalized exercises and sets, excludes internal identifiers and metadata, and fails closed on malformed relationships or source-bound overflow.
+The Coach projection reads owner-scoped runs and stages in one repeatable-read transaction. It explicitly parses all nine current request types into a smaller history DTO and excludes raw request/context/result/stage payloads, provider/model metadata, idempotency, internal IDs, revisions, hidden reasoning, and raw error details.
 
 All projections remain separate from preparation, route activation, multi-surface assembly, archive generation, secure delivery, and mobile UI.
 
@@ -53,14 +51,15 @@ Active packages remain:
 3. P9-D privacy-facing controls and policy evidence — source-only export controls and projections are active.
 4. Operational and physical evidence — staging, deployment, lifecycle proof, device validation, and release execution remain authorization-gated.
 
-After this backend slice merges, the mobile implementation plan must be synchronized from four to five implemented projections.
+After this backend slice merges, the mobile implementation plan must be synchronized from five to six implemented projections.
 
-## Remaining candidate export surfaces
+## Remaining candidate export surface
 
-Source projections are still absent for:
+The remaining raw candidate surface is:
 
-- `coach_reviews_proposals_and_run_history`;
 - `social_relationships_and_account_activity`.
+
+Social projection work must first separate authored from received activity, self-owned from other-user fields, block/relationship state, notifications, moderation/security records, and mixed-policy data.
 
 `managed_media_metadata`, `sync_conflict_and_recovery_metadata`, and `provider_and_operational_copies` remain notice-only or mixed-policy surfaces rather than raw candidate projections.
 
@@ -69,7 +68,7 @@ Source projections are still absent for:
 The following remain disabled, absent from default production composition, or require direct authorization:
 
 - provider-backed production activation;
-- product analytics, crash collection, performance telemetry, attribution, and advertising tracking;
+- analytics, crash collection, performance telemetry, attribution, and advertising tracking;
 - public data-access export assembly, archive generation, secure delivery, and mobile UI;
 - worker scheduling and provider lifecycle proof;
 - backend deployment and production migration execution;
@@ -89,6 +88,4 @@ npm run lint
 npm run format:check
 ```
 
-Focused PostgreSQL evidence must additionally cover owner isolation, deleted owners/tombstones, source bounds, malformed relationships, and repeatable-read snapshot consistency.
-
-Physical offline/restart, second-device, provider, lifecycle, deployment, and release evidence remain separate.
+Focused PostgreSQL evidence must additionally cover owner isolation, deleted owners, source bounds, stage ownership integrity, result-shape failures, and repeatable-read snapshot consistency.
