@@ -179,7 +179,7 @@ jobs:
       - name: Validate social API against PostgreSQL
         id: social-api-test
         env:
-          DATABASE_URL: postgresql://smart_fitness:***@127.0.0.1:55432/smart_fitness_ci
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55432/smart_fitness_ci
         run: >-
           npx vitest run
           tests/social-profile.test.ts
@@ -223,7 +223,7 @@ jobs:
         id: sync-correctness-test
         env:
           NODE_ENV: test
-          DATABASE_URL: postgresql://smart_fitness:***@127.0.0.1:55432/smart_fitness_ci
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55432/smart_fitness_ci
           AUTH_ACCESS_TOKEN_SECRET: ci-access-token-secret-at-least-32-characters
           AUTH_REFRESH_TOKEN_SECRET: ci-refresh-token-secret-at-least-32-characters
         run: >-
