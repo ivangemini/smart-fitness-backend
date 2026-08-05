@@ -1,5 +1,6 @@
 import { SOCIAL_MANAGED_MEDIA_DECISION_ID } from './data-access-export-social-media-disposition.js';
 import { SOCIAL_NOTIFICATION_DECISION_ID } from './data-access-export-social-notification-disposition.js';
+import { SOCIAL_NOTIFICATION_SOURCE_PLAN_DECISION_ID } from './data-access-export-social-notification-source-plan.js';
 
 export const SOCIAL_EXPORT_CANDIDATE_TABLES = [
   'social_profiles',
@@ -22,7 +23,8 @@ export type SocialExportRowSelection =
   | 'owner_is_actor_or_subject';
 
 export type SocialExportReadiness =
-  'bounded_projection_ready' | 'blocked_policy_decision';
+  | 'bounded_projection_ready'
+  | 'blocked_policy_decision';
 
 export type SocialExportAuditRule = {
   table: SocialExportCandidateTable;
@@ -167,16 +169,14 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
       'target_display_representation',
       'internal_delivery_metadata',
     ],
-    unresolvedDecisions: [
-      'incoming_notification_third_party_disclosure',
-      'notification_bounds_and_snapshot_semantics',
-    ],
+    unresolvedDecisions: ['incoming_notification_third_party_disclosure'],
   }),
 ];
 
 export const SOCIAL_EXPORT_RESOLVED_DECISIONS = [
   SOCIAL_MANAGED_MEDIA_DECISION_ID,
   SOCIAL_NOTIFICATION_DECISION_ID,
+  SOCIAL_NOTIFICATION_SOURCE_PLAN_DECISION_ID,
 ] as const;
 
 export const SOCIAL_EXPORT_GLOBAL_BLOCKERS = [
