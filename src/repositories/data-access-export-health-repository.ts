@@ -95,14 +95,11 @@ export class DataAccessExportHealthRepository extends BaseRepository {
             )
             .limit(DATA_ACCESS_EXPORT_MAX_LIMITATION_RECORDS + 1);
 
-          if (
-            limitations.length > DATA_ACCESS_EXPORT_MAX_LIMITATION_RECORDS
-          ) {
+          if (limitations.length > DATA_ACCESS_EXPORT_MAX_LIMITATION_RECORDS) {
             throw new ValidationRepositoryError(
               'Data export limitation record limit exceeded',
               {
-                maxLimitationRecords:
-                  DATA_ACCESS_EXPORT_MAX_LIMITATION_RECORDS,
+                maxLimitationRecords: DATA_ACCESS_EXPORT_MAX_LIMITATION_RECORDS,
               },
             );
           }
@@ -133,14 +130,11 @@ export class DataAccessExportHealthRepository extends BaseRepository {
             )
             .limit(DATA_ACCESS_EXPORT_MAX_RECOVERY_CHECK_INS + 1);
 
-          if (
-            recoveryRows.length > DATA_ACCESS_EXPORT_MAX_RECOVERY_CHECK_INS
-          ) {
+          if (recoveryRows.length > DATA_ACCESS_EXPORT_MAX_RECOVERY_CHECK_INS) {
             throw new ValidationRepositoryError(
               'Data export recovery check-in limit exceeded',
               {
-                maxRecoveryCheckIns:
-                  DATA_ACCESS_EXPORT_MAX_RECOVERY_CHECK_INS,
+                maxRecoveryCheckIns: DATA_ACCESS_EXPORT_MAX_RECOVERY_CHECK_INS,
               },
             );
           }
