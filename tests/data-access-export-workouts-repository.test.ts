@@ -289,7 +289,9 @@ runTests('data access export workouts repository', () => {
       if (rows[0]?.blocked) return;
       await new Promise((resolve) => setTimeout(resolve, 20));
     }
-    throw new Error('Export repository did not reach the blocked template read');
+    throw new Error(
+      'Export repository did not reach the blocked template read',
+    );
   };
 
   const releaseLock = async (client: PoolClient | null): Promise<void> => {
@@ -424,7 +426,9 @@ runTests('data access export workouts repository', () => {
 
     let blocker: PoolClient | null = await pool.connect();
     await blocker.query('begin;');
-    await blocker.query('lock table workout_templates in access exclusive mode;');
+    await blocker.query(
+      'lock table workout_templates in access exclusive mode;',
+    );
 
     try {
       const firstRead = repository().loadForUser(owner.id);
