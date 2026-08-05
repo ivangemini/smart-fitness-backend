@@ -1,0 +1,201 @@
+export const SOCIAL_EXPORT_CANDIDATE_TABLES = [
+  'social_profiles',
+  'social_follows',
+  'social_follow_requests',
+  'social_blocks',
+  'social_workout_posts',
+  'social_workout_reactions',
+  'social_workout_comments',
+  'social_notifications',
+] as const;
+
+export type SocialExportCandidateTable =
+  (typeof SOCIAL_EXPORT_CANDIDATE_TABLES)[number];
+
+export type SocialExportRowSelection =
+  | 'own_row_only'
+  | 'owner_is_actor_only'
+  | 'owner_is_subject_only'
+  | 'owner_is_actor_or_subject';
+
+export type SocialExportReadiness =
+  | 'bounded_projection_ready'
+  | 'blocked_policy_decision';
+
+export type SocialExportAuditRule = {
+  table: SocialExportCandidateTable;
+  rowSelection: SocialExportRowSelection;
+  readiness: SocialExportReadiness;
+  allowedDataClasses: readonly string[];
+  excludedDataClasses: readonly string[];
+  unresolvedDecisions: readonly string[];
+};
+
+const rule = (
+  value: SocialExportAuditRule,
+): SocialExportAuditRule => value;
+
+export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
+  rule({
+    table: 'social_profiles',
+    rowSelection: 'own_row_only',
+    readiness: 'bounded_projection_ready',
+    allowedDataClasses: [
+      'username',
+      'display_name',
+      'bio',
+      'visibility',
+      'created_at',
+      'updated_at',
+    ],
+    excludedDataClasses: [
+      'internal_primary_key',
+      'account_ownership_id',
+      'managed_media_asset_id',
+      'raw_avatar_url',
+    ],
+    unresolvedDecisions: [
+      'managed_avatar_export_or_notice_disposition',
+    ],
+  }),
+  rule({
+    table: 'social_follows',
+    rowSelection: 'owner_is_actor_or_subject',
+    readiness: 'blocked_policy_decision',
+    allowedDataClasses: ['relationship_direction', 'created_at'],
+    excludedDataClasses: [
+      'internal_primary_key',
+      'account_ownership_ids',
+      'counterpart_private_profile_fields',
+    ],
+    unresolvedDecisions: [
+      'counterpart_identity_representation',
+      'incoming_relationship_third_party_disclosure',
+    ],
+  }),
+  rule({
+    table: 'social_follow_requests',
+    rowSelection: 'owner_is_actor_or_subject',
+    readiness: 'blocked_policy_decision',
+    allowedDataClasses: [
+      'relationship_direction',
+      'created_at',
+      'updated_at',
+    ],
+    excludedDataClasses: [
+      'internal_primary_key',
+      'account_ownership_ids',
+      'counterpart_private_profile_fields',
+    ],
+    unresolvedDecisions: [
+      'counterpart_identity_representation',
+      'incoming_request_third_party_disclosure',
+      'resolved_request_history_semantics',
+    ],
+  }),
+  rule({
+    table: 'social_blocks',
+    rowSelection: 'owner_is_actor_only',
+    readiness: 'blocked_policy_decision',
+    allowedDataClasses: ['outgoing_block_created_at'],
+    excludedDataClasses: [
+      'internal_primary_key',
+      'account_ownership_ids',
+      'incoming_block_relationship',
+      'counterpart_private_profile_fields',
+    ],
+    unresolvedDecisions: ['blocked_counterpart_identity_representation'],
+  }),
+  rule({
+    table: 'social_workout_posts',
+    rowSelection: 'own_row_only',
+    readiness: 'bounded_projection_ready',
+    allowedDataClasses: [
+      'strict_workout_snapshot',
+      'caption',
+      'created_at',
+    ],
+    excludedDataClasses: [
+      'internal_primary_key',
+      'account_ownership_id',
+      'source_workout_session_id',
+      'source_workout_revision',
+      'idempotency_key',
+      'managed_media_asset_id',
+      'deleted_row_internal_state',
+    ],
+    unresolvedDecisions: [
+      'managed_post_media_export_or_notice_disposition',
+      'deleted_post_history_semantics',
+    ],
+  }),
+  rule({
+    table: 'social_workout_reactions',
+    rowSelection: 'owner_is_actor_only',
+    readiness: 'blocked_policy_decision',
+    allowedDataClasses: ['created_at'],
+    excludedDataClasses: [
+      'internal_primary_key',
+      'account_ownership_id',
+      'target_post_internal_id',
+      'target_author_private_profile_fields',
+    ],
+    unresolvedDecisions: [
+      'target_post_reference_representation',
+      'deleted_or_inaccessible_target_semantics',
+    ],
+  }),
+  rule({
+    table: 'social_workout_comments',
+    rowSelection: 'owner_is_actor_only',
+    readiness: 'blocked_policy_decision',
+    allowedDataClasses: ['comment_body', 'created_at'],
+    excludedDataClasses: [
+      'internal_primary_key',
+      'account_ownership_id',
+      'idempotency_key',
+      'target_post_internal_id',
+      'target_author_private_profile_fields',
+      'comments_authored_by_other_users',
+    ],
+    unresolvedDecisions: [
+      'target_post_reference_representation',
+      'deleted_or_inaccessible_target_semantics',
+    ],
+  }),
+  rule({
+    table: 'social_notifications',
+    rowSelection: 'owner_is_subject_only',
+    readiness: 'blocked_policy_decision',
+    allowedDataClasses: [
+      'notification_type',
+      'read_at',
+      'created_at',
+    ],
+    excludedDataClasses: [
+      'internal_primary_key',
+      'recipient_account_id',
+      'actor_account_id',
+      'post_internal_id',
+      'comment_internal_id',
+      'dedupe_key',
+      'actor_private_profile_fields',
+      'internal_delivery_metadata',
+    ],
+    unresolvedDecisions: [
+      'notification_actor_representation',
+      'notification_target_representation',
+      'deleted_or_blocked_actor_semantics',
+    ],
+  }),
+];
+
+export const SOCIAL_EXPORT_GLOBAL_BLOCKERS = [
+  'counterpart_identity_representation',
+  'third_party_received_activity_disclosure',
+  'managed_media_disposition',
+  'deleted_or_inaccessible_target_semantics',
+  'deterministic_bounds_and_snapshot_semantics',
+] as const;
+
+export const SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_ALLOWED = false as const;
