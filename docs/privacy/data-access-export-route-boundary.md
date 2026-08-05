@@ -8,7 +8,14 @@ The executable boundary is:
 - the optional `dataAccessExportRoutes` dependency in `src/app/createApp.ts`;
 - `tests/data-access-export-route.test.ts`.
 
-This slice does not make data export available. It proves how authentication, request validation, rate-limit dependency and current-password re-verification must compose before any export assembly can begin.
+A separate durable PostgreSQL implementation of the required attempt guard now exists in:
+
+- `src/privacy/data-access-export-attempt-limiter.ts`;
+- `src/repositories/data-access-export-attempt-limit-repository.ts`;
+- `src/schema/data-access-export-attempt-limits.ts`;
+- migration `0037_data_access_export_attempt_limits.sql`.
+
+This source does not make data export available. It proves how authentication, request validation, durable rate-limit dependency and current-password re-verification must compose before any export assembly can begin.
 
 ## Default state
 
@@ -20,7 +27,7 @@ The default production composition therefore returns `404` for:
 
 `POST /v1/privacy/data-access/export/prepare`
 
-This fail-closed default is required while durable per-account request controls and export assembly remain incomplete.
+This fail-closed default remains required while export assembly, audit/idempotency, delivery, product integration and policy review are incomplete.
 
 ## Explicit composition dependency
 
@@ -32,7 +39,7 @@ The optional route requires an injected attempt guard:
 
 There is no permissive fallback.
 
-The source does not provide an in-memory production limiter. A future activation must supply a durable, bounded, multi-instance-safe implementation with reviewed limits and expiry.
+The source intentionally does not provide an in-memory production limiter. The separate PostgreSQL implementation is bounded, account-scoped and multi-instance-safe, but default `createApp()` does not inject it. Deployed route composition still requires separate approval and operational validation.
 
 ## Processing order
 
@@ -41,12 +48,14 @@ The route processes a request in this order:
 1. Require a valid authenticated session.
 2. Strictly validate the versioned request body.
 3. Reject duplicate or unknown surfaces.
-4. Consume the injected per-account/session attempt guard.
+4. Consume the injected account-scoped attempt guard.
 5. Re-verify the current password against the authenticated user.
 6. Invoke the fail-closed export preparation service.
 7. Return only a bounded blocked response.
 
 Authentication and structural validation happen before the attempt guard. The attempt guard runs before password verification so a rate-limited caller does not receive another credential-check opportunity.
+
+The durable source implementation accepts the session ID required by this route contract but keys state by account and policy. Switching sessions cannot reset the same account's attempt budget.
 
 ## Request boundary
 
@@ -99,11 +108,27 @@ The public response does not expose:
 
 No successful response or downloadable payload exists.
 
+## Durable limiter state
+
+The source limiter uses one compact PostgreSQL row per account and policy:
+
+- policy key `data_access_export_prepare_15m`;
+- fixed window of 15 minutes;
+- five allowed attempts;
+- persisted count capped at six, representing the first denied state;
+- atomic conflict update shared across independent backend instances;
+- in-place reset when the fixed window changes;
+- cascade deletion with the owning account.
+
+The limiter stores no password, session token, request body, selected surface IDs or export contents. Storage failure propagates to the route's existing fail-closed `503` response.
+
+These source properties do not prove a deployed migration, monitoring, stale-row cleanup or approved route activation.
+
 ## What remains blocked
 
-This route boundary does not implement:
+This route boundary still does not implement or activate:
 
-- a production durable attempt limiter;
+- default or deployed route composition using the durable limiter;
 - export request persistence;
 - ownership-safe database repositories;
 - field allowlist adapters;
@@ -122,13 +147,16 @@ The route must remain absent from production composition until the required depe
 
 ## Evidence
 
-The PostgreSQL route tests prove:
+The PostgreSQL route and limiter tests prove:
 
 - the default composition has no endpoint;
 - unauthenticated requests cannot consume an attempt;
 - malformed/duplicate requests fail before attempt consumption;
 - missing rate-limit infrastructure fails closed;
 - rate limiting occurs before password verification;
+- exactly five concurrent attempts are allowed across two independent app/database instances;
+- additional traffic is rate-limited without unbounded count growth;
+- the compact row resets in the next fixed window;
 - incorrect passwords use the bounded auth error;
 - valid re-verification still returns only the safe blocked response;
 - response bodies contain no user email, password, table names, secret-class labels or internal blocker codes.
@@ -140,15 +168,17 @@ These tests use disposable CI PostgreSQL data. They are not production execution
 Before the route can be composed in a deployed environment:
 
 1. Approve the exact data-access/export scope and regional behavior.
-2. Implement a durable per-account multi-instance attempt limiter.
-3. Implement ownership-safe repositories and explicit field allowlists.
-4. Define deterministic snapshot and maximum export size semantics.
-5. Add privacy-safe audit and idempotency records.
-6. Define retry and committed-response-loss behavior.
-7. Implement the mobile companion export and reviewed UI.
-8. Select synchronous delivery or prove an expiring/revocable provider lifecycle.
-9. Complete security, privacy, localization and accessibility review.
-10. Run authorized deployed-backend and real-device evidence.
+2. Approve and explicitly inject the durable limiter into the selected environment composition.
+3. Apply and validate the migration only through an authorized deployment procedure.
+4. Define operational monitoring and stale-row cleanup expectations.
+5. Implement ownership-safe repositories and explicit field allowlists.
+6. Define deterministic snapshot and maximum export size semantics.
+7. Add privacy-safe audit and idempotency records.
+8. Define retry and committed-response-loss behavior.
+9. Implement the mobile companion export and reviewed UI.
+10. Select synchronous delivery or prove an expiring/revocable provider lifecycle.
+11. Complete security, privacy, localization and accessibility review.
+12. Run authorized deployed-backend and real-device evidence.
 
 ## Authorization boundaries
 
