@@ -1,6 +1,7 @@
 import type { DataAccessExportNutritionRecords } from '../repositories/data-access-export-nutrition-repository.js';
 
-export const DATA_ACCESS_EXPORT_NUTRITION_PROJECTION_SCHEMA_VERSION = 1 as const;
+export const DATA_ACCESS_EXPORT_NUTRITION_PROJECTION_SCHEMA_VERSION =
+  1 as const;
 export const DATA_ACCESS_EXPORT_NUTRITION_SURFACE_ID =
   'nutrition_and_meal_data' as const;
 
