@@ -39,8 +39,11 @@ runTests('data access export nutrition projection', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
-    await pool.query('drop schema if exists public cascade; create schema public;');
+    if (!rows[0]?.exists)
+      await adminPool.query(`create database ${databaseName};`);
+    await pool.query(
+      'drop schema if exists public cascade; create schema public;',
+    );
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },
@@ -328,7 +331,9 @@ runTests('data access export nutrition projection', () => {
     expect(await repository().loadForUser(deleted.id)).toBeNull();
 
     if (!database) throw new Error('Test database was not initialized');
-    const owner = await insertUser({ email: 'tombstone-nutrition@example.com' });
+    const owner = await insertUser({
+      email: 'tombstone-nutrition@example.com',
+    });
     await database.db.insert(foodEntries).values({
       userId: owner.id,
       name: 'Deleted entry',
@@ -352,7 +357,9 @@ runTests('data access export nutrition projection', () => {
 
   it('fails closed on malformed or inconsistent JSON snapshots', async () => {
     if (!database) throw new Error('Test database was not initialized');
-    const owner = await insertUser({ email: 'malformed-nutrition@example.com' });
+    const owner = await insertUser({
+      email: 'malformed-nutrition@example.com',
+    });
 
     await database.db.insert(foodEntries).values({
       userId: owner.id,
@@ -413,7 +420,8 @@ runTests('data access export nutrition projection', () => {
   });
 
   it('uses one repeatable-read snapshot across all nutrition tables', async () => {
-    if (!pool || !database) throw new Error('Test database was not initialized');
+    if (!pool || !database)
+      throw new Error('Test database was not initialized');
     const owner = await insertUser({ email: 'snapshot-nutrition@example.com' });
 
     let blocker: PoolClient | null = await pool.connect();
