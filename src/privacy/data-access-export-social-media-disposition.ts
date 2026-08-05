@@ -24,9 +24,7 @@ export const SOCIAL_MANAGED_MEDIA_GOVERNANCE_TABLES = [
   'social_media_review_evidence_exports',
 ] as const;
 
-export type SocialManagedMediaBinding =
-  | 'profile_avatar'
-  | 'workout_post_media';
+export type SocialManagedMediaBinding = 'profile_avatar' | 'workout_post_media';
 
 export type SocialManagedMediaDispositionRule = {
   binding: SocialManagedMediaBinding;

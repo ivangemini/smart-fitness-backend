@@ -114,9 +114,7 @@ describe('data access export Social audit contract', () => {
       expect(rule.excludedDataClasses).toContain('raw_media_url');
       expect(rule.excludedDataClasses).toContain('managed_media_asset_id');
       expect(rule.excludedDataClasses).toContain('private_object_keys');
-      expect(rule.excludedDataClasses).toContain(
-        'moderation_and_ocr_signals',
-      );
+      expect(rule.excludedDataClasses).toContain('moderation_and_ocr_signals');
     }
   });
 
