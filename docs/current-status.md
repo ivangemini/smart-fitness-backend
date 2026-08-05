@@ -4,13 +4,14 @@ Updated: 2026-08-05
 
 ## Verified repository baseline
 
-Verified after backend PR #168 and mobile PR #446:
+Verified after backend PR #169 and mobile PR #448:
 
-- backend `main` before this hardening slice: `ccea35967516b168e877e8803a8dd3c7c40c973d`;
-- mobile `main`: `6df2278614b296e782e4edffb6b4895e7176f3a6`;
+- backend `main` before this audit slice: `d5b2f887de43988dba16144859c276acf20351b4`;
+- mobile `main`: `53a7f638ef4d94b98b998f088374f64b733c3f26`;
 - backend PR #168 merged the sixth ownership-safe projection, `coach_reviews_proposals_and_run_history`;
-- no open mobile or backend pull requests existed before this branch was created;
-- the canonical mobile implementation plan still requires synchronization from five to six implemented projections.
+- backend PR #169 added strict parent-run/child-stage lifecycle validation;
+- mobile PR #448 synchronized the canonical roadmap and made a Social schema/privacy audit the next safe slice;
+- no open mobile or backend pull requests existed before this branch was created.
 
 Always re-check both repositories and open pull requests before work. This file records a checkpoint, not a live Git query.
 
@@ -36,13 +37,13 @@ Backend source contains:
 
 The Coach projection reads owner-scoped runs and stages in one repeatable-read transaction. It explicitly parses all nine current request types into a smaller history DTO and excludes raw request/context/result/stage payloads, provider/model metadata, idempotency, internal IDs, revisions, hidden reasoning, and raw error details.
 
-The lifecycle hardening validates each stage status/timestamp shape, prevents active stages under queued runs, prevents unfinished stages under terminal runs, and rejects stage timestamps outside the parent run window.
+Lifecycle validation requires status-appropriate stage timestamps, prevents active stages under queued runs, prevents unfinished stages under terminal runs, and rejects stage timestamps outside the parent run window.
 
 All projections remain separate from preparation, route activation, multi-surface assembly, archive generation, secure delivery, and mobile UI.
 
 ## Cross-repository roadmap
 
-The canonical implementation plan previously estimated approximately:
+The canonical implementation plan estimates approximately:
 
 - completed: 89%;
 - remaining: 11%.
@@ -54,17 +55,36 @@ Active packages remain:
 3. P9-D privacy-facing controls and policy evidence — source-only export controls and projections are active.
 4. Operational and physical evidence — staging, deployment, lifecycle proof, device validation, and release execution remain authorization-gated.
 
-After this backend hardening merges, synchronize the mobile implementation plan from five to six implemented projections.
+The Social audit does not reorder those priorities or mark another projection complete.
 
-## Remaining candidate export surface
+## Social export audit state
 
-The remaining raw candidate surface is:
+The registered candidate surface `social_relationships_and_account_activity` is not approved for projection implementation.
 
-- `social_relationships_and_account_activity`.
+The executable audit contract covers exactly:
 
-Social projection work must first separate authored from received activity, self-owned from other-user fields, block/relationship state, notifications, moderation/security records, and mixed-policy data.
+- `social_profiles`;
+- `social_follows`;
+- `social_follow_requests`;
+- `social_blocks`;
+- `social_workout_posts`;
+- `social_workout_reactions`;
+- `social_workout_comments`;
+- `social_notifications`.
 
-`managed_media_metadata`, `sync_conflict_and_recovery_metadata`, and `provider_and_operational_copies` remain notice-only or mixed-policy surfaces rather than raw candidate projections.
+Key decisions:
+
+- own-profile and own-post source planning may proceed only with strict allowlists and without managed-media internals;
+- graph edges must distinguish the authenticated user as actor versus subject;
+- incoming block relationships are permanently excluded;
+- reactions and comments are candidate only when authored by the authenticated user;
+- notifications are received by the user but contain third-party actor/target data and remain blocked;
+- internal account/content IDs, idempotency/dedupe keys, managed-media asset IDs, source-workout IDs/revisions and other-user private fields are excluded;
+- the full projection remains blocked on counterpart representation, received third-party activity, media disposition, inaccessible/deleted targets and deterministic snapshot/bound decisions.
+
+Moderation, rate-limit and managed-media governance tables remain notice-only or mixed-policy surfaces and must not be folded into the raw Social projection.
+
+Evidence: `docs/privacy/data-access-export-social-audit.md`.
 
 ## Disabled or authorization-gated
 
@@ -78,7 +98,7 @@ The following remain disabled, absent from default production composition, or re
 - destructive cleanup;
 - credential, DNS, provider-account, or production-environment changes.
 
-Source completion must not be described as deployed or production-verified behavior.
+Source audit completion must not be described as projection completion, deployment or production-verified behavior.
 
 ## Validation boundary
 
@@ -91,4 +111,4 @@ npm run lint
 npm run format:check
 ```
 
-Focused PostgreSQL evidence must additionally cover owner isolation, deleted owners, source bounds, stage ownership integrity, result-shape failures, parent-child lifecycle integrity, and repeatable-read snapshot consistency.
+A future Social projection additionally requires PostgreSQL evidence for directional edge selection, permanent incoming-block exclusion, authored-only actions, other-user private-field exclusion, deleted/private/blocked counterpart behavior, every source bound and repeatable-read snapshot consistency.
