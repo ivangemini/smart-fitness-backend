@@ -9,7 +9,17 @@ import {
   SOCIAL_EXPORT_CANDIDATE_TABLES,
   SOCIAL_EXPORT_GLOBAL_BLOCKERS,
   SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_ALLOWED,
+  SOCIAL_EXPORT_RESOLVED_DECISIONS,
 } from '../src/privacy/data-access-export-social-audit.js';
+import {
+  SOCIAL_MANAGED_MEDIA_DECISION_ID,
+  SOCIAL_MANAGED_MEDIA_DISPOSITION,
+  SOCIAL_MANAGED_MEDIA_DISPOSITION_RULES,
+  SOCIAL_MANAGED_MEDIA_GOVERNANCE_TABLES,
+  SOCIAL_MANAGED_MEDIA_NOTICE_PROJECTION_IMPLEMENTATION_ALLOWED,
+  SOCIAL_MANAGED_MEDIA_ROW_SCOPE,
+  SOCIAL_MANAGED_MEDIA_SURFACE_ID,
+} from '../src/privacy/data-access-export-social-media-disposition.js';
 
 const socialCandidatePolicies = (): readonly DataAccessExportTablePolicy[] =>
   DATA_ACCESS_EXPORT_TABLE_POLICIES.filter(
@@ -73,6 +83,83 @@ describe('data access export Social audit contract', () => {
     expect(readyTables.sort()).toEqual(
       ['social_profiles', 'social_workout_posts'].sort(),
     );
+  });
+
+  it('resolves Social managed media only as a separate notice-only surface', () => {
+    expect(SOCIAL_EXPORT_RESOLVED_DECISIONS).toEqual([
+      SOCIAL_MANAGED_MEDIA_DECISION_ID,
+    ]);
+    expect(SOCIAL_EXPORT_GLOBAL_BLOCKERS).not.toContain(
+      'managed_media_disposition',
+    );
+    expect(SOCIAL_MANAGED_MEDIA_SURFACE_ID).toBe('managed_media_metadata');
+    expect(SOCIAL_MANAGED_MEDIA_DISPOSITION).toBe('notice_only');
+    expect(SOCIAL_MANAGED_MEDIA_ROW_SCOPE).toBe('mixed_policy_review');
+    expect(SOCIAL_MANAGED_MEDIA_NOTICE_PROJECTION_IMPLEMENTATION_ALLOWED).toBe(
+      false,
+    );
+
+    expect(SOCIAL_MANAGED_MEDIA_DISPOSITION_RULES).toHaveLength(2);
+    expect(
+      SOCIAL_MANAGED_MEDIA_DISPOSITION_RULES.map((rule) => rule.binding),
+    ).toEqual(['profile_avatar', 'workout_post_media']);
+
+    for (const rule of SOCIAL_MANAGED_MEDIA_DISPOSITION_RULES) {
+      expect(rule).toMatchObject({
+        sourceProjectionAction: 'exclude',
+        noticeSurfaceId: 'managed_media_metadata',
+        disposition: 'notice_only',
+        unavailableReferenceSemantics: 'export_owned_content_without_media',
+      });
+      expect(rule.excludedDataClasses).toContain('raw_media_url');
+      expect(rule.excludedDataClasses).toContain('managed_media_asset_id');
+      expect(rule.excludedDataClasses).toContain('private_object_keys');
+      expect(rule.excludedDataClasses).toContain(
+        'moderation_and_ocr_signals',
+      );
+    }
+  });
+
+  it('keeps managed-media references out of owned-content source rules', () => {
+    const profileRule = SOCIAL_EXPORT_AUDIT_RULES.find(
+      (rule) => rule.table === 'social_profiles',
+    );
+    const postRule = SOCIAL_EXPORT_AUDIT_RULES.find(
+      (rule) => rule.table === 'social_workout_posts',
+    );
+
+    expect(profileRule?.excludedDataClasses).toEqual(
+      expect.arrayContaining(['managed_media_asset_id', 'raw_avatar_url']),
+    );
+    expect(profileRule?.unresolvedDecisions).not.toContain(
+      'managed_avatar_export_or_notice_disposition',
+    );
+    expect(postRule?.excludedDataClasses).toContain('managed_media_asset_id');
+    expect(postRule?.unresolvedDecisions).not.toContain(
+      'managed_post_media_export_or_notice_disposition',
+    );
+  });
+
+  it('keeps every managed-media governance table notice-only and mixed-policy', () => {
+    const managedMediaPolicies = DATA_ACCESS_EXPORT_TABLE_POLICIES.filter(
+      (policy) => policy.surfaceId === SOCIAL_MANAGED_MEDIA_SURFACE_ID,
+    );
+
+    expect(managedMediaPolicies.map((policy) => policy.table).sort()).toEqual(
+      [...SOCIAL_MANAGED_MEDIA_GOVERNANCE_TABLES].sort(),
+    );
+    for (const policy of managedMediaPolicies) {
+      expect(policy.disposition).toBe(SOCIAL_MANAGED_MEDIA_DISPOSITION);
+      expect(policy.rowScope).toBe(SOCIAL_MANAGED_MEDIA_ROW_SCOPE);
+      expect(policy.excludedDataClasses).toEqual(
+        expect.arrayContaining([
+          'private_object_keys',
+          'moderation_provider_payloads',
+          'reviewer_security_metadata',
+          'legal_hold_authorization_material',
+        ]),
+      );
+    }
   });
 
   it('keeps projection implementation globally blocked', () => {
