@@ -9,7 +9,7 @@ This boundary implements only the two Social tables marked `bounded_projection_r
 - `social_profiles` for the authenticated owner's own row;
 - `social_workout_posts` for active posts authored by the owner.
 
-It is not the registered `social_relationships_and_account_activity` projection. The executable audit keeps full Social projection implementation globally blocked.
+It is not the registered `social_relationships_and_account_activity` projection. The executable audit keeps complete Social projection implementation globally blocked.
 
 ## Included owner data
 
@@ -37,6 +37,18 @@ The source excludes:
 
 The output deliberately uses `sourceId`, not the registered Social `surfaceId`, and contains `fullSurfaceProjectionAllowed: false`.
 
+## Managed-media disposition
+
+Decision `managed_media_notice_only` keeps profile avatars and workout-post media outside this source.
+
+The profile `avatar_url`, `avatar_media_asset_id`, and post `media_asset_id` bindings map only to the separate registered `managed_media_metadata` notice surface. They do not cause this source to expose a raw URL, asset ID, public descriptor, object key, content hash, provider/model field, moderation/OCR signal, reviewer state, appeal, legal hold, cleanup, delivery, lease, or retention metadata.
+
+Missing, deleted, rejected, failed, or unavailable media does not block export of otherwise eligible non-media profile/post content. No internal identifier or raw URL is substituted.
+
+The notice surface remains `mixed_policy_review`, and its projection implementation is still blocked. This decision does not add binary media or public notice text.
+
+Evidence: `docs/privacy/data-access-export-social-media-disposition.md`.
+
 ## Snapshot and transaction rules
 
 All reads occur in one read-only `REPEATABLE READ` PostgreSQL transaction after verifying that the authenticated owner exists and is not soft deleted.
@@ -58,6 +70,7 @@ The 1,000-post cap is a source-safety bound, not product pagination or legal-res
 Implementation:
 
 - `src/privacy/data-access-export-social-audit.ts`;
+- `src/privacy/data-access-export-social-media-disposition.ts`;
 - `src/repositories/data-access-export-social-snapshot-parser.ts`;
 - `src/repositories/data-access-export-social-records.ts`;
 - `src/repositories/data-access-export-social-repository.ts`;
@@ -75,7 +88,7 @@ PostgreSQL evidence covers owner and cross-user isolation, deleted owners and po
 
 ## Remaining Social blockers
 
-The full registered Social surface remains blocked on:
+The complete registered Social surface remains blocked on:
 
 - counterpart identity representation;
 - incoming third-party relationship and activity disclosure;
@@ -83,10 +96,11 @@ The full registered Social surface remains blocked on:
 - target representation for authored comments and reactions;
 - notification actor and target representation;
 - deleted, blocked, private, and inaccessible target semantics;
-- managed avatar and post-media disposition;
 - deterministic bounds and snapshot semantics for every remaining table.
 
-No graph, action, received-activity, or notification source may be added to this output merely because own profile and own posts are now bounded.
+Managed media is no longer an unresolved Social-surface decision: it is conservatively assigned to a separate notice-only mixed-policy surface and remains excluded here.
+
+No graph, action, received-activity, notification, or media source may be added to this output merely because own profile and own posts are bounded.
 
 ## Authorization boundary
 
