@@ -11,7 +11,7 @@ This boundary prepares future authenticated data-access exports without generati
 
 A separate durable PostgreSQL attempt limiter now exists in source, but it is not injected by the default production composition and no deployed route activation is authorized by this work.
 
-Separate ownership-safe allowlisted projections now exist for `profile_and_account_metadata`, `progress_measurements_and_weight` and `health_limitations_and_recovery`, but the preparation service does not invoke them and no multi-surface assembly path exists.
+Separate ownership-safe allowlisted projections now exist for `profile_and_account_metadata`, `progress_measurements_and_weight` and `limitations_recovery_and_safety_context`, but the preparation service does not invoke them and no multi-surface assembly path exists.
 
 It does not make a legal determination about access rights, response deadlines, required export scope or regional applicability.
 
@@ -138,7 +138,7 @@ Evidence: `docs/privacy/data-access-export-progress-projection.md`.
 
 ### Implemented health and recovery projection
 
-The separate `health_limitations_and_recovery` source projection covers allowlisted values from:
+The separate `limitations_recovery_and_safety_context` source projection covers allowlisted values from:
 
 - the authenticated owner's active `user_limitations` rows;
 - the authenticated owner's active `recovery_check_ins` rows.
