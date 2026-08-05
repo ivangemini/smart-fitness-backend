@@ -66,9 +66,12 @@ runTests('data access export attempt limiter', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
+    if (!rows[0]?.exists)
+      await adminPool.query(`create database ${databaseName};`);
 
-    await pool.query('drop schema if exists public cascade; create schema public;');
+    await pool.query(
+      'drop schema if exists public cascade; create schema public;',
+    );
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },
@@ -79,7 +82,8 @@ runTests('data access export attempt limiter', () => {
     databases.push(createDatabase(testDatabaseUrl.toString()));
     const first = databases[0];
     const second = databases[1];
-    if (!first || !second) throw new Error('Limiter databases were not initialized');
+    if (!first || !second)
+      throw new Error('Limiter databases were not initialized');
 
     apps.push(
       createApp({
@@ -156,14 +160,17 @@ runTests('data access export attempt limiter', () => {
       ),
     );
 
-    expect(responses.filter((response) => response.statusCode === 401)).toHaveLength(
-      DATA_ACCESS_EXPORT_ATTEMPT_POLICY.maxAttempts,
-    );
-    expect(responses.filter((response) => response.statusCode === 429)).toHaveLength(
-      12 - DATA_ACCESS_EXPORT_ATTEMPT_POLICY.maxAttempts,
-    );
+    expect(
+      responses.filter((response) => response.statusCode === 401),
+    ).toHaveLength(DATA_ACCESS_EXPORT_ATTEMPT_POLICY.maxAttempts);
+    expect(
+      responses.filter((response) => response.statusCode === 429),
+    ).toHaveLength(12 - DATA_ACCESS_EXPORT_ATTEMPT_POLICY.maxAttempts);
 
-    const { rows } = await pool!.query<{ requestCount: number; rowCount: string }>(
+    const { rows } = await pool!.query<{
+      requestCount: number;
+      rowCount: string;
+    }>(
       `select max(request_count)::int as "requestCount", count(*)::text as "rowCount"
        from data_access_export_attempt_limits
        where user_id = $1 and policy_key = $2;`,
@@ -177,8 +184,14 @@ runTests('data access export attempt limiter', () => {
 
   it('keeps denied traffic bounded and resets the same row in the next window', async () => {
     const session = await register();
-    for (let attempt = 0; attempt < DATA_ACCESS_EXPORT_ATTEMPT_POLICY.maxAttempts; attempt += 1) {
-      expect((await prepare(attempt % 2, session.accessToken)).statusCode).toBe(401);
+    for (
+      let attempt = 0;
+      attempt < DATA_ACCESS_EXPORT_ATTEMPT_POLICY.maxAttempts;
+      attempt += 1
+    ) {
+      expect(
+        (await prepare(attempt % 2, session.accessToken)).statusCode,
+      ).toBe(401);
     }
     expect((await prepare(1, session.accessToken)).statusCode).toBe(429);
     expect((await prepare(0, session.accessToken)).statusCode).toBe(429);
