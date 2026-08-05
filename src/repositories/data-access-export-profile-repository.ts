@@ -1,7 +1,10 @@
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
-import { assertNonEmptyString, ValidationRepositoryError } from '../lib/repository-errors.js';
+import {
+  assertNonEmptyString,
+  ValidationRepositoryError,
+} from '../lib/repository-errors.js';
 import { devices } from '../schema/devices.js';
 import { fitnessProfiles } from '../schema/fitness/fitness-profiles.js';
 import { users } from '../schema/users.js';
@@ -42,7 +45,9 @@ export type DataAccessExportProfileRecords = {
 };
 
 export class DataAccessExportProfileRepository extends BaseRepository {
-  async loadForUser(userId: string): Promise<DataAccessExportProfileRecords | null> {
+  async loadForUser(
+    userId: string,
+  ): Promise<DataAccessExportProfileRecords | null> {
     const ownerUserId = assertNonEmptyString(userId, 'userId');
 
     return this.execute(
@@ -75,10 +80,7 @@ export class DataAccessExportProfileRepository extends BaseRepository {
             })
             .from(devices)
             .where(
-              and(
-                eq(devices.userId, ownerUserId),
-                isNull(devices.deletedAt),
-              ),
+              and(eq(devices.userId, ownerUserId), isNull(devices.deletedAt)),
             )
             .orderBy(
               asc(devices.createdAt),
