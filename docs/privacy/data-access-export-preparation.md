@@ -11,7 +11,7 @@ This boundary prepares future authenticated data-access exports without generati
 
 A separate durable PostgreSQL attempt limiter now exists in source, but it is not injected by the default production composition and no deployed route activation is authorized by this work.
 
-Separate ownership-safe allowlisted projections now exist for `profile_and_account_metadata` and `progress_measurements_and_weight`, but the preparation service does not invoke them and no multi-surface assembly path exists.
+Separate ownership-safe allowlisted projections now exist for `profile_and_account_metadata`, `progress_measurements_and_weight` and `health_limitations_and_recovery`, but the preparation service does not invoke them and no multi-surface assembly path exists.
 
 It does not make a legal determination about access rights, response deadlines, required export scope or regional applicability.
 
@@ -28,7 +28,7 @@ The source now provides:
 - same-invocation current-password re-verification through an injected verifier;
 - no reusable authorization token or persisted password proof;
 - a separately implemented durable multi-instance attempt limiter for optional route composition;
-- separately implemented ownership-safe, repeatable-read projections for profile/account and progress data;
+- separately implemented ownership-safe, repeatable-read projections for profile/account, progress and health/recovery data;
 - bounded internal issue codes for unresolved implementation and policy work.
 
 The preparation service itself does not provide:
@@ -136,6 +136,21 @@ This projection is also not invoked by export preparation or the optional route.
 
 Evidence: `docs/privacy/data-access-export-progress-projection.md`.
 
+### Implemented health and recovery projection
+
+The separate `health_limitations_and_recovery` source projection covers allowlisted values from:
+
+- the authenticated owner's active `user_limitations` rows;
+- the authenticated owner's active `recovery_check_ins` rows.
+
+It uses explicit column projections, deterministic ordering, fail-closed source bounds of 250 active limitations and 500 active recovery check-ins and one PostgreSQL read-only repeatable-read transaction.
+
+It excludes IDs, password/session data, revisions, sync ownership metadata, tombstones and other users' records. It preserves only user-facing limitation classifications, dates, movement patterns, recovery scores and notes without inferring diagnoses or recommendations.
+
+This projection is not invoked by export preparation or the optional route. It is not assembled with the other projections and does not remove the global assembly blocker.
+
+Evidence: `docs/privacy/data-access-export-health-projection.md`.
+
 ### Notice only
 
 Notice-only tables include:
@@ -179,7 +194,7 @@ They are not user export records merely because an account used search or lookup
 
 Every table policy includes forbidden data classes. These exclusions are requirements for every projection, not proof that all projections already exist.
 
-The profile/account and progress projections implement explicit allowlists before serialization. Remaining surfaces must follow the same pattern.
+The profile/account, progress and health/recovery projections implement explicit allowlists before serialization. Remaining surfaces must follow the same pattern.
 
 High-risk exclusions include:
 
@@ -215,7 +230,7 @@ A successfully re-verified request still returns `blocked` with unresolved issue
 - mixed-policy projection review when required;
 - provider disposition evidence when required.
 
-The durable limiter and two allowlisted projections reduce source-design blockers but do not activate the route or authorize assembly and delivery.
+The durable limiter and three allowlisted projections reduce source-design blockers but do not activate the route or authorize assembly and delivery.
 
 ## Required future backend work
 
