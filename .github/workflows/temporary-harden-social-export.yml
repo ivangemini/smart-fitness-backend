@@ -27,20 +27,8 @@ jobs:
 
           path = Path('src/repositories/data-access-export-social-repository.ts')
           source = path.read_text()
-          old = """                  .from(socialProfiles)
-                  .where(inArray(socialProfiles.userId, counterpartyUserIds))
-                  .orderBy(asc(socialProfiles.userId))
-"""
-          new = """                  .from(socialProfiles)
-                  .innerJoin(users, eq(users.id, socialProfiles.userId))
-                  .where(
-                    and(
-                      inArray(socialProfiles.userId, counterpartyUserIds),
-                      isNull(users.deletedAt),
-                    ),
-                  )
-                  .orderBy(asc(socialProfiles.userId))
-"""
+          old = '                  .from(socialProfiles)\n                  .where(inArray(socialProfiles.userId, counterpartyUserIds))\n                  .orderBy(asc(socialProfiles.userId))\n'
+          new = '                  .from(socialProfiles)\n                  .innerJoin(users, eq(users.id, socialProfiles.userId))\n                  .where(\n                    and(\n                      inArray(socialProfiles.userId, counterpartyUserIds),\n                      isNull(users.deletedAt),\n                    ),\n                  )\n                  .orderBy(asc(socialProfiles.userId))\n'
           if old not in source:
               if new in source:
                   raise SystemExit(0)
