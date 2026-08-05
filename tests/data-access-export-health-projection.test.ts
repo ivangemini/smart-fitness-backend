@@ -219,7 +219,7 @@ runTests('data access export health projection', () => {
     const projection = projectDataAccessExportHealth(records);
     expect(projection).toEqual({
       schemaVersion: 1,
-      surfaceId: 'health_limitations_and_recovery',
+      surfaceId: 'limitations_recovery_and_safety_context',
       limitations: [
         {
           kind: 'pain',
