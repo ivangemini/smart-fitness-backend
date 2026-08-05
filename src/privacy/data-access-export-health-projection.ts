@@ -2,7 +2,7 @@ import type { DataAccessExportHealthRecords } from '../repositories/data-access-
 
 export const DATA_ACCESS_EXPORT_HEALTH_PROJECTION_SCHEMA_VERSION = 1 as const;
 export const DATA_ACCESS_EXPORT_HEALTH_SURFACE_ID =
-  'health_limitations_and_recovery' as const;
+  'limitations_recovery_and_safety_context' as const;
 
 const toDateOnly = (value: Date | null): string | null =>
   value ? value.toISOString().slice(0, 10) : null;
