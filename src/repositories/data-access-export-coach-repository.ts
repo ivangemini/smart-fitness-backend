@@ -36,16 +36,17 @@ export type DataAccessExportCoachRunRecord = {
   }[];
 };
 
-const invalidCoachHistory = (
-  field: string,
-): ValidationRepositoryError =>
+const invalidCoachHistory = (field: string): ValidationRepositoryError =>
   new ValidationRepositoryError('Malformed Coach export history', { field });
 
 const assertBound = (actual: number, maximum: number, field: string): void => {
   if (actual <= maximum) return;
-  throw new ValidationRepositoryError('Data export Coach record limit exceeded', {
-    [field]: maximum,
-  });
+  throw new ValidationRepositoryError(
+    'Data export Coach record limit exceeded',
+    {
+      [field]: maximum,
+    },
+  );
 };
 
 const RUN_STATUSES: readonly CoachRunStatus[] = [
@@ -120,7 +121,11 @@ const validateStage = (stage: {
   if (stage.completedAt && !stage.startedAt) {
     throw invalidCoachHistory('stage.completedWithoutStart');
   }
-  if (stage.startedAt && stage.completedAt && stage.completedAt < stage.startedAt) {
+  if (
+    stage.startedAt &&
+    stage.completedAt &&
+    stage.completedAt < stage.startedAt
+  ) {
     throw invalidCoachHistory('stage.completedAt');
   }
   if (stage.status === 'running' && !stage.startedAt) {

@@ -286,7 +286,9 @@ runTests('data access export Coach repository', () => {
 
     let blocker: PoolClient | null = await pool.connect();
     await blocker.query('begin;');
-    await blocker.query('lock table coach_agent_runs in access exclusive mode;');
+    await blocker.query(
+      'lock table coach_agent_runs in access exclusive mode;',
+    );
 
     try {
       const firstRead = repository().loadForUser(owner.id);

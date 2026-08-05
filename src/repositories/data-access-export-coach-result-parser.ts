@@ -10,7 +10,10 @@ import {
   readString,
 } from './data-access-export-coach-parser-common.js';
 import { parseNutritionCoachOutcome } from './data-access-export-coach-nutrition-parser.js';
-import { parseSafetyCoachOutcome, parseCombinedCoachOutcome } from './data-access-export-coach-safety-combined-parser.js';
+import {
+  parseSafetyCoachOutcome,
+  parseCombinedCoachOutcome,
+} from './data-access-export-coach-safety-combined-parser.js';
 import { parseStrengthCoachOutcome } from './data-access-export-coach-strength-parser.js';
 import type { CoachExportOutcomePatch } from './data-access-export-coach-parser-types.js';
 

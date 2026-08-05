@@ -37,7 +37,8 @@ const inferAvailability = (
   const targetAvailable =
     typeof result.targetAvailable === 'boolean'
       ? result.targetAvailable
-      : metrics.targetComparison !== null && metrics.targetComparison !== undefined;
+      : metrics.targetComparison !== null &&
+        metrics.targetComparison !== undefined;
   const latestWeightAvailable =
     typeof result.latestWeightAvailable === 'boolean'
       ? result.latestWeightAvailable
@@ -76,10 +77,7 @@ const parseTargetProposal = (
       proposal.proposedTargets,
       'result.proposal.proposedTargets',
     ),
-    changes: parseNutritionChanges(
-      proposal.changes,
-      'result.proposal.changes',
-    ),
+    changes: parseNutritionChanges(proposal.changes, 'result.proposal.changes'),
     changed: readBoolean(proposal.changed, 'result.proposal.changed'),
     reasonCode: readString(proposal.reason, 'result.proposal.reason', 160),
     adjustmentCadenceDays: null,
@@ -113,10 +111,7 @@ const parseStrategyProposal = (
     dataQuality: parsed.data.dataQuality,
     confidence: parsed.data.confidence,
     userSummary: parsed.data.userSummary,
-    guardrailStatus: parseGuardrailStatus(
-      guardrailValue,
-      'result.guardrail',
-    ),
+    guardrailStatus: parseGuardrailStatus(guardrailValue, 'result.guardrail'),
   };
 };
 
@@ -179,7 +174,8 @@ export const parseNutritionCoachOutcome = (input: {
     requestType === 'nutrition_target_proposal'
       ? 'nutrition-target-proposal'
       : 'nutrition-strategy-proposal';
-  if (result.kind !== expectedKind) throw invalidCoachExportResult('result.kind');
+  if (result.kind !== expectedKind)
+    throw invalidCoachExportResult('result.kind');
   const proposal =
     requestType === 'nutrition_target_proposal'
       ? parseTargetProposal(result.proposal, result.guardrail)

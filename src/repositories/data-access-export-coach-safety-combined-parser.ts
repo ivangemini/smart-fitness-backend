@@ -26,9 +26,7 @@ const readCombinedStatus = (
 ): (typeof COMBINED_STATUSES)[number] =>
   readEnum(value, field, COMBINED_STATUSES);
 
-const parseCombinedReview = (
-  value: unknown,
-): CoachExportCombinedSummary => {
+const parseCombinedReview = (value: unknown): CoachExportCombinedSummary => {
   const review = readRecord(value, 'result.review');
   const strength = readRecord(review.strength, 'result.review.strength');
   const nutrition = readRecord(review.nutrition, 'result.review.nutrition');
@@ -46,11 +44,10 @@ const parseCombinedReview = (
   return {
     reviewType: 'review',
     status: readCombinedStatus(review.status, 'result.review.status'),
-    strengthStatus: readEnum(
-      strength.status,
-      'result.review.strength.status',
-      ['ready', 'needs_input'] as const,
-    ),
+    strengthStatus: readEnum(strength.status, 'result.review.strength.status', [
+      'ready',
+      'needs_input',
+    ] as const),
     nutritionStatus: readEnum(
       nutrition.status,
       'result.review.nutrition.status',
@@ -68,9 +65,7 @@ const parseCombinedReview = (
   };
 };
 
-const parseCombinedProposal = (
-  value: unknown,
-): CoachExportCombinedSummary => {
+const parseCombinedProposal = (value: unknown): CoachExportCombinedSummary => {
   const review = readRecord(value, 'result.review');
   const strength = readRecord(review.strength, 'result.review.strength');
   const nutrition = readRecord(review.nutrition, 'result.review.nutrition');
@@ -147,10 +142,7 @@ export const parseSafetyCoachOutcome = (input: {
   if (input.result.kind !== expectedKind) {
     throw invalidCoachExportResult('result.kind');
   }
-  const safety = parseSafetySummary(
-    input.result.readiness,
-    'result.readiness',
-  );
+  const safety = parseSafetySummary(input.result.readiness, 'result.readiness');
   const reason =
     input.status === 'rejected'
       ? readString(input.result.reason, 'result.reason', 160)

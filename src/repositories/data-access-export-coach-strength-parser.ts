@@ -133,9 +133,7 @@ const readRejectedReason = (result: Record<string, unknown>): string | null =>
 
 export const parseStrengthCoachOutcome = (input: {
   requestType:
-    | 'session_review'
-    | 'next_workout_proposal'
-    | 'strength_strategy_proposal';
+    'session_review' | 'next_workout_proposal' | 'strength_strategy_proposal';
   status: 'completed' | 'rejected';
   result: Record<string, unknown>;
 }): CoachExportOutcomePatch => {
@@ -172,17 +170,15 @@ export const parseStrengthCoachOutcome = (input: {
     requestType === 'next_workout_proposal'
       ? 'strength-next-workout-proposal'
       : 'strength-strategy-proposal';
-  if (result.kind !== expectedKind) throw invalidCoachExportResult('result.kind');
+  if (result.kind !== expectedKind)
+    throw invalidCoachExportResult('result.kind');
   const proposal =
     requestType === 'next_workout_proposal'
       ? parseMockProposal(result.proposal, result.guardrail)
       : parseStrategyProposal(result.proposal, result.guardrail);
   const requiresConfirmation =
     requestType === 'strength_strategy_proposal'
-      ? readBoolean(
-          result.requiresConfirmation,
-          'result.requiresConfirmation',
-        )
+      ? readBoolean(result.requiresConfirmation, 'result.requiresConfirmation')
       : true;
   const applied =
     requestType === 'strength_strategy_proposal'

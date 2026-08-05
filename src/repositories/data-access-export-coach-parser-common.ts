@@ -149,7 +149,12 @@ export const parseStrengthMetrics = (
       0,
       100_000,
     ),
-    totalReps: readInteger(metrics.totalReps, `${field}.totalReps`, 0, 1_000_000),
+    totalReps: readInteger(
+      metrics.totalReps,
+      `${field}.totalReps`,
+      0,
+      1_000_000,
+    ),
     totalTonnage: readNumber(
       metrics.totalTonnage,
       `${field}.totalTonnage`,
@@ -192,11 +197,11 @@ export const parseNutritionMetrics = (
       ? null
       : readRecord(options.agentReadiness, `${field}.agentReadiness`);
   const readiness = readinessRecord
-    ? readEnum(
-        readinessRecord.status,
-        `${field}.agentReadiness.status`,
-        ['ready', 'needs_input', 'blocked'] as const,
-      )
+    ? readEnum(readinessRecord.status, `${field}.agentReadiness.status`, [
+        'ready',
+        'needs_input',
+        'blocked',
+      ] as const)
     : null;
 
   return {
@@ -253,7 +258,12 @@ export const parseNutritionEnergy = (
   const protein = readRecord(energy.proteinGrams, `${field}.proteinGrams`);
   const fat = readRecord(energy.fatGrams, `${field}.fatGrams`);
   return {
-    bmrCalories: readNumber(energy.bmrCalories, `${field}.bmrCalories`, 1, 20_000),
+    bmrCalories: readNumber(
+      energy.bmrCalories,
+      `${field}.bmrCalories`,
+      1,
+      20_000,
+    ),
     tdeeCalories: readNumber(
       energy.tdeeCalories,
       `${field}.tdeeCalories`,
@@ -277,8 +287,18 @@ export const parseNutritionEnergy = (
       `${field}.deltaWasClamped`,
     ),
     permissibleCalories: {
-      min: readNumber(permissible.min, `${field}.permissibleCalories.min`, 1, 30_000),
-      max: readNumber(permissible.max, `${field}.permissibleCalories.max`, 1, 30_000),
+      min: readNumber(
+        permissible.min,
+        `${field}.permissibleCalories.min`,
+        1,
+        30_000,
+      ),
+      max: readNumber(
+        permissible.max,
+        `${field}.permissibleCalories.max`,
+        1,
+        30_000,
+      ),
     },
     proteinGrams: {
       min: readNumber(protein.min, `${field}.proteinGrams.min`, 0, 2_000),
@@ -390,7 +410,12 @@ export const parseSafetySummary = (
       0,
       100_000,
     ),
-    signalCount: readInteger(readiness.signalCount, `${field}.signalCount`, 0, 100),
+    signalCount: readInteger(
+      readiness.signalCount,
+      `${field}.signalCount`,
+      0,
+      100,
+    ),
     recommendedLoadMultiplier: readNumber(
       readiness.recommendedLoadMultiplier,
       `${field}.recommendedLoadMultiplier`,
