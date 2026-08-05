@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -83,9 +84,9 @@ jobs:
         id: config
         env:
           NODE_ENV: production
-          PORT: 3000
+          PORT: 39000
           HOST: 127.0.0.1
-          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55432/smart_fitness_ci
+          DATABASE_URL: postgresql://smart_fitness:***@127.0.0.1:55432/smart_fitness_ci
           AUTH_ACCESS_TOKEN_SECRET: ci-access-token-secret-at-least-32-characters
           AUTH_REFRESH_TOKEN_SECRET: ci-refresh-token-secret-at-least-32-characters
           CORS_ALLOWLIST: http://localhost:8081
@@ -247,6 +248,7 @@ jobs:
         run: |
           npm run start:production > production-startup.log 2>&1 &
           server_pid=$!
+          printf '%s\n' "$server_pid" > "$RUNNER_TEMP/smart-fitness-ci-server.pid"
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
             if curl --fail --silent --show-error http://127.0.0.1:39000/health > health-response.json; then
@@ -270,6 +272,38 @@ jobs:
 
       - name: Cleanup temporary production server
         if: always()
+        shell: bash
         run: |
-          pkill -f 'node dist/scripts/start-production.js' || true
-          pkill -f 'node dist/app/server.js' || true
+          pid_file="$RUNNER_TEMP/smart-fitness-ci-server.pid"
+          if [ ! -f "$pid_file" ]; then
+            exit 0
+          fi
+
+          pid="$(cat "$pid_file")"
+          if ! printf '%s' "$pid" | grep -Eq '^[0-9]+$'; then
+            rm -f "$pid_file"
+            exit 0
+          fi
+
+          if [ ! -d "/proc/$pid" ]; then
+            rm -f "$pid_file"
+            exit 0
+          fi
+
+          proc_user="$(ps -o user= -p "$pid" | tr -d ' ')"
+          if [ "$proc_user" != "github-runner" ]; then
+            rm -f "$pid_file"
+            exit 0
+          fi
+
+          expected_cwd="${GITHUB_WORKSPACE:-}"
+          if [ -n "$expected_cwd" ]; then
+            actual_cwd="$(readlink -f "/proc/$pid/cwd")"
+            if [ "$actual_cwd" != "$expected_cwd" ]; then
+              rm -f "$pid_file"
+              exit 0
+            fi
+          fi
+
+          kill "$pid" 2>/dev/null || true
+          rm -f "$pid_file"
