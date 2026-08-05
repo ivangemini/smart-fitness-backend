@@ -1,0 +1,116 @@
+name: Account Deletion Receipt CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, linux, x64, hermes-backend-ci]
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: smart_fitness_account_deletion_ci
+          POSTGRES_USER: smart_fitness
+          POSTGRES_PASSWORD: smart_fitness_ci_password
+        ports:
+          - 55433:5432
+        options: >-
+          --health-cmd "pg_isready -U smart_fitness -d smart_fitness_account_deletion_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        id: lint
+        run: npm run lint > lint.log 2>&1
+
+      - name: Upload ESLint log
+        if: failure() && steps.lint.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: account-deletion-eslint-log
+          path: lint.log
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Check formatting
+        id: format
+        run: npm run format:check > format-check.log 2>&1
+
+      - name: Upload formatting log
+        if: failure() && steps.format.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: account-deletion-format-check-log
+          path: format-check.log
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Build
+        id: build
+        run: npm run build > build.log 2>&1
+
+      - name: Upload TypeScript build log
+        if: failure() && steps.build.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: account-deletion-build-log
+          path: build.log
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Run database migrations
+        id: migrations
+        env:
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55433/smart_fitness_account_deletion_ci
+        run: npm run db:migrate > migrations.log 2>&1
+
+      - name: Upload migration log
+        if: failure() && steps.migrations.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: account-deletion-migration-log
+          path: migrations.log
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Run account deletion receipt tests
+        id: test
+        env:
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55433/smart_fitness_account_deletion_ci
+          NODE_ENV: test
+        run: >-
+          npx vitest run
+          tests/account-deletion.test.ts
+          --maxWorkers=1
+          --no-file-parallelism
+          > account-deletion.log 2>&1
+
+      - name: Upload account deletion log
+        if: failure() && steps.test.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: account-deletion-test-log
+          path: account-deletion.log
+          if-no-files-found: error
+          retention-days: 3
