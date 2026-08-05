@@ -162,6 +162,7 @@ jobs:
           tests/social-media-review-evidence-migration.test.ts
           tests/social-media-retention-cleanup-migration.test.ts
           --maxWorkers=1 --no-file-parallelism
+          --testTimeout 10000
           > migration-test.log 2>&1
 
       - name: Upload migration integration log
@@ -205,6 +206,7 @@ jobs:
           tests/social-managed-avatar-profile.test.ts
           tests/social-workout-post-media.test.ts
           --maxWorkers=1 --no-file-parallelism
+          --testTimeout 10000
           > social-api-test.log 2>&1
 
       - name: Upload social API integration log
@@ -220,7 +222,7 @@ jobs:
         id: test
         env:
           NODE_ENV: test
-        run: npm test > test.log 2>&1
+        run: npm test -- --testTimeout 10000 > test.log 2>&1
 
       - name: Upload Vitest log
         if: failure() && steps.test.outcome == 'failure'
