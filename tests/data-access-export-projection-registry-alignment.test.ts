@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { DATA_ACCESS_EXPORT_COACH_SURFACE_ID } from '../src/privacy/data-access-export-coach-projection.js';
 import { DATA_ACCESS_EXPORT_HEALTH_SURFACE_ID } from '../src/privacy/data-access-export-health-projection.js';
 import { DATA_ACCESS_EXPORT_NUTRITION_SURFACE_ID } from '../src/privacy/data-access-export-nutrition-projection.js';
 import {
@@ -16,6 +17,7 @@ const IMPLEMENTED_PROJECTION_SURFACE_IDS = [
   DATA_ACCESS_EXPORT_HEALTH_SURFACE_ID,
   DATA_ACCESS_EXPORT_NUTRITION_SURFACE_ID,
   DATA_ACCESS_EXPORT_WORKOUTS_SURFACE_ID,
+  DATA_ACCESS_EXPORT_COACH_SURFACE_ID,
 ] as const satisfies readonly DataAccessExportSurfaceId[];
 
 describe('data access export projection registry alignment', () => {
@@ -32,6 +34,7 @@ describe('data access export projection registry alignment', () => {
       'limitations_recovery_and_safety_context',
       'nutrition_and_meal_data',
       'workouts_programs_and_exercises',
+      'coach_reviews_proposals_and_run_history',
     ]);
 
     for (const surfaceId of IMPLEMENTED_PROJECTION_SURFACE_IDS) {
