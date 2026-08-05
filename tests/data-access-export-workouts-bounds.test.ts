@@ -171,12 +171,15 @@ runTests('data access export workout bounds', () => {
     const exerciseRowId = randomUUID();
     await pool.query(
       `insert into workout_sessions (id, user_id, started_at, status)
-       values ($1::uuid, $2::uuid, now(), 'completed');
-       insert into workout_session_exercises (
+       values ($1::uuid, $2::uuid, now(), 'completed');`,
+      [sessionId, userId],
+    );
+    await pool.query(
+      `insert into workout_session_exercises (
          id, user_id, workout_session_id, exercise_id,
          exercise_name, exercise_order
-       ) values ($3::uuid, $2::uuid, $1::uuid, 'exercise:1', 'Exercise', 0);`,
-      [sessionId, userId, exerciseRowId],
+       ) values ($1::uuid, $2::uuid, $3::uuid, 'exercise:1', 'Exercise', 0);`,
+      [exerciseRowId, userId, sessionId],
     );
     await pool.query(
       `insert into workout_sets (
