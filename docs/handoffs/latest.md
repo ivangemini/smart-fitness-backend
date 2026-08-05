@@ -9,6 +9,7 @@ Documentation refresh baseline:
 - backend `main` at the final refresh check: `947989f8adfe85fa34248fc439b07e210f00d1b4`;
 - mobile `main` before the refresh: `edc457a6de504434ca555f3305535ae0ef01bab8`;
 - backend PR #165 merged the `nutrition_and_meal_data` export projection;
+- the canonical mobile implementation plan is synchronized to four ownership-safe projections;
 - no overlapping backend feature PR remained at the final refresh check.
 
 This file must be updated when a merged change materially alters the active roadmap package, supported surface list, blockers, repository baseline, or next safe action.
@@ -30,7 +31,6 @@ This file must be updated when a merged change materially alters the active road
 ## Current continuation boundary
 
 - Backend `main` contains four ownership-safe source projections, including `nutrition_and_meal_data`.
-- Before another P9-D slice, synchronize the mobile implementation plan if it still describes only three projections.
 - Future P9-D projections must be owner-scoped, allowlisted, selected-column or strictly parsed, deterministically ordered, bounded, and covered by cross-user, deletion, overflow, secret-exclusion, and snapshot-consistency tests.
 - A projection must remain separate from route activation, multi-surface assembly, archive generation, secure delivery, and mobile UI unless those scopes are separately approved.
 - P9-B3 requires exact provider/environment evidence and cannot be completed through assumptions.
