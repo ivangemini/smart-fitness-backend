@@ -403,7 +403,13 @@ export class DataAccessExportSocialRepository extends BaseRepository {
                     displayName: socialProfiles.displayName,
                   })
                   .from(socialProfiles)
-                  .where(inArray(socialProfiles.userId, counterpartyUserIds))
+                  .innerJoin(users, eq(users.id, socialProfiles.userId))
+                  .where(
+                    and(
+                      inArray(socialProfiles.userId, counterpartyUserIds),
+                      isNull(users.deletedAt),
+                    ),
+                  )
                   .orderBy(asc(socialProfiles.userId))
                   .limit(DATA_ACCESS_EXPORT_MAX_SOCIAL_PROFILES + 1);
           assertSocialExportBound(
