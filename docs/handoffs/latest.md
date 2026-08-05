@@ -4,13 +4,14 @@ Updated: 2026-08-05
 
 ## Checkpoint
 
-Coach export lifecycle-hardening baseline:
+Social data-access export ownership-audit baseline:
 
-- backend `main` before this slice: `ccea35967516b168e877e8803a8dd3c7c40c973d`;
-- mobile `main`: `6df2278614b296e782e4edffb6b4895e7176f3a6`;
-- backend PR #168 merged the sixth registered source projection, `coach_reviews_proposals_and_run_history`;
-- no open mobile or backend pull requests existed before this branch was created;
-- the mobile implementation plan still records five ownership-safe projections and requires synchronization after this backend hardening.
+- backend `main` before this slice: `d5b2f887de43988dba16144859c276acf20351b4`;
+- mobile `main`: `53a7f638ef4d94b98b998f088374f64b733c3f26`;
+- backend PR #168 merged the sixth registered projection, `coach_reviews_proposals_and_run_history`;
+- backend PR #169 hardened Coach parent-run/child-stage lifecycle integrity;
+- mobile PR #448 synchronized the canonical roadmap and selected a Social schema/privacy audit as the next safe slice;
+- no open mobile or backend pull requests existed before this branch was created.
 
 This file must be updated when a merged change materially alters the active roadmap package, supported surface list, blockers, repository baseline, or next safe action.
 
@@ -18,42 +19,43 @@ This file must be updated when a merged change materially alters the active road
 
 1. Fetch exact current `main` for both repositories.
 2. Inspect open pull requests and avoid overlapping active branches.
-3. Read `AGENTS.md`, project context/status, mobile implementation plan, and relevant privacy/architecture documents.
+3. Read `AGENTS.md`, current status, mobile implementation plan, and relevant privacy/architecture documents.
 4. Confirm the task is inside the approved package.
 5. Work from a clean branch based on exact current `main`.
 
-## Completed source boundary
+## Completed audit boundary
 
-The Coach projection:
+The Social audit:
 
-- verifies an active authenticated owner;
-- reads `coach_runs` and `coach_agent_runs` in one read-only repeatable-read transaction;
-- explicitly parses all nine current request types;
-- exposes bounded user-facing metrics, proposals, readiness, confirmation/application state, run status, and stage chronology;
-- excludes IDs, idempotency, revisions, raw request/context/result/stage payloads, provider/model/usage metadata, prompts, hidden reasoning, raw errors, validation paths, and other-user data;
-- validates domain/request/result/terminal consistency, timestamps, stage ownership, and stage sequence;
-- uses deterministic ordering and fail-closed bounds of 500 runs and 5,000 stages;
-- remains separate from preparation, route activation, assembly, archive generation, delivery, and mobile UI.
+- inventories all eight registered candidate tables exactly once;
+- separates own rows, owner-authored actions, owner-received records and two-sided relationship edges;
+- permits bounded source planning only for the authenticated user's own profile and own active posts;
+- keeps follows, follow requests, blocks, reactions, comments and notifications blocked on counterpart or third-party policy decisions;
+- permanently excludes incoming block relationships from user export;
+- excludes internal IDs, account ownership IDs, target IDs, idempotency/dedupe keys, source workout IDs/revisions, managed-media IDs and other-user private fields;
+- keeps moderation, anti-abuse and managed-media governance in their existing notice-only or mixed-policy surfaces;
+- records unresolved counterpart, received-activity, media, inaccessible-target and snapshot/bound semantics;
+- sets `SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_ALLOWED` to `false`;
+- adds focused tests requiring exact candidate-table coverage and incoming-block exclusion.
 
-This hardening slice additionally:
+Evidence: `docs/privacy/data-access-export-social-audit.md`.
 
-- validates queued, running, and terminal stage timestamp shapes;
-- rejects active or terminal stages under queued runs;
-- rejects queued or running stages under terminal runs;
-- rejects stage start/completion timestamps outside the parent run lifecycle window;
-- adds focused pure tests without changing routes, schemas, migrations, persistence, projection DTOs, or activation state.
+No Social repository, projection DTO, query, route, assembly adapter, archive, delivery path or mobile UI is added by this slice.
 
 ## Current continuation boundary
 
-After this backend hardening merges:
+After this audit merges:
 
-1. Synchronize mobile `docs/implementation-plan.md`, `docs/current-status.md`, and `docs/handoffs/latest.md` from five to six implemented projections.
-2. Re-check both repositories and open pull requests.
-3. The only remaining raw candidate surface is `social_relationships_and_account_activity`.
-4. Audit Social ownership and privacy semantics before implementation; separate authored-versus-received activity, other-user fields, relationship/block state, notifications, moderation/security records, and mixed-policy data.
-5. After candidate projections, multi-surface assembly, audit/idempotency, pagination/snapshot semantics, secure delivery, and mobile integration remain separate reviewed scopes; do not infer authorization.
+1. Synchronize the mobile implementation plan/status/handoff with the Social audit outcome; do not count a seventh projection.
+2. Decide whether a future Social projection should be split into explicit groups for own profile, authored posts, outgoing relationships/actions and received activity.
+3. Resolve counterpart identity representation without internal account IDs or private fields.
+4. Resolve whether and how incoming follows/requests and received notifications may include third-party information.
+5. Keep incoming blocks permanently excluded.
+6. Resolve managed avatar/post media as export data versus notice-only metadata.
+7. Define deleted, blocked, private and inaccessible target behavior plus deterministic source bounds and one repeatable-read snapshot.
+8. Only after those decisions may a bounded Social repository/projection slice be proposed.
 
-Future P9-D work must remain owner-scoped, allowlisted, bounded, provider-neutral, and covered by cross-user, deletion, overflow, secret-exclusion, malformed-data, lifecycle-integrity, and snapshot-consistency tests.
+Multi-surface assembly, route activation, audit/idempotency, archive generation, secure delivery and mobile integration remain separate future scopes and are not authorized by this audit.
 
 P9-B3 still requires exact provider/environment evidence and cannot be completed through assumptions. P9-C keeps every collection path fail closed.
 
