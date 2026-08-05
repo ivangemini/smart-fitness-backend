@@ -1,0 +1,37 @@
+name: Temporary Format Social Notification Source Plan
+
+on:
+  push:
+    branches:
+      - agent/resolve-social-notification-source-plan
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/resolve-social-notification-source-plan
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Format notification source-plan files
+        run: >-
+          npx prettier --write
+          src/privacy/data-access-export-social-audit.ts
+          src/privacy/data-access-export-social-notification-disposition.ts
+          src/privacy/data-access-export-social-notification-source-plan.ts
+          tests/data-access-export-social-audit.test.ts
+      - name: Commit formatting
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- src/privacy/data-access-export-social-audit.ts src/privacy/data-access-export-social-notification-disposition.ts src/privacy/data-access-export-social-notification-source-plan.ts tests/data-access-export-social-audit.test.ts
+          git diff --cached --quiet && exit 0
+          git commit -m "style: format Social notification source plan"
+          git push origin HEAD:agent/resolve-social-notification-source-plan
