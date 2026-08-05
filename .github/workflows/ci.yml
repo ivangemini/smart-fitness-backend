@@ -179,7 +179,7 @@ jobs:
       - name: Validate social API against PostgreSQL
         id: social-api-test
         env:
-          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55432/smart_fitness_ci
+          DATABASE_URL: postgresql://smart_fitness:***@127.0.0.1:55432/smart_fitness_ci
         run: >-
           npx vitest run
           tests/social-profile.test.ts
@@ -208,7 +208,6 @@ jobs:
           tests/social-managed-avatar-profile.test.ts
           tests/social-workout-post-media.test.ts
           --maxWorkers=1 --no-file-parallelism
-          --testTimeout 10000
           > social-api-test.log 2>&1
 
       - name: Upload social API integration log
@@ -220,12 +219,36 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+      - name: Validate sync correctness against PostgreSQL
+        id: sync-correctness-test
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://smart_fitness:***@127.0.0.1:55432/smart_fitness_ci
+          AUTH_ACCESS_TOKEN_SECRET: ci-access-token-secret-at-least-32-characters
+          AUTH_REFRESH_TOKEN_SECRET: ci-refresh-token-secret-at-least-32-characters
+        run: >-
+          npx vitest run
+          tests/sync-conflict-resolution-postgres.test.ts
+          tests/sync-conflict-resolution-api-postgres.test.ts
+          tests/sync-idempotency-postgres.test.ts
+          tests/sync-transaction-rollback-postgres.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          > sync-correctness-test.log 2>&1
+
+      - name: Upload sync correctness integration log
+        if: failure() && steps.sync-correctness-test.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-sync-correctness-integration-log
+          path: sync-correctness-test.log
+          if-no-files-found: error
+          retention-days: 3
+
       - name: Test
         id: test
         env:
           NODE_ENV: test
-          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55432/smart_fitness_ci
-        run: npm test -- --testTimeout 10000 > test.log 2>&1
+        run: npm test > test.log 2>&1
 
       - name: Upload Vitest log
         if: failure() && steps.test.outcome == 'failure'
