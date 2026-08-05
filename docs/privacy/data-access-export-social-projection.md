@@ -1,79 +1,63 @@
-# Social data-access export projection
+# Social owned-content data-access source
 
-Status: P9-D provider-neutral source projection.
+Status: P9-D bounded source planning under the Social ownership audit.
 
-Surface ID: `social_relationships_and_account_activity`.
+Source ID: `social_profile_and_authored_posts`.
 
-This source boundary prepares an ownership-safe Social projection. It does not activate an export route, assemble multiple surfaces, generate an archive, select a delivery provider, or expose a mobile control.
+This boundary implements only the two Social tables marked `bounded_projection_ready` by `src/privacy/data-access-export-social-audit.ts`:
+
+- `social_profiles` for the authenticated owner's own row;
+- `social_workout_posts` for active posts authored by the owner.
+
+It is not the registered `social_relationships_and_account_activity` projection. The executable audit keeps full Social projection implementation globally blocked.
 
 ## Included owner data
 
-The projection includes only reviewed user-facing values from the authenticated owner's Social state:
+The source exposes only:
 
-- the owner's Social profile: username, display name, avatar URL, bio, visibility, and timestamps;
-- accounts the owner follows and accounts following the owner;
-- follow requests sent and received by the owner;
-- blocks initiated by the owner;
-- active workout posts authored by the owner, rebuilt from a strict version-1 snapshot parser;
-- aggregate reaction and comment counts from other users on active posts authored by the owner;
-- reactions and comments authored by the owner, with only the target post author's current Social handle and target post timestamp;
-- notifications received by the owner, with only type, current actor handle, target post timestamp, read timestamp, and creation timestamp.
+- own Social username, display name, bio, visibility, created timestamp, and updated timestamp;
+- active own workout posts with a strict version-1 snapshot, caption, and creation timestamp.
 
-Other accounts are represented only by the current `username` and `displayName` from `social_profiles`. Missing Social profiles are represented as `null`; account UUIDs are never substituted as public identifiers.
+Workout snapshots are rebuilt into bounded title, duration, exercise, set, RPE, and total-volume values. Raw JSON is never serialized.
 
 ## Explicit exclusions
 
-The projection does not expose:
+The source excludes:
 
-- user, profile, follow, request, block, post, reaction, comment, notification, media, session, or revision IDs;
-- password, session, token, device, sync, ownership, or idempotency material;
-- source workout session IDs or source workout revisions;
-- post media-asset IDs or managed-media metadata;
-- notification dedupe keys or comment target IDs;
-- incoming block records or the identity of accounts that blocked the owner;
-- bodies or actor lists for comments received on the owner's posts;
-- lists of users who reacted to the owner's posts;
-- other users' bio, avatar URL, visibility, account metadata, email, or private fields;
-- deleted workout posts;
-- raw JSON containers or unknown snapshot fields;
-- publish attempts, reports, moderation runs, action restrictions, anti-abuse state, media moderation, appeals, provider payloads, or operational lifecycle data.
+- profile avatar URL and managed-media asset IDs;
+- user, profile, post, workout-session, revision, and media IDs;
+- password, session, token, device, sync, ownership, and idempotency material;
+- source workout-session IDs and revisions;
+- deleted posts and raw tombstone state;
+- unknown snapshot keys or unsupported snapshot versions;
+- follows, followers, follow requests, and blocks;
+- reactions, comments, received engagement, and notifications;
+- counterpart, actor, target-author, or other-user fields;
+- moderation, restrictions, anti-abuse state, reports, managed-media governance, provider payloads, and operational lifecycle data.
 
-Social moderation, restriction, managed-media, and anti-abuse tables remain notice-only or mixed-policy surfaces under the preparation registry.
+The output deliberately uses `sourceId`, not the registered Social `surfaceId`, and contains `fullSurfaceProjectionAllowed: false`.
 
-## Snapshot and integrity rules
+## Snapshot and transaction rules
 
-All Social source reads occur in one read-only `REPEATABLE READ` PostgreSQL transaction after verifying that the authenticated owner exists and is not deleted.
+All reads occur in one read-only `REPEATABLE READ` PostgreSQL transaction after verifying that the authenticated owner exists and is not soft deleted.
 
-The source applies deterministic ordering and fails closed when:
+The source:
 
-- a workout snapshot is malformed, extended with unknown fields, or uses an unsupported version;
-- a relationship or notification illegally points back to the owner where self-reference is forbidden;
-- an authored reaction, comment, or notification references a missing post;
-- an authored comment body is empty;
-- a notification type is outside the registered closed set;
-- a source-specific bound is exceeded.
+- deterministically orders posts by creation timestamp and internal row ID while omitting that ID from output;
+- fails closed above 1,000 active authored posts;
+- requires snapshot version 1;
+- uses a strict parser that rejects unknown or malformed fields;
+- excludes missing and deleted owners;
+- excludes deleted posts;
+- returns `profile: null` when the active owner has no Social profile.
 
-The projection deliberately allows a relationship counterparty to be `null` when the related account has no current Social profile. It does not fall back to an internal user ID.
-
-## Source bounds
-
-The repository fails closed above:
-
-- 2,000 records for each follow/request direction;
-- 1,000 blocks initiated by the owner;
-- 1,000 active authored posts;
-- 5,000 authored reactions;
-- 5,000 authored comments;
-- 5,000 received notifications;
-- 20,000 aggregate incoming reactions and comments on the owner's active posts;
-- 15,000 referenced posts or counterparty profiles.
-
-These are source safety bounds, not product pagination or legal-response policy.
+The 1,000-post cap is a source-safety bound, not product pagination or legal-response policy.
 
 ## Evidence
 
 Implementation:
 
+- `src/privacy/data-access-export-social-audit.ts`;
 - `src/repositories/data-access-export-social-snapshot-parser.ts`;
 - `src/repositories/data-access-export-social-records.ts`;
 - `src/repositories/data-access-export-social-repository.ts`;
@@ -81,20 +65,29 @@ Implementation:
 
 Tests:
 
+- `tests/data-access-export-social-audit.test.ts`;
 - `tests/data-access-export-social-projection.test.ts`;
 - `tests/data-access-export-social-repository.test.ts`;
+- `tests/data-access-export-social-safety.test.ts`;
 - `tests/data-access-export-projection-registry-alignment.test.ts`.
 
-The PostgreSQL evidence covers owner isolation, deleted owners, incoming-block exclusion, other-user field minimization, received-engagement aggregation, internal identifier exclusion, and one repeatable-read snapshot across Social tables.
+PostgreSQL evidence covers owner and cross-user isolation, deleted owners and posts, strict snapshot failure, actual post-bound overflow, internal-field exclusion, raw-avatar exclusion, and one repeatable-read snapshot across profile and post reads.
 
-## Remaining boundary
+## Remaining Social blockers
 
-This projection remains disconnected from data-access preparation and optional route composition. Completion of all candidate source projections does not authorize:
+The full registered Social surface remains blocked on:
 
-- multi-surface assembly;
-- audit or idempotency persistence;
-- pagination or export-size policy;
-- archive generation;
-- secure delivery, expiry, or revocation;
-- mobile integration;
-- deployment or production activation.
+- counterpart identity representation;
+- incoming third-party relationship and activity disclosure;
+- outgoing block counterpart representation while permanently excluding incoming blocks;
+- target representation for authored comments and reactions;
+- notification actor and target representation;
+- deleted, blocked, private, and inaccessible target semantics;
+- managed avatar and post-media disposition;
+- deterministic bounds and snapshot semantics for every remaining table.
+
+No graph, action, received-activity, or notification source may be added to this output merely because own profile and own posts are now bounded.
+
+## Authorization boundary
+
+This source remains disconnected from export preparation and optional route composition. It does not authorize route activation, registered-surface assembly, archive generation, audit persistence, secure delivery, mobile integration, deployment, or production use.
