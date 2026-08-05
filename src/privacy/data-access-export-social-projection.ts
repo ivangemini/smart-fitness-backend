@@ -1,8 +1,7 @@
-import type {
-  DataAccessExportSocialOwnedContentRecords,
-} from '../repositories/data-access-export-social-records.js';
+import type { DataAccessExportSocialOwnedContentRecords } from '../repositories/data-access-export-social-records.js';
 
-export const DATA_ACCESS_EXPORT_SOCIAL_OWNED_CONTENT_SCHEMA_VERSION = 1 as const;
+export const DATA_ACCESS_EXPORT_SOCIAL_OWNED_CONTENT_SCHEMA_VERSION =
+  1 as const;
 export const DATA_ACCESS_EXPORT_SOCIAL_OWNED_CONTENT_SOURCE_ID =
   'social_profile_and_authored_posts' as const;
 
