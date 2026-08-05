@@ -4,13 +4,13 @@ Updated: 2026-08-05
 
 ## Verified repository baseline
 
-Verified after backend PR #168 and mobile PR #446:
+Verified before final review of backend PR #169:
 
-- backend `main` before this hardening slice: `ccea35967516b168e877e8803a8dd3c7c40c973d`;
-- mobile `main`: `6df2278614b296e782e4edffb6b4895e7176f3a6`;
+- backend `main`: `ccea35967516b168e877e8803a8dd3c7c40c973d`;
+- mobile `main`: `b47f1d5ea6ccc8579165810c5efdec23b8329560`;
 - backend PR #168 merged the sixth ownership-safe projection, `coach_reviews_proposals_and_run_history`;
-- no open mobile or backend pull requests existed before this branch was created;
-- the canonical mobile implementation plan still requires synchronization from five to six implemented projections.
+- mobile PR #447 synchronized the canonical roadmap, status, and handoff to six implemented projections;
+- backend PR #169 was the only open pull request during this continuation review.
 
 Always re-check both repositories and open pull requests before work. This file records a checkpoint, not a live Git query.
 
@@ -54,7 +54,7 @@ Active packages remain:
 3. P9-D privacy-facing controls and policy evidence — source-only export controls and projections are active.
 4. Operational and physical evidence — staging, deployment, lifecycle proof, device validation, and release execution remain authorization-gated.
 
-After this backend hardening merges, synchronize the mobile implementation plan from five to six implemented projections.
+After this backend hardening merges, continue with the audited Social projection boundary from the exact new backend `main`; no five-to-six roadmap synchronization remains outstanding.
 
 ## Remaining candidate export surface
 
