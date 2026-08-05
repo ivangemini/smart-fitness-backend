@@ -15,7 +15,6 @@ export const SOCIAL_NOTIFICATION_ALLOWED_DATA_CLASSES = [
 
 export const SOCIAL_NOTIFICATION_REMAINING_BLOCKERS = [
   'third_party_received_activity_disclosure',
-  'notification_bounds_and_snapshot_semantics',
 ] as const;
 
 export type SocialNotificationDisposition = {
