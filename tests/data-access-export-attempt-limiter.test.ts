@@ -66,12 +66,9 @@ runTests('data access export attempt limiter', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists)
-      await adminPool.query(`create database ${databaseName};`);
+    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
 
-    await pool.query(
-      'drop schema if exists public cascade; create schema public;',
-    );
+    await pool.query('drop schema if exists public cascade; create schema public;');
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },
@@ -82,8 +79,7 @@ runTests('data access export attempt limiter', () => {
     databases.push(createDatabase(testDatabaseUrl.toString()));
     const first = databases[0];
     const second = databases[1];
-    if (!first || !second)
-      throw new Error('Limiter databases were not initialized');
+    if (!first || !second) throw new Error('Limiter databases were not initialized');
 
     apps.push(
       createApp({
