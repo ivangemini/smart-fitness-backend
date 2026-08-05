@@ -22,16 +22,17 @@ The source provides:
 - same-invocation current-password re-verification through an injected verifier;
 - no reusable authorization token or persisted password proof;
 - a separately implemented durable multi-instance attempt limiter for optional route composition;
-- five separately implemented ownership-safe repeatable-read projections;
+- six separately implemented ownership-safe repeatable-read projections;
 - bounded internal issue codes for unresolved implementation and policy work.
 
-The five implemented source projections are:
+The six implemented source projections are:
 
 - `profile_and_account_metadata`;
 - `progress_measurements_and_weight`;
 - `limitations_recovery_and_safety_context`;
 - `nutrition_and_meal_data`;
-- `workouts_programs_and_exercises`.
+- `workouts_programs_and_exercises`;
+- `coach_reviews_proposals_and_run_history`.
 
 The preparation service does not invoke these projections. No multi-surface assembly path exists.
 
@@ -132,6 +133,16 @@ The source fails closed above 250 templates, 1,000 sessions, 5,000 normalized ex
 
 Evidence: `docs/privacy/data-access-export-workouts-projection.md`.
 
+### Implemented Coach projection
+
+`coach_reviews_proposals_and_run_history` covers the authenticated owner's `coach_runs` and `coach_agent_runs` history.
+
+All nine current request types use explicit result parsers. The projection exposes only bounded user-facing metrics, proposals, readiness, confirmation/application state, failure codes, and stage chronology. It excludes run/stage/child/source/target/exercise/limitation IDs, idempotency keys, revisions, raw request/context/result/input/output/error payloads, policy/provider/model/usage metadata, prompts, hidden reasoning, validation paths, and internal diagnostics.
+
+The source validates domain/request/result/terminal consistency, run and stage timestamps, stage ownership, and stage sequence. It fails closed above 500 runs or 5,000 stages. Both tables share one read-only repeatable-read snapshot.
+
+Evidence: `docs/privacy/data-access-export-coach-projection.md`.
+
 None of the implemented projections is invoked by export preparation or the optional route. They are not assembled together and do not remove the global assembly blocker.
 
 ### Notice only
@@ -168,7 +179,7 @@ High-risk exclusions include:
 - reviewer and legal-hold authorization material;
 - other users' private fields.
 
-The five implemented projections follow this pattern. Remaining candidate surfaces must do the same.
+The six implemented projections follow this pattern. Remaining candidate surfaces must do the same.
 
 ## Failure semantics
 
@@ -184,7 +195,7 @@ A successfully re-verified request still returns `blocked` with bounded unresolv
 - mixed-policy projection review when required;
 - provider disposition evidence when required.
 
-The durable limiter and five allowlisted projections reduce source-design blockers but do not activate the route or authorize assembly or delivery.
+The durable limiter and six allowlisted projections reduce source-design blockers but do not activate the route or authorize assembly or delivery.
 
 ## Required future backend work
 
