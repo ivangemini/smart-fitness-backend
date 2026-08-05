@@ -1,3 +1,5 @@
+import { SOCIAL_MANAGED_MEDIA_DECISION_ID } from './data-access-export-social-media-disposition.js';
+
 export const SOCIAL_EXPORT_CANDIDATE_TABLES = [
   'social_profiles',
   'social_follows',
@@ -19,7 +21,8 @@ export type SocialExportRowSelection =
   | 'owner_is_actor_or_subject';
 
 export type SocialExportReadiness =
-  'bounded_projection_ready' | 'blocked_policy_decision';
+  | 'bounded_projection_ready'
+  | 'blocked_policy_decision';
 
 export type SocialExportAuditRule = {
   table: SocialExportCandidateTable;
@@ -51,7 +54,7 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
       'managed_media_asset_id',
       'raw_avatar_url',
     ],
-    unresolvedDecisions: ['managed_avatar_export_or_notice_disposition'],
+    unresolvedDecisions: [],
   }),
   rule({
     table: 'social_follows',
@@ -111,10 +114,7 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
       'managed_media_asset_id',
       'deleted_row_internal_state',
     ],
-    unresolvedDecisions: [
-      'managed_post_media_export_or_notice_disposition',
-      'deleted_post_history_semantics',
-    ],
+    unresolvedDecisions: ['deleted_post_history_semantics'],
   }),
   rule({
     table: 'social_workout_reactions',
@@ -173,10 +173,13 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
   }),
 ];
 
+export const SOCIAL_EXPORT_RESOLVED_DECISIONS = [
+  SOCIAL_MANAGED_MEDIA_DECISION_ID,
+] as const;
+
 export const SOCIAL_EXPORT_GLOBAL_BLOCKERS = [
   'counterpart_identity_representation',
   'third_party_received_activity_disclosure',
-  'managed_media_disposition',
   'deleted_or_inaccessible_target_semantics',
   'deterministic_bounds_and_snapshot_semantics',
 ] as const;
