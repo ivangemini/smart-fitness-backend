@@ -5,10 +5,7 @@ import {
   assertNonEmptyString,
   ValidationRepositoryError,
 } from '../lib/repository-errors.js';
-import type {
-  CoachExportOutcome,
-  CoachExportStage,
-} from '../privacy/data-access-export-coach-contract.js';
+import type { CoachExportOutcome } from '../privacy/data-access-export-coach-contract.js';
 import { coachAgentRuns } from '../schema/coach/coach-agent-runs.js';
 import {
   coachRuns,
@@ -140,7 +137,9 @@ const validateStage = (stage: {
 };
 
 export class DataAccessExportCoachRepository extends BaseRepository {
-  async loadForUser(userId: string): Promise<readonly DataAccessExportCoachRunRecord[] | null> {
+  async loadForUser(
+    userId: string,
+  ): Promise<readonly DataAccessExportCoachRunRecord[] | null> {
     const ownerUserId = assertNonEmptyString(userId, 'userId');
 
     return this.execute(
@@ -167,7 +166,6 @@ export class DataAccessExportCoachRepository extends BaseRepository {
               requestedAt: coachRuns.requestedAt,
               startedAt: coachRuns.startedAt,
               completedAt: coachRuns.completedAt,
-              createdAt: coachRuns.createdAt,
             })
             .from(coachRuns)
             .where(eq(coachRuns.userId, ownerUserId))
@@ -248,9 +246,8 @@ export class DataAccessExportCoachRepository extends BaseRepository {
             else stagesByRun.set(stage.coachRunId, [safeStage]);
           }
 
-          return runRows.map(({ id, result, error, createdAt: _createdAt, ...run }) => {
+          return runRows.map(({ id, result, error, ...run }) => {
             validateRunTimestamps(run);
-            const stages = stagesByRun.get(id) ?? [];
             return {
               ...run,
               outcome: parseCoachExportOutcome({
@@ -260,7 +257,7 @@ export class DataAccessExportCoachRepository extends BaseRepository {
                 result,
                 error,
               }),
-              stages,
+              stages: stagesByRun.get(id) ?? [],
             };
           });
         }),
