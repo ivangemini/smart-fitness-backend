@@ -130,7 +130,7 @@ runTests('data access export Coach bounds', () => {
          'queued',
          '{}'::jsonb
        from generate_series(1, $3::integer) as g;`,
-      [userId === runId ? runId : runId, userId, DATA_ACCESS_EXPORT_MAX_COACH_STAGES + 1],
+      [runId, userId, DATA_ACCESS_EXPORT_MAX_COACH_STAGES + 1],
     );
     await expect(repository().loadForUser(userId)).rejects.toMatchObject({
       name: ValidationRepositoryError.name,
