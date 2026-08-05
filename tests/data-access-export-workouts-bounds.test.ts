@@ -198,7 +198,12 @@ runTests('data access export workout bounds', () => {
          10,
          true
        from generate_series(1, $4::integer) as g;`,
-      [userId, sessionId, exerciseRowId, DATA_ACCESS_EXPORT_MAX_WORKOUT_SETS + 1],
+      [
+        userId,
+        sessionId,
+        exerciseRowId,
+        DATA_ACCESS_EXPORT_MAX_WORKOUT_SETS + 1,
+      ],
     );
     await expectBoundFailure(userId, {
       maxWorkoutSets: DATA_ACCESS_EXPORT_MAX_WORKOUT_SETS,
