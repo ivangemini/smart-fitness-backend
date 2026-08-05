@@ -48,14 +48,9 @@ if (changedFiles.length === 0) {
   process.exit(0);
 }
 
-const diagnosticPath = 'src/privacy/data-access-export-social-audit.ts';
-execFileSync('npx', ['prettier', '--write', diagnosticPath], {
+process.stdout.write(
+  `Checking formatting for ${changedFiles.length} changed files.\n`,
+);
+execFileSync('npx', ['prettier', '--check', ...changedFiles], {
   stdio: 'inherit',
 });
-const diagnosticDiff = execFileSync(
-  'git',
-  ['diff', '--no-ext-diff', '--', diagnosticPath],
-  { encoding: 'utf8' },
-);
-process.stdout.write(diagnosticDiff);
-process.exit(1);
