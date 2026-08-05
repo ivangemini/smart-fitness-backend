@@ -4,7 +4,7 @@ Status: P9-D provider-neutral source projection. Not composed by export preparat
 
 ## Scope
 
-The source implementation covers the registered `health_limitations_and_recovery` surface through:
+The source implementation covers the registered `limitations_recovery_and_safety_context` surface through:
 
 - `src/repositories/data-access-export-health-repository.ts`;
 - `src/privacy/data-access-export-health-projection.ts`;
@@ -56,7 +56,7 @@ These are source safety bounds, not approved product retention periods or legal 
 
 ## Output contract
 
-The pure projection emits schema version `1` and surface ID `health_limitations_and_recovery`.
+The pure projection emits schema version `1` and surface ID `limitations_recovery_and_safety_context`.
 
 Date-only limitation values use `YYYY-MM-DD`. Event timestamps use ISO 8601 UTC strings. Numeric values and user-authored notes are preserved without adding inferred diagnoses, risk classifications or recommendations.
 
