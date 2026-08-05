@@ -11,7 +11,7 @@ This boundary prepares future authenticated data-access exports without generati
 
 A separate durable PostgreSQL attempt limiter now exists in source, but it is not injected by the default production composition and no deployed route activation is authorized by this work.
 
-A separate ownership-safe allowlisted projection now exists for `profile_and_account_metadata`, but the preparation service does not invoke it and no multi-surface assembly path exists.
+Separate ownership-safe allowlisted projections now exist for `profile_and_account_metadata` and `progress_measurements_and_weight`, but the preparation service does not invoke them and no multi-surface assembly path exists.
 
 It does not make a legal determination about access rights, response deadlines, required export scope or regional applicability.
 
@@ -28,12 +28,12 @@ The source now provides:
 - same-invocation current-password re-verification through an injected verifier;
 - no reusable authorization token or persisted password proof;
 - a separately implemented durable multi-instance attempt limiter for optional route composition;
-- a separately implemented ownership-safe, repeatable-read projection for the profile/account surface;
+- separately implemented ownership-safe, repeatable-read projections for profile/account and progress data;
 - bounded internal issue codes for unresolved implementation and policy work.
 
 The preparation service itself does not provide:
 
-- orchestration of the profile/account projection;
+- orchestration of the implemented projections;
 - repositories or field projections for the remaining export surfaces;
 - multi-surface deterministic assembly;
 - export job persistence;
@@ -44,7 +44,7 @@ The preparation service itself does not provide:
 - mobile-local data transformation;
 - public privacy copy.
 
-The optional route, durable limiter and profile projection remain separate injectable/source boundaries. Default `createApp()` does not compose them, so no production endpoint is enabled.
+The optional route, durable limiter and implemented projections remain separate injectable/source boundaries. Default `createApp()` does not compose them, so no production endpoint is enabled.
 
 ## Request contract
 
@@ -117,9 +117,24 @@ It uses explicit column projections, deterministic device ordering, a fail-close
 
 It excludes IDs, password hashes, session/token data, revisions, sync ownership metadata, device `lastSeenAt`, deleted rows and other users' records.
 
-This single projection is not invoked by export preparation or the optional route. It does not make the surface exportable and does not remove the global assembly blocker.
+This projection is not invoked by export preparation or the optional route. It does not make the surface exportable and does not remove the global assembly blocker.
 
 Evidence: `docs/privacy/data-access-export-profile-projection.md`.
+
+### Implemented progress projection
+
+The separate `progress_measurements_and_weight` source projection covers allowlisted values from:
+
+- the authenticated owner's active `weight_history` rows;
+- the authenticated owner's active `body_measurements` rows.
+
+It uses explicit column projections, deterministic ordering, fail-closed source bounds of 500 active rows per table and one PostgreSQL read-only repeatable-read transaction.
+
+It excludes IDs, password/session data, revisions, sync ownership metadata, deleted rows and other users' records.
+
+This projection is also not invoked by export preparation or the optional route. It is not assembled with the profile/account projection and does not remove the global assembly blocker.
+
+Evidence: `docs/privacy/data-access-export-progress-projection.md`.
 
 ### Notice only
 
@@ -164,7 +179,7 @@ They are not user export records merely because an account used search or lookup
 
 Every table policy includes forbidden data classes. These exclusions are requirements for every projection, not proof that all projections already exist.
 
-The profile/account projection implements an explicit allowlist before serialization. Remaining surfaces must follow the same pattern.
+The profile/account and progress projections implement explicit allowlists before serialization. Remaining surfaces must follow the same pattern.
 
 High-risk exclusions include:
 
@@ -200,7 +215,7 @@ A successfully re-verified request still returns `blocked` with unresolved issue
 - mixed-policy projection review when required;
 - provider disposition evidence when required.
 
-The durable limiter and first allowlisted projection reduce source-design blockers but do not activate the route or authorize assembly and delivery.
+The durable limiter and two allowlisted projections reduce source-design blockers but do not activate the route or authorize assembly and delivery.
 
 ## Required future backend work
 
