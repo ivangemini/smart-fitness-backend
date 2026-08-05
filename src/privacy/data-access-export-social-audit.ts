@@ -19,8 +19,7 @@ export type SocialExportRowSelection =
   | 'owner_is_actor_or_subject';
 
 export type SocialExportReadiness =
-  | 'bounded_projection_ready'
-  | 'blocked_policy_decision';
+  'bounded_projection_ready' | 'blocked_policy_decision';
 
 export type SocialExportAuditRule = {
   table: SocialExportCandidateTable;
