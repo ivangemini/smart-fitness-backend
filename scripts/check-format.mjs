@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import process from 'node:process';
 
 const prettierExtensions = new Set([
@@ -52,17 +51,6 @@ if (changedFiles.length === 0) {
 process.stdout.write(
   `Checking formatting for ${changedFiles.length} changed files.\n`,
 );
-
-for (const file of changedFiles) {
-  const original = readFileSync(file, 'utf8');
-  const formatted = execFileSync('npx', ['prettier', file], {
-    encoding: 'utf8',
-  });
-  if (original !== formatted) {
-    process.stdout.write(`--- ${file}\n+++ ${file} (prettier)\n${formatted}\n`);
-  }
-}
-
 execFileSync('npx', ['prettier', '--check', ...changedFiles], {
   stdio: 'inherit',
 });
