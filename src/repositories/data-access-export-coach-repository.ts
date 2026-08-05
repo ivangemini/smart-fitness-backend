@@ -14,6 +14,7 @@ import {
   type CoachRunStatus,
 } from '../schema/coach/coach-runs.js';
 import { users } from '../schema/users.js';
+import { validateCoachExportRunStageLifecycle } from './data-access-export-coach-lifecycle.js';
 import { parseCoachExportOutcome } from './data-access-export-coach-result-parser.js';
 
 export const DATA_ACCESS_EXPORT_MAX_COACH_RUNS = 500 as const;
@@ -253,6 +254,8 @@ export class DataAccessExportCoachRepository extends BaseRepository {
 
           return runRows.map(({ id, result, error, ...run }) => {
             validateRunTimestamps(run);
+            const stages = stagesByRun.get(id) ?? [];
+            validateCoachExportRunStageLifecycle(run, stages);
             return {
               ...run,
               outcome: parseCoachExportOutcome({
@@ -262,7 +265,7 @@ export class DataAccessExportCoachRepository extends BaseRepository {
                 result,
                 error,
               }),
-              stages: stagesByRun.get(id) ?? [],
+              stages,
             };
           });
         }),
