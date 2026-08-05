@@ -222,6 +222,7 @@ jobs:
         id: test
         env:
           NODE_ENV: test
+          DATABASE_URL: postgresql://smart_fitness:***@127.0.0.1:55432/smart_fitness_ci
         run: npm test -- --testTimeout 10000 > test.log 2>&1
 
       - name: Upload Vitest log
