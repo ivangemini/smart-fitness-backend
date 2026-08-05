@@ -31,9 +31,7 @@ export type SocialExportAuditRule = {
   unresolvedDecisions: readonly string[];
 };
 
-const rule = (
-  value: SocialExportAuditRule,
-): SocialExportAuditRule => value;
+const rule = (value: SocialExportAuditRule): SocialExportAuditRule => value;
 
 export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
   rule({
@@ -54,9 +52,7 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
       'managed_media_asset_id',
       'raw_avatar_url',
     ],
-    unresolvedDecisions: [
-      'managed_avatar_export_or_notice_disposition',
-    ],
+    unresolvedDecisions: ['managed_avatar_export_or_notice_disposition'],
   }),
   rule({
     table: 'social_follows',
@@ -110,11 +106,7 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
     table: 'social_workout_posts',
     rowSelection: 'own_row_only',
     readiness: 'bounded_projection_ready',
-    allowedDataClasses: [
-      'strict_workout_snapshot',
-      'caption',
-      'created_at',
-    ],
+    allowedDataClasses: ['strict_workout_snapshot', 'caption', 'created_at'],
     excludedDataClasses: [
       'internal_primary_key',
       'account_ownership_id',
@@ -167,11 +159,7 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
     table: 'social_notifications',
     rowSelection: 'owner_is_subject_only',
     readiness: 'blocked_policy_decision',
-    allowedDataClasses: [
-      'notification_type',
-      'read_at',
-      'created_at',
-    ],
+    allowedDataClasses: ['notification_type', 'read_at', 'created_at'],
     excludedDataClasses: [
       'internal_primary_key',
       'recipient_account_id',
