@@ -211,8 +211,7 @@ describe('data access export Social audit contract', () => {
     expect(SOCIAL_NOTIFICATION_SOURCE_PLAN).toMatchObject({
       schemaVersion: 1,
       decisionId: 'notification_bounded_repeatable_read_source_plan',
-      representationDecisionId:
-        'notification_metadata_without_actor_or_target',
+      representationDecisionId: 'notification_metadata_without_actor_or_target',
       table: 'social_notifications',
       ownerRequirement: 'active_authenticated_owner',
       rowSelection: 'owner_is_subject_only',
