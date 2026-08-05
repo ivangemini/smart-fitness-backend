@@ -4,12 +4,13 @@ Updated: 2026-08-05
 
 ## Verified repository baseline
 
-Verified before the Coach export projection slice:
+Verified after backend PR #168 and mobile PR #446:
 
-- backend `main`: `cbcecff4c0def1771bd91a67ff389ae517f48d8a`;
-- mobile `main`: `bceedc3c49ad5ef417b3debfa3bb58c8d2439351`;
-- no open mobile or backend pull requests;
-- the canonical mobile implementation plan recorded five ownership-safe export projections.
+- backend `main` before this hardening slice: `ccea35967516b168e877e8803a8dd3c7c40c973d`;
+- mobile `main`: `6df2278614b296e782e4edffb6b4895e7176f3a6`;
+- backend PR #168 merged the sixth ownership-safe projection, `coach_reviews_proposals_and_run_history`;
+- no open mobile or backend pull requests existed before this branch was created;
+- the canonical mobile implementation plan still requires synchronization from five to six implemented projections.
 
 Always re-check both repositories and open pull requests before work. This file records a checkpoint, not a live Git query.
 
@@ -35,6 +36,8 @@ Backend source contains:
 
 The Coach projection reads owner-scoped runs and stages in one repeatable-read transaction. It explicitly parses all nine current request types into a smaller history DTO and excludes raw request/context/result/stage payloads, provider/model metadata, idempotency, internal IDs, revisions, hidden reasoning, and raw error details.
 
+The lifecycle hardening validates each stage status/timestamp shape, prevents active stages under queued runs, prevents unfinished stages under terminal runs, and rejects stage timestamps outside the parent run window.
+
 All projections remain separate from preparation, route activation, multi-surface assembly, archive generation, secure delivery, and mobile UI.
 
 ## Cross-repository roadmap
@@ -51,7 +54,7 @@ Active packages remain:
 3. P9-D privacy-facing controls and policy evidence — source-only export controls and projections are active.
 4. Operational and physical evidence — staging, deployment, lifecycle proof, device validation, and release execution remain authorization-gated.
 
-After this backend slice merges, the mobile implementation plan must be synchronized from five to six implemented projections.
+After this backend hardening merges, synchronize the mobile implementation plan from five to six implemented projections.
 
 ## Remaining candidate export surface
 
@@ -88,4 +91,4 @@ npm run lint
 npm run format:check
 ```
 
-Focused PostgreSQL evidence must additionally cover owner isolation, deleted owners, source bounds, stage ownership integrity, result-shape failures, and repeatable-read snapshot consistency.
+Focused PostgreSQL evidence must additionally cover owner isolation, deleted owners, source bounds, stage ownership integrity, result-shape failures, parent-child lifecycle integrity, and repeatable-read snapshot consistency.
