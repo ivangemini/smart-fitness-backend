@@ -12,9 +12,10 @@ It does not activate a route, assemble surfaces, generate an archive, deliver fi
 
 Reviewed for this decision against:
 
-- backend `main` before this slice: `be3548f0266f819324170e24bc4d5d66bdf10189`;
-- mobile `main`: `1960315fb9befe1a9ad8d34c1cce8b16983eb5d7`;
+- backend `main` before this slice: `9a19bff2bf8ce327b7cbeda77fc3097c5994b40e`;
+- mobile `main`: `4cf8494c8a960874747ff8b3cc32109f3c91aadc`;
 - backend PR #171 bounded the owned-profile/owned-post source without registering a complete Social projection;
+- backend PR #172 resolved managed-media disposition as separate notice-only mixed-policy data;
 - no open mobile or backend pull requests before this branch.
 
 Reviewed source boundaries include:
@@ -23,7 +24,7 @@ Reviewed source boundaries include:
 - the data-access export table-policy registry;
 - Social profile, graph, workout-post, reaction, comment and notification schemas;
 - the bounded `social_profile_and_authored_posts` source;
-- managed-media schemas and the existing `managed_media_metadata` notice-only registry surface;
+- managed-media and notification disposition contracts;
 - moderation, rate-limit and managed-media separation already present in the registry.
 
 ## Core finding
@@ -37,9 +38,10 @@ Several Social rows join two people or represent an action by one person deliver
 - data authored by another person;
 - a reviewed counterpart representation versus internal account IDs;
 - safety-sensitive relationships that must not be disclosed in reverse;
-- managed media from non-media Social content.
+- managed media from non-media Social content;
+- notification metadata from actor and target identity/content.
 
-The managed-media disposition is now resolved conservatively as a separate notice-only surface. All remaining third-party, counterpart, target and inaccessible-record decisions continue to block the complete Social projection.
+Managed media is assigned to a separate notice-only surface. Notification actor and target representation are resolved by permanent omission. Remaining third-party disclosure, counterpart, action-target, inaccessible-record, and deterministic-bound decisions continue to block the complete Social projection.
 
 ## Resolved managed-media decision
 
@@ -58,6 +60,22 @@ Missing, deleted, rejected, failed, blocked, or unavailable media references do 
 The decision does not implement a managed-media projection, public notice, binary export, archive, delivery path, or provider lifecycle claim.
 
 Evidence: `docs/privacy/data-access-export-social-media-disposition.md`.
+
+## Resolved notification representation
+
+Decision ID: `notification_metadata_without_actor_or_target`.
+
+A future notification record may contain only:
+
+- one of the four closed notification types;
+- read timestamp;
+- creation timestamp.
+
+Actor and target representation are always omitted. Actor deletion, blocking, or profile changes have no export effect because actor data is absent. Target deletion, blocking, privacy changes, or inaccessibility likewise have no export effect because post/comment/author data is absent.
+
+The decision does not approve disclosure of received notifications. Notification rows still reveal third-party activity, so source implementation remains blocked on received-activity disclosure and deterministic bounds/snapshot semantics.
+
+Evidence: `docs/privacy/data-access-export-social-notification-disposition.md`.
 
 ## Table decisions
 
@@ -157,15 +175,22 @@ A privacy-safe target representation and inaccessible-target behavior remain unr
 
 ### `social_notifications`
 
-Notifications are received by the authenticated user but usually describe an action authored by another person.
+Notifications are received by the authenticated user but describe actions authored by other people.
 
-Potential user-facing fields are limited to:
+The representation decision allows only:
 
 - bounded notification type;
 - read timestamp;
 - creation timestamp.
 
-Actor representation, target representation and behavior after actor blocking/deletion remain unresolved. Internal IDs, dedupe keys and delivery metadata are excluded.
+Always excluded:
+
+- recipient and actor IDs;
+- actor username, display name, avatar, bio, visibility, and other profile data;
+- post/comment IDs and all target display/content data;
+- dedupe key and internal delivery metadata.
+
+The representation is independent of actor/target lifecycle because neither is exposed. However, received-activity disclosure and deterministic bounds/snapshot semantics remain unresolved, so notification source implementation is not approved.
 
 ## Already separated surfaces
 
@@ -197,20 +222,28 @@ They must not be pulled into a Social projection to make it appear complete.
 - excluded media/governance data classes;
 - blocked notice-projection implementation.
 
-Focused tests require exact agreement with the registered Social candidate and managed-media governance table sets, preserve incoming-block exclusion, and prevent managed media from re-entering owned-content sources.
+`src/privacy/data-access-export-social-notification-disposition.ts` records:
+
+- exact agreement with the closed notification type set;
+- the three-field metadata allowlist;
+- actor/target omission and lifecycle independence;
+- continued received-activity disclosure blocking;
+- continued source-implementation blocking.
+
+Focused tests preserve exact candidate-table coverage, incoming-block exclusion, managed-media registry alignment, notification actor/target omission, and all global implementation blockers.
 
 ## Remaining decisions before complete projection implementation
 
 The complete projection remains blocked until the following are resolved:
 
 1. counterpart representation without internal account IDs or private fields;
-2. treatment of incoming third-party relationship/activity data;
-3. deleted, blocked, private and inaccessible target semantics;
+2. treatment of incoming third-party relationship/activity data, including whether minimized notification metadata is disclosed at all;
+3. target representation and deleted, blocked, private, or inaccessible target semantics for owner-authored comments/reactions;
 4. deterministic row bounds, ordering and repeatable-read snapshot behavior for every remaining table;
 5. exact output grouping for outgoing relationships, owner-authored actions and received activity;
 6. cross-user isolation and absence of reverse block disclosure.
 
-Strict own-post parsing and bounded own-profile/own-post snapshot semantics are already implemented. They do not authorize graph, action, received-activity, notification, or media projection expansion.
+Strict own-post parsing, bounded own-profile/own-post snapshot semantics, managed-media disposition, and notification actor/target omission are resolved. They do not authorize graph, action, received-activity, notification, or media projection expansion.
 
 ## Future validation requirements
 
@@ -221,8 +254,8 @@ Any later implementation must include evidence appropriate to its exact table bo
 - permanent exclusion of incoming blocks;
 - other-user private-field exclusion;
 - authored-only comments and reactions;
-- notification actor/target minimization;
-- deleted/private/blocked counterpart behavior;
+- notification actor/target absence and closed type parsing;
+- deleted/private/blocked counterpart behavior where counterpart/target data exists;
 - source bounds and deterministic ordering;
 - one read-only repeatable-read snapshot;
 - absence of internal IDs, idempotency/dedupe keys and managed-media internals.

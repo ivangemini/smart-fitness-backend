@@ -1,4 +1,5 @@
 import { SOCIAL_MANAGED_MEDIA_DECISION_ID } from './data-access-export-social-media-disposition.js';
+import { SOCIAL_NOTIFICATION_DECISION_ID } from './data-access-export-social-notification-disposition.js';
 
 export const SOCIAL_EXPORT_CANDIDATE_TABLES = [
   'social_profiles',
@@ -162,18 +163,20 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
       'comment_internal_id',
       'dedupe_key',
       'actor_private_profile_fields',
+      'actor_display_representation',
+      'target_display_representation',
       'internal_delivery_metadata',
     ],
     unresolvedDecisions: [
-      'notification_actor_representation',
-      'notification_target_representation',
-      'deleted_or_blocked_actor_semantics',
+      'incoming_notification_third_party_disclosure',
+      'notification_bounds_and_snapshot_semantics',
     ],
   }),
 ];
 
 export const SOCIAL_EXPORT_RESOLVED_DECISIONS = [
   SOCIAL_MANAGED_MEDIA_DECISION_ID,
+  SOCIAL_NOTIFICATION_DECISION_ID,
 ] as const;
 
 export const SOCIAL_EXPORT_GLOBAL_BLOCKERS = [

@@ -4,13 +4,14 @@ Updated: 2026-08-05
 
 ## Verified repository baseline
 
-Verified before the Social managed-media disposition slice:
+Verified before the Social notification-representation slice:
 
-- backend `main`: `be3548f0266f819324170e24bc4d5d66bdf10189`;
-- mobile `main`: `1960315fb9befe1a9ad8d34c1cce8b16983eb5d7`;
+- backend `main`: `9a19bff2bf8ce327b7cbeda77fc3097c5994b40e`;
+- mobile `main`: `4cf8494c8a960874747ff8b3cc32109f3c91aadc`;
 - backend PR #170 added the executable Social ownership audit;
 - backend PR #171 added the bounded own-profile/own-post source without registering a complete Social projection;
-- mobile PR #450 synchronized the canonical roadmap to that bounded source;
+- backend PR #172 resolved managed-media disposition as separate notice-only mixed-policy data;
+- mobile PR #451 synchronized the canonical roadmap to that decision;
 - no open mobile or backend pull requests existed before this branch.
 
 Always re-check both repositories and open pull requests before work. This file records a checkpoint, not a live Git query.
@@ -42,9 +43,9 @@ The registered Social candidate surface `social_relationships_and_account_activi
 
 The executable audit covers all eight current Social candidate tables and keeps:
 
-- own `social_profiles` rows ready and implemented through the bounded source;
-- active own `social_workout_posts` ready and implemented through the bounded source;
-- follows, requests, blocks, reactions, comments, and notifications blocked on explicit third-party, counterpart, target, and safety decisions;
+- own `social_profiles` rows implemented only through the bounded source;
+- active own `social_workout_posts` implemented only through the bounded source;
+- follows, requests, blocks, reactions, comments, and notifications blocked on explicit third-party, counterpart, target, inaccessible-record, or deterministic-bound decisions;
 - incoming block disclosure permanently prohibited;
 - `SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_ALLOWED = false`.
 
@@ -72,11 +73,23 @@ The decision requires:
 
 The seven managed-media governance tables remain notice-only. A reviewed notice projection, binary export, public wording, provider evidence, archive, and delivery path are not implemented. `SOCIAL_MANAGED_MEDIA_NOTICE_PROJECTION_IMPLEMENTATION_ALLOWED` remains `false`.
 
+## Resolved notification representation
+
+Decision `notification_metadata_without_actor_or_target` defines only the maximum shape of a future notification record:
+
+- one of the four closed notification types;
+- read timestamp;
+- creation timestamp.
+
+Actor and target representation are always omitted. The decision excludes actor/recipient IDs, actor profile/display fields, post/comment IDs and content, dedupe keys, and delivery metadata. Actor or target deletion, blocking, privacy changes, or inaccessibility have no representation effect because actor/target data is absent.
+
+The decision does not approve received-notification disclosure. `receivedActivityDisclosure` remains `blocked`, `sourceImplementationAllowed` remains `false`, and global third-party disclosure plus deterministic bounds/snapshot blockers remain active.
+
 Evidence:
 
-- `src/privacy/data-access-export-social-media-disposition.ts`;
+- `src/privacy/data-access-export-social-notification-disposition.ts`;
 - `tests/data-access-export-social-audit.test.ts`;
-- `docs/privacy/data-access-export-social-media-disposition.md`.
+- `docs/privacy/data-access-export-social-notification-disposition.md`.
 
 ## Cross-repository roadmap
 
@@ -89,10 +102,10 @@ Active packages remain:
 
 1. P9-B3 provider/environment retention evidence — blocked on exact operational evidence.
 2. P9-C consent and analytics prerequisites — every collection path remains disabled.
-3. P9-D privacy-facing controls and policy evidence — six complete projections, bounded Social owned-content source, and resolved notice-only media disposition.
+3. P9-D privacy-facing controls and policy evidence — six complete projections, bounded Social owned-content source, resolved notice-only media disposition, and resolved actor/target-free notification representation.
 4. Operational and physical evidence — staging, deployment, lifecycle proof, device validation, and release execution remain authorization-gated.
 
-The managed-media decision does not increase the complete projection count or activate a route.
+These decisions do not increase the complete projection count or activate a route.
 
 ## Next safe Social boundary
 
@@ -102,9 +115,9 @@ The next slice must resolve exactly one remaining audit decision with a conserva
 
 - counterpart representation for outgoing relationships without internal IDs or private fields;
 - incoming relationship/request third-party disclosure;
+- whether minimized actor/target-free notification metadata is disclosed at all;
 - target representation for comments/reactions authored by the owner;
-- notification representation without actor or target disclosure;
-- deleted, blocked, private, and inaccessible target behavior;
+- deleted, blocked, private, and inaccessible target behavior for owner-authored actions;
 - deterministic bounds and snapshot semantics for one exact remaining table boundary.
 
 Incoming block disclosure remains permanently prohibited. Received third-party activity is not automatically owner-authored export data.
@@ -116,6 +129,7 @@ The following remain disabled, absent from default production composition, or re
 - provider-backed production activation;
 - analytics, crash collection, performance telemetry, attribution, and advertising tracking;
 - complete Social projection implementation;
+- notification source implementation and received-activity disclosure;
 - managed-media notice projection or binary export;
 - public data-access export assembly, archive generation, secure delivery, and mobile UI;
 - worker scheduling and provider lifecycle proof;

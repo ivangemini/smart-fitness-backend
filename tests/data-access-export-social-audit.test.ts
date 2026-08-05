@@ -20,6 +20,13 @@ import {
   SOCIAL_MANAGED_MEDIA_ROW_SCOPE,
   SOCIAL_MANAGED_MEDIA_SURFACE_ID,
 } from '../src/privacy/data-access-export-social-media-disposition.js';
+import {
+  SOCIAL_NOTIFICATION_ALLOWED_DATA_CLASSES,
+  SOCIAL_NOTIFICATION_DECISION_ID,
+  SOCIAL_NOTIFICATION_DISPOSITION,
+  SOCIAL_NOTIFICATION_REMAINING_BLOCKERS,
+} from '../src/privacy/data-access-export-social-notification-disposition.js';
+import { SOCIAL_NOTIFICATION_TYPES } from '../src/schema/social-notifications.js';
 
 const socialCandidatePolicies = (): readonly DataAccessExportTablePolicy[] =>
   DATA_ACCESS_EXPORT_TABLE_POLICIES.filter(
@@ -85,10 +92,14 @@ describe('data access export Social audit contract', () => {
     );
   });
 
-  it('resolves Social managed media only as a separate notice-only surface', () => {
+  it('records the exact resolved Social decisions', () => {
     expect(SOCIAL_EXPORT_RESOLVED_DECISIONS).toEqual([
       SOCIAL_MANAGED_MEDIA_DECISION_ID,
+      SOCIAL_NOTIFICATION_DECISION_ID,
     ]);
+  });
+
+  it('resolves Social managed media only as a separate notice-only surface', () => {
     expect(SOCIAL_EXPORT_GLOBAL_BLOCKERS).not.toContain(
       'managed_media_disposition',
     );
@@ -158,6 +169,68 @@ describe('data access export Social audit contract', () => {
         ]),
       );
     }
+  });
+
+  it('resolves notification representation by omitting actor and target data', () => {
+    expect(SOCIAL_NOTIFICATION_DISPOSITION).toMatchObject({
+      schemaVersion: 1,
+      decisionId: 'notification_metadata_without_actor_or_target',
+      table: 'social_notifications',
+      rowSelection: 'owner_is_subject_only',
+      actorRepresentation: 'omit',
+      targetRepresentation: 'omit',
+      actorLifecycleSemantics: 'no_export_effect',
+      targetLifecycleSemantics: 'no_export_effect',
+      receivedActivityDisclosure: 'blocked',
+      sourceImplementationAllowed: false,
+    });
+    expect(SOCIAL_NOTIFICATION_DISPOSITION.allowedNotificationTypes).toEqual(
+      SOCIAL_NOTIFICATION_TYPES,
+    );
+    expect(SOCIAL_NOTIFICATION_DISPOSITION.allowedDataClasses).toEqual(
+      SOCIAL_NOTIFICATION_ALLOWED_DATA_CLASSES,
+    );
+    expect(SOCIAL_NOTIFICATION_DISPOSITION.remainingBlockers).toEqual(
+      SOCIAL_NOTIFICATION_REMAINING_BLOCKERS,
+    );
+  });
+
+  it('keeps notification received-activity disclosure and source implementation blocked', () => {
+    const notificationRule = SOCIAL_EXPORT_AUDIT_RULES.find(
+      (rule) => rule.table === 'social_notifications',
+    );
+
+    expect(notificationRule).toMatchObject({
+      rowSelection: 'owner_is_subject_only',
+      readiness: 'blocked_policy_decision',
+      allowedDataClasses: ['notification_type', 'read_at', 'created_at'],
+      unresolvedDecisions: [
+        'incoming_notification_third_party_disclosure',
+        'notification_bounds_and_snapshot_semantics',
+      ],
+    });
+    expect(notificationRule?.excludedDataClasses).toEqual(
+      expect.arrayContaining([
+        'actor_account_id',
+        'post_internal_id',
+        'comment_internal_id',
+        'dedupe_key',
+        'actor_display_representation',
+        'target_display_representation',
+      ]),
+    );
+    expect(notificationRule?.unresolvedDecisions).not.toContain(
+      'notification_actor_representation',
+    );
+    expect(notificationRule?.unresolvedDecisions).not.toContain(
+      'notification_target_representation',
+    );
+    expect(notificationRule?.unresolvedDecisions).not.toContain(
+      'deleted_or_blocked_actor_semantics',
+    );
+    expect(SOCIAL_EXPORT_GLOBAL_BLOCKERS).toContain(
+      'third_party_received_activity_disclosure',
+    );
   });
 
   it('keeps projection implementation globally blocked', () => {
