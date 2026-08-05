@@ -41,9 +41,12 @@ runTests('data access export health projection', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
+    if (!rows[0]?.exists)
+      await adminPool.query(`create database ${databaseName};`);
 
-    await pool.query('drop schema if exists public cascade; create schema public;');
+    await pool.query(
+      'drop schema if exists public cascade; create schema public;',
+    );
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },
@@ -158,7 +161,9 @@ runTests('data access export health projection', () => {
       if (rows[0]?.blocked) return;
       await new Promise((resolve) => setTimeout(resolve, 20));
     }
-    throw new Error('Export repository did not reach the blocked limitation read');
+    throw new Error(
+      'Export repository did not reach the blocked limitation read',
+    );
   };
 
   const releaseLock = async (client: PoolClient | null): Promise<void> => {
@@ -339,7 +344,9 @@ runTests('data access export health projection', () => {
 
     let blocker: PoolClient | null = await pool.connect();
     await blocker.query('begin;');
-    await blocker.query('lock table user_limitations in access exclusive mode;');
+    await blocker.query(
+      'lock table user_limitations in access exclusive mode;',
+    );
 
     try {
       const firstRead = repository().loadForUser(owner.id);
