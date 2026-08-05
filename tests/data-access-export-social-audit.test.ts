@@ -26,6 +26,12 @@ import {
   SOCIAL_NOTIFICATION_DISPOSITION,
   SOCIAL_NOTIFICATION_REMAINING_BLOCKERS,
 } from '../src/privacy/data-access-export-social-notification-disposition.js';
+import {
+  DATA_ACCESS_EXPORT_MAX_SOCIAL_NOTIFICATIONS,
+  SOCIAL_NOTIFICATION_SOURCE_ORDER,
+  SOCIAL_NOTIFICATION_SOURCE_PLAN,
+  SOCIAL_NOTIFICATION_SOURCE_PLAN_DECISION_ID,
+} from '../src/privacy/data-access-export-social-notification-source-plan.js';
 import { SOCIAL_NOTIFICATION_TYPES } from '../src/schema/social-notifications.js';
 
 const socialCandidatePolicies = (): readonly DataAccessExportTablePolicy[] =>
@@ -96,6 +102,7 @@ describe('data access export Social audit contract', () => {
     expect(SOCIAL_EXPORT_RESOLVED_DECISIONS).toEqual([
       SOCIAL_MANAGED_MEDIA_DECISION_ID,
       SOCIAL_NOTIFICATION_DECISION_ID,
+      SOCIAL_NOTIFICATION_SOURCE_PLAN_DECISION_ID,
     ]);
   });
 
@@ -195,7 +202,36 @@ describe('data access export Social audit contract', () => {
     );
   });
 
-  it('keeps notification received-activity disclosure and source implementation blocked', () => {
+  it('defines deterministic fail-closed notification source semantics', () => {
+    expect(DATA_ACCESS_EXPORT_MAX_SOCIAL_NOTIFICATIONS).toBe(5_000);
+    expect(SOCIAL_NOTIFICATION_SOURCE_ORDER).toEqual([
+      'created_at_asc',
+      'internal_id_asc',
+    ]);
+    expect(SOCIAL_NOTIFICATION_SOURCE_PLAN).toMatchObject({
+      schemaVersion: 1,
+      decisionId: 'notification_bounded_repeatable_read_source_plan',
+      representationDecisionId:
+        'notification_metadata_without_actor_or_target',
+      table: 'social_notifications',
+      ownerRequirement: 'active_authenticated_owner',
+      rowSelection: 'owner_is_subject_only',
+      transactionAccessMode: 'read_only',
+      transactionIsolationLevel: 'repeatable_read',
+      ordering: ['created_at_asc', 'internal_id_asc'],
+      internalTieBreakFieldExported: false,
+      maxRows: 5_000,
+      overflowBehavior: 'fail_closed',
+      paginationBehavior: 'no_silent_truncation',
+      typeValidation: 'closed_registered_set',
+      targetShapeValidation: 'closed_type_specific_shape',
+      selfActorValidation: 'reject',
+      receivedActivityDisclosure: 'blocked',
+      sourceImplementationAllowed: false,
+    });
+  });
+
+  it('keeps only notification disclosure unresolved for that table', () => {
     const notificationRule = SOCIAL_EXPORT_AUDIT_RULES.find(
       (rule) => rule.table === 'social_notifications',
     );
@@ -204,10 +240,7 @@ describe('data access export Social audit contract', () => {
       rowSelection: 'owner_is_subject_only',
       readiness: 'blocked_policy_decision',
       allowedDataClasses: ['notification_type', 'read_at', 'created_at'],
-      unresolvedDecisions: [
-        'incoming_notification_third_party_disclosure',
-        'notification_bounds_and_snapshot_semantics',
-      ],
+      unresolvedDecisions: ['incoming_notification_third_party_disclosure'],
     });
     expect(notificationRule?.excludedDataClasses).toEqual(
       expect.arrayContaining([
@@ -228,8 +261,17 @@ describe('data access export Social audit contract', () => {
     expect(notificationRule?.unresolvedDecisions).not.toContain(
       'deleted_or_blocked_actor_semantics',
     );
+    expect(notificationRule?.unresolvedDecisions).not.toContain(
+      'notification_bounds_and_snapshot_semantics',
+    );
+    expect(SOCIAL_NOTIFICATION_REMAINING_BLOCKERS).toEqual([
+      'third_party_received_activity_disclosure',
+    ]);
     expect(SOCIAL_EXPORT_GLOBAL_BLOCKERS).toContain(
       'third_party_received_activity_disclosure',
+    );
+    expect(SOCIAL_EXPORT_GLOBAL_BLOCKERS).toContain(
+      'deterministic_bounds_and_snapshot_semantics',
     );
   });
 
