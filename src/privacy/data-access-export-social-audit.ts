@@ -73,11 +73,7 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
     table: 'social_follow_requests',
     rowSelection: 'owner_is_actor_or_subject',
     readiness: 'blocked_policy_decision',
-    allowedDataClasses: [
-      'relationship_direction',
-      'created_at',
-      'updated_at',
-    ],
+    allowedDataClasses: ['relationship_direction', 'created_at', 'updated_at'],
     excludedDataClasses: [
       'internal_primary_key',
       'account_ownership_ids',
