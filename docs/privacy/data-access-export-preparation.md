@@ -7,9 +7,11 @@ The executable source contract is:
 - `src/privacy/data-access-export-preparation.ts`;
 - `tests/data-access-export-preparation.test.ts`.
 
-This boundary prepares future authenticated data-access exports without executing database export queries, generating an archive or selecting a delivery provider.
+This boundary prepares future authenticated data-access exports without generating an archive or selecting a delivery provider.
 
 A separate durable PostgreSQL attempt limiter now exists in source, but it is not injected by the default production composition and no deployed route activation is authorized by this work.
+
+A separate ownership-safe allowlisted projection now exists for `profile_and_account_metadata`, but the preparation service does not invoke it and no multi-surface assembly path exists.
 
 It does not make a legal determination about access rights, response deadlines, required export scope or regional applicability.
 
@@ -26,12 +28,14 @@ The source now provides:
 - same-invocation current-password re-verification through an injected verifier;
 - no reusable authorization token or persisted password proof;
 - a separately implemented durable multi-instance attempt limiter for optional route composition;
+- a separately implemented ownership-safe, repeatable-read projection for the profile/account surface;
 - bounded internal issue codes for unresolved implementation and policy work.
 
 The preparation service itself does not provide:
 
-- ownership-safe table or repository queries;
-- field projection or serialization adapters;
+- orchestration of the profile/account projection;
+- repositories or field projections for the remaining export surfaces;
+- multi-surface deterministic assembly;
 - export job persistence;
 - audit or idempotency records;
 - downloadable files;
@@ -40,7 +44,7 @@ The preparation service itself does not provide:
 - mobile-local data transformation;
 - public privacy copy.
 
-The optional route and durable limiter remain separate injectable boundaries. Default `createApp()` does not compose them, so no production endpoint is enabled.
+The optional route, durable limiter and profile projection remain separate injectable/source boundaries. Default `createApp()` does not compose them, so no production endpoint is enabled.
 
 ## Request contract
 
@@ -101,6 +105,22 @@ Candidate tables include bounded user-facing data from:
 
 `candidate_export` means only that a reviewed field-level adapter may later include user-facing values. It does not authorize direct `SELECT *`, raw row serialization or release of internal identifiers.
 
+### Implemented profile/account projection
+
+The separate `profile_and_account_metadata` source projection now covers allowlisted values from:
+
+- the authenticated owner's active `users` row;
+- the authenticated owner's active `devices` rows;
+- the authenticated owner's active `fitness_profiles` row.
+
+It uses explicit column projections, deterministic device ordering, a fail-closed maximum of 50 active devices and one PostgreSQL read-only repeatable-read transaction.
+
+It excludes IDs, password hashes, session/token data, revisions, sync ownership metadata, device `lastSeenAt`, deleted rows and other users' records.
+
+This single projection is not invoked by export preparation or the optional route. It does not make the surface exportable and does not remove the global assembly blocker.
+
+Evidence: `docs/privacy/data-access-export-profile-projection.md`.
+
 ### Notice only
 
 Notice-only tables include:
@@ -142,7 +162,9 @@ They are not user export records merely because an account used search or lookup
 
 ## Field minimization
 
-Every table policy includes forbidden data classes. These exclusions are requirements for future adapters, not proof that adapters already exist.
+Every table policy includes forbidden data classes. These exclusions are requirements for every projection, not proof that all projections already exist.
+
+The profile/account projection implements an explicit allowlist before serialization. Remaining surfaces must follow the same pattern.
 
 High-risk exclusions include:
 
@@ -158,7 +180,7 @@ High-risk exclusions include:
 - reviewer and legal-hold authorization material;
 - other users' private fields.
 
-A future adapter must use an explicit allowlist. Removing a value after raw serialization is not an accepted minimization design.
+Removing a value after raw serialization is not an accepted minimization design.
 
 ## Failure semantics
 
@@ -170,7 +192,7 @@ Verifier/database unavailability returns `identity_reverification_unavailable` w
 
 A successfully re-verified request still returns `blocked` with unresolved issue codes, including:
 
-- assembly adapters not implemented;
+- complete multi-surface assembly adapters not implemented;
 - audit record not implemented;
 - rate-limit integration not implemented in an approved route composition;
 - secure delivery not implemented;
@@ -178,7 +200,7 @@ A successfully re-verified request still returns `blocked` with unresolved issue
 - mixed-policy projection review when required;
 - provider disposition evidence when required.
 
-The durable limiter source removes the storage-design blocker but does not activate the route or authorize assembly and delivery.
+The durable limiter and first allowlisted projection reduce source-design blockers but do not activate the route or authorize assembly and delivery.
 
 ## Required future backend work
 
@@ -187,15 +209,15 @@ Before a backend export route can be considered complete:
 1. Approve authenticated route composition, stable error codes and regional behavior.
 2. Bind session authentication and current-password verification to the same request lifecycle.
 3. Explicitly inject the durable per-account limiter in a separately reviewed deployed composition and validate its operational cleanup/monitoring.
-4. Implement table-specific ownership-safe repositories and field allowlists.
-5. Add deterministic ordering, pagination/snapshot semantics and maximum export size.
-6. Exclude secrets before serialization.
+4. Implement ownership-safe repositories and field allowlists for the remaining selected surfaces.
+5. Define multi-surface deterministic assembly, ordering, pagination/snapshot semantics and maximum export size.
+6. Exclude secrets before serialization for every surface.
 7. Define idempotency, duplicate requests and committed-response-loss behavior.
 8. Persist privacy-safe audit state without export contents or credentials.
 9. Decide synchronous response versus secure expiring/revocable delivery.
 10. Add provider/environment lifecycle evidence where external delivery is selected.
 11. Define cleanup of generated artifacts and failed jobs.
-12. Add PostgreSQL integration tests for cross-user isolation and malformed data.
+12. Add PostgreSQL integration tests for cross-user isolation and malformed data across every selected surface.
 
 ## Required mobile and review work
 
