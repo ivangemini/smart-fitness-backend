@@ -46,7 +46,10 @@ const workoutTemplateSnapshotSchema = z
     schemaVersion: z.literal(1),
     duration: boundedString(120),
     exercises: z.array(workoutTemplateExerciseSchema).max(500),
-    prescription: z.array(workoutTemplatePrescriptionSchema).max(2_000).optional(),
+    prescription: z
+      .array(workoutTemplatePrescriptionSchema)
+      .max(2_000)
+      .optional(),
     coachMetadata: workoutTemplateCoachMetadataSchema.optional(),
     isCustom: z.boolean(),
   })
@@ -115,7 +118,12 @@ const customExerciseSnapshotSchema = z
     instructions: boundedStringArray(200, 2_000),
     tips: boundedStringArray(200, 2_000),
     commonMistakes: boundedStringArray(200, 2_000),
-    estimatedSetupTime: z.number().finite().nonnegative().max(86_400).optional(),
+    estimatedSetupTime: z
+      .number()
+      .finite()
+      .nonnegative()
+      .max(86_400)
+      .optional(),
     notes: z.string().trim().max(5_000).optional(),
     source: z.enum(['user', 'imported', 'remote']),
     favorite: z.boolean(),
