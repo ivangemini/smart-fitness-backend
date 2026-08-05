@@ -8,12 +8,14 @@ import {
 } from '../src/privacy/data-access-export-preparation.js';
 import { DATA_ACCESS_EXPORT_PROFILE_SURFACE_ID } from '../src/privacy/data-access-export-profile-projection.js';
 import { DATA_ACCESS_EXPORT_PROGRESS_SURFACE_ID } from '../src/privacy/data-access-export-progress-projection.js';
+import { DATA_ACCESS_EXPORT_WORKOUTS_SURFACE_ID } from '../src/privacy/data-access-export-workouts-projection.js';
 
 const IMPLEMENTED_PROJECTION_SURFACE_IDS = [
   DATA_ACCESS_EXPORT_PROFILE_SURFACE_ID,
   DATA_ACCESS_EXPORT_PROGRESS_SURFACE_ID,
   DATA_ACCESS_EXPORT_HEALTH_SURFACE_ID,
   DATA_ACCESS_EXPORT_NUTRITION_SURFACE_ID,
+  DATA_ACCESS_EXPORT_WORKOUTS_SURFACE_ID,
 ] as const satisfies readonly DataAccessExportSurfaceId[];
 
 describe('data access export projection registry alignment', () => {
@@ -29,6 +31,7 @@ describe('data access export projection registry alignment', () => {
       'progress_measurements_and_weight',
       'limitations_recovery_and_safety_context',
       'nutrition_and_meal_data',
+      'workouts_programs_and_exercises',
     ]);
 
     for (const surfaceId of IMPLEMENTED_PROJECTION_SURFACE_IDS) {
