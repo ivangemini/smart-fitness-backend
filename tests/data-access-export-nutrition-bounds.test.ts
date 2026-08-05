@@ -44,8 +44,11 @@ runTests('data access export nutrition bounds', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
-    await pool.query('drop schema if exists public cascade; create schema public;');
+    if (!rows[0]?.exists)
+      await adminPool.query(`create database ${databaseName};`);
+    await pool.query(
+      'drop schema if exists public cascade; create schema public;',
+    );
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },
@@ -85,20 +88,23 @@ runTests('data access export nutrition bounds', () => {
     if (!database) throw new Error('Test database was not initialized');
     const userId = await createOwner();
     await database.db.insert(foodEntries).values(
-      Array.from({ length: DATA_ACCESS_EXPORT_MAX_FOOD_ENTRIES + 1 }, (_, index) => ({
-        userId,
-        name: `Food ${index}`,
-        source: 'manual' as const,
-        consumedAt: new Date(1_780_000_000_000 + index * 1_000),
-        mealType: 'snack',
-        quantity: 1,
-        unit: 'item',
-        calories: 1,
-        proteinGrams: 0,
-        carbsGrams: 0,
-        fatGrams: 0,
-        entryData: { schemaVersion: 1 as const },
-      })),
+      Array.from(
+        { length: DATA_ACCESS_EXPORT_MAX_FOOD_ENTRIES + 1 },
+        (_, index) => ({
+          userId,
+          name: `Food ${index}`,
+          source: 'manual' as const,
+          consumedAt: new Date(1_780_000_000_000 + index * 1_000),
+          mealType: 'snack',
+          quantity: 1,
+          unit: 'item',
+          calories: 1,
+          proteinGrams: 0,
+          carbsGrams: 0,
+          fatGrams: 0,
+          entryData: { schemaVersion: 1 as const },
+        }),
+      ),
     );
     await expect(repository().loadForUser(userId)).rejects.toMatchObject({
       name: ValidationRepositoryError.name,
@@ -110,28 +116,31 @@ runTests('data access export nutrition bounds', () => {
     if (!database) throw new Error('Test database was not initialized');
     const userId = await createOwner();
     await database.db.insert(mealTemplates).values(
-      Array.from({ length: DATA_ACCESS_EXPORT_MAX_MEAL_TEMPLATES + 1 }, (_, index) => ({
-        userId,
-        name: `Template ${index}`,
-        itemCount: 1,
-        templateData: {
-          schemaVersion: 1,
-          items: [
-            {
-              id: randomUUID(),
-              name: 'Item',
-              date: '2026-08-01',
-              mealType: 'breakfast',
-              calories: 1,
-              protein: 0,
-              carbs: 0,
-              fats: 0,
-              source: 'manual',
-              createdAt: '2026-08-01T00:00:00.000Z',
-            },
-          ],
-        },
-      })),
+      Array.from(
+        { length: DATA_ACCESS_EXPORT_MAX_MEAL_TEMPLATES + 1 },
+        (_, index) => ({
+          userId,
+          name: `Template ${index}`,
+          itemCount: 1,
+          templateData: {
+            schemaVersion: 1,
+            items: [
+              {
+                id: randomUUID(),
+                name: 'Item',
+                date: '2026-08-01',
+                mealType: 'breakfast',
+                calories: 1,
+                protein: 0,
+                carbs: 0,
+                fats: 0,
+                source: 'manual',
+                createdAt: '2026-08-01T00:00:00.000Z',
+              },
+            ],
+          },
+        }),
+      ),
     );
     await expect(repository().loadForUser(userId)).rejects.toMatchObject({
       name: ValidationRepositoryError.name,
@@ -143,18 +152,23 @@ runTests('data access export nutrition bounds', () => {
     if (!database) throw new Error('Test database was not initialized');
     const userId = await createOwner();
     await database.db.insert(nutritionTargets).values(
-      Array.from({ length: DATA_ACCESS_EXPORT_MAX_NUTRITION_TARGETS + 1 }, (_, index) => ({
-        userId,
-        effectiveFrom: new Date(1_780_000_000_000 + index * 1_000),
-        calories: 2_000,
-        proteinGrams: 150,
-        carbsGrams: 200,
-        fatGrams: 70,
-      })),
+      Array.from(
+        { length: DATA_ACCESS_EXPORT_MAX_NUTRITION_TARGETS + 1 },
+        (_, index) => ({
+          userId,
+          effectiveFrom: new Date(1_780_000_000_000 + index * 1_000),
+          calories: 2_000,
+          proteinGrams: 150,
+          carbsGrams: 200,
+          fatGrams: 70,
+        }),
+      ),
     );
     await expect(repository().loadForUser(userId)).rejects.toMatchObject({
       name: ValidationRepositoryError.name,
-      details: { maxNutritionTargets: DATA_ACCESS_EXPORT_MAX_NUTRITION_TARGETS },
+      details: {
+        maxNutritionTargets: DATA_ACCESS_EXPORT_MAX_NUTRITION_TARGETS,
+      },
     });
   });
 
@@ -166,7 +180,9 @@ runTests('data access export nutrition bounds', () => {
         { length: DATA_ACCESS_EXPORT_MAX_NUTRITION_LIBRARY_ITEMS + 1 },
         (_, index) => {
           const libraryId = `custom:${index}`;
-          const timestamp = new Date(1_780_000_000_000 + index * 1_000).toISOString();
+          const timestamp = new Date(
+            1_780_000_000_000 + index * 1_000,
+          ).toISOString();
           return {
             userId,
             libraryId,
