@@ -5,17 +5,16 @@ import type {
 } from '../privacy/data-access-export-coach-contract.js';
 import {
   invalidCoachExportResult,
-  isRecord,
   parseNutritionEnergy,
   parseNutritionMetrics,
   parseNutritionTotals,
   readBoolean,
   readEnum,
-  readInteger,
   readNullableString,
   readRecord,
   readString,
 } from './data-access-export-coach-parser-common.js';
+import { parseNutritionChanges } from './data-access-export-coach-nutrition-changes.js';
 import type { CoachExportOutcomePatch } from './data-access-export-coach-parser-types.js';
 
 const parseGuardrailStatus = (
@@ -77,7 +76,7 @@ const parseTargetProposal = (
       proposal.proposedTargets,
       'result.proposal.proposedTargets',
     ),
-    changes: parseNutritionTotals(
+    changes: parseNutritionChanges(
       proposal.changes,
       'result.proposal.changes',
     ),
