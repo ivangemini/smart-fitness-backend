@@ -7,10 +7,10 @@ Updated: 2026-08-05
 Coach export lifecycle-hardening baseline:
 
 - backend `main` before this slice: `ccea35967516b168e877e8803a8dd3c7c40c973d`;
-- mobile `main`: `6df2278614b296e782e4edffb6b4895e7176f3a6`;
+- mobile `main`: `b47f1d5ea6ccc8579165810c5efdec23b8329560`;
 - backend PR #168 merged the sixth registered source projection, `coach_reviews_proposals_and_run_history`;
-- no open mobile or backend pull requests existed before this branch was created;
-- the mobile implementation plan still records five ownership-safe projections and requires synchronization after this backend hardening.
+- mobile PR #447 synchronized the canonical roadmap, status, and handoff to six implemented projections;
+- backend PR #169 was the only open pull request during final continuation review.
 
 This file must be updated when a merged change materially alters the active roadmap package, supported surface list, blockers, repository baseline, or next safe action.
 
@@ -47,11 +47,13 @@ This hardening slice additionally:
 
 After this backend hardening merges:
 
-1. Synchronize mobile `docs/implementation-plan.md`, `docs/current-status.md`, and `docs/handoffs/latest.md` from five to six implemented projections.
-2. Re-check both repositories and open pull requests.
-3. The only remaining raw candidate surface is `social_relationships_and_account_activity`.
-4. Audit Social ownership and privacy semantics before implementation; separate authored-versus-received activity, other-user fields, relationship/block state, notifications, moderation/security records, and mixed-policy data.
+1. Re-check exact `main` in both repositories and open pull requests.
+2. Continue the only remaining raw candidate surface, `social_relationships_and_account_activity`, from the new backend `main`.
+3. Separate authored-versus-received activity, self-owned versus other-user fields, relationship and block state, notifications, moderation/security records, and mixed-policy data before implementation.
+4. Keep Social export owner-scoped, allowlisted, bounded, deterministic, and fail closed; do not expose internal IDs, private fields of other users, security/moderation internals, or raw notification payloads.
 5. After candidate projections, multi-surface assembly, audit/idempotency, pagination/snapshot semantics, secure delivery, and mobile integration remain separate reviewed scopes; do not infer authorization.
+
+No five-to-six roadmap synchronization remains outstanding; mobile PR #447 already completed it.
 
 Future P9-D work must remain owner-scoped, allowlisted, bounded, provider-neutral, and covered by cross-user, deletion, overflow, secret-exclusion, malformed-data, lifecycle-integrity, and snapshot-consistency tests.
 
