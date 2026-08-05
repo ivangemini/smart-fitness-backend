@@ -57,6 +57,23 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
       'Initiate receipt-enabled account deletion and query bounded status using the opaque request identity and secret.',
   },
   {
+    id: 'data_access_export_controls',
+    tables: ['data_access_export_attempt_limits'],
+    category: 'privacy_request_abuse_controls',
+    contains:
+      'Authenticated account ID, bounded policy key, fixed-window duration and start, capped attempt count and update timestamp. Passwords, sessions, tokens and request payloads are not stored.',
+    purpose:
+      'Atomic multi-instance throttling before current-password re-verification for the disabled-by-default data-access export preparation boundary.',
+    ownership: 'account_owned',
+    retention:
+      'One compact row per account and policy is reset in place for each fixed window. A maximum stale-row cleanup interval is not yet codified.',
+    deletion:
+      'Database cascade on account deletion. No production cleanup worker or deployed route composition is activated by this source boundary.',
+    transmission: ['internal_only'],
+    userControls:
+      'The authenticated user can initiate a structurally valid preparation attempt; the control row is not directly editable and is removed with account deletion.',
+  },
+  {
     id: 'private_fitness_and_profile',
     tables: [
       'fitness_profiles',

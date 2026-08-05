@@ -7,7 +7,9 @@ The executable source contract is:
 - `src/privacy/data-access-export-preparation.ts`;
 - `tests/data-access-export-preparation.test.ts`.
 
-This boundary prepares future authenticated data-access exports without adding an export route, executing database queries, generating an archive or selecting a delivery provider.
+This boundary prepares future authenticated data-access exports without executing database export queries, generating an archive or selecting a delivery provider.
+
+A separate durable PostgreSQL attempt limiter now exists in source, but it is not injected by the default production composition and no deployed route activation is authorized by this work.
 
 It does not make a legal determination about access rights, response deadlines, required export scope or regional applicability.
 
@@ -23,21 +25,22 @@ The source now provides:
 - explicit `candidate_export`, `notice_only`, `excluded_secret` and `not_account_scoped` dispositions;
 - same-invocation current-password re-verification through an injected verifier;
 - no reusable authorization token or persisted password proof;
+- a separately implemented durable multi-instance attempt limiter for optional route composition;
 - bounded internal issue codes for unresolved implementation and policy work.
 
-The source does not provide:
+The preparation service itself does not provide:
 
-- a public API endpoint;
-- table or repository queries;
+- ownership-safe table or repository queries;
 - field projection or serialization adapters;
 - export job persistence;
-- idempotency or rate-limit state;
-- audit records;
+- audit or idempotency records;
 - downloadable files;
 - email, object-storage or other delivery;
 - expiry or revocation of delivered material;
 - mobile-local data transformation;
 - public privacy copy.
+
+The optional route and durable limiter remain separate injectable boundaries. Default `createApp()` does not compose them, so no production endpoint is enabled.
 
 ## Request contract
 
@@ -103,11 +106,14 @@ Candidate tables include bounded user-facing data from:
 Notice-only tables include:
 
 - synchronization operations and conflicts;
+- data-access export attempt-control state;
 - Social anti-abuse state;
 - moderation and restriction records;
 - managed-media assets, cleanup operations, reviews, appeals, evidence exports and legal holds.
 
 These tables contain mixed-policy, security, third-party or internal lifecycle fields. A future response may need a bounded human-readable explanation or a reviewed subset, not raw records.
+
+The export-attempt limiter policy explicitly excludes anti-abuse state, internal rate-limit keys and account ownership identifiers from raw export output.
 
 ### Excluded secrets
 
@@ -144,6 +150,7 @@ High-risk exclusions include:
 - full idempotency keys;
 - raw sync payloads and internal revisions;
 - ownership and device identifiers;
+- privacy-request anti-abuse control state;
 - private object-storage keys;
 - moderation/provider payloads;
 - hidden model reasoning;
@@ -165,21 +172,21 @@ A successfully re-verified request still returns `blocked` with unresolved issue
 
 - assembly adapters not implemented;
 - audit record not implemented;
-- rate-limit integration not implemented;
+- rate-limit integration not implemented in an approved route composition;
 - secure delivery not implemented;
 - mobile companion export not implemented;
 - mixed-policy projection review when required;
 - provider disposition evidence when required.
 
-No preparation result authorizes data assembly or delivery.
+The durable limiter source removes the storage-design blocker but does not activate the route or authorize assembly and delivery.
 
 ## Required future backend work
 
 Before a backend export route can be considered complete:
 
-1. Define authenticated route schemas and stable error codes.
+1. Approve authenticated route composition, stable error codes and regional behavior.
 2. Bind session authentication and current-password verification to the same request lifecycle.
-3. Add bounded per-account rate limits and abuse controls.
+3. Explicitly inject the durable per-account limiter in a separately reviewed deployed composition and validate its operational cleanup/monitoring.
 4. Implement table-specific ownership-safe repositories and field allowlists.
 5. Add deterministic ordering, pagination/snapshot semantics and maximum export size.
 6. Exclude secrets before serialization.
@@ -209,6 +216,7 @@ Remaining work includes:
 
 This source slice does not authorize:
 
+- route activation in production or staging;
 - deployment or migration outside CI;
 - production or staging data access;
 - provider selection or credentials;

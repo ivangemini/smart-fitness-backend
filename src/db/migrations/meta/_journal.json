@@ -260,6 +260,13 @@
       "when": 1785852000000,
       "tag": "0036_account_deletion_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1785917400000,
+      "tag": "0037_data_access_export_attempt_limits",
+      "breakpoints": true
     }
   ]
 }

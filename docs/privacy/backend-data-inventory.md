@@ -11,6 +11,7 @@ The executable registry is `src/privacy/backend-data-inventory.ts`. `tests/backe
 | Group                       | Representative data                                                                                 | Ownership               | Deletion boundary                                                |
 | --------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------- |
 | Identity and authentication | Email, password hash, device/session metadata, refresh/reset token hashes                           | Account-owned           | Account cascade plus expiry/revocation paths                     |
+| Data access controls        | Account/policy key, fixed-window timestamps and capped export-preparation attempt count             | Account-owned           | In-place window reset and account cascade                        |
 | Fitness and profile         | Calculation inputs, weight, measurements, limitations, recovery check-ins                           | Account-owned           | Entity deletion/tombstones and account cascade                   |
 | Workouts                    | Templates, programs, custom exercises, completed sessions, sets, RPE and safety provenance          | Account-owned           | Entity-specific controls and account cascade                     |
 | Nutrition                   | Diary entries, meal templates, targets and account Nutrition library                                | Account-owned           | Entity-specific controls and account cascade                     |
@@ -31,6 +32,12 @@ The registry contains all current public PostgreSQL tables exactly once.
 The server stores password hashes, refresh-token hashes and password-reset token hashes rather than plaintext credentials or tokens. Access and refresh signing secrets remain environment-only and are not database fields.
 
 Expired/revoked session and reset-token cleanup intervals still need an explicit operational retention policy. Account deletion removes the owning user and cascaded authentication records.
+
+### Data-access export abuse controls
+
+The export-preparation attempt table stores only the authenticated account ID, a bounded policy key, fixed-window timing, a capped count and an update timestamp. It does not store the submitted password, session/token material, selected surfaces or request body.
+
+One compact row is reused per account and policy and resets in place when the fixed window changes. Account deletion cascades the row. A maximum stale-row cleanup interval is not yet codified, and the optional export route remains absent from default production composition.
 
 ### Fitness, nutrition and safety context
 
@@ -56,7 +63,7 @@ Legal holds are an exceptional destructive-cleanup block, not a generic indefini
 
 The authenticated account-deletion endpoint derives ownership from the active session and verifies the current password. The user row is deleted only after authentication succeeds.
 
-Current source uses ownership cascades for account-linked devices, sessions, private fitness/nutrition/workout records, synchronization state, Coach runs and Social records where declared. Object-storage cleanup remains an explicit workflow rather than assuming a database cascade deletes bytes from quarantine, moderation or delivery storage.
+Current source uses ownership cascades for account-linked devices, sessions, privacy-request attempt controls, private fitness/nutrition/workout records, synchronization state, Coach runs and Social records where declared. Object-storage cleanup remains an explicit workflow rather than assuming a database cascade deletes bytes from quarantine, moderation or delivery storage.
 
 Mixed policy-controlled tables require additional care:
 
