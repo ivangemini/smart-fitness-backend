@@ -61,9 +61,14 @@ It defines only the maximum future notification shape:
 
 Actor and target representation are always omitted. No actor ID/profile data, post/comment ID, target content, dedupe key, or delivery metadata may be exposed. Actor or target deletion, blocking, privacy changes, or inaccessibility have no representation effect because those entities are absent.
 
-Received-notification disclosure and notification source implementation remain blocked. Bounds, ordering, repeatable-read semantics, deleted-owner behavior, and PostgreSQL isolation evidence are not yet defined.
+Received-notification disclosure and notification source implementation remain blocked.
 
-Evidence: `docs/privacy/data-access-export-social-notification-disposition.md`.
+The separate source plan now defines active-owner/recipient selection, one read-only repeatable-read transaction, deterministic `created_at`/internal-ID ordering, internal tie-breaker exclusion, a 5,000-row fail-closed maximum, no silent truncation, closed type/target validation, and self-actor rejection. Deleted-owner, cross-user isolation, real overflow, and snapshot consistency remain future PostgreSQL evidence rather than implemented behavior.
+
+Evidence:
+
+- `docs/privacy/data-access-export-social-notification-disposition.md`;
+- `docs/privacy/data-access-export-social-notification-source-plan.md`.
 
 ## Snapshot and transaction rules
 
@@ -88,6 +93,7 @@ Implementation and decisions:
 - `src/privacy/data-access-export-social-audit.ts`;
 - `src/privacy/data-access-export-social-media-disposition.ts`;
 - `src/privacy/data-access-export-social-notification-disposition.ts`;
+- `src/privacy/data-access-export-social-notification-source-plan.ts`;
 - `src/repositories/data-access-export-social-snapshot-parser.ts`;
 - `src/repositories/data-access-export-social-records.ts`;
 - `src/repositories/data-access-export-social-repository.ts`;
@@ -112,9 +118,9 @@ The complete registered Social surface remains blocked on:
 - outgoing block counterpart representation while permanently excluding incoming blocks;
 - target representation for authored comments and reactions;
 - deleted, blocked, private, and inaccessible target semantics where target data exists;
-- deterministic bounds and snapshot semantics for every remaining table, including notifications.
+- deterministic bounds and snapshot semantics for the remaining graph/action tables.
 
-Managed media is conservatively assigned to a separate notice-only mixed-policy surface. Notification actor and target representation are resolved by omission. Neither decision authorizes a new source.
+Managed media is conservatively assigned to a separate notice-only mixed-policy surface. Notification actor/target representation and notification-specific source-plan semantics are resolved. These decisions do not authorize notification disclosure or a new source.
 
 No graph, action, received-activity, notification, or media source may be added to this output merely because own profile and own posts are bounded.
 
