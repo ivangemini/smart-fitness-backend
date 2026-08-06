@@ -4,13 +4,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, linux, x64, hermes-backend-ci]
     timeout-minutes: 25
     services:
       postgres:
@@ -20,7 +22,7 @@ jobs:
           POSTGRES_USER: smart_fitness
           POSTGRES_PASSWORD: smart_fitness_ci_password
         ports:
-          - 5432:5432
+          - 55432:5432
         options: >-
           --health-cmd "pg_isready -U smart_fitness -d smart_fitness_ci"
           --health-interval 5s
@@ -29,6 +31,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -82,9 +86,9 @@ jobs:
         id: config
         env:
           NODE_ENV: production
-          PORT: 3000
+          PORT: 39000
           HOST: 127.0.0.1
-          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55432/smart_fitness_ci
           AUTH_ACCESS_TOKEN_SECRET: ci-access-token-secret-at-least-32-characters
           AUTH_REFRESH_TOKEN_SECRET: ci-refresh-token-secret-at-least-32-characters
           CORS_ALLOWLIST: http://localhost:8081
@@ -115,7 +119,7 @@ jobs:
       - name: Apply all database migrations
         id: migrations
         env:
-          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55432/smart_fitness_ci
         run: npm run db:migrate > migrations.log 2>&1
 
       - name: Upload migration log
@@ -130,7 +134,7 @@ jobs:
       - name: Verify migration idempotency
         id: migrations-repeat
         env:
-          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55432/smart_fitness_ci
         run: npm run db:migrate > migrations-repeat.log 2>&1
 
       - name: Upload repeated migration log
@@ -145,7 +149,7 @@ jobs:
       - name: Validate migrated schema
         id: migration-test
         env:
-          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55432/smart_fitness_ci
         run: >-
           npx vitest run
           tests/migration.test.ts
@@ -175,7 +179,7 @@ jobs:
       - name: Validate social API against PostgreSQL
         id: social-api-test
         env:
-          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55432/smart_fitness_ci
         run: >-
           npx vitest run
           tests/social-profile.test.ts
@@ -219,7 +223,7 @@ jobs:
         id: sync-correctness-test
         env:
           NODE_ENV: test
-          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55432/smart_fitness_ci
           AUTH_ACCESS_TOKEN_SECRET: ci-access-token-secret-at-least-32-characters
           AUTH_REFRESH_TOKEN_SECRET: ci-refresh-token-secret-at-least-32-characters
         run: >-
@@ -259,9 +263,9 @@ jobs:
         id: startup
         env:
           NODE_ENV: production
-          PORT: 3000
+          PORT: 39000
           HOST: 127.0.0.1
-          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:5432/smart_fitness_ci
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55432/smart_fitness_ci
           AUTH_ACCESS_TOKEN_SECRET: ci-access-token-secret-at-least-32-characters
           AUTH_REFRESH_TOKEN_SECRET: ci-refresh-token-secret-at-least-32-characters
           CORS_ALLOWLIST: http://localhost:8081
@@ -274,7 +278,7 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl --fail --silent --show-error http://127.0.0.1:3000/health > health-response.json; then
+            if curl --fail --silent --show-error http://127.0.0.1:39000/health > health-response.json; then
               exit 0
             fi
             sleep 1

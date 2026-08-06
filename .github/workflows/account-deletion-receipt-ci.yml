@@ -4,13 +4,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, linux, x64, hermes-backend-ci]
     timeout-minutes: 10
     services:
       postgres:
@@ -20,7 +22,7 @@ jobs:
           POSTGRES_USER: smart_fitness
           POSTGRES_PASSWORD: smart_fitness_receipt_ci_password
         ports:
-          - 5432:5432
+          - 55433:5432
         options: >-
           --health-cmd "pg_isready -U smart_fitness -d smart_fitness_receipt_ci"
           --health-interval 5s
@@ -42,7 +44,7 @@ jobs:
       - name: Validate receipt migration, runtime, and purge
         env:
           NODE_ENV: test
-          DATABASE_URL: postgresql://smart_fitness:smart_fitness_receipt_ci_password@127.0.0.1:5432/smart_fitness_receipt_ci
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_receipt_ci_password@127.0.0.1:55433/smart_fitness_receipt_ci
         run: >-
           npx vitest run
           src/scripts/account-deletion-receipt-purge-worker.test.ts
