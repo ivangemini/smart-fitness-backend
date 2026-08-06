@@ -1,19 +1,20 @@
 # Smart Fitness Backend Current Status
 
-Updated: 2026-08-05
+Updated: 2026-08-06
 
 ## Verified repository baseline
 
-Verified before the Social notification source-plan slice:
+Verified before the Social notification source-plan slice, then refreshed after the CI infrastructure merge:
 
-- backend `main`: `f35a8c0b9a343ac759e1d617c7d088d599b0ed7a`;
-- mobile `main`: `ff65bc46459922c81531f2070789c0980fc55294`;
+- backend `main`: `053a037ae2dff3b9f62afdf2e3d71fae3e206c5b`;
+- mobile `main`: `9f850036142fd72bc8cb76a3beaf756989ad0b38`;
 - backend PR #170 added the executable Social ownership audit;
 - backend PR #171 added the bounded own-profile/own-post source without registering a complete Social projection;
 - backend PR #172 resolved managed-media disposition as separate notice-only mixed-policy data;
 - backend PR #173 resolved notification actor/target representation while preserving disclosure and source blocking;
 - mobile PR #452 synchronized the canonical roadmap to that decision;
-- no open mobile or backend pull requests existed before this branch.
+- backend PR #176 and mobile PR #453 moved required CI workflows to repository-level Hermes self-hosted runners;
+- backend PR #174 is the only open project pull request at this checkpoint.
 
 Always re-check both repositories and open pull requests before work. This file records a checkpoint, not a live Git query.
 
