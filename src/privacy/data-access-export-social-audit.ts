@@ -1,5 +1,6 @@
 import { SOCIAL_BLOCK_COUNTERPART_DECISION_ID } from './data-access-export-social-block-disposition.js';
 import { SOCIAL_BLOCK_SOURCE_PLAN_DECISION_ID } from './data-access-export-social-block-source-plan.js';
+import { SOCIAL_FOLLOW_INCOMING_DISCLOSURE_DECISION_ID } from './data-access-export-social-follow-disposition.js';
 import { SOCIAL_MANAGED_MEDIA_DECISION_ID } from './data-access-export-social-media-disposition.js';
 import {
   SOCIAL_NOTIFICATION_DECISION_ID,
@@ -66,18 +67,16 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
   }),
   rule({
     table: 'social_follows',
-    rowSelection: 'owner_is_actor_or_subject',
+    rowSelection: 'owner_is_actor_only',
     readiness: 'blocked_policy_decision',
     allowedDataClasses: ['relationship_direction', 'created_at'],
     excludedDataClasses: [
       'internal_primary_key',
       'account_ownership_ids',
+      'incoming_relationship',
       'counterpart_private_profile_fields',
     ],
-    unresolvedDecisions: [
-      'counterpart_identity_representation',
-      'incoming_relationship_third_party_disclosure',
-    ],
+    unresolvedDecisions: ['counterpart_identity_representation'],
   }),
   rule({
     table: 'social_follow_requests',
@@ -191,6 +190,7 @@ export const SOCIAL_EXPORT_RESOLVED_DECISIONS = [
   SOCIAL_NOTIFICATION_DISCLOSURE_DECISION_ID,
   SOCIAL_BLOCK_COUNTERPART_DECISION_ID,
   SOCIAL_BLOCK_SOURCE_PLAN_DECISION_ID,
+  SOCIAL_FOLLOW_INCOMING_DISCLOSURE_DECISION_ID,
 ] as const;
 
 export const SOCIAL_EXPORT_GLOBAL_BLOCKERS = [
