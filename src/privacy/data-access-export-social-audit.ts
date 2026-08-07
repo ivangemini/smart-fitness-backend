@@ -1,5 +1,8 @@
 import { SOCIAL_MANAGED_MEDIA_DECISION_ID } from './data-access-export-social-media-disposition.js';
-import { SOCIAL_NOTIFICATION_DECISION_ID } from './data-access-export-social-notification-disposition.js';
+import {
+  SOCIAL_NOTIFICATION_DECISION_ID,
+  SOCIAL_NOTIFICATION_DISCLOSURE_DECISION_ID,
+} from './data-access-export-social-notification-disposition.js';
 import { SOCIAL_NOTIFICATION_SOURCE_PLAN_DECISION_ID } from './data-access-export-social-notification-source-plan.js';
 
 export const SOCIAL_EXPORT_CANDIDATE_TABLES = [
@@ -23,7 +26,9 @@ export type SocialExportRowSelection =
   | 'owner_is_actor_or_subject';
 
 export type SocialExportReadiness =
-  'bounded_projection_ready' | 'blocked_policy_decision';
+  | 'bounded_projection_ready'
+  | 'blocked_policy_decision'
+  | 'permanently_excluded';
 
 export type SocialExportAuditRule = {
   table: SocialExportCandidateTable;
@@ -154,9 +159,12 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
   rule({
     table: 'social_notifications',
     rowSelection: 'owner_is_subject_only',
-    readiness: 'blocked_policy_decision',
-    allowedDataClasses: ['notification_type', 'read_at', 'created_at'],
+    readiness: 'permanently_excluded',
+    allowedDataClasses: [],
     excludedDataClasses: [
+      'notification_type',
+      'read_at',
+      'created_at',
       'internal_primary_key',
       'recipient_account_id',
       'actor_account_id',
@@ -167,8 +175,9 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
       'actor_display_representation',
       'target_display_representation',
       'internal_delivery_metadata',
+      'received_third_party_activity',
     ],
-    unresolvedDecisions: ['incoming_notification_third_party_disclosure'],
+    unresolvedDecisions: [],
   }),
 ];
 
@@ -176,11 +185,11 @@ export const SOCIAL_EXPORT_RESOLVED_DECISIONS = [
   SOCIAL_MANAGED_MEDIA_DECISION_ID,
   SOCIAL_NOTIFICATION_DECISION_ID,
   SOCIAL_NOTIFICATION_SOURCE_PLAN_DECISION_ID,
+  SOCIAL_NOTIFICATION_DISCLOSURE_DECISION_ID,
 ] as const;
 
 export const SOCIAL_EXPORT_GLOBAL_BLOCKERS = [
   'counterpart_identity_representation',
-  'third_party_received_activity_disclosure',
   'deleted_or_inaccessible_target_semantics',
   'deterministic_bounds_and_snapshot_semantics',
 ] as const;
