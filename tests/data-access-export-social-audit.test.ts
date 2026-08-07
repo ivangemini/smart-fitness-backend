@@ -12,6 +12,11 @@ import {
   SOCIAL_EXPORT_RESOLVED_DECISIONS,
 } from '../src/privacy/data-access-export-social-audit.js';
 import {
+  SOCIAL_BLOCK_COUNTERPART_DECISION_ID,
+  SOCIAL_BLOCK_DISPOSITION,
+  SOCIAL_BLOCK_REMAINING_BLOCKERS,
+} from '../src/privacy/data-access-export-social-block-disposition.js';
+import {
   SOCIAL_MANAGED_MEDIA_DECISION_ID,
   SOCIAL_MANAGED_MEDIA_DISPOSITION,
   SOCIAL_MANAGED_MEDIA_DISPOSITION_RULES,
@@ -56,17 +61,37 @@ describe('data access export Social audit contract', () => {
     expect(auditedTables).toEqual(registeredTables);
   });
 
-  it('never permits disclosure of incoming block relationships', () => {
+  it('omits outgoing block counterpart identity and never discloses incoming blocks', () => {
     const blockRule = SOCIAL_EXPORT_AUDIT_RULES.find(
       (rule) => rule.table === 'social_blocks',
     );
 
+    expect(SOCIAL_BLOCK_DISPOSITION).toMatchObject({
+      schemaVersion: 1,
+      decisionId: 'outgoing_block_counterpart_identity_omitted',
+      table: 'social_blocks',
+      rowSelection: 'owner_is_actor_only',
+      outgoingBlockDisclosure: 'candidate_owner_authored_activity',
+      incomingBlockDisclosure: 'permanently_excluded',
+      counterpartRepresentation: 'omit',
+      counterpartLifecycleSemantics: 'no_export_effect',
+      sourceImplementationAllowed: false,
+    });
+    expect(SOCIAL_BLOCK_REMAINING_BLOCKERS).toEqual([
+      'deterministic_bounds_and_snapshot_semantics',
+    ]);
     expect(blockRule).toMatchObject({
       rowSelection: 'owner_is_actor_only',
       readiness: 'blocked_policy_decision',
+      allowedDataClasses: ['outgoing_block_created_at'],
+      unresolvedDecisions: ['deterministic_bounds_and_snapshot_semantics'],
     });
-    expect(blockRule?.excludedDataClasses).toContain(
-      'incoming_block_relationship',
+    expect(blockRule?.excludedDataClasses).toEqual(
+      expect.arrayContaining([
+        'incoming_block_relationship',
+        'counterpart_identity',
+        'counterpart_private_profile_fields',
+      ]),
     );
   });
 
@@ -86,6 +111,7 @@ describe('data access export Social audit contract', () => {
       SOCIAL_NOTIFICATION_DECISION_ID,
       SOCIAL_NOTIFICATION_SOURCE_PLAN_DECISION_ID,
       SOCIAL_NOTIFICATION_DISCLOSURE_DECISION_ID,
+      SOCIAL_BLOCK_COUNTERPART_DECISION_ID,
     ]);
   });
 
