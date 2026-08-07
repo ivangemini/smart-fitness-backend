@@ -14,6 +14,7 @@ import {
 import {
   SOCIAL_BLOCK_COUNTERPART_DECISION_ID,
   SOCIAL_BLOCK_DISPOSITION,
+  SOCIAL_BLOCK_REMAINING_BLOCKERS,
 } from '../src/privacy/data-access-export-social-block-disposition.js';
 import {
   DATA_ACCESS_EXPORT_MAX_SOCIAL_BLOCKS,
@@ -78,6 +79,7 @@ describe('data access export Social audit contract', () => {
       counterpartRepresentation: 'omit',
       sourceImplementationAllowed: false,
     });
+    expect(SOCIAL_BLOCK_REMAINING_BLOCKERS).toEqual([]);
     expect(DATA_ACCESS_EXPORT_MAX_SOCIAL_BLOCKS).toBe(5_000);
     expect(SOCIAL_BLOCK_SOURCE_ORDER).toEqual([
       'created_at_asc',
