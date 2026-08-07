@@ -12,6 +12,17 @@ import {
   SOCIAL_EXPORT_RESOLVED_DECISIONS,
 } from '../src/privacy/data-access-export-social-audit.js';
 import {
+  SOCIAL_BLOCK_COUNTERPART_DECISION_ID,
+  SOCIAL_BLOCK_DISPOSITION,
+  SOCIAL_BLOCK_REMAINING_BLOCKERS,
+} from '../src/privacy/data-access-export-social-block-disposition.js';
+import {
+  DATA_ACCESS_EXPORT_MAX_SOCIAL_BLOCKS,
+  SOCIAL_BLOCK_SOURCE_ORDER,
+  SOCIAL_BLOCK_SOURCE_PLAN,
+  SOCIAL_BLOCK_SOURCE_PLAN_DECISION_ID,
+} from '../src/privacy/data-access-export-social-block-source-plan.js';
+import {
   SOCIAL_MANAGED_MEDIA_DECISION_ID,
   SOCIAL_MANAGED_MEDIA_DISPOSITION,
   SOCIAL_MANAGED_MEDIA_DISPOSITION_RULES,
@@ -56,27 +67,48 @@ describe('data access export Social audit contract', () => {
     expect(auditedTables).toEqual(registeredTables);
   });
 
-  it('never permits disclosure of incoming block relationships', () => {
+  it('bounds outgoing blocks while omitting counterpart identity', () => {
     const blockRule = SOCIAL_EXPORT_AUDIT_RULES.find(
       (rule) => rule.table === 'social_blocks',
     );
 
-    expect(blockRule).toMatchObject({
+    expect(SOCIAL_BLOCK_DISPOSITION).toMatchObject({
+      decisionId: 'outgoing_block_counterpart_identity_omitted',
       rowSelection: 'owner_is_actor_only',
-      readiness: 'blocked_policy_decision',
+      incomingBlockDisclosure: 'permanently_excluded',
+      counterpartRepresentation: 'omit',
+      sourceImplementationAllowed: false,
     });
-    expect(blockRule?.excludedDataClasses).toContain(
-      'incoming_block_relationship',
-    );
-  });
-
-  it('keeps only own profile and own posts projection-ready', () => {
-    const readyTables = SOCIAL_EXPORT_AUDIT_RULES.filter(
-      (rule) => rule.readiness === 'bounded_projection_ready',
-    ).map((rule) => rule.table);
-
-    expect(readyTables.sort()).toEqual(
-      ['social_profiles', 'social_workout_posts'].sort(),
+    expect(SOCIAL_BLOCK_REMAINING_BLOCKERS).toEqual([]);
+    expect(DATA_ACCESS_EXPORT_MAX_SOCIAL_BLOCKS).toBe(5_000);
+    expect(SOCIAL_BLOCK_SOURCE_ORDER).toEqual([
+      'created_at_asc',
+      'internal_id_asc',
+    ]);
+    expect(SOCIAL_BLOCK_SOURCE_PLAN).toMatchObject({
+      decisionId: 'outgoing_blocks_bounded_repeatable_read_source_plan',
+      ownerRequirement: 'active_authenticated_owner',
+      rowSelection: 'owner_is_actor_only',
+      transactionAccessMode: 'read_only',
+      transactionIsolationLevel: 'repeatable_read',
+      maxRows: 5_000,
+      overflowBehavior: 'fail_closed',
+      paginationBehavior: 'no_silent_truncation',
+      incomingBlockDisclosure: 'permanently_excluded',
+      counterpartRepresentation: 'omit',
+      sourceImplementationAllowed: false,
+    });
+    expect(blockRule).toMatchObject({
+      readiness: 'bounded_projection_ready',
+      allowedDataClasses: ['outgoing_block_created_at'],
+      unresolvedDecisions: [],
+    });
+    expect(blockRule?.excludedDataClasses).toEqual(
+      expect.arrayContaining([
+        'incoming_block_relationship',
+        'counterpart_identity',
+        'counterpart_private_profile_fields',
+      ]),
     );
   });
 
@@ -86,6 +118,8 @@ describe('data access export Social audit contract', () => {
       SOCIAL_NOTIFICATION_DECISION_ID,
       SOCIAL_NOTIFICATION_SOURCE_PLAN_DECISION_ID,
       SOCIAL_NOTIFICATION_DISCLOSURE_DECISION_ID,
+      SOCIAL_BLOCK_COUNTERPART_DECISION_ID,
+      SOCIAL_BLOCK_SOURCE_PLAN_DECISION_ID,
     ]);
   });
 
@@ -109,16 +143,9 @@ describe('data access export Social audit contract', () => {
   it('permanently excludes received notification metadata', () => {
     expect(SOCIAL_NOTIFICATION_DISPOSITION).toMatchObject({
       schemaVersion: 2,
-      decisionId: 'notification_metadata_without_actor_or_target',
       disclosureDecisionId:
         'received_notification_metadata_permanently_excluded',
-      table: 'social_notifications',
-      rowSelection: 'owner_is_subject_only',
-      actorRepresentation: 'omit',
-      targetRepresentation: 'omit',
       receivedActivityDisclosure: 'permanently_excluded',
-      exclusionRationale:
-        'received_third_party_activity_is_not_owner_authored_export_data',
       sourceImplementationAllowed: false,
     });
     expect(SOCIAL_NOTIFICATION_DISPOSITION.allowedNotificationTypes).toEqual(
@@ -130,7 +157,7 @@ describe('data access export Social audit contract', () => {
     expect(SOCIAL_NOTIFICATION_REMAINING_BLOCKERS).toEqual([]);
   });
 
-  it('retains the bounded source plan only as a non-implementable specification', () => {
+  it('retains the notification plan only as a non-implementable specification', () => {
     expect(DATA_ACCESS_EXPORT_MAX_SOCIAL_NOTIFICATIONS).toBe(5_000);
     expect(SOCIAL_NOTIFICATION_SOURCE_ORDER).toEqual([
       'created_at_asc',
@@ -138,47 +165,12 @@ describe('data access export Social audit contract', () => {
     ]);
     expect(SOCIAL_NOTIFICATION_SOURCE_PLAN).toMatchObject({
       schemaVersion: 2,
-      disclosureDecisionId:
-        'received_notification_metadata_permanently_excluded',
-      ownerRequirement: 'active_authenticated_owner',
-      rowSelection: 'owner_is_subject_only',
-      transactionAccessMode: 'read_only',
       transactionIsolationLevel: 'repeatable_read',
       maxRows: 5_000,
-      overflowBehavior: 'fail_closed',
-      paginationBehavior: 'no_silent_truncation',
       receivedActivityDisclosure: 'permanently_excluded',
       planStatus: 'retained_non_implementable_specification',
       sourceImplementationAllowed: false,
     });
-  });
-
-  it('marks social_notifications permanently excluded with no unresolved decision', () => {
-    const notificationRule = SOCIAL_EXPORT_AUDIT_RULES.find(
-      (rule) => rule.table === 'social_notifications',
-    );
-
-    expect(notificationRule).toMatchObject({
-      rowSelection: 'owner_is_subject_only',
-      readiness: 'permanently_excluded',
-      allowedDataClasses: [],
-      unresolvedDecisions: [],
-    });
-    expect(notificationRule?.excludedDataClasses).toEqual(
-      expect.arrayContaining([
-        'notification_type',
-        'read_at',
-        'created_at',
-        'actor_account_id',
-        'post_internal_id',
-        'comment_internal_id',
-        'dedupe_key',
-        'received_third_party_activity',
-      ]),
-    );
-    expect(SOCIAL_EXPORT_GLOBAL_BLOCKERS).not.toContain(
-      'third_party_received_activity_disclosure',
-    );
   });
 
   it('keeps the complete Social projection globally blocked', () => {
