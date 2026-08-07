@@ -1,0 +1,144 @@
+name: Backend PostgreSQL CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'drizzle/**'
+      - 'src/db/**'
+      - 'src/schema/**'
+      - 'src/repositories/**'
+      - 'src/sync/**'
+      - 'src/social/**'
+      - 'src/**/sync*.ts'
+      - 'src/**/social*.ts'
+      - 'tests/*migration*.test.ts'
+      - 'tests/*postgres*.test.ts'
+      - 'tests/social*.test.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/postgres-ci.yml'
+  pull_request:
+    paths:
+      - 'drizzle/**'
+      - 'src/db/**'
+      - 'src/schema/**'
+      - 'src/repositories/**'
+      - 'src/sync/**'
+      - 'src/social/**'
+      - 'src/**/sync*.ts'
+      - 'src/**/social*.ts'
+      - 'tests/*migration*.test.ts'
+      - 'tests/*postgres*.test.ts'
+      - 'tests/social*.test.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/postgres-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-postgres-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: smart_fitness_ci
+          POSTGRES_USER: smart_fitness
+          POSTGRES_PASSWORD: smart_fitness_ci_password
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U smart_fitness -d smart_fitness_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55432/smart_fitness_ci
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply all database migrations
+        run: npm run db:migrate
+
+      - name: Verify migration idempotency
+        run: npm run db:migrate
+
+      - name: Validate migrated schema
+        run: >-
+          npx vitest run
+          tests/migration.test.ts
+          tests/sync-idempotency-scope-migration.test.ts
+          tests/social-content-moderation-migration.test.ts
+          tests/social-media-assets-migration.test.ts
+          tests/social-media-private-quarantine-migration.test.ts
+          tests/social-media-normalization-moderation-migration.test.ts
+          tests/social-media-approved-delivery-migration.test.ts
+          tests/social-profile-managed-avatar-migration.test.ts
+          tests/social-workout-post-media-migration.test.ts
+          tests/social-media-review-migration.test.ts
+          tests/social-media-review-evidence-migration.test.ts
+          tests/social-media-retention-cleanup.test.ts
+          --maxWorkers=1 --no-file-parallelism
+
+      - name: Validate social API against PostgreSQL
+        run: >-
+          npx vitest run
+          tests/social-profile.test.ts
+          tests/social-follow-graph.test.ts
+          tests/social-profile-relationship-visibility.test.ts
+          tests/social-relationship-lists.test.ts
+          tests/social-workout-posts.test.ts
+          tests/social-following-feed.test.ts
+          tests/social-workout-reactions.test.ts
+          tests/social-workout-comments.test.ts
+          tests/social-notifications.test.ts
+          tests/social-write-rate-limits.test.ts
+          tests/social-reports.test.ts
+          tests/social-report-evidence.test.ts
+          tests/social-moderation.test.ts
+          tests/social-moderation-restrictions.test.ts
+          tests/social-content-moderation-api.test.ts
+          tests/social-content-moderation-surfaces.test.ts
+          tests/social-media-upload-api.test.ts
+          tests/social-media-moderation-worker.test.ts
+          tests/social-media-delivery-worker.test.ts
+          tests/social-media-review.test.ts
+          tests/social-media-appeals.test.ts
+          tests/social-media-review-evidence.test.ts
+          tests/social-media-retention-cleanup.test.ts
+          tests/social-managed-avatar-profile.test.ts
+          tests/social-workout-post-media.test.ts
+          --maxWorkers=1 --no-file-parallelism
+
+      - name: Validate sync correctness against PostgreSQL
+        env:
+          NODE_ENV: test
+          AUTH_ACCESS_TOKEN_SECRET: ci-access-token-secret-at-least-32-characters
+          AUTH_REFRESH_TOKEN_SECRET: ci-refresh-token-secret-at-least-32-characters
+        run: >-
+          npx vitest run
+          tests/sync-conflict-resolution-postgres.test.ts
+          tests/sync-conflict-resolution-api-postgres.test.ts
+          tests/sync-idempotency-postgres.test.ts
+          tests/sync-transaction-rollback-postgres.test.ts
+          --maxWorkers=1 --no-file-parallelism
