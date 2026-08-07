@@ -2,9 +2,7 @@ export const SOCIAL_BLOCK_DISPOSITION_SCHEMA_VERSION = 1 as const;
 export const SOCIAL_BLOCK_COUNTERPART_DECISION_ID =
   'outgoing_block_counterpart_identity_omitted' as const;
 
-export const SOCIAL_BLOCK_REMAINING_BLOCKERS = [
-  'deterministic_bounds_and_snapshot_semantics',
-] as const;
+export const SOCIAL_BLOCK_REMAINING_BLOCKERS = [] as const;
 
 export type SocialBlockDisposition = {
   schemaVersion: typeof SOCIAL_BLOCK_DISPOSITION_SCHEMA_VERSION;
