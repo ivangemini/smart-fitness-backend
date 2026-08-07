@@ -30,8 +30,7 @@ export type SocialNotificationDisposition = {
   actorLifecycleSemantics: 'no_export_effect';
   targetLifecycleSemantics: 'no_export_effect';
   receivedActivityDisclosure: 'permanently_excluded';
-  exclusionRationale:
-    | 'received_third_party_activity_is_not_owner_authored_export_data';
+  exclusionRationale: 'received_third_party_activity_is_not_owner_authored_export_data';
   remainingBlockers: typeof SOCIAL_NOTIFICATION_REMAINING_BLOCKERS;
   sourceImplementationAllowed: false;
 };
