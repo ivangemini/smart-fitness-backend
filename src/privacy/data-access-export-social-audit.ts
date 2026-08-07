@@ -1,3 +1,4 @@
+import { SOCIAL_BLOCK_COUNTERPART_DECISION_ID } from './data-access-export-social-block-disposition.js';
 import { SOCIAL_MANAGED_MEDIA_DECISION_ID } from './data-access-export-social-media-disposition.js';
 import {
   SOCIAL_NOTIFICATION_DECISION_ID,
@@ -102,9 +103,10 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
       'internal_primary_key',
       'account_ownership_ids',
       'incoming_block_relationship',
+      'counterpart_identity',
       'counterpart_private_profile_fields',
     ],
-    unresolvedDecisions: ['blocked_counterpart_identity_representation'],
+    unresolvedDecisions: ['deterministic_bounds_and_snapshot_semantics'],
   }),
   rule({
     table: 'social_workout_posts',
@@ -186,6 +188,7 @@ export const SOCIAL_EXPORT_RESOLVED_DECISIONS = [
   SOCIAL_NOTIFICATION_DECISION_ID,
   SOCIAL_NOTIFICATION_SOURCE_PLAN_DECISION_ID,
   SOCIAL_NOTIFICATION_DISCLOSURE_DECISION_ID,
+  SOCIAL_BLOCK_COUNTERPART_DECISION_ID,
 ] as const;
 
 export const SOCIAL_EXPORT_GLOBAL_BLOCKERS = [
