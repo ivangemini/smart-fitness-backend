@@ -28,6 +28,11 @@ import {
   SOCIAL_FOLLOW_REMAINING_BLOCKERS,
 } from '../src/privacy/data-access-export-social-follow-disposition.js';
 import {
+  SOCIAL_FOLLOW_REQUEST_DISPOSITION,
+  SOCIAL_FOLLOW_REQUEST_INCOMING_DISCLOSURE_DECISION_ID,
+  SOCIAL_FOLLOW_REQUEST_REMAINING_BLOCKERS,
+} from '../src/privacy/data-access-export-social-follow-request-disposition.js';
+import {
   SOCIAL_MANAGED_MEDIA_DECISION_ID,
   SOCIAL_MANAGED_MEDIA_DISPOSITION,
   SOCIAL_MANAGED_MEDIA_DISPOSITION_RULES,
@@ -97,6 +102,35 @@ describe('data access export Social audit contract', () => {
     expect(followRule?.excludedDataClasses).toContain('incoming_relationship');
   });
 
+  it('permanently excludes incoming follow requests', () => {
+    const requestRule = SOCIAL_EXPORT_AUDIT_RULES.find(
+      (rule) => rule.table === 'social_follow_requests',
+    );
+
+    expect(SOCIAL_FOLLOW_REQUEST_DISPOSITION).toMatchObject({
+      decisionId: 'incoming_follow_requests_permanently_excluded',
+      rowSelection: 'owner_is_actor_only',
+      outgoingRequestDisclosure: 'candidate_owner_authored_activity',
+      incomingRequestDisclosure: 'permanently_excluded',
+      sourceImplementationAllowed: false,
+    });
+    expect(SOCIAL_FOLLOW_REQUEST_REMAINING_BLOCKERS).toEqual([
+      'counterpart_identity_representation',
+      'resolved_request_history_semantics',
+      'deterministic_bounds_and_snapshot_semantics',
+    ]);
+    expect(requestRule).toMatchObject({
+      rowSelection: 'owner_is_actor_only',
+      readiness: 'blocked_policy_decision',
+      allowedDataClasses: ['relationship_direction', 'created_at', 'updated_at'],
+      unresolvedDecisions: [
+        'counterpart_identity_representation',
+        'resolved_request_history_semantics',
+      ],
+    });
+    expect(requestRule?.excludedDataClasses).toContain('incoming_request');
+  });
+
   it('bounds outgoing blocks while omitting counterpart identity', () => {
     const blockRule = SOCIAL_EXPORT_AUDIT_RULES.find(
       (rule) => rule.table === 'social_blocks',
@@ -151,6 +185,7 @@ describe('data access export Social audit contract', () => {
       SOCIAL_BLOCK_COUNTERPART_DECISION_ID,
       SOCIAL_BLOCK_SOURCE_PLAN_DECISION_ID,
       SOCIAL_FOLLOW_INCOMING_DISCLOSURE_DECISION_ID,
+      SOCIAL_FOLLOW_REQUEST_INCOMING_DISCLOSURE_DECISION_ID,
     ]);
   });
 
