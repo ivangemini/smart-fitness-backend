@@ -23,6 +23,11 @@ import {
   SOCIAL_BLOCK_SOURCE_PLAN_DECISION_ID,
 } from '../src/privacy/data-access-export-social-block-source-plan.js';
 import {
+  SOCIAL_FOLLOW_DISPOSITION,
+  SOCIAL_FOLLOW_INCOMING_DISCLOSURE_DECISION_ID,
+  SOCIAL_FOLLOW_REMAINING_BLOCKERS,
+} from '../src/privacy/data-access-export-social-follow-disposition.js';
+import {
   SOCIAL_MANAGED_MEDIA_DECISION_ID,
   SOCIAL_MANAGED_MEDIA_DISPOSITION,
   SOCIAL_MANAGED_MEDIA_DISPOSITION_RULES,
@@ -65,6 +70,31 @@ describe('data access export Social audit contract', () => {
     expect(new Set(auditedTables).size).toBe(auditedTables.length);
     expect(auditedTables).toEqual([...SOCIAL_EXPORT_CANDIDATE_TABLES].sort());
     expect(auditedTables).toEqual(registeredTables);
+  });
+
+  it('permanently excludes incoming follow relationships', () => {
+    const followRule = SOCIAL_EXPORT_AUDIT_RULES.find(
+      (rule) => rule.table === 'social_follows',
+    );
+
+    expect(SOCIAL_FOLLOW_DISPOSITION).toMatchObject({
+      decisionId: 'incoming_follow_relationships_permanently_excluded',
+      rowSelection: 'owner_is_actor_only',
+      outgoingRelationshipDisclosure: 'candidate_owner_authored_activity',
+      incomingRelationshipDisclosure: 'permanently_excluded',
+      sourceImplementationAllowed: false,
+    });
+    expect(SOCIAL_FOLLOW_REMAINING_BLOCKERS).toEqual([
+      'counterpart_identity_representation',
+      'deterministic_bounds_and_snapshot_semantics',
+    ]);
+    expect(followRule).toMatchObject({
+      rowSelection: 'owner_is_actor_only',
+      readiness: 'blocked_policy_decision',
+      allowedDataClasses: ['relationship_direction', 'created_at'],
+      unresolvedDecisions: ['counterpart_identity_representation'],
+    });
+    expect(followRule?.excludedDataClasses).toContain('incoming_relationship');
   });
 
   it('bounds outgoing blocks while omitting counterpart identity', () => {
@@ -120,6 +150,7 @@ describe('data access export Social audit contract', () => {
       SOCIAL_NOTIFICATION_DISCLOSURE_DECISION_ID,
       SOCIAL_BLOCK_COUNTERPART_DECISION_ID,
       SOCIAL_BLOCK_SOURCE_PLAN_DECISION_ID,
+      SOCIAL_FOLLOW_INCOMING_DISCLOSURE_DECISION_ID,
     ]);
   });
 
