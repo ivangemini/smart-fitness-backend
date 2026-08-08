@@ -27,11 +27,13 @@ import {
   SOCIAL_BLOCK_SOURCE_PLAN_DECISION_ID,
 } from '../src/privacy/data-access-export-social-block-source-plan.js';
 import {
+  SOCIAL_FOLLOW_COUNTERPART_DECISION_ID,
   SOCIAL_FOLLOW_DISPOSITION,
   SOCIAL_FOLLOW_INCOMING_DISCLOSURE_DECISION_ID,
   SOCIAL_FOLLOW_REMAINING_BLOCKERS,
 } from '../src/privacy/data-access-export-social-follow-disposition.js';
 import {
+  SOCIAL_FOLLOW_REQUEST_COUNTERPART_DECISION_ID,
   SOCIAL_FOLLOW_REQUEST_DISPOSITION,
   SOCIAL_FOLLOW_REQUEST_HISTORY_DECISION_ID,
   SOCIAL_FOLLOW_REQUEST_INCOMING_DISCLOSURE_DECISION_ID,
@@ -83,61 +85,69 @@ describe('data access export Social audit contract', () => {
     expect(auditedTables).toEqual(registeredTables);
   });
 
-  it('permanently excludes incoming follow relationships', () => {
+  it('permanently excludes incoming follow relationships and omits counterpart identity', () => {
     const followRule = SOCIAL_EXPORT_AUDIT_RULES.find(
       (rule) => rule.table === 'social_follows',
     );
 
     expect(SOCIAL_FOLLOW_DISPOSITION).toMatchObject({
+      schemaVersion: 2,
       decisionId: 'incoming_follow_relationships_permanently_excluded',
+      counterpartDecisionId: 'outgoing_follow_counterpart_identity_omitted',
       rowSelection: 'owner_is_actor_only',
       outgoingRelationshipDisclosure: 'candidate_owner_authored_activity',
       incomingRelationshipDisclosure: 'permanently_excluded',
+      counterpartRepresentation: 'omit',
       sourceImplementationAllowed: false,
     });
     expect(SOCIAL_FOLLOW_REMAINING_BLOCKERS).toEqual([
-      'counterpart_identity_representation',
       'deterministic_bounds_and_snapshot_semantics',
     ]);
     expect(followRule).toMatchObject({
       rowSelection: 'owner_is_actor_only',
-      readiness: 'blocked_policy_decision',
+      readiness: 'blocked_source_plan',
       allowedDataClasses: ['relationship_direction', 'created_at'],
-      unresolvedDecisions: ['counterpart_identity_representation'],
+      unresolvedDecisions: [],
     });
-    expect(followRule?.excludedDataClasses).toContain('incoming_relationship');
+    expect(followRule?.excludedDataClasses).toEqual(
+      expect.arrayContaining(['incoming_relationship', 'counterpart_identity']),
+    );
   });
 
-  it('permanently excludes incoming follow requests', () => {
+  it('permanently excludes incoming follow requests and omits counterpart identity', () => {
     const requestRule = SOCIAL_EXPORT_AUDIT_RULES.find(
       (rule) => rule.table === 'social_follow_requests',
     );
 
     expect(SOCIAL_FOLLOW_REQUEST_DISPOSITION).toMatchObject({
+      schemaVersion: 3,
       decisionId: 'incoming_follow_requests_permanently_excluded',
+      counterpartDecisionId:
+        'outgoing_follow_request_counterpart_identity_omitted',
       rowSelection: 'owner_is_actor_only',
       outgoingRequestDisclosure: 'candidate_owner_authored_activity',
       incomingRequestDisclosure: 'permanently_excluded',
+      counterpartRepresentation: 'omit',
       sourceImplementationAllowed: false,
     });
     expect(SOCIAL_FOLLOW_REQUEST_REMAINING_BLOCKERS).toEqual([
-      'counterpart_identity_representation',
       'deterministic_bounds_and_snapshot_semantics',
     ]);
     expect(requestRule).toMatchObject({
       rowSelection: 'owner_is_actor_only',
-      readiness: 'blocked_policy_decision',
+      readiness: 'blocked_source_plan',
       allowedDataClasses: [
         'relationship_direction',
         'created_at',
         'updated_at',
       ],
-      unresolvedDecisions: ['counterpart_identity_representation'],
+      unresolvedDecisions: [],
     });
     expect(requestRule?.excludedDataClasses).toEqual(
       expect.arrayContaining([
         'incoming_request',
         'resolved_or_removed_request_history',
+        'counterpart_identity',
       ]),
     );
   });
@@ -196,8 +206,10 @@ describe('data access export Social audit contract', () => {
       SOCIAL_BLOCK_COUNTERPART_DECISION_ID,
       SOCIAL_BLOCK_SOURCE_PLAN_DECISION_ID,
       SOCIAL_FOLLOW_INCOMING_DISCLOSURE_DECISION_ID,
+      SOCIAL_FOLLOW_COUNTERPART_DECISION_ID,
       SOCIAL_FOLLOW_REQUEST_INCOMING_DISCLOSURE_DECISION_ID,
       SOCIAL_FOLLOW_REQUEST_HISTORY_DECISION_ID,
+      SOCIAL_FOLLOW_REQUEST_COUNTERPART_DECISION_ID,
       SOCIAL_POST_DELETED_HISTORY_DECISION_ID,
       SOCIAL_ACTIVITY_TARGET_REFERENCE_DECISION_ID,
       SOCIAL_ACTIVITY_TARGET_LIFECYCLE_DECISION_ID,
@@ -254,13 +266,10 @@ describe('data access export Social audit contract', () => {
     });
   });
 
-  it('keeps the complete Social projection globally blocked', () => {
-    expect(SOCIAL_EXPORT_GLOBAL_BLOCKERS).toContain(
-      'counterpart_identity_representation',
-    );
-    expect(SOCIAL_EXPORT_GLOBAL_BLOCKERS).toContain(
+  it('keeps the complete Social projection globally source-plan blocked', () => {
+    expect(SOCIAL_EXPORT_GLOBAL_BLOCKERS).toEqual([
       'deterministic_bounds_and_snapshot_semantics',
-    );
+    ]);
     expect(SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_ALLOWED).toBe(false);
   });
 });

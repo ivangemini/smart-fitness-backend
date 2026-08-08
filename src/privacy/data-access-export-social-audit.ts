@@ -4,8 +4,12 @@ import {
 } from './data-access-export-social-activity-target-disposition.js';
 import { SOCIAL_BLOCK_COUNTERPART_DECISION_ID } from './data-access-export-social-block-disposition.js';
 import { SOCIAL_BLOCK_SOURCE_PLAN_DECISION_ID } from './data-access-export-social-block-source-plan.js';
-import { SOCIAL_FOLLOW_INCOMING_DISCLOSURE_DECISION_ID } from './data-access-export-social-follow-disposition.js';
 import {
+  SOCIAL_FOLLOW_COUNTERPART_DECISION_ID,
+  SOCIAL_FOLLOW_INCOMING_DISCLOSURE_DECISION_ID,
+} from './data-access-export-social-follow-disposition.js';
+import {
+  SOCIAL_FOLLOW_REQUEST_COUNTERPART_DECISION_ID,
   SOCIAL_FOLLOW_REQUEST_HISTORY_DECISION_ID,
   SOCIAL_FOLLOW_REQUEST_INCOMING_DISCLOSURE_DECISION_ID,
 } from './data-access-export-social-follow-request-disposition.js';
@@ -78,29 +82,31 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
   rule({
     table: 'social_follows',
     rowSelection: 'owner_is_actor_only',
-    readiness: 'blocked_policy_decision',
+    readiness: 'blocked_source_plan',
     allowedDataClasses: ['relationship_direction', 'created_at'],
     excludedDataClasses: [
       'internal_primary_key',
       'account_ownership_ids',
       'incoming_relationship',
+      'counterpart_identity',
       'counterpart_private_profile_fields',
     ],
-    unresolvedDecisions: ['counterpart_identity_representation'],
+    unresolvedDecisions: [],
   }),
   rule({
     table: 'social_follow_requests',
     rowSelection: 'owner_is_actor_only',
-    readiness: 'blocked_policy_decision',
+    readiness: 'blocked_source_plan',
     allowedDataClasses: ['relationship_direction', 'created_at', 'updated_at'],
     excludedDataClasses: [
       'internal_primary_key',
       'account_ownership_ids',
       'incoming_request',
       'resolved_or_removed_request_history',
+      'counterpart_identity',
       'counterpart_private_profile_fields',
     ],
-    unresolvedDecisions: ['counterpart_identity_representation'],
+    unresolvedDecisions: [],
   }),
   rule({
     table: 'social_blocks',
@@ -201,15 +207,16 @@ export const SOCIAL_EXPORT_RESOLVED_DECISIONS = [
   SOCIAL_BLOCK_COUNTERPART_DECISION_ID,
   SOCIAL_BLOCK_SOURCE_PLAN_DECISION_ID,
   SOCIAL_FOLLOW_INCOMING_DISCLOSURE_DECISION_ID,
+  SOCIAL_FOLLOW_COUNTERPART_DECISION_ID,
   SOCIAL_FOLLOW_REQUEST_INCOMING_DISCLOSURE_DECISION_ID,
   SOCIAL_FOLLOW_REQUEST_HISTORY_DECISION_ID,
+  SOCIAL_FOLLOW_REQUEST_COUNTERPART_DECISION_ID,
   SOCIAL_POST_DELETED_HISTORY_DECISION_ID,
   SOCIAL_ACTIVITY_TARGET_REFERENCE_DECISION_ID,
   SOCIAL_ACTIVITY_TARGET_LIFECYCLE_DECISION_ID,
 ] as const;
 
 export const SOCIAL_EXPORT_GLOBAL_BLOCKERS = [
-  'counterpart_identity_representation',
   'deterministic_bounds_and_snapshot_semantics',
 ] as const;
 
