@@ -1,0 +1,86 @@
+name: Export Snapshot Refactor
+
+on:
+  push:
+    branches:
+      - roadmap/p9d-export-snapshot-aware-sources
+
+permissions:
+  contents: write
+
+jobs:
+  refactor:
+    if: ${{ !contains(github.event.head_commit.message, '[snapshot-refactor]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: roadmap/p9d-export-snapshot-aware-sources
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply exact transaction-shell refactor
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          files = [
+              'src/repositories/data-access-export-profile-repository.ts',
+              'src/repositories/data-access-export-workouts-repository.ts',
+              'src/repositories/data-access-export-nutrition-repository.ts',
+              'src/repositories/data-access-export-progress-repository.ts',
+              'src/repositories/data-access-export-health-repository.ts',
+              'src/repositories/data-access-export-coach-repository.ts',
+              'src/repositories/data-access-export-social-complete-repository.ts',
+          ]
+
+          old_shell = '''this.db.transaction(async (transaction) => {\n          await transaction.execute(\n            sql`set transaction isolation level repeatable read read only`,\n          );\n'''
+          new_shell = '''this.inDataAccessExportSnapshot(async (transaction) => {\n'''
+
+          for filename in files:
+              path = Path(filename)
+              text = path.read_text()
+              if text.count("import { BaseRepository } from './base.js';") != 1:
+                  raise SystemExit(f'{filename}: BaseRepository import mismatch')
+              if text.count('extends BaseRepository') != 1:
+                  raise SystemExit(f'{filename}: BaseRepository inheritance mismatch')
+              if text.count(old_shell) != 1:
+                  raise SystemExit(f'{filename}: transaction shell mismatch')
+
+              text = text.replace(
+                  "import { BaseRepository } from './base.js';",
+                  "import { DataAccessExportRepositoryBase } from './data-access-export-repository-base.js';",
+              )
+              text = text.replace('extends BaseRepository', 'extends DataAccessExportRepositoryBase')
+              text = text.replace(old_shell, new_shell)
+
+              import_line = text.splitlines()[0]
+              if 'sql' not in import_line:
+                  raise SystemExit(f'{filename}: expected sql import missing')
+              import_line = import_line.replace(', sql }', ' }').replace(', sql,', ',')
+              text = import_line + '\n' + '\n'.join(text.splitlines()[1:]) + '\n'
+              if 'sql`set transaction isolation level' in text:
+                  raise SystemExit(f'{filename}: SET TRANSACTION remained')
+              path.write_text(text)
+          PY
+          npx prettier --write \
+            src/repositories/data-access-export-profile-repository.ts \
+            src/repositories/data-access-export-workouts-repository.ts \
+            src/repositories/data-access-export-nutrition-repository.ts \
+            src/repositories/data-access-export-progress-repository.ts \
+            src/repositories/data-access-export-health-repository.ts \
+            src/repositories/data-access-export-coach-repository.ts \
+            src/repositories/data-access-export-social-complete-repository.ts \
+            src/repositories/data-access-export-repository-base.ts \
+            tests/data-access-export-repository-base.test.ts
+      - name: Commit exact refactor
+        run: |
+          git config user.name ivangemini
+          git config user.email ivangemini13@gmail.com
+          git add src/repositories tests/data-access-export-repository-base.test.ts
+          git diff --cached --check
+          git commit -m "Make export sources snapshot-aware [snapshot-refactor]"
+          git push origin HEAD:roadmap/p9d-export-snapshot-aware-sources
