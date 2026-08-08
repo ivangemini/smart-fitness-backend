@@ -321,7 +321,7 @@ export type DataAccessExportPreparationRequest = {
 };
 
 export type DataAccessExportPreparationIssueCode =
-  | 'assembly_adapters_not_implemented'
+  | 'assembly_not_integrated'
   | 'audit_record_not_implemented'
   | 'mixed_policy_projection_unreviewed'
   | 'mobile_companion_export_not_implemented'
@@ -355,7 +355,7 @@ export type VerifyCurrentPassword = (input: {
 
 const REQUEST_KEYS = ['format', 'schemaVersion', 'surfaceIds'] as const;
 const ALWAYS_BLOCKED_ISSUES: readonly DataAccessExportPreparationIssueCode[] = [
-  'assembly_adapters_not_implemented',
+  'assembly_not_integrated',
   'audit_record_not_implemented',
   'mobile_companion_export_not_implemented',
   'rate_limit_not_integrated',

@@ -4,96 +4,99 @@ Updated: 2026-08-08
 
 ## Checkpoint
 
-Complete Social data-access projection implementation/evidence continuation baseline:
+P9-D multi-surface data-access assembly continuation baseline:
 
-- backend `main` before this slice: `787965c0616d7cb3e5a7298d522f7aa81309b0c1`;
+- backend `main` before this slice: `8f9ef546ec343a45007205077268cd5447ec6cc5`;
 - mobile `main`: `0d0901acd76e1435088c9b88bb28bb86a769e8f0`;
-- backend PR #187 resolved follow-request-history contract/test alignment;
-- backend PR #188 merged the bounded relationship source plan;
-- backend PR #189 merged the bounded activity source plan and cleared Social policy/source-plan blockers;
-- backend PR #190 implements the complete `social_relationships_and_account_activity` source/projection and PostgreSQL evidence without route activation.
+- backend PR #190 merged the complete `social_relationships_and_account_activity` source/projection and PostgreSQL evidence;
+- immediately after PR #190 there were no open pull requests;
+- backend PR #191 adds the deterministic source-only assembler for all seven complete candidate projections.
 
-This file must be refreshed after merge or whenever active blockers, implemented projection count, repository baseline, or next safe action materially changes.
+This file must be refreshed after merge or whenever active blockers, repository baselines, or the next safe action materially changes.
 
-## Complete Social source boundary
+## Current candidate projection set
 
-The new complete Social source:
+The seven complete ownership-safe candidate projections are:
 
-- verifies an active authenticated owner;
-- uses one read-only `REPEATABLE READ` PostgreSQL transaction across profile, authored posts, outgoing graph rows, and activity eligibility;
-- preserves strict version-1 workout snapshot parsing;
-- includes outgoing follows, current pending outgoing follow requests, and outgoing blocks without counterpart identity;
-- includes owner-authored reactions/comments only when the target is currently readable;
-- omits incoming relationship/request/block edges, received notifications, counterpart/target identity, other-user comments, deleted request/post history, managed-media values, internal IDs, ownership IDs, revisions, idempotency keys, and raw JSON;
-- fails closed above the reviewed bounds rather than truncating.
+1. `profile_and_account_metadata`;
+2. `workouts_programs_and_exercises`;
+3. `nutrition_and_meal_data`;
+4. `progress_measurements_and_weight`;
+5. `limitations_recovery_and_safety_context`;
+6. `coach_reviews_proposals_and_run_history`;
+7. `social_relationships_and_account_activity`.
 
-Readable activity requires an active and moderation-visible post/profile, no block in either direction, and a current follow for private non-self target authors.
+Received Social notifications remain permanently excluded. Managed media and sync/operational metadata remain notice-only rather than complete candidate projections.
 
-The version-1 projection is `social_relationships_and_account_activity`. It is the seventh complete ownership-safe candidate projection.
+## Assembly boundary
 
-## Evidence
+`src/privacy/data-access-export-assembly.ts` defines assembly schema version 1.
 
-The implementation/evidence head has dedicated coverage for:
+The assembler:
 
-- projection serialization and absence of target/counterpart/internal identifiers;
-- owner and cross-user isolation;
-- incoming-edge exclusion;
-- public targets;
-- followed private targets;
-- private unfollowed targets;
-- blocked targets;
-- moderation-restricted targets;
-- deleted targets;
-- missing and deleted owners;
-- fail-closed outgoing-follow overflow;
-- fail-closed eligible comment overflow;
-- fail-closed eligible reaction overflow.
+- receives an authenticated owner identifier, selected surface IDs, and injected projection loaders;
+- rejects empty, duplicate, or blank-owner requests;
+- rejects notice-only/non-candidate surfaces before loader execution;
+- preflights all selected loaders;
+- orders selected surfaces canonically rather than preserving caller order;
+- invokes only selected loaders;
+- verifies the returned projection surface ID and schema version;
+- returns a bounded blocked result with no partial projection payload on loader absence, loader failure, or contract mismatch;
+- does not serialize the owner identifier or thrown repository error details.
 
-`Backend PostgreSQL CI` explicitly executes `tests/data-access-export-social-complete-postgres.test.ts` in addition to migration, Social API, and Sync PostgreSQL validation.
+Focused evidence: `docs/privacy/data-access-export-assembly.md`.
 
-Existing owned-content evidence continues to cover strict malformed-snapshot rejection, authored-post overflow, and repeatable-read consistency for the profile/post subset.
+## Preparation and route state
 
-## Implementation approval boundary
+Do not confuse source assembly with public export availability.
 
-Final Social implementation approval is represented by:
-
-- decision `complete_social_projection_implemented_with_postgresql_evidence`;
-- `SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_ALLOWED = true`;
-- the seven-surface implementation-registry alignment test.
-
-Earlier per-decision `sourceImplementationAllowed: false` fields remain historical safeguards showing that an isolated policy or source-plan decision did not independently authorize implementation. They do not activate notifications or managed media.
-
-Received notifications remain permanently excluded and their retained source plan remains non-implementable. Managed media remains notice-only / mixed-policy-review and unimplemented as a notice or binary projection.
-
-## Route and product state
-
-Do not confuse source implementation with public export availability.
-
-Still unchanged and fail closed:
+Still fail closed:
 
 - default `createApp()` does not compose the optional data-access route;
 - `/v1/privacy/data-access/export/prepare`, when explicitly composed, still returns `DATA_EXPORT_NOT_AVAILABLE` after its existing authentication, request, attempt-limit, and password checks;
-- preparation does not invoke the complete projection;
-- there is no multi-surface assembler;
+- preparation does not invoke the assembler;
+- the preparation issue is now `assembly_not_integrated`, not `assembly_adapters_not_implemented`;
 - there is no export audit-record persistence;
+- there is no idempotent export request/audit contract;
+- there is no committed-response-loss recovery contract;
 - there is no archive generator;
 - there is no secure delivery path;
 - there is no mobile export UI;
-- no deployment or production migration has been performed by this slice.
+- no deployment or production migration is performed by this slice.
+
+The assembler also does not claim one cross-surface PostgreSQL snapshot across the independently implemented projection repositories. Snapshot/pagination and maximum assembled-size semantics remain separately reviewable before delivery.
+
+## Evidence
+
+`tests/data-access-export-assembly.test.ts` covers:
+
+- candidate registry alignment;
+- deterministic canonical ordering;
+- selected-only dispatch;
+- notice-only rejection before execution;
+- loader-availability preflight;
+- loader failure with no partial output;
+- returned projection contract mismatch;
+- empty, duplicate, and blank-owner requests;
+- owner/internal-error non-disclosure.
+
+`tests/data-access-export-preparation.test.ts` guards the renamed `assembly_not_integrated` standing blocker.
 
 ## Current continuation boundary
 
-After PR #190 is exact-head green and merged:
+After PR #191 is exact-head green and merged:
 
 1. Re-check backend/mobile `main` and open pull requests.
-2. Synchronize the canonical mobile implementation plan to the seven-projection backend state.
+2. Synchronize the canonical mobile implementation plan to the seven-projection + source-assembly backend state.
 3. Keep P9-B3 exact provider/environment retention evidence blocked until real evidence is available.
 4. Keep P9-C collection paths disabled.
-5. For P9-D, choose one bounded next package rather than activating everything at once.
+5. Continue P9-D with one bounded package rather than activating route/delivery.
 
-Recommended next P9-D package: define **complete multi-surface assembly** behind the existing fail-closed preparation boundary, with strict selected-surface dispatch, all-or-nothing failure semantics, deterministic schema/version metadata, no archive/delivery side effects, and tests proving that unavailable or notice-only surfaces fail closed.
+Recommended next P9-D package: define **export auditability and idempotency semantics**.
 
-Do not combine assembly with route activation, archive generation, secure delivery, mobile UI, deployment, provider activation, or production execution.
+That package should define bounded ownership-safe audit metadata, request identity, deterministic replay/committed-response-loss behavior, retention/deletion interaction, and explicit secret exclusions without generating archives or delivering data.
+
+Do not combine it with route activation, archive generation, secure delivery, mobile UI, deployment, provider activation, production migrations, or production execution.
 
 ## Validation required on final head
 
@@ -101,12 +104,9 @@ Do not combine assembly with route activation, archive generation, secure delive
 - `npm run format:check`;
 - `npm run build`;
 - full `npm test`;
-- PostgreSQL migration application and idempotency;
-- migrated-schema validation;
-- Social API plus complete Social export PostgreSQL evidence;
-- Sync PostgreSQL correctness.
+- exact-head Backend CI success.
 
-Do not carry forward a green run from a pre-gate or pre-documentation head.
+No schema or migration change exists in PR #191, so this slice does not require production migration or provider evidence.
 
 ## Prohibited implicit actions
 
