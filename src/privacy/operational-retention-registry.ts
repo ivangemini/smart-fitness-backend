@@ -268,18 +268,22 @@ export const OPERATIONAL_RETENTION_REGISTRY: readonly OperationalRetentionSurfac
         'Private object storage is read only by backend export delivery after authenticated owner and short-lived grant authorization.',
       retention: { kind: 'record_expiry' },
       deletionMechanism:
-        'Application lifecycle expires artifacts within 24 hours and requires cleanup on expiry, revocation, failure and account deletion; provider byte deletion still requires environment evidence.',
+        'Durable artifact metadata expires within 24 hours. A source cleanup processor claims due work with bounded attempts and recoverable leases, and marks an artifact deleted only after private storage deletion succeeds; provider execution remains deployment-gated.',
       failureEvidence:
-        'Bounded storage lifecycle/failure states plus exact content-length and SHA-256 verification before availability and download.',
+        'Artifact/grant/cleanup rows retain bounded lifecycle state, claim attempts, lease expiry and error codes; exact content-length and SHA-256 remain required before availability and delivery.',
       accountDeletion: 'account_scoped_cleanup_required',
       sourceEvidence: [
         'src/privacy/data-access-export-delivery-contract.ts',
         'src/privacy/data-access-export-storage.ts',
         'src/privacy/data-access-export-delivery.ts',
+        'src/schema/data-access-export-delivery.ts',
+        'src/repositories/data-access-export-delivery-repository.ts',
+        'src/repositories/data-access-export-cleanup-operation-repository.ts',
+        'src/services/data-access-export-cleanup/data-access-export-cleanup-service.ts',
       ],
       activationBlocked: true,
       blocker:
-        'No selected production object-storage environment, durable artifact/grant persistence, cleanup worker, or provider-specific lifecycle/deletion evidence exists.',
+        'No selected production object-storage environment, deployed/scheduled cleanup execution, or provider-specific lifecycle/deletion evidence exists; export HTTP/runtime composition also remains disabled.',
     },
     {
       id: 'email_delivery_metadata',
