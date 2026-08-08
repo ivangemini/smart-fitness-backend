@@ -4,6 +4,7 @@ import {
   DATA_ACCESS_EXPORT_TABLE_POLICIES,
   type DataAccessExportTablePolicy,
 } from '../src/privacy/data-access-export-preparation.js';
+import { SOCIAL_ACTIVITY_TARGET_REFERENCE_DECISION_ID } from '../src/privacy/data-access-export-social-activity-target-disposition.js';
 import {
   SOCIAL_EXPORT_AUDIT_RULES,
   SOCIAL_EXPORT_CANDIDATE_TABLES,
@@ -195,6 +196,7 @@ describe('data access export Social audit contract', () => {
       SOCIAL_FOLLOW_REQUEST_INCOMING_DISCLOSURE_DECISION_ID,
       SOCIAL_FOLLOW_REQUEST_HISTORY_DECISION_ID,
       SOCIAL_POST_DELETED_HISTORY_DECISION_ID,
+      SOCIAL_ACTIVITY_TARGET_REFERENCE_DECISION_ID,
     ]);
   });
 
