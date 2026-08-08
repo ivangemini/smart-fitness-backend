@@ -6,7 +6,13 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createDatabase } from '../src/db/client.js';
+import { ValidationRepositoryError } from '../src/lib/repository-errors.js';
+import {
+  DATA_ACCESS_EXPORT_MAX_SOCIAL_COMMENTS,
+  DATA_ACCESS_EXPORT_MAX_SOCIAL_REACTIONS,
+} from '../src/privacy/data-access-export-social-activity-source-plan.js';
 import { projectDataAccessExportSocial } from '../src/privacy/data-access-export-social-complete-projection.js';
+import { DATA_ACCESS_EXPORT_MAX_SOCIAL_FOLLOWS } from '../src/privacy/data-access-export-social-relationship-source-plan.js';
 import { DataAccessExportSocialCompleteRepository } from '../src/repositories/data-access-export-social-complete-repository.js';
 import {
   socialBlocks,
@@ -276,5 +282,95 @@ runTests('complete Social data-access export PostgreSQL source', () => {
       .set({ deletedAt: new Date('2026-08-08T02:00:00.000Z') })
       .where(eq(users.id, deleted.id));
     expect(await repository().loadForUser(deleted.id)).toBeNull();
+  });
+
+  it('fails closed above the outgoing-follow bound', async () => {
+    if (!pool) throw new Error('Test pool was not initialized');
+    const owner = await insertUser('follow-bound-owner');
+    await pool.query(
+      `insert into users (id, email, password_hash, display_name)
+       select
+         ('91000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid,
+         'follow-bound-' || g || '@example.com',
+         'hash',
+         'Follow bound ' || g
+       from generate_series(1, $1::integer) as g;`,
+      [DATA_ACCESS_EXPORT_MAX_SOCIAL_FOLLOWS + 1],
+    );
+    await pool.query(
+      `insert into social_follows (follower_user_id, followed_user_id, created_at)
+       select
+         $1::uuid,
+         ('91000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid,
+         timestamptz '2026-08-01 00:00:00+00' + g * interval '1 second'
+       from generate_series(1, $2::integer) as g;`,
+      [owner.id, DATA_ACCESS_EXPORT_MAX_SOCIAL_FOLLOWS + 1],
+    );
+
+    await expect(repository().loadForUser(owner.id)).rejects.toMatchObject({
+      name: ValidationRepositoryError.name,
+      details: { maxOutgoingFollows: DATA_ACCESS_EXPORT_MAX_SOCIAL_FOLLOWS },
+    });
+  });
+
+  it('fails closed above the eligible authored-comment bound', async () => {
+    if (!pool) throw new Error('Test pool was not initialized');
+    const owner = await insertUser('comment-bound-owner');
+    const target = await insertUser('comment-bound-target');
+    await insertProfile(target.id, 'comment_bound_target', 'public');
+    const post = await insertPost(target.id, 'Comment bound target');
+    await pool.query(
+      `insert into social_workout_comments
+         (post_id, user_id, body, idempotency_key, created_at)
+       select
+         $1::uuid,
+         $2::uuid,
+         'bounded comment ' || g,
+         'comment-bound-' || g,
+         timestamptz '2026-08-01 00:00:00+00' + g * interval '1 second'
+       from generate_series(1, $3::integer) as g;`,
+      [post.id, owner.id, DATA_ACCESS_EXPORT_MAX_SOCIAL_COMMENTS + 1],
+    );
+
+    await expect(repository().loadForUser(owner.id)).rejects.toMatchObject({
+      name: ValidationRepositoryError.name,
+      details: { maxAuthoredComments: DATA_ACCESS_EXPORT_MAX_SOCIAL_COMMENTS },
+    });
+  });
+
+  it('fails closed above the eligible authored-reaction bound', async () => {
+    if (!pool) throw new Error('Test pool was not initialized');
+    const owner = await insertUser('reaction-bound-owner');
+    const target = await insertUser('reaction-bound-target');
+    await insertProfile(target.id, 'reaction_bound_target', 'public');
+    await pool.query(
+      `insert into social_workout_posts
+         (id, user_id, source_workout_revision, snapshot_version, snapshot,
+          idempotency_key, created_at)
+       select
+         ('92000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid,
+         $1::uuid,
+         1,
+         1,
+         '{"schemaVersion":1}'::jsonb,
+         'reaction-post-' || g,
+         timestamptz '2026-08-01 00:00:00+00' + g * interval '1 second'
+       from generate_series(1, $2::integer) as g;`,
+      [target.id, DATA_ACCESS_EXPORT_MAX_SOCIAL_REACTIONS + 1],
+    );
+    await pool.query(
+      `insert into social_workout_reactions (post_id, user_id, created_at)
+       select
+         ('92000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid,
+         $1::uuid,
+         timestamptz '2026-08-01 00:00:00+00' + g * interval '1 second'
+       from generate_series(1, $2::integer) as g;`,
+      [owner.id, DATA_ACCESS_EXPORT_MAX_SOCIAL_REACTIONS + 1],
+    );
+
+    await expect(repository().loadForUser(owner.id)).rejects.toMatchObject({
+      name: ValidationRepositoryError.name,
+      details: { maxAuthoredReactions: DATA_ACCESS_EXPORT_MAX_SOCIAL_REACTIONS },
+    });
   });
 });
