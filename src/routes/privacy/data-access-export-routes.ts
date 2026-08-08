@@ -10,6 +10,10 @@ import {
   type DataAccessExportAuditPersister,
 } from '../../privacy/data-access-export-audit-integration.js';
 import {
+  composePreparedDataAccessExport,
+  type PreparedDataAccessExportConvergence,
+} from '../../privacy/data-access-export-prepare-convergence.js';
+import {
   DATA_ACCESS_EXPORT_PREPARATION_SCHEMA_VERSION,
   DATA_ACCESS_EXPORT_SURFACE_IDS,
   prepareDataAccessExport,
@@ -26,20 +30,6 @@ export type DataAccessExportAttemptGuard = (input: {
   userId: string;
   sessionId: string;
 }) => Promise<DataAccessExportAttemptDecision>;
-
-export type PreparedDataAccessExportConvergenceResult =
-  | {
-      status: 'available';
-      artifactReference: string;
-      expiresAt: string;
-      replay: boolean;
-    }
-  | { status: 'blocked'; retryable: boolean };
-
-export type PreparedDataAccessExportConvergence = (input: {
-  userId: string;
-  requestReference: string;
-}) => Promise<PreparedDataAccessExportConvergenceResult>;
 
 export type DataAccessExportRouteOptions = {
   consumeAttempt: DataAccessExportAttemptGuard;
@@ -211,7 +201,16 @@ export const registerDataAccessExportRoutes = (
         );
       }
 
-      if (!options.convergePreparedExport) {
+      const composition = await composePreparedDataAccessExport({
+        userId: request.auth.user.id,
+        audit: auditResult,
+        preparation: result,
+        ...(options.convergePreparedExport
+          ? { converge: options.convergePreparedExport }
+          : {}),
+      });
+
+      if (composition.status === 'not_composed') {
         return reply.code(409).send({
           dataExport: {
             schemaVersion: result.schemaVersion,
@@ -224,23 +223,15 @@ export const registerDataAccessExportRoutes = (
           },
         });
       }
-
-      let convergence: PreparedDataAccessExportConvergenceResult;
-      try {
-        convergence = await options.convergePreparedExport({
-          userId: request.auth.user.id,
-          requestReference: auditResult.requestReference,
-        });
-      } catch {
+      if (composition.status === 'unavailable') {
         throw new AppError(
           503,
           'DATA_EXPORT_GENERATION_UNAVAILABLE',
           'Data export generation is unavailable',
         );
       }
-
-      if (convergence.status === 'blocked') {
-        if (convergence.retryable) {
+      if (composition.status === 'blocked') {
+        if (composition.retryable) {
           throw new AppError(
             503,
             'DATA_EXPORT_GENERATION_UNAVAILABLE',
@@ -254,18 +245,7 @@ export const registerDataAccessExportRoutes = (
         );
       }
 
-      return reply.code(200).send({
-        dataExport: {
-          schemaVersion: result.schemaVersion,
-          format: result.format,
-          status: 'available' as const,
-          artifactReference: convergence.artifactReference,
-          expiresAt: convergence.expiresAt,
-          replayed: auditResult.replayed || convergence.replay,
-          reusableAuthorization: result.reusableAuthorization,
-          selectedSurfaceIds: result.selectedSurfaceIds,
-        },
-      });
+      return reply.code(200).send({ dataExport: composition.dataExport });
     },
   );
 };
