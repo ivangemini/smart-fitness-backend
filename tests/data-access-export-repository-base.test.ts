@@ -14,8 +14,9 @@ const createDb = () => {
     execute: vi.fn(async () => undefined),
   } as unknown as RepositoryDb;
   const db = {
-    transaction: vi.fn(async (operation: (db: RepositoryDb) => Promise<unknown>) =>
-      operation(transactionDb),
+    transaction: vi.fn(
+      async (operation: (db: RepositoryDb) => Promise<unknown>) =>
+        operation(transactionDb),
     ),
   } as unknown as RepositoryDb;
   return { db, transactionDb };

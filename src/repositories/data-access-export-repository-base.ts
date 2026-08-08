@@ -4,8 +4,7 @@ import type { RepositoryDb } from '../db/repository.js';
 import { BaseRepository } from './base.js';
 
 export type DataAccessExportRepositorySnapshotMode =
-  | 'managed'
-  | 'existing_snapshot';
+  'managed' | 'existing_snapshot';
 
 export type DataAccessExportRepositoryOptions = {
   snapshotMode?: DataAccessExportRepositorySnapshotMode;

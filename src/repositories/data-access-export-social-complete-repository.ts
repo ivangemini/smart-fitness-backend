@@ -1,6 +1,6 @@
-import { and, asc, eq, exists, isNull, notExists, or, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, isNull, notExists, or } from 'drizzle-orm';
 
-import { BaseRepository } from './base.js';
+import { DataAccessExportRepositoryBase } from './data-access-export-repository-base.js';
 import type { DataAccessExportSocialCompleteRecords } from './data-access-export-social-complete-records.js';
 import {
   assertSocialExportBound,
@@ -33,7 +33,7 @@ import { socialWorkoutPosts } from '../schema/social-workout-posts.js';
 import { socialWorkoutReactions } from '../schema/social-workout-reactions.js';
 import { users } from '../schema/users.js';
 
-export class DataAccessExportSocialCompleteRepository extends BaseRepository {
+export class DataAccessExportSocialCompleteRepository extends DataAccessExportRepositoryBase {
   async loadForUser(
     userId: string,
   ): Promise<DataAccessExportSocialCompleteRecords | null> {
@@ -41,11 +41,7 @@ export class DataAccessExportSocialCompleteRepository extends BaseRepository {
 
     return this.execute(
       () =>
-        this.db.transaction(async (transaction) => {
-          await transaction.execute(
-            sql`set transaction isolation level repeatable read read only`,
-          );
-
+        this.inDataAccessExportSnapshot(async (transaction) => {
           const [owner] = await transaction
             .select({ activeOwner: users.id })
             .from(users)

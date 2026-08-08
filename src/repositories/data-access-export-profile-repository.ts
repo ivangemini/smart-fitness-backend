@@ -1,6 +1,6 @@
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 
-import { BaseRepository } from './base.js';
+import { DataAccessExportRepositoryBase } from './data-access-export-repository-base.js';
 import {
   assertNonEmptyString,
   ValidationRepositoryError,
@@ -44,7 +44,7 @@ export type DataAccessExportProfileRecords = {
   fitnessProfile: DataAccessExportFitnessProfileRecord | null;
 };
 
-export class DataAccessExportProfileRepository extends BaseRepository {
+export class DataAccessExportProfileRepository extends DataAccessExportRepositoryBase {
   async loadForUser(
     userId: string,
   ): Promise<DataAccessExportProfileRecords | null> {
@@ -52,11 +52,7 @@ export class DataAccessExportProfileRepository extends BaseRepository {
 
     return this.execute(
       () =>
-        this.db.transaction(async (transaction) => {
-          await transaction.execute(
-            sql`set transaction isolation level repeatable read read only`,
-          );
-
+        this.inDataAccessExportSnapshot(async (transaction) => {
           const [account] = await transaction
             .select({
               email: users.email,
