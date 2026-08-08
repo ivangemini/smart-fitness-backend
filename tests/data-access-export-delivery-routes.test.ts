@@ -146,7 +146,10 @@ describe('data-access export delivery routes', () => {
       grantToken: GRANT_TOKEN,
       expiresAt: EXPIRES_AT,
     });
-    expect(runtime.issueGrant).toHaveBeenCalledWith(USER_ID, ARTIFACT_REFERENCE);
+    expect(runtime.issueGrant).toHaveBeenCalledWith(
+      USER_ID,
+      ARTIFACT_REFERENCE,
+    );
   });
 
   it('accepts the grant only in the strict POST body and returns exact bytes', async () => {
