@@ -217,7 +217,7 @@ export const dataAccessExportArtifactIsDownloadable = (
   return expiresAt !== null && now.getTime() < expiresAt;
 };
 
-const hashDownloadGrantToken = (
+export const hashDataAccessExportDownloadGrantToken = (
   artifactReference: string,
   token: string,
 ): string =>
@@ -261,7 +261,7 @@ export const issueDataAccessExportDownloadGrant = (input: {
       deliverySchemaVersion: DATA_ACCESS_EXPORT_DELIVERY_SCHEMA_VERSION,
       artifactReference: input.lifecycle.artifactReference,
       userId: input.authenticatedUserId,
-      tokenHash: hashDownloadGrantToken(
+      tokenHash: hashDataAccessExportDownloadGrantToken(
         input.lifecycle.artifactReference,
         token,
       ),
@@ -287,7 +287,7 @@ const tokenHashMatches = (
 ): boolean => {
   if (!SHA256_PATTERN.test(expectedHash)) return false;
   const actual = Buffer.from(
-    hashDownloadGrantToken(artifactReference, token),
+    hashDataAccessExportDownloadGrantToken(artifactReference, token),
     'hex',
   );
   const expected = Buffer.from(expectedHash, 'hex');
