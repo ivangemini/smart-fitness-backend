@@ -4,9 +4,7 @@ import { z } from 'zod';
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import { verifyPassword } from '../../lib/password.js';
-import {
-  normalizeDataAccessExportIdempotencyKey,
-} from '../../privacy/data-access-export-audit.js';
+import { normalizeDataAccessExportIdempotencyKey } from '../../privacy/data-access-export-audit.js';
 import {
   recordPreparedDataAccessExport,
   type DataAccessExportAuditPersister,
@@ -58,7 +56,9 @@ const dataAccessExportBodySchema = z
 const getDb = (server: unknown): Database =>
   (server as unknown as RequestWithDb).db;
 
-const getIdempotencyKey = (value: string | string[] | undefined): string | undefined => {
+const getIdempotencyKey = (
+  value: string | string[] | undefined,
+): string | undefined => {
   if (value === undefined) return undefined;
   if (typeof value !== 'string') {
     throw new AppError(
@@ -159,7 +159,7 @@ export const registerDataAccessExportRoutes = (
         );
       }
 
-      const requestRepository = new DataAccessExportRequestRepository(db.db);
+      const requestRepository = new DataAccessExportRequestRepository(db);
       const auditResult = await recordPreparedDataAccessExport({
         userId: request.auth.user.id,
         request: exportRequest,
