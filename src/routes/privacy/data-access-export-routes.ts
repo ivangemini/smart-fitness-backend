@@ -4,6 +4,11 @@ import { z } from 'zod';
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import { verifyPassword } from '../../lib/password.js';
+import { normalizeDataAccessExportIdempotencyKey } from '../../privacy/data-access-export-audit.js';
+import {
+  recordPreparedDataAccessExport,
+  type DataAccessExportAuditPersister,
+} from '../../privacy/data-access-export-audit-integration.js';
 import {
   DATA_ACCESS_EXPORT_PREPARATION_SCHEMA_VERSION,
   DATA_ACCESS_EXPORT_SURFACE_IDS,
@@ -11,6 +16,7 @@ import {
 } from '../../privacy/data-access-export-preparation.js';
 import { requireAuth } from '../../plugins/auth.js';
 import { findUserById } from '../../repositories/auth.js';
+import { DataAccessExportRequestRepository } from '../../repositories/data-access-export-request-repository.js';
 
 type RequestWithDb = { db: Database };
 
@@ -23,6 +29,7 @@ export type DataAccessExportAttemptGuard = (input: {
 
 export type DataAccessExportRouteOptions = {
   consumeAttempt: DataAccessExportAttemptGuard;
+  persistAudit?: DataAccessExportAuditPersister;
 };
 
 const dataAccessExportBodySchema = z
@@ -49,6 +56,28 @@ const dataAccessExportBodySchema = z
 const getDb = (server: unknown): Database =>
   (server as unknown as RequestWithDb).db;
 
+const getIdempotencyKey = (
+  value: string | string[] | undefined,
+): string | undefined => {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string') {
+    throw new AppError(
+      400,
+      'DATA_EXPORT_IDEMPOTENCY_KEY_INVALID',
+      'Invalid data export idempotency key',
+    );
+  }
+  const normalized = normalizeDataAccessExportIdempotencyKey(value);
+  if (!normalized) {
+    throw new AppError(
+      400,
+      'DATA_EXPORT_IDEMPOTENCY_KEY_INVALID',
+      'Invalid data export idempotency key',
+    );
+  }
+  return normalized;
+};
+
 const verifyCurrentPassword = async (
   db: Database,
   input: { userId: string; password: string },
@@ -71,6 +100,9 @@ export const registerDataAccessExportRoutes = (
       }
 
       const body = dataAccessExportBodySchema.parse(request.body);
+      const idempotencyKey = getIdempotencyKey(
+        request.headers['idempotency-key'],
+      );
       let attemptDecision: DataAccessExportAttemptDecision;
       try {
         attemptDecision = await options.consumeAttempt({
@@ -93,14 +125,15 @@ export const registerDataAccessExportRoutes = (
       }
 
       const db = getDb(request.server);
+      const exportRequest = {
+        schemaVersion: body.schemaVersion,
+        format: body.format,
+        surfaceIds: body.surfaceIds,
+      } as const;
       const result = await prepareDataAccessExport({
         userId: request.auth.user.id,
         password: body.password,
-        request: {
-          schemaVersion: body.schemaVersion,
-          format: body.format,
-          surfaceIds: body.surfaceIds,
-        },
+        request: exportRequest,
         verifyCurrentPassword: (input) => verifyCurrentPassword(db, input),
       });
 
@@ -123,6 +156,32 @@ export const registerDataAccessExportRoutes = (
           400,
           'DATA_EXPORT_REQUEST_INVALID',
           'Invalid data export request',
+        );
+      }
+
+      const requestRepository = new DataAccessExportRequestRepository(db);
+      const auditResult = await recordPreparedDataAccessExport({
+        userId: request.auth.user.id,
+        request: exportRequest,
+        identityReverifiedAt: new Date(),
+        idempotencyKey,
+        persist:
+          options.persistAudit ??
+          ((metadata) => requestRepository.createOrReplay(metadata)),
+      });
+
+      if (auditResult.status === 'conflict') {
+        throw new AppError(
+          409,
+          'DATA_EXPORT_IDEMPOTENCY_CONFLICT',
+          'Data export idempotency key was already used for a different request',
+        );
+      }
+      if (auditResult.status === 'unavailable') {
+        throw new AppError(
+          503,
+          'DATA_EXPORT_AUDIT_UNAVAILABLE',
+          'Data export audit persistence is unavailable',
         );
       }
 
