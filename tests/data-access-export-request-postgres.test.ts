@@ -172,9 +172,9 @@ runTests('data-access export request PostgreSQL persistence', () => {
       Array.from({ length: 8 }, () => repository().createOrReplay(value)),
     );
 
-    expect(results.filter((result) => result.status === 'created')).toHaveLength(
-      1,
-    );
+    expect(
+      results.filter((result) => result.status === 'created'),
+    ).toHaveLength(1);
     expect(results.filter((result) => result.status === 'replay')).toHaveLength(
       7,
     );
