@@ -1,6 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto';
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 import { createDatabase, type Database } from '../src/db/client.js';
 import type { PrivateObjectStorageProvider } from '../src/modules/object-storage/index.js';
@@ -24,7 +32,10 @@ const runTests = databaseUrl ? describe : describe.skip;
 const NOW = new Date('2026-08-08T14:00:00.000Z');
 
 const createArtifactBytes = (label: string): DataAccessExportJsonArtifact => {
-  const bytes = Buffer.from(JSON.stringify({ schemaVersion: 1, label }), 'utf8');
+  const bytes = Buffer.from(
+    JSON.stringify({ schemaVersion: 1, label }),
+    'utf8',
+  );
   return {
     artifactSchemaVersion: DATA_ACCESS_EXPORT_ARTIFACT_SCHEMA_VERSION,
     mediaType: DATA_ACCESS_EXPORT_ARTIFACT_MEDIA_TYPE,
@@ -138,7 +149,9 @@ runTests('data-access export delivery persistence against PostgreSQL', () => {
     );
     const names = grantColumns.rows.map((row) => row.column_name);
     expect(names).toContain('token_hash');
-    expect(names.join(' ')).not.toMatch(/raw.*token|token.*raw|download_token/iu);
+    expect(names.join(' ')).not.toMatch(
+      /raw.*token|token.*raw|download_token/iu,
+    );
   });
 
   it('serializes response-loss replay to one artifact per audited request', async () => {
@@ -284,16 +297,8 @@ runTests('data-access export delivery persistence against PostgreSQL', () => {
     }
 
     const [first, second] = await Promise.all([
-      cleanup.claimNextDue(
-        randomUUID(),
-        NOW,
-        new Date(NOW.getTime() + 60_000),
-      ),
-      cleanup.claimNextDue(
-        randomUUID(),
-        NOW,
-        new Date(NOW.getTime() + 60_000),
-      ),
+      cleanup.claimNextDue(randomUUID(), NOW, new Date(NOW.getTime() + 60_000)),
+      cleanup.claimNextDue(randomUUID(), NOW, new Date(NOW.getTime() + 60_000)),
     ]);
     expect(first).not.toBeNull();
     expect(second).not.toBeNull();
@@ -361,7 +366,9 @@ runTests('data-access export delivery persistence against PostgreSQL', () => {
       putPrivateObject: vi.fn(),
       headPrivateObject: vi.fn(),
       getPrivateObject: vi.fn(),
-      deletePrivateObject: vi.fn().mockRejectedValue(new Error('secret provider error')),
+      deletePrivateObject: vi
+        .fn()
+        .mockRejectedValue(new Error('secret provider error')),
     };
     const service = new DataAccessExportCleanupService(cleanup, storage, {
       now: () => NOW,
@@ -379,7 +386,9 @@ runTests('data-access export delivery persistence against PostgreSQL', () => {
     const operation = await pool.query<{
       status: string;
       last_error_code: string | null;
-    }>('select status, last_error_code from data_access_export_cleanup_operations;');
+    }>(
+      'select status, last_error_code from data_access_export_cleanup_operations;',
+    );
     expect(operation.rows[0]).toEqual({
       status: 'pending',
       last_error_code: 'DATA_ACCESS_EXPORT_PRIVATE_STORAGE_UNAVAILABLE',
@@ -423,8 +432,13 @@ runTests('data-access export delivery persistence against PostgreSQL', () => {
     const operation = await pool.query<{
       status: string;
       completed_at: Date | null;
-    }>('select status, completed_at from data_access_export_cleanup_operations;');
-    expect(operation.rows[0]).toEqual({ status: 'completed', completed_at: NOW });
+    }>(
+      'select status, completed_at from data_access_export_cleanup_operations;',
+    );
+    expect(operation.rows[0]).toEqual({
+      status: 'completed',
+      completed_at: NOW,
+    });
   });
 
   it('cascades all delivery metadata with account deletion', async () => {
