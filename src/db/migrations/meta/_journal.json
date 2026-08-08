@@ -267,6 +267,13 @@
       "when": 1785917400000,
       "tag": "0037_data_access_export_attempt_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1786182300000,
+      "tag": "0038_data_access_export_requests",
+      "breakpoints": true
     }
   ]
 }
