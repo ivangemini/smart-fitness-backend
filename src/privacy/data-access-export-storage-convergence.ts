@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import type { PrivateObjectStorageProvider } from '../modules/object-storage/index.js';
 import type { DataAccessExportDeliveryRepository } from '../repositories/data-access-export-delivery-repository.js';
 import type { DataAccessExportArtifactRow } from '../schema/data-access-export-delivery.js';
@@ -52,11 +54,20 @@ const rowToLifecycle = (
   row: DataAccessExportArtifactRow,
   requestReference: string,
 ): DataAccessExportArtifactLifecycle | null => {
+  let expectedObjectKey: string;
+  try {
+    expectedObjectKey = buildDataAccessExportPrivateObjectKey(
+      row.artifactReference,
+    );
+  } catch {
+    return null;
+  }
+
   if (
     row.deliverySchemaVersion !== 1 ||
     row.filename !== 'smart-fitness-data-export.json' ||
     row.mediaType !== 'application/json' ||
-    row.objectKey !== buildDataAccessExportPrivateObjectKey(row.artifactReference) ||
+    row.objectKey !== expectedObjectKey ||
     !Number.isSafeInteger(row.byteLength) ||
     row.byteLength < 1 ||
     !SHA256_PATTERN.test(row.sha256) ||
@@ -96,7 +107,9 @@ const artifactMatchesLifecycle = (
   artifact.mediaType === lifecycle.mediaType &&
   artifact.byteLength === lifecycle.byteLength &&
   artifact.bytes.byteLength === lifecycle.byteLength &&
-  artifact.sha256 === lifecycle.sha256;
+  artifact.sha256 === lifecycle.sha256 &&
+  createHash('sha256').update(artifact.bytes).digest('hex') ===
+    lifecycle.sha256;
 
 const availableResult = (
   lifecycle: DataAccessExportArtifactLifecycle,
