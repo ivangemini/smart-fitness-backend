@@ -162,7 +162,7 @@ describe('data access export preparation boundary', () => {
     ).toBe(true);
     expect(result.issueCodes).toEqual(
       expect.arrayContaining([
-        'assembly_adapters_not_implemented',
+        'assembly_not_integrated',
         'audit_record_not_implemented',
         'mobile_companion_export_not_implemented',
         'rate_limit_not_integrated',
