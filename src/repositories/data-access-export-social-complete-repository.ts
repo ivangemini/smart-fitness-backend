@@ -1,13 +1,4 @@
-import {
-  and,
-  asc,
-  eq,
-  exists,
-  isNull,
-  notExists,
-  or,
-  sql,
-} from 'drizzle-orm';
+import { and, asc, eq, exists, isNull, notExists, or, sql } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
 import type { DataAccessExportSocialCompleteRecords } from './data-access-export-social-complete-records.js';
