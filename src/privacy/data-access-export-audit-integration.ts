@@ -7,8 +7,8 @@ import {
 import type { DataAccessExportPreparationRequest } from './data-access-export-preparation.js';
 
 export type DataAccessExportAuditPersistResult =
-  | { status: 'created' }
-  | { status: 'replay' }
+  | { status: 'created'; requestReference: string }
+  | { status: 'replay'; requestReference: string }
   | { status: 'conflict'; code: 'idempotency_key_reused' };
 
 export type DataAccessExportAuditPersister = (
@@ -16,7 +16,7 @@ export type DataAccessExportAuditPersister = (
 ) => Promise<DataAccessExportAuditPersistResult>;
 
 export type DataAccessExportAuditIntegrationResult =
-  | { status: 'recorded'; replayed: boolean }
+  | { status: 'recorded'; replayed: boolean; requestReference: string }
   | { status: 'conflict'; code: 'idempotency_key_reused' }
   | { status: 'unavailable'; code: 'audit_unavailable' };
 
@@ -49,7 +49,14 @@ export const recordPreparedDataAccessExport = async (input: {
   try {
     const result = await input.persist(metadata);
     if (result.status === 'conflict') return result;
-    return { status: 'recorded', replayed: result.status === 'replay' };
+    if (!result.requestReference.trim()) {
+      return { status: 'unavailable', code: 'audit_unavailable' };
+    }
+    return {
+      status: 'recorded',
+      replayed: result.status === 'replay',
+      requestReference: result.requestReference,
+    };
   } catch {
     return { status: 'unavailable', code: 'audit_unavailable' };
   }
