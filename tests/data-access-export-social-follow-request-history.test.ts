@@ -13,7 +13,7 @@ describe('Social follow-request export history policy', () => {
       'resolved_follow_request_history_not_synthesized',
     );
     expect(SOCIAL_FOLLOW_REQUEST_DISPOSITION).toMatchObject({
-      schemaVersion: 2,
+      schemaVersion: 3,
       rowSelection: 'owner_is_actor_only',
       incomingRequestDisclosure: 'permanently_excluded',
       historySemantics: 'current_pending_rows_only',
@@ -24,20 +24,19 @@ describe('Social follow-request export history policy', () => {
       'resolved_or_removed_request_history',
     );
     expect(SOCIAL_FOLLOW_REQUEST_REMAINING_BLOCKERS).toEqual([
-      'counterpart_identity_representation',
       'deterministic_bounds_and_snapshot_semantics',
     ]);
   });
 
-  it('removes resolved-request history from the audit blocker list', () => {
+  it('keeps resolved-request history excluded after source planning', () => {
     const requestRule = SOCIAL_EXPORT_AUDIT_RULES.find(
       (rule) => rule.table === 'social_follow_requests',
     );
 
     expect(requestRule).toMatchObject({
       rowSelection: 'owner_is_actor_only',
-      readiness: 'blocked_policy_decision',
-      unresolvedDecisions: ['counterpart_identity_representation'],
+      readiness: 'bounded_projection_ready',
+      unresolvedDecisions: [],
     });
     expect(requestRule?.excludedDataClasses).toContain(
       'resolved_or_removed_request_history',
