@@ -51,7 +51,9 @@ export class DataAccessExportCleanupService {
     }
   }
 
-  async cleanupDueBatch(limit = 25): Promise<DataAccessExportCleanupBatchResult> {
+  async cleanupDueBatch(
+    limit = 25,
+  ): Promise<DataAccessExportCleanupBatchResult> {
     if (
       !Number.isInteger(limit) ||
       limit < 1 ||
