@@ -1,0 +1,29 @@
+name: Prettier Diagnostic
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Format selected files
+        run: npx prettier --write src/privacy/data-access-export-generation-runtime.ts tests/data-access-export-generation-runtime.test.ts
+      - name: Stage formatted files for artifact
+        run: |
+          mkdir -p /tmp/prettier/src/privacy /tmp/prettier/tests
+          cp src/privacy/data-access-export-generation-runtime.ts /tmp/prettier/src/privacy/
+          cp tests/data-access-export-generation-runtime.test.ts /tmp/prettier/tests/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prettier-formatted-files
+          path: /tmp/prettier
