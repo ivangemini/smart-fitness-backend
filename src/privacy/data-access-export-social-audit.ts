@@ -20,6 +20,7 @@ import {
 } from './data-access-export-social-notification-disposition.js';
 import { SOCIAL_NOTIFICATION_SOURCE_PLAN_DECISION_ID } from './data-access-export-social-notification-source-plan.js';
 import { SOCIAL_POST_DELETED_HISTORY_DECISION_ID } from './data-access-export-social-post-disposition.js';
+import { SOCIAL_RELATIONSHIP_SOURCE_PLAN_DECISION_ID } from './data-access-export-social-relationship-source-plan.js';
 
 export const SOCIAL_EXPORT_CANDIDATE_TABLES = [
   'social_profiles',
@@ -82,7 +83,7 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
   rule({
     table: 'social_follows',
     rowSelection: 'owner_is_actor_only',
-    readiness: 'blocked_source_plan',
+    readiness: 'bounded_projection_ready',
     allowedDataClasses: ['relationship_direction', 'created_at'],
     excludedDataClasses: [
       'internal_primary_key',
@@ -96,7 +97,7 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
   rule({
     table: 'social_follow_requests',
     rowSelection: 'owner_is_actor_only',
-    readiness: 'blocked_source_plan',
+    readiness: 'bounded_projection_ready',
     allowedDataClasses: ['relationship_direction', 'created_at', 'updated_at'],
     excludedDataClasses: [
       'internal_primary_key',
@@ -211,6 +212,7 @@ export const SOCIAL_EXPORT_RESOLVED_DECISIONS = [
   SOCIAL_FOLLOW_REQUEST_INCOMING_DISCLOSURE_DECISION_ID,
   SOCIAL_FOLLOW_REQUEST_HISTORY_DECISION_ID,
   SOCIAL_FOLLOW_REQUEST_COUNTERPART_DECISION_ID,
+  SOCIAL_RELATIONSHIP_SOURCE_PLAN_DECISION_ID,
   SOCIAL_POST_DELETED_HISTORY_DECISION_ID,
   SOCIAL_ACTIVITY_TARGET_REFERENCE_DECISION_ID,
   SOCIAL_ACTIVITY_TARGET_LIFECYCLE_DECISION_ID,
