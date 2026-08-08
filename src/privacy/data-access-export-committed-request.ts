@@ -14,13 +14,15 @@ import {
 const SHA256_PATTERN = /^[0-9a-f]{64}$/u;
 const surfaceIdSet = new Set<string>(DATA_ACCESS_EXPORT_SURFACE_IDS);
 
-const hasValidDate = (value: Date): boolean =>
-  Number.isFinite(value.getTime());
+const hasValidDate = (value: Date): boolean => Number.isFinite(value.getTime());
 
 const parseCanonicalSurfaceIds = (
   values: readonly string[],
 ): readonly DataAccessExportSurfaceId[] | null => {
-  if (values.length === 0 || values.length > DATA_ACCESS_EXPORT_SURFACE_IDS.length) {
+  if (
+    values.length === 0 ||
+    values.length > DATA_ACCESS_EXPORT_SURFACE_IDS.length
+  ) {
     return null;
   }
 
@@ -82,7 +84,10 @@ export const committedDataAccessExportRequestToAudit = (input: {
       surfaceIds: canonicalSurfaceIds,
     },
   });
-  if (!identity || identity.requestFingerprint !== input.row.requestFingerprint) {
+  if (
+    !identity ||
+    identity.requestFingerprint !== input.row.requestFingerprint
+  ) {
     return null;
   }
 
