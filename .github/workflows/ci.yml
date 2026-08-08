@@ -43,10 +43,7 @@ jobs:
         run: npm run lint
 
       - name: Check formatting
-        run: |
-          npx prettier --write tests/data-access-export-owner-integrity-postgres.test.ts
-          git diff -- tests/data-access-export-owner-integrity-postgres.test.ts
-          exit 1
+        run: npm run format:check
 
       - name: Build
         run: npm run build
