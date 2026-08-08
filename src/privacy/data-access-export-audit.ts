@@ -53,7 +53,10 @@ const canonicalizeSurfaceIds = (
   );
 };
 
-const normalizeRequiredText = (value: string, maxLength: number): string | null => {
+const normalizeRequiredText = (
+  value: string,
+  maxLength: number,
+): string | null => {
   const normalized = value.trim();
   if (!normalized || normalized.length > maxLength) return null;
   return normalized;
