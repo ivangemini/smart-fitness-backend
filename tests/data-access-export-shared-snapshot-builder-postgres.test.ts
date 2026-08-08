@@ -97,9 +97,9 @@ runTests(
           [userId],
         );
         await blocker.query(
-          `insert into weight_history (user_id, measured_at, value, unit)
-         values ($1, $2, 99.9, 'kg');`,
-          [userId, NOW],
+          `insert into weight_history (id, user_id, measured_at, value, unit)
+         values ($1, $2, $3, 99.9, 'kg');`,
+          [randomUUID(), userId, NOW],
         );
 
         const build = createSharedSnapshotDataAccessExportArtifactBuilder({
