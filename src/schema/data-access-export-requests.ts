@@ -64,7 +64,9 @@ export const dataAccessExportRequests = pgTable(
     ),
     check(
       'data_access_export_requests_surface_ids_check',
-      sql`jsonb_typeof(${table.surfaceIds}) = 'array' and jsonb_array_length(${table.surfaceIds}) between 1 and 7`,
+      sql`jsonb_typeof(${table.surfaceIds}) = 'array'
+        and jsonb_array_length(${table.surfaceIds}) between 1 and 7
+        and ${table.surfaceIds} <@ '["profile_and_account_metadata","workouts_programs_and_exercises","nutrition_and_meal_data","progress_measurements_and_weight","limitations_recovery_and_safety_context","coach_reviews_proposals_and_run_history","social_relationships_and_account_activity"]'::jsonb`,
     ),
     check(
       'data_access_export_requests_request_fingerprint_check',
