@@ -66,6 +66,23 @@ These surfaces remain activation-blocked because source contracts do not prove t
 
 Legal holds may delay destructive cleanup only through the bounded source contract. They are not permission for indefinite retention.
 
+## Data-access export artifacts
+
+`data_access_export_artifacts` is now a separate account-scoped operational surface.
+
+The source contract requires:
+
+- private object storage only;
+- a non-identifying opaque artifact reference in the object key;
+- no public ACL or public object URL;
+- application-level expiry no later than 24 hours after artifact creation;
+- cleanup on expiry, revocation, failed storage integrity, or account deletion;
+- exact content-length and SHA-256 verification after storage write and before delivery;
+- a short-lived download grant whose raw token is returned once and whose persistent form contains only a hash;
+- a matching authenticated owner session in addition to the grant token.
+
+The surface remains `activationBlocked: true`. The source-level 24-hour expiry is not proof that an external provider deleted bytes. Production activation still requires a selected private object-storage environment, durable artifact/grant state, cleanup selection/worker semantics, access evidence and provider-specific lifecycle/deletion proof.
+
 ## Provider-bound surfaces
 
 The following remain blocked until a provider-specific contract is reviewed and verified:
@@ -76,7 +93,8 @@ The following remain blocked until a provider-specific contract is reviewed and 
 - media classifier requests;
 - media OCR requests;
 - food provider cache;
-- managed object storage and CDN delivery.
+- managed object storage and CDN delivery;
+- data-access export object storage.
 
 A provider contract must define at minimum:
 
@@ -88,7 +106,7 @@ A provider contract must define at minimum:
 - incident handling;
 - bounded error/usage evidence retained by Smart Fitness;
 - account-deletion relationship;
-- attribution/cache terms for food data.
+- attribution/cache terms for food data where relevant.
 
 Credentials and raw provider responses are never approved retention fields in the Smart Fitness registry.
 

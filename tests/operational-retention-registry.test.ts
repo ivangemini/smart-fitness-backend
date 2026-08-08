@@ -90,11 +90,12 @@ describe('operational retention registry', () => {
     }
   });
 
-  it('keeps media lifecycle cleanup account-linked and deployment-gated', () => {
+  it('keeps external byte lifecycle cleanup account-linked and deployment-gated', () => {
     for (const id of [
       'private_media_quarantine',
       'private_media_normalized_masters',
       'media_delivery_derivatives',
+      'data_access_export_artifacts',
     ]) {
       expect(getSurface(id)).toMatchObject({
         retention: { kind: 'record_expiry' },
@@ -102,6 +103,22 @@ describe('operational retention registry', () => {
         activationBlocked: true,
       });
     }
+  });
+
+  it('records the private export storage and authorization exclusions', () => {
+    const surface = getSurface('data_access_export_artifacts');
+    expect(surface.allowedDataClasses).toContain('private_user_export_json');
+    expect(surface.forbiddenDataClasses).toEqual(
+      expect.arrayContaining([
+        'public_acl',
+        'public_object_url',
+        'raw_download_grant_token_persistence',
+        'passwords',
+        'access_or_refresh_tokens',
+        'provider_credentials',
+      ]),
+    );
+    expect(surface.deletionMechanism).toContain('24 hours');
   });
 
   it('forbids credentials and raw payload retention in provider boundaries', () => {

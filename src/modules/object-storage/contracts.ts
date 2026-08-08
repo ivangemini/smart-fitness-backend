@@ -1,6 +1,8 @@
 export const PRIVATE_QUARANTINE_KEY_PREFIX = 'private/quarantine/v1/' as const;
 export const PRIVATE_MODERATION_MASTER_KEY_PREFIX =
   'private/moderation/v1/' as const;
+export const PRIVATE_DATA_ACCESS_EXPORT_KEY_PREFIX =
+  'private/data-access-export/v1/' as const;
 
 export type PrivateObjectMetadata = {
   objectKey: string;
@@ -79,11 +81,21 @@ export const assertPrivateModerationMasterObjectKey = (
   }
 };
 
+export const assertPrivateDataAccessExportObjectKey = (
+  objectKey: string,
+): void => {
+  assertSafePrivateObjectKey(objectKey);
+  if (!objectKey.startsWith(PRIVATE_DATA_ACCESS_EXPORT_KEY_PREFIX)) {
+    throw new Error('Object key is outside the private data export namespace');
+  }
+};
+
 export const assertPrivateObjectKey = (objectKey: string): void => {
   assertSafePrivateObjectKey(objectKey);
   if (
     !objectKey.startsWith(PRIVATE_QUARANTINE_KEY_PREFIX) &&
-    !objectKey.startsWith(PRIVATE_MODERATION_MASTER_KEY_PREFIX)
+    !objectKey.startsWith(PRIVATE_MODERATION_MASTER_KEY_PREFIX) &&
+    !objectKey.startsWith(PRIVATE_DATA_ACCESS_EXPORT_KEY_PREFIX)
   ) {
     throw new Error('Object key is outside managed private namespaces');
   }

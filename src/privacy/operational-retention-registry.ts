@@ -40,6 +40,7 @@ export const OPERATIONAL_RETENTION_SURFACE_IDS = [
   'private_media_quarantine',
   'private_media_normalized_masters',
   'media_delivery_derivatives',
+  'data_access_export_artifacts',
   'email_delivery_metadata',
   'model_provider_requests',
   'content_moderation_provider_requests',
@@ -242,6 +243,43 @@ export const OPERATIONAL_RETENTION_REGISTRY: readonly OperationalRetentionSurfac
       activationBlocked: true,
       blocker:
         'CDN/provider invalidation and deletion evidence require an authorized managed-media deployment.',
+    },
+    {
+      id: 'data_access_export_artifacts',
+      owner: 'application',
+      purpose:
+        'Short-lived private storage and authenticated backend delivery of a user-requested data export artifact.',
+      allowedDataClasses: [
+        'private_user_export_json',
+        'artifact_reference',
+        'sha256',
+        'content_length',
+        'expiry_timestamp',
+      ],
+      forbiddenDataClasses: [
+        'public_acl',
+        'public_object_url',
+        'raw_download_grant_token_persistence',
+        'passwords',
+        'access_or_refresh_tokens',
+        'provider_credentials',
+      ],
+      accessBoundary:
+        'Private object storage is read only by backend export delivery after authenticated owner and short-lived grant authorization.',
+      retention: { kind: 'record_expiry' },
+      deletionMechanism:
+        'Application lifecycle expires artifacts within 24 hours and requires cleanup on expiry, revocation, failure and account deletion; provider byte deletion still requires environment evidence.',
+      failureEvidence:
+        'Bounded storage lifecycle/failure states plus exact content-length and SHA-256 verification before availability and download.',
+      accountDeletion: 'account_scoped_cleanup_required',
+      sourceEvidence: [
+        'src/privacy/data-access-export-delivery-contract.ts',
+        'src/privacy/data-access-export-storage.ts',
+        'src/privacy/data-access-export-delivery.ts',
+      ],
+      activationBlocked: true,
+      blocker:
+        'No selected production object-storage environment, durable artifact/grant persistence, cleanup worker, or provider-specific lifecycle/deletion evidence exists.',
     },
     {
       id: 'email_delivery_metadata',

@@ -14,6 +14,7 @@ const completeEvidence = (): AccountDeletionEvidence => ({
   legalHold: 'clear',
   privateMediaOrigins: 'completed',
   deliveryDerivatives: 'completed',
+  dataAccessExportArtifacts: 'completed',
   reviewEvidence: 'not_applicable',
   providerData: 'not_applicable',
   databaseAccount: 'completed',
@@ -106,6 +107,10 @@ describe('cross-surface account deletion plan', () => {
       {
         patch: { deliveryDerivatives: 'unknown' },
         blockerCode: 'delivery_cleanup_incomplete',
+      },
+      {
+        patch: { dataAccessExportArtifacts: 'pending' },
+        blockerCode: 'data_access_export_cleanup_incomplete',
       },
       {
         patch: { reviewEvidence: 'unknown' },

@@ -12,6 +12,7 @@ export type AccountDeletionEvidence = {
   legalHold: AccountDeletionLegalHoldState;
   privateMediaOrigins: AccountDeletionStepState;
   deliveryDerivatives: AccountDeletionStepState;
+  dataAccessExportArtifacts: AccountDeletionStepState;
   reviewEvidence: AccountDeletionStepState;
   providerData: AccountDeletionStepState;
   databaseAccount: AccountDeletionStepState;
@@ -31,6 +32,7 @@ export type AccountDeletionStage =
 export type AccountDeletionBlockerCode =
   | 'authentication_required'
   | 'database_deletion_incomplete'
+  | 'data_access_export_cleanup_incomplete'
   | 'delivery_cleanup_incomplete'
   | 'durable_confirmation_missing'
   | 'legal_hold_active'
@@ -121,6 +123,20 @@ export const ACCOUNT_DELETION_PLAN: readonly AccountDeletionPlanStep[] = [
     retentionSurfaceIds: ['media_delivery_derivatives'],
   },
   {
+    id: 'delete_data_access_export_artifacts',
+    executor: 'backend',
+    purpose:
+      'Delete all private data-access export objects before account-owned export metadata can cascade with the account row.',
+    dependsOn: ['check_exceptional_retention'],
+    completionEvidence:
+      'Every owner-scoped export object is confirmed deleted or no export object exists; durable cleanup state is recorded before database account deletion.',
+    retryContract:
+      'Private export object deletion and cleanup-state transitions must be idempotent, bounded and restart-safe.',
+    failureContract:
+      'Unknown inventory, unavailable private storage or object deletion failure blocks database account deletion so object keys are not orphaned by metadata cascade.',
+    retentionSurfaceIds: ['data_access_export_artifacts'],
+  },
+  {
     id: 'resolve_external_provider_disposition',
     executor: 'operator_policy',
     purpose:
@@ -162,6 +178,7 @@ export const ACCOUNT_DELETION_PLAN: readonly AccountDeletionPlanStep[] = [
     dependsOn: [
       'delete_private_media_origins',
       'delete_delivery_derivatives',
+      'delete_data_access_export_artifacts',
       'resolve_external_provider_disposition',
       'resolve_review_evidence_disposition',
     ],
@@ -256,6 +273,13 @@ export const evaluateAccountDeletion = (
       ...base,
       stage: 'server_cleanup_required',
       blockerCode: 'delivery_cleanup_incomplete',
+    };
+  }
+  if (!isComplete(evidence.dataAccessExportArtifacts)) {
+    return {
+      ...base,
+      stage: 'server_cleanup_required',
+      blockerCode: 'data_access_export_cleanup_incomplete',
     };
   }
   if (!isComplete(evidence.reviewEvidence)) {
