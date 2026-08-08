@@ -5,11 +5,11 @@ Updated: 2026-08-08
 ## Verified repository baseline
 
 - Backend repo: `ivangemini/smart-fitness-backend`.
-- Backend `main` before the current package: `c7eae5297a08b9524e270d6dea9750a6144fddb2` (PR #202 — safe `/prepare` → convergence source composition).
-- Current package: PR #203, `roadmap/p9d-export-generation-runtime-composition`.
+- Backend `main` before the current package: `47fe21a84cfea788bb5f3d77a670fcf306b287c9` (PR #203 — source-only generation runtime composition).
+- Current package: PR #204, `roadmap/p9d-export-artifact-builder-seam`.
 - Repository history, code, migrations and tests override stale prose.
 
-No source completion here authorizes backend deployment, production migration execution, provider credentials, production object writes/deletion, cleanup scheduling, mobile OTA/EAS/native release actions or production activation.
+No source completion here authorizes backend deployment, production migration execution, provider selection/credentials, production object writes/deletion, cleanup scheduling, mobile OTA/EAS/native release actions or production activation.
 
 ## P9-D source chain
 
@@ -24,11 +24,12 @@ The data-access export source boundary now covers:
 7. deterministic JSON artifact bytes with exact byte length and SHA-256;
 8. durable artifact/grant/cleanup metadata and owner-integrity constraints;
 9. private object-storage inspection/read/write/delete contracts;
-10. authenticated source-only artifact status, grant and POST-download runtime from PR #199;
-11. committed-request-only artifact construction from PR #200;
-12. response-loss-safe generation/storage/lifecycle convergence from PR #201;
-13. PR #202 post-audit `/prepare` composition using only authenticated user ID + persistence-owned committed request reference;
-14. current PR #203: a source-only generation runtime factory that supplies PR #202 with the existing real repositories, seven projection loaders, durable artifact store and an already-provided `PrivateObjectStorageProvider`.
+10. PR #199 authenticated source-only artifact status, grant and POST-download runtime;
+11. PR #200 committed request as the sole generation authority;
+12. PR #201 response-loss-safe generation/storage/lifecycle convergence;
+13. PR #202 optional post-audit `/prepare` → convergence composition using authenticated owner + persistence-owned request reference only;
+14. PR #203 real source-only generation runtime factory wiring the committed-request reader, seven projections, durable artifact store and an explicitly supplied private-storage provider;
+15. current PR #204: an injectable committed-artifact builder seam inside storage convergence so a future shared-snapshot builder can own request + multi-surface consistency without duplicating lifecycle/storage logic.
 
 No end-to-end export is product-available by default.
 
@@ -46,61 +47,18 @@ Canonical order remains:
 
 Received Social notifications remain excluded. Managed media, sync internals, export-control metadata and provider/operational metadata remain notice-only rather than recursively entering the export payload.
 
-## PR #199 — authenticated delivery runtime
+## PRs #199–#202 — established export boundaries
 
-PR #199 is merged.
+- **#199** provides source-only authenticated status, short-lived grant issuance and POST download for already-durable artifacts. Production delivery enablement remains rejected by configuration.
+- **#200**, merged as `becbc037237fb6391decac806384420dc70d2239`, makes the durable request row the sole generation authority after audit persistence.
+- **#201**, merged as `6a1dde221891a0aa7acbfd9a3b10420061bdf55f`, adds non-destructive private-storage convergence and DB/storage response-loss recovery. Concurrent retries converge to one durable artifact identity; exactly-once external PUT is not claimed because the provider interface has no conditional-create primitive.
+- **#202**, merged as `c7eae5297a08b9524e270d6dea9750a6144fddb2`, composes post-audit `/prepare` into convergence using only `{ userId, requestReference }`, hides internal generation/provider state from public responses and blocks direct production convergence injection.
 
-It provides source-only authenticated status, short-lived grant issuance and POST download for already-durable artifacts. Raw grant tokens are not persisted. Public delivery DTOs do not expose private object keys, grant hashes, request fingerprints, owner IDs or provider internals.
+## PR #203 — real generation runtime composition
 
-`DATA_ACCESS_EXPORT_DELIVERY_ENABLED` remains `false` by default and production enablement is rejected by configuration, including direct `createApp` overrides.
+PR #203 is merged as `47fe21a84cfea788bb5f3d77a670fcf306b287c9`.
 
-## PR #200 — committed request as execution authority
-
-PR #200 is merged as `becbc037237fb6391decac806384420dc70d2239`.
-
-The durable `data_access_export_requests` row is the sole execution authority after audit persistence. The builder accepts authenticated owner ID + opaque request reference, validates committed request identity and only then executes the bounded assembly and deterministic artifact generator. A second HTTP `surfaceIds` list cannot become execution authority.
-
-## PR #201 — private-storage convergence
-
-PR #201 is merged as `6a1dde221891a0aa7acbfd9a3b10420061bdf55f`.
-
-The convergence path is:
-
-```text
-committed request
-→ deterministic artifact bytes/hash
-→ one durable artifact identity per request
-→ non-destructive private-storage preflight
-→ write only when object is unambiguously missing
-→ exact read-back integrity verification
-→ owner-scoped state-version CAS to available
-```
-
-Response-loss recovery covers committed artifact creation, private PUT and availability CAS. Existing mismatched or ambiguous private bytes are neither overwritten nor deleted. Already-available artifacts are verified rather than rebuilt; terminal or expired artifacts are not implicitly regenerated.
-
-PostgreSQL evidence proves concurrent retries converge to one durable artifact identity and one cleanup row. Exactly-once external PUT is intentionally not claimed because the storage interface has no conditional-create primitive.
-
-## PR #202 — post-audit prepare composition
-
-PR #202 is merged as `c7eae5297a08b9524e270d6dea9750a6144fddb2`.
-
-The optional route composition now:
-
-- receives the persistence-owned committed request reference from audit create/replay;
-- invokes convergence only with `{ userId, requestReference }`;
-- never forwards the password or reparsed HTTP surface selection after audit commit;
-- preserves historical `DATA_EXPORT_NOT_AVAILABLE` when convergence is not composed;
-- maps internal generation/storage/persistence failures to generic public 409/503 states;
-- exposes only sanitized artifact reference, expiry and replay state on success;
-- blocks direct production convergence injection in `createApp`.
-
-This remains dependency-injected source behavior. It does not select a provider or activate the default server.
-
-## Current PR #203 — generation runtime factory
-
-PR #203 closes the remaining source dependency-graph gap between PR #202 and the already-implemented generation/storage primitives.
-
-The factory composes:
+It closes the dependency-graph gap between PR #202 and the existing generation/storage primitives by composing:
 
 - `DataAccessExportRequestRepository` as the owner-scoped committed-request reader;
 - all seven existing bounded owner-scoped projection repositories;
@@ -110,18 +68,35 @@ The factory composes:
 - `convergeCommittedDataAccessExportStorage()`;
 - the sanitized `PreparedDataAccessExportConvergence` contract consumed by PR #202.
 
-The package deliberately does **not**:
+The factory performs no DB query or object-storage operation during construction. It does not select/configure a provider and is not registered by the default server.
 
-- select or configure a storage provider;
-- read provider credentials;
-- register export routes in `server.ts`;
-- add an environment activation flag;
-- write/delete a real production object during construction;
-- add or run a database migration;
-- schedule cleanup work;
-- activate mobile UI or production behavior.
+## Current PR #204 — snapshot-ready artifact-builder seam
 
-Focused tests require all seven candidate loader keys, verify owner-scoped source forwarding/projection, fail when an owner source is absent, and verify internal convergence failure codes remain hidden from the prepare boundary.
+PR #204 changes the storage-convergence build boundary without changing the established default behavior.
+
+`convergeCommittedDataAccessExportStorage()` now accepts exactly one of:
+
+- the existing `requests + loaders` dependencies; or
+- an injected `artifactBuilder({ authenticatedUserId, requestReference })`.
+
+Important invariants:
+
+- the legacy/default path still delegates to `buildCommittedDataAccessExportArtifact()` with the same request reader and loader map;
+- the injected builder receives only trimmed authenticated owner ID + committed request reference;
+- request surface selection remains owned by the committed request, not by HTTP input;
+- an unexpected builder exception fails closed as retryable `artifact_build_blocked`;
+- builder failure occurs before artifact-row creation or private-storage PUT/delete;
+- the downstream durable lifecycle, non-destructive storage inspection, integrity verification, response-loss recovery and availability CAS remain unchanged.
+
+This seam exists specifically so a later shared PostgreSQL snapshot implementation can own committed-request + selected projection reads while reusing the proven lifecycle/storage convergence state machine.
+
+## Cross-surface snapshot finding
+
+The seven current projection repositories each establish their own `REPEATABLE READ READ ONLY` transaction. That gives a stable snapshot **within each surface**, but it does not guarantee one database snapshot across all selected surfaces.
+
+A naive outer transaction is not sufficient because the current repository methods unconditionally open their own transaction and issue `SET TRANSACTION`. The next implementation should therefore add an explicit transaction-aware read seam instead of relying on nested transactions/savepoints or query interception.
+
+`BaseRepository` already accepts the repository-level DB abstraction, so transaction-scoped repository instances are structurally possible once export source methods are adjusted to read from a supplied transaction without opening another one.
 
 ## Durable delivery metadata and cleanup
 
@@ -143,44 +118,47 @@ Existing invariants remain:
 - durable `deleted` is committed only after external storage deletion succeeds;
 - account deletion remains blocked until required external export-byte cleanup evidence is complete.
 
-PR #203 changes no schema and authorizes no production migration execution.
+PR #204 changes no schema and authorizes no production migration execution.
 
 ## Current fail-closed product state
 
-Still true through PR #203:
+Still true through PR #204:
 
-- default `src/app/server.ts` calls `createApp({ config })` without `dataAccessExportRoutes`, so the export preparation/generation route is not registered in the default server runtime;
-- the PR #203 factory is not instantiated by the default server;
-- no production private-object-storage provider/environment/credentials are selected or activated by this work;
+- default `src/app/server.ts` calls `createApp({ config })` without `dataAccessExportRoutes`, so export preparation/generation is absent from the default server runtime;
+- the PR #203 generation factory and PR #204 injected-builder path are not instantiated by the default server;
+- no production private-object-storage provider/environment/credentials are selected or activated;
 - production delivery-route enablement remains rejected by configuration;
 - no cleanup worker/scheduler is deployed;
 - no mobile export UI is enabled;
 - no production migration or backend deployment has occurred.
 
-Source-level composition is therefore not evidence that user export is live in production.
+Source-level composition is not evidence that user export is live in production.
 
-## Validation boundary for PR #203
+## Validation boundary for PR #204
 
 Require exact-head success for:
 
 - Backend CI: lint, Prettier, TypeScript build, production configuration validation and full non-DB Vitest suite;
+- focused injected-builder tests proving fail-closed behavior before persistence/storage writes;
 - no unresolved PR review threads.
 
-No schema/migration file changes in PR #203, so PostgreSQL migration execution is not required for this package.
+No schema/migration files change in PR #204, so PostgreSQL migration execution is not required for this seam package.
 
 ## Next safe P9-D boundary
 
-After PR #203 is green and merged, review the remaining **cross-surface consistency and activation-readiness boundary** before any staging/provider activation.
+After PR #204 is green and merged, implement the **shared-snapshot artifact builder** behind the new seam.
 
-The source review should explicitly resolve:
+The package should:
 
-1. whether seven independently repeatable-read projection transactions provide an acceptable export snapshot contract, or whether one shared database snapshot is required;
-2. how snapshot semantics interact with existing per-surface row ceilings and the global 8 MiB artifact ceiling;
-3. whether retries for a committed request must reproduce identical bytes when underlying user data changes before durable artifact creation;
-4. which failure states should remain retryable versus become durable terminal generation failures;
-5. what cleanup-worker composition is still required before a non-production end-to-end exercise is safe.
+1. begin one PostgreSQL `REPEATABLE READ READ ONLY` transaction before reading the committed request and any selected projection source;
+2. validate the committed request inside that same snapshot;
+3. run only selected surface reads inside that same transaction without nested source transactions;
+4. reuse existing per-surface bounds, pure projection functions, audited assembly, global 8 MiB ceiling and deterministic JSON artifact generation;
+5. prove with PostgreSQL concurrency evidence that a write committed after snapshot establishment cannot produce a mixed old/new cross-surface artifact;
+6. keep retry/terminal/storage/lifecycle semantics in the existing convergence layer;
+7. keep default-server/provider/product activation disabled.
 
-Provider selection, staging evidence, cleanup scheduling, production migration/deployment, mobile UI and product activation remain separate direct-authorization gates.
+After shared-snapshot semantics are proven, review retry determinism before durable artifact creation, durable terminal generation failures and cleanup-worker composition as separate bounded packages.
 
 ## Other active release/privacy blockers
 
