@@ -6,15 +6,16 @@ Updated: 2026-08-08
 
 P9-D data-access export continuation baseline:
 
-- backend `main` before this slice: `7546a38509534c33ff5d322bc0247bc5a97e0f09` (PR #193, durable audit/idempotency persistence);
+- backend `main` before this slice: `a36abb9904de5c2158d9fc49f8a7ea61c048efa8` (PR #194, preparation/audit integration);
 - mobile `main`: `76ad9166eb8f9a58df17a551b5b76db8f5a9cc29` (PR #457, roadmap sync);
-- PR #192 established canonical request fingerprints, account-scoped idempotency-key hashing, replay/conflict semantics and bounded secret-free audit metadata;
-- PR #193 added durable owner-bound `data_access_export_requests` persistence and migration `0038`;
-- PR #194 integrates the explicitly composed preparation route with that durable audit identity while preserving fail-closed export availability.
+- PR #192 established audit/idempotency semantics;
+- PR #193 added durable owner-bound audit persistence and migration `0038`;
+- PR #194 integrated the explicitly composed preparation route with durable audit create/replay/conflict while preserving `DATA_EXPORT_NOT_AVAILABLE`;
+- this slice adds bounded source-only audited assembly execution.
 
 The authoritative GitHub commit history must be used after the account transfer; numeric-repository REST redirects can return stale/non-authoritative snapshots and must not override normal repository reads.
 
-## Candidate projection and assembly state
+## Candidate projection state
 
 Seven ownership-safe candidate projections are complete:
 
@@ -26,89 +27,85 @@ Seven ownership-safe candidate projections are complete:
 6. `coach_reviews_proposals_and_run_history`;
 7. `social_relationships_and_account_activity`.
 
-`src/privacy/data-access-export-assembly.ts` is the deterministic source-only assembly boundary. It canonicalizes selected candidate surfaces, preflights every selected loader, validates returned surface/schema contracts and returns no partial payload on failure.
-
 Received Social notifications remain excluded. Managed media and sync/operational metadata remain notice-only.
 
-## Durable audit/idempotency state
+## Assembly and bounded execution
 
-`data-access-export-audit.ts`, `data_access_export_requests` and `DataAccessExportRequestRepository` provide:
+`src/privacy/data-access-export-assembly.ts` remains the deterministic seven-surface assembler.
 
-- canonical request fingerprints;
-- optional strict bounded idempotency keys;
-- raw-key exclusion and account-scoped SHA-256 key identity;
-- committed-response-loss replay;
-- deterministic same-key/different-request conflict;
-- independent unkeyed requests;
-- owner-scoped lookup and concurrency-safe persistence;
-- account-deletion cascade;
-- bounded secret-free metadata only.
+`src/privacy/data-access-export-execution.ts` adds execution schema version 1 around an audited request boundary.
+
+The execution contract:
+
+- consumes `DataAccessExportAuditMetadata`, not an arbitrary public request;
+- passes only the audited owner ID and canonical selected surfaces into projection loading;
+- keeps the existing notice-only-surface, loader-preflight and projection-contract checks;
+- hard caps exact UTF-8 `JSON.stringify(assembly)` size at **8 MiB**;
+- allows callers to lower but never raise that hard ceiling;
+- rejects invalid size policy before any loader runs;
+- returns `serialization_unavailable` if the complete assembly cannot be serialized;
+- returns `assembly_too_large` if complete serialized JSON exceeds the active bound;
+- returns no assembly/partial projection on any blocked result;
+- does not add owner ID, request reference, request fingerprint or idempotency-key hash to the execution wrapper.
+
+This source type boundary is not a cryptographic proof of persistence. A later runtime integration must call execution only after durable audit create/replay succeeds.
+
+## Audit/preparation state
+
+Durable audit/idempotency and preparation integration from PRs #192–#194 remain unchanged:
+
+- raw idempotency keys and passwords are not retained in audit metadata;
+- keyed retries replay the canonical request identity;
+- same-key/different-request returns a bounded conflict;
+- audit rows are owner-scoped and cascade with account deletion;
+- no audit write occurs before fresh current-password re-verification;
+- new/replayed preparation still returns `409 DATA_EXPORT_NOT_AVAILABLE`;
+- default `createApp()` still does not compose the optional route.
 
 Migration `0038_data_access_export_requests.sql` exists in source. No production migration has been executed.
-
-## Preparation/audit integration
-
-PR #194 changes only the explicitly composed preparation route and source readiness contracts.
-
-Guard order:
-
-1. authenticated session;
-2. strict versioned body validation;
-3. optional `Idempotency-Key` validation;
-4. configured export-attempt guard;
-5. fresh current-password re-verification;
-6. bounded audit metadata construction;
-7. durable create/replay/conflict handling;
-8. final fail-closed response.
-
-No audit write occurs before successful re-verification.
-
-After re-verification:
-
-- new/replayed identity still yields `409 DATA_EXPORT_NOT_AVAILABLE`;
-- same keyed identity with a changed request yields `409 DATA_EXPORT_IDEMPOTENCY_CONFLICT`;
-- audit persistence failure yields `503 DATA_EXPORT_AUDIT_UNAVAILABLE`.
-
-Responses do not expose owner IDs, request references, fingerprints, idempotency-key hashes, raw keys, passwords, reusable authorization or repository errors.
-
-`audit_record_not_implemented` is retired from preparation blockers because the runtime preparation path now reaches durable audit persistence. This does not activate assembly or delivery.
 
 ## Route/product state
 
 Still fail closed:
 
-- default `createApp()` does not compose the optional data-access route;
-- projection assembly is not invoked from `/prepare`;
-- no cross-surface PostgreSQL snapshot contract is claimed;
-- no maximum assembled-size or pagination execution policy has been integrated;
-- no archive generator exists;
+- `/prepare` does not invoke the execution coordinator or assembler;
+- default application composition does not expose the route;
+- no one-cross-surface PostgreSQL snapshot contract is claimed;
+- repository pagination/chunking for large accounts is not implemented;
+- no generated export artifact/file exists yet;
+- no object storage or archive persistence exists;
+- no expiring/revocable download authorization exists;
 - no secure delivery path exists;
 - no mobile export UI exists;
 - no deployment or production migration is performed by this slice.
 
+If real account data exceeds the hard execution ceiling, pagination/chunking requires an explicit design rather than relaxing the safety bound implicitly.
+
 ## Current continuation boundary
 
-After PR #194 is exact-head green and merged, continue P9-D with **bounded assembly execution semantics** without activating delivery.
+After this bounded execution slice is exact-head green and merged, continue P9-D with **source-only deterministic JSON artifact generation**, still without route/default activation or delivery.
 
 Recommended next package:
 
-1. introduce a pure execution coordinator around the existing seven-surface assembler;
-2. accept only an already canonical, audited candidate-export request boundary;
-3. define a strict maximum serialized `json_v1` assembled size and deterministic oversize failure;
-4. preserve all-or-nothing semantics: no partial payload on unavailable loader, contract mismatch, thrown loader or oversize result;
-5. return bounded execution status/errors without owner IDs, repository errors or projection fragments on failure;
-6. keep the coordinator disconnected from default/public route composition unless a later reviewed slice explicitly wires it;
-7. do not generate archives, create object-storage records, mint download credentials or claim one cross-surface PostgreSQL snapshot.
+1. accept only a successful bounded assembled execution result;
+2. generate deterministic UTF-8 `application/json` bytes from the exact assembly already measured by execution;
+3. use a fixed/non-identifying filename and versioned artifact metadata;
+4. compute SHA-256 content digest and exact byte length for future integrity verification;
+5. verify generated bytes do not exceed the execution result's measured/hard-bounded size contract;
+6. return no audit owner IDs, request references, key hashes or reusable authorization in artifact metadata;
+7. do not write object storage, create database artifact rows, mint bearer/download credentials or expose a public route.
 
-Snapshot/pagination semantics remain separately reviewable unless they can be proven without broad repository rewrites. Archive generation and secure delivery remain later independent packages.
+Secure storage plus expiring/revocable delivery remains a later separately reviewed boundary. Do not wire the execution coordinator into `/prepare` merely to load and discard an export while the route must still return unavailable.
 
-After that source execution package, synchronize the mobile canonical roadmap/status/handoff so it no longer stops at PR #191.
+Snapshot/pagination semantics remain separately reviewable and must not be falsely claimed as one cross-surface database snapshot.
+
+After the source artifact package, synchronize the mobile canonical roadmap/status/handoff so it no longer stops at backend PR #191.
 
 Keep P9-B3 exact provider/environment retention evidence blocked until real evidence exists. Keep P9-C collection paths disabled.
 
 ## Validation required on final head
 
-For PR #194:
+For this bounded execution slice:
 
 - `npm run lint`;
 - `npm run format:check`;
@@ -116,8 +113,8 @@ For PR #194:
 - full `npm test`;
 - exact-head Backend CI success.
 
-No schema/migration change is introduced by PR #194, so production migration execution is neither required nor authorized.
+No schema/migration change is introduced, so production migration execution is neither required nor authorized.
 
 ## Prohibited implicit actions
 
-Do not perform or claim backend deployment, production migration execution, default/public route activation, archive generation, secure delivery, managed-media binary implementation, provider activation, worker scheduling, destructive cleanup, credential/DNS changes, OTA/EAS publication, native release actions or production activation without direct authorization.
+Do not perform or claim backend deployment, production migration execution, default/public route activation, object-storage writes, secure delivery, managed-media binary implementation, provider activation, worker scheduling, destructive cleanup, credential/DNS changes, OTA/EAS publication, native release actions or production activation without direct authorization.

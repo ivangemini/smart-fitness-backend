@@ -4,13 +4,14 @@ Updated: 2026-08-08
 
 ## Verified repository baseline
 
-At the start of the preparation/audit integration slice:
+At the start of the bounded assembly-execution slice:
 
-- backend `main`: `7546a38509534c33ff5d322bc0247bc5a97e0f09` (PR #193);
+- backend `main`: `a36abb9904de5c2158d9fc49f8a7ea61c048efa8` (PR #194);
 - mobile `main`: `76ad9166eb8f9a58df17a551b5b76db8f5a9cc29` (PR #457);
-- PR #192 defined the export audit/idempotency contract;
-- PR #193 added durable owner-bound audit/idempotency persistence and migration `0038`;
-- this slice is PR #194, preparation-to-audit integration while preserving fail-closed export availability.
+- PR #192 defined export audit/idempotency semantics;
+- PR #193 added durable owner-bound export-request persistence and migration `0038`;
+- PR #194 integrated the explicitly composed preparation route with durable audit create/replay/conflict handling while preserving `DATA_EXPORT_NOT_AVAILABLE`;
+- this slice adds bounded source-only execution around the existing seven-surface assembler.
 
 Always re-check both repositories and open pull requests before work. This file is a checkpoint, not a live Git query.
 
@@ -19,7 +20,7 @@ Always re-check both repositories and open pull requests before work. This file 
 Backend source contains:
 
 - ownership-safe revisioned synchronization for the full current mobile entity set;
-- deterministic and structured Nutrition, Strength, Safety & Recovery, and Combined Coach flows;
+- deterministic structured Nutrition, Strength, Safety & Recovery, and Combined Coach flows;
 - provider-neutral capability gates and safe disabled defaults;
 - account deletion and durable deletion-receipt recovery;
 - executable technical, retention, and privacy inventories;
@@ -27,10 +28,11 @@ Backend source contains:
 - disabled-by-default data-access export preparation and optional route composition;
 - durable PostgreSQL export-attempt limiting;
 - seven complete ownership-safe candidate export projections;
-- a deterministic source-only multi-surface assembler for those seven projections;
+- deterministic multi-surface assembly for those seven projections;
 - versioned export audit/idempotency semantics;
-- durable owner-bound `data_access_export_requests` persistence with account-scoped replay/conflict semantics;
-- preparation-route integration that writes/replays bounded audit identity only after fresh password re-verification, while still returning `DATA_EXPORT_NOT_AVAILABLE`.
+- durable owner-bound export-request persistence with account-scoped replay/conflict semantics;
+- preparation-route audit persistence after fresh password re-verification;
+- bounded audited assembly execution with a hard serialized JSON size ceiling.
 
 No export is product-available by default.
 
@@ -48,89 +50,62 @@ The seven complete candidate surfaces are:
 
 Received Social notifications remain excluded. Managed media and sync/operational metadata remain notice-only rather than complete candidate projections.
 
-The Social source preserves the reviewed ownership/readability boundary and excludes counterpart identity, other-user private fields, managed-media values, notification rows, internal IDs/revisions/idempotency keys, moderation internals and provider/operational metadata.
+## Assembly and execution boundary
 
-## Multi-surface assembly boundary
+`src/privacy/data-access-export-assembly.ts` provides deterministic schema-version-1 `json_v1` assembly. It rejects notice-only surfaces, preflights loaders, canonicalizes surface order, validates projection contracts, and returns no partial projection payload on loader or contract failure.
 
-`src/privacy/data-access-export-assembly.ts` provides schema version 1 of the internal `json_v1` assembler.
+`src/privacy/data-access-export-execution.ts` adds a source-only execution coordinator over **audited metadata** rather than an arbitrary public request.
 
-It:
+Execution semantics:
 
-- accepts only the seven complete candidate-export surface IDs;
-- rejects notice-only surfaces before loader execution;
-- preflights every selected loader;
-- canonicalizes selected surfaces into deterministic registry order;
-- invokes only selected loaders;
-- validates returned surface/schema contracts;
-- returns no partial projection payload if a loader is unavailable, throws, or returns a mismatched contract;
-- emits no authenticated owner identifier or repository error text.
+- canonical audited surface IDs are passed to the existing assembler;
+- hard maximum serialized `json_v1` size is **8 MiB**;
+- callers may only lower that limit, never raise it;
+- byte accounting uses the exact UTF-8 size of `JSON.stringify(assembly)`;
+- invalid size policy fails before loaders run;
+- notice-only surfaces fail before loaders run;
+- loader/contract failures remain all-or-nothing;
+- serialization failure returns `serialization_unavailable` with no assembly;
+- oversize output returns `assembly_too_large` with no assembly;
+- execution failure wrappers contain no audit owner ID, request reference, fingerprint, idempotency-key identity or repository error text.
 
-The assembler is still not invoked from `/prepare`. Cross-surface snapshot semantics, pagination and maximum assembled-size limits remain separately reviewable before execution/delivery can be enabled.
+This source type boundary does not prove persistence cryptographically. Future runtime wiring must invoke execution only after durable audit create/replay succeeds.
 
-## Audit and idempotency state
+## Audit, persistence and preparation state
 
-PR #192 established:
+The combined PR #192–#194 boundary provides:
 
-- canonical request fingerprints independent of caller surface ordering;
-- optional explicit 8–128-character printable non-whitespace ASCII idempotency keys;
-- account-scoped SHA-256 idempotency-key hashes rather than raw-key storage;
+- canonical request fingerprints;
+- optional strict bounded idempotency keys;
+- account-scoped SHA-256 key identity instead of raw-key storage;
 - committed-response-loss replay;
 - deterministic same-key/different-request conflict;
-- no implicit indefinite deduplication for unkeyed requests;
-- bounded audit metadata with no password, raw idempotency key, reusable authorization proof, projection payload, archive contents, provider payload or delivery credential fields.
-
-PR #193 added `data_access_export_requests` and `DataAccessExportRequestRepository`:
-
-- owner FK with `ON DELETE CASCADE`;
-- globally unique opaque request reference;
-- account-scoped unique `(user_id, idempotency_key_hash)` identity;
 - independent unkeyed requests;
-- owner-scoped reads;
-- concurrency convergence through PostgreSQL uniqueness plus conflict reread;
-- database checks for schema/format/surface/hash/time invariants;
-- technical and export-policy inventory classification as notice-only operational metadata.
+- `data_access_export_requests` with owner cascade and database constraints;
+- owner-scoped concurrency-safe persistence;
+- route audit writes only after successful same-invocation current-password re-verification;
+- bounded conflict/unavailable responses without internal audit identity leakage.
 
 Migration `0038` exists in source. No production migration has been executed by this work.
 
-## Preparation and route state
-
-PR #194 integrates durable audit persistence into the explicitly composed preparation route.
-
-The guarded order is:
-
-1. authenticated session;
-2. strict versioned body validation;
-3. optional `Idempotency-Key` validation;
-4. configured export-attempt guard;
-5. same-invocation current-password re-verification;
-6. bounded audit metadata construction;
-7. durable create/replay/conflict handling;
-8. final fail-closed response.
-
-No audit row is written before successful password re-verification.
-
-Bounded outcomes after re-verification:
-
-- new/replayed audit identity: `409 DATA_EXPORT_NOT_AVAILABLE`;
-- same key with a different request fingerprint: `409 DATA_EXPORT_IDEMPOTENCY_CONFLICT`;
-- audit persistence failure: `503 DATA_EXPORT_AUDIT_UNAVAILABLE`.
-
-Public responses do not expose internal owner IDs, request references, fingerprints, key hashes, passwords, raw idempotency keys or repository errors.
-
-The `audit_record_not_implemented` preparation blocker is retired. `assembly_not_integrated`, secure-delivery/mobile blockers and the generic readiness controls remain.
+The optional preparation route still ends new/replayed requests with `409 DATA_EXPORT_NOT_AVAILABLE`. Default `createApp()` still does not compose the route.
 
 ## Still not product-available
 
 Unchanged safety boundaries:
 
-- default `createApp()` does not compose the optional data-access route;
-- preparation does not invoke the assembler;
-- no cross-surface PostgreSQL snapshot contract is claimed;
-- assembled-size/pagination execution limits are not yet defined;
+- preparation does **not** invoke the execution coordinator or projection assembler;
+- no one-cross-surface PostgreSQL snapshot contract is claimed;
+- repository pagination/chunking for very large accounts is not implemented;
+- no generated export file/artifact exists yet;
 - archive generation is not implemented;
-- secure expiring/revocable delivery is not implemented;
+- object storage is not implemented;
+- expiring/revocable download authorization is not implemented;
+- secure delivery is not implemented;
 - mobile export UI is not implemented;
 - no backend deployment or production migration is implied by source completion.
+
+If real-data evidence later shows complete account JSON can exceed the hard execution ceiling, pagination/chunking must be explicitly designed rather than bypassing the guard.
 
 ## P9-B3 retention evidence
 
@@ -146,17 +121,19 @@ Existing fail-closed activation, event/property and consent-state contracts rema
 
 ## Next safe P9-D boundary
 
-After PR #194 is exact-head green and merged, continue with **bounded assembly execution semantics**, still without route/default activation or delivery.
+After this bounded execution slice is exact-head green and merged, the next safe package is **source-only export artifact generation**, still disconnected from route/default composition and delivery.
 
-The next package should define, as a separately reviewable source boundary:
+That package should:
 
-- deterministic invocation of the existing assembler after a canonical prepared/audited request identity;
-- a strict maximum assembled serialized size with deterministic oversize failure;
-- all-or-nothing result handling and bounded execution errors;
-- no archive generation, object storage, download token or delivery path;
-- no false claim of one cross-surface PostgreSQL snapshot across independent projection repositories.
+- accept only a successfully bounded assembled execution result;
+- produce deterministic UTF-8 `application/json` artifact bytes;
+- use a non-identifying fixed/controlled filename;
+- compute exact byte size and SHA-256 digest for later delivery integrity checks;
+- never include audit owner IDs, request references, key hashes or reusable authorization in artifact metadata;
+- introduce no object-storage write, bearer/download credential, public route or mobile UI;
+- retain the 8 MiB execution ceiling rather than bypassing it during artifact creation.
 
-Snapshot/pagination semantics remain a separate reviewed concern unless the package can prove them without broad repository rewrites.
+Secure object storage and expiring/revocable delivery remain a later independently reviewed boundary.
 
 ## Operational and physical evidence
 
@@ -172,7 +149,7 @@ Still authorization-gated:
 
 ## Validation boundary
 
-For PR #194, exact-head authoritative Backend CI must pass:
+For this execution slice, exact-head authoritative Backend CI must pass:
 
 ```bash
 npm run lint
