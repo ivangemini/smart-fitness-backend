@@ -1,4 +1,14 @@
-import { and, asc, eq, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  inArray,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 
 import {
   dataAccessExportArtifacts,
@@ -236,7 +246,7 @@ export class DataAccessExportCleanupOperationRepository extends BaseRepository {
             .set({ dueAt: now, updatedAt: now })
             .where(
               and(
-                sql`${dataAccessExportCleanupOperations.artifactId} = any(${artifactIds})`,
+                inArray(dataAccessExportCleanupOperations.artifactId, artifactIds),
                 eq(dataAccessExportCleanupOperations.status, 'pending'),
               ),
             )
