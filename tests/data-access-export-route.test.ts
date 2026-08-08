@@ -345,8 +345,12 @@ runRouteTests('guarded data access export route', () => {
     });
     expect(response.body).not.toContain(rawKey);
     const metadata = persistAudit.mock.calls[0]?.[0];
-    expect(response.body).not.toContain(metadata?.requestReference ?? 'missing');
-    expect(response.body).not.toContain(metadata?.idempotencyKeyHash ?? 'missing');
+    expect(response.body).not.toContain(
+      metadata?.requestReference ?? 'missing',
+    );
+    expect(response.body).not.toContain(
+      metadata?.idempotencyKeyHash ?? 'missing',
+    );
   });
 
   it('fails closed when durable audit persistence is unavailable', async () => {
