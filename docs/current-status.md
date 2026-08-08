@@ -5,8 +5,8 @@ Updated: 2026-08-08
 ## Verified repository baseline
 
 - Backend repo: `ivangemini/smart-fitness-backend`.
-- Backend `main` before the current package: `87a2d06f343b9b03ccde63a8b8f50e93c556e4ba` (PR #205 — transaction-aware export source repositories).
-- Current package: PR #206, `roadmap/p9d-export-shared-snapshot-builder`.
+- Backend `main` before the current package: `4fce4232305b1126c146b6d1cfb990718ba48dab` (PR #206 — one shared PostgreSQL export snapshot).
+- Current package: PR #207, `roadmap/p9d-export-pending-retry-determinism`.
 - Repository history, code, migrations and tests override stale prose.
 
 No source completion here authorizes backend deployment, production migration execution, provider selection/credentials, production object writes/deletion, cleanup scheduling, mobile OTA/EAS/native release actions or production activation.
@@ -24,107 +24,89 @@ The data-access export source boundary now covers:
 7. deterministic JSON artifact bytes with exact byte length and SHA-256;
 8. durable artifact/grant/cleanup metadata and owner-integrity constraints;
 9. private object-storage inspection/read/write/delete contracts;
-10. PR #199 authenticated source-only artifact status, grant and POST-download runtime;
-11. PR #200 committed request as the sole generation authority;
-12. PR #201 response-loss-safe generation/storage/lifecycle convergence;
-13. PR #202 optional post-audit `/prepare` → convergence composition using authenticated owner + persistence-owned request reference only;
-14. PR #203 real source-only generation runtime dependency composition;
-15. PR #204 injectable committed-artifact builder seam preserving the existing convergence state machine;
-16. PR #205 transaction-aware export source repositories capable of reusing one caller-owned database snapshot;
-17. current PR #206: one PostgreSQL `REPEATABLE READ READ ONLY` snapshot now owns committed-request validation and all selected projection reads before deterministic assembly/artifact generation.
+10. authenticated source-only artifact status/grant/download runtime;
+11. committed request as sole generation authority;
+12. response-loss-safe generation/storage/lifecycle convergence;
+13. post-audit `/prepare` → convergence source composition;
+14. real source-only generation runtime composition;
+15. injectable committed-artifact builder seam;
+16. transaction-aware export source repositories;
+17. PR #206 one `REPEATABLE READ READ ONLY` snapshot for committed-request validation and every selected projection read;
+18. current PR #207: frozen byte identity for a durable `pending_storage` artifact across retries.
 
 No end-to-end export is product-available by default.
 
-## Candidate export surfaces
+## PR #206 — one cross-surface PostgreSQL snapshot
 
-Canonical order remains:
+PR #206 is merged as `4fce4232305b1126c146b6d1cfb990718ba48dab`.
 
-1. `profile_and_account_metadata`;
-2. `workouts_programs_and_exercises`;
-3. `nutrition_and_meal_data`;
-4. `progress_measurements_and_weight`;
-5. `limitations_recovery_and_safety_context`;
-6. `coach_reviews_proposals_and_run_history`;
-7. `social_relationships_and_account_activity`.
+The real source-only runtime now generates each attempt inside one PostgreSQL repeatable-read/read-only transaction. The transaction owns the committed-request read and every selected projection source. The existing pure projections, deterministic assembly, per-surface bounds, global 8 MiB ceiling and deterministic JSON serializer remain unchanged.
 
-Received Social notifications remain excluded. Managed media, sync internals, export-control metadata and provider/operational metadata remain notice-only rather than recursively entering the export payload.
+Permanent PostgreSQL race evidence proves the artifact cannot mix old and new cross-surface states: after a concurrent commit the live DB contained `Snapshot New` plus one new weight, while the already-established export snapshot produced `Snapshot Old` plus an empty weight history.
 
-## PRs #200–#205 — established execution boundaries
+## Current PR #207 — pending retry determinism
 
-- **#200**, merge `becbc037237fb6391decac806384420dc70d2239`: durable request row becomes the sole generation authority after audit persistence.
-- **#201**, merge `6a1dde221891a0aa7acbfd9a3b10420061bdf55f`: non-destructive private-storage convergence plus DB/storage response-loss recovery.
-- **#202**, merge `c7eae5297a08b9524e270d6dea9750a6144fddb2`: post-audit `/prepare` composition uses only `{ userId, requestReference }` and hides internal generation/provider state from public responses.
-- **#203**, merge `47fe21a84cfea788bb5f3d77a670fcf306b287c9`: source-only generation dependency graph over committed-request reader, seven projections, durable artifact store and explicitly supplied private-storage provider.
-- **#204**, merge `e5664bf85dab929d6828956e29802d242d00332b`: injectable committed-artifact builder seam while retaining the historical `requests + loaders` convergence path.
-- **#205**, merge `87a2d06f343b9b03ccde63a8b8f50e93c556e4ba`: all seven export source repositories support managed snapshots or reuse of an existing caller-owned snapshot without nested transactions.
+PR #207 makes retry semantics explicit without persisting raw export payloads.
 
-## Current PR #206 — one shared committed-export snapshot
+### Byte-identity contract
 
-PR #206 adds `createSharedSnapshotDataAccessExportArtifactBuilder()` and switches the real source-only generation runtime to use it through the PR #204 builder seam.
+- **Before a durable artifact row exists:** each retry may open a newer internally-consistent shared snapshot. The first artifact row that is successfully persisted wins.
+- **After a durable artifact row exists:** its `byte_length` + SHA-256 freeze the expected byte identity for that export request.
+- A later retry must not silently replace that identity with bytes generated from newer user data.
 
-The builder performs:
+### Pending-storage retry order
+
+For an existing `pending_storage` artifact, convergence now performs:
 
 ```text
-begin transaction
-→ SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY
-→ owner-scoped committed request read/validation
-→ create selected projection loaders on the same transaction-scoped RepositoryDb
-→ selected owner-scoped source reads
-→ existing pure projections
-→ existing audited deterministic assembly
-→ existing 8 MiB serialized ceiling
-→ existing deterministic JSON bytes + SHA-256
-→ transaction completes
-→ existing durable artifact/storage convergence continues outside the read snapshot
+read durable pending artifact contract
+→ inspect its deterministic private object key
+
+matching object
+→ no source rebuild
+→ owner/state-version CAS to available
+→ response-loss reread recovery if needed
+
+missing object
+→ rebuild from a fresh shared snapshot
+→ accept only exact same byte length + SHA-256
+→ otherwise block as artifact_generation_drift
+
+mismatched object
+→ block non-retryably
+→ no overwrite
+→ no delete
+
+storage unavailable
+→ retryable block
+→ no rebuild/write/delete
 ```
 
-Important invariants:
+This closes the important response-loss case where the private PUT committed but its response or subsequent availability CAS was lost: changed user data no longer causes a needless rebuild/hash mismatch when the correct frozen object already exists.
 
-- the snapshot is established before the first committed-request/source read;
-- request surface selection still comes only from the committed durable request;
-- all seven candidate repository implementations are available over the same transaction through PR #205 `existing_snapshot` mode;
-- only committed-request-selected loaders execute because the existing assembly remains selective;
-- source query bodies, row ceilings, ownership filters, projection schemas and artifact serializer are reused rather than forked;
-- storage/lifecycle response-loss logic remains outside the database read snapshot and is not duplicated;
-- the generic dependency-injection convergence helper still supports the legacy `requests + loaders` form for isolated tests, while the real repository-backed runtime now injects the shared-snapshot builder.
+`artifact_generation_drift` is internal and non-retryable for that export request. Public prepare composition continues to expose only the existing generic blocked contract, so provider/storage/hash internals are not leaked.
 
-### PostgreSQL cross-surface consistency evidence
+### Safety invariants
 
-A deterministic PostgreSQL race test selects profile + progress surfaces and creates this sequence:
-
-1. persisted committed export request exists;
-2. a separate transaction takes `ACCESS EXCLUSIVE` on `weight_history`;
-3. that transaction changes the user display name from `Snapshot Old` to `Snapshot New` and inserts a new weight, but does not commit;
-4. the shared-snapshot artifact builder starts, reads profile inside its repeatable-read snapshot, then blocks trying to read `weight_history`;
-5. the test observes the waiting table lock through `pg_locks` and only then commits the concurrent profile + weight transaction;
-6. the builder resumes and completes.
-
-Evidence after the fixture correction:
-
-- live database state after the concurrent commit is `Snapshot New` with one weight row;
-- generated artifact remains `Snapshot Old` with an empty weight history;
-- therefore the artifact cannot combine a pre-commit profile with post-commit progress data.
-
-The test is permanently included in `Backend PostgreSQL CI` migrated-schema validation and has passed there.
+- no raw export JSON is persisted in PostgreSQL;
+- no reusable authorization material is persisted;
+- no mismatched/unknown private object is overwritten or deleted;
+- exact matching private bytes can complete availability without invoking the committed-request reader or any projection loader;
+- storage/lifecycle response-loss recovery remains owner-scoped and CAS-protected;
+- terminal/revoked/deleted/expired artifacts are not regenerated.
 
 ## Durable delivery metadata and cleanup
 
-Migration `0039_data_access_export_delivery_persistence.sql` remains the source schema for:
+Migration `0039_data_access_export_delivery_persistence.sql` remains unchanged. The durable artifact row already contains the byte length and SHA-256 needed to freeze byte identity; PR #207 requires no schema change.
 
-- `data_access_export_artifacts`;
-- `data_access_export_download_grants`;
-- `data_access_export_cleanup_operations`.
-
-Existing invariants remain unchanged: one artifact identity per request, private object keys, <=24-hour application retention, <=15-minute grant lifetime, hashed grant tokens only, owner-integrity foreign keys, bounded cleanup claims and deletion completion only after external object deletion succeeds.
-
-PR #206 changes no database schema or migration and authorizes no production migration execution.
+Existing invariants remain: one artifact identity per request, private deterministic object keys, <=24-hour application retention, <=15-minute grants, hashed grant tokens only, owner-integrity foreign keys, bounded cleanup claims and deletion completion only after external object deletion succeeds.
 
 ## Current fail-closed product state
 
-Still true through PR #206:
+Still true through PR #207:
 
-- default `src/app/server.ts` calls `createApp({ config })` without `dataAccessExportRoutes`;
-- the generation runtime, shared-snapshot builder and delivery runtime are not instantiated by the default server;
+- default `src/app/server.ts` does not register export preparation/generation;
+- the generation runtime and delivery runtime are not instantiated by the default server;
 - no production private-object-storage provider/environment/credentials are selected or activated;
 - production delivery-route enablement remains rejected by configuration;
 - no cleanup worker/scheduler is deployed;
@@ -133,26 +115,19 @@ Still true through PR #206:
 
 Source-level completion is not evidence that user export is live in production.
 
-## Validation boundary for PR #206
+## Validation boundary for PR #207
 
-Require exact-head success for:
+Require exact-head Backend CI success for lint, Prettier, TypeScript build, production configuration validation and the full non-DB Vitest suite, plus no unresolved review threads.
 
-- Backend CI: lint, Prettier, TypeScript build, production configuration validation and full non-DB Vitest suite;
-- Backend PostgreSQL CI: migration apply/idempotency, existing export persistence/convergence evidence, shared-snapshot race evidence, Social regressions and Sync regressions;
-- no unresolved PR review threads.
+PR #207 changes no schema/migration and does not require PostgreSQL migration execution.
 
 ## Next safe P9-D boundary
 
-After PR #206 is green and merged, inspect **retry determinism before first durable artifact creation**.
+After PR #207 merges, implement **durable terminal generation-failure semantics**.
 
-Current shared-snapshot generation is internally consistent per attempt, but if no durable artifact row has yet been committed, a later retry can legitimately open a newer database snapshot and produce different bytes after user data changes. The next package should make that semantic explicit and decide whether a committed export request represents:
+The current convergence result can identify non-retryable states such as frozen-byte generation drift or storage-integrity mismatch, but a `pending_storage` row can remain pending until expiry/cleanup even after a terminal generation decision. The next bounded package should define which non-retryable failures transition the durable artifact to `failed`, how failure codes are bounded/sanitized, how response-loss around that CAS is recovered, and how cleanup/account-deletion logic treats failed artifacts.
 
-1. a request identity whose first successful generation snapshot may vary across pre-persistence retries; or
-2. a frozen generation attempt whose byte identity must survive retries even before durable artifact persistence.
-
-Do not solve that implicitly by persisting raw export payloads or weakening current fail-closed integrity checks. If stronger retry determinism is required, define bounded durable metadata/attempt-state semantics first, including crash/response-loss behavior and account-deletion cleanup interaction.
-
-After retry determinism, durable terminal generation-failure semantics and cleanup-worker composition remain separate bounded packages before any controlled non-production activation review.
+Do not broaden that package into provider activation or worker scheduling. Cleanup-worker composition remains a separate source package after durable failure semantics.
 
 ## Other active release/privacy blockers
 
