@@ -102,10 +102,12 @@ describe('data-access export cleanup service', () => {
       callOrder.push('storage');
     });
     const operations = createOperations(claim);
-    operations.completeClaimAfterStorageDeletion.mockImplementation(async () => {
-      callOrder.push('durable');
-      return true;
-    });
+    operations.completeClaimAfterStorageDeletion.mockImplementation(
+      async () => {
+        callOrder.push('durable');
+        return true;
+      },
+    );
     const service = new DataAccessExportCleanupService(operations, storage, {
       now: () => NOW,
     });
