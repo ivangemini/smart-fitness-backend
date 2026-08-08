@@ -125,11 +125,7 @@ describe('data access export assembly boundary', () => {
           'progress_measurements_and_weight',
           'social_relationships_and_account_activity',
         ],
-        projections: [
-          profileProjection,
-          progressProjection,
-          socialProjection,
-        ],
+        projections: [profileProjection, progressProjection, socialProjection],
       },
     });
 
