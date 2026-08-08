@@ -14,6 +14,7 @@ import {
   SOCIAL_EXPORT_CANDIDATE_TABLES,
   SOCIAL_EXPORT_GLOBAL_BLOCKERS,
   SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_ALLOWED,
+  SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_DECISION_ID,
   SOCIAL_EXPORT_RESOLVED_DECISIONS,
 } from '../src/privacy/data-access-export-social-audit.js';
 import {
@@ -231,6 +232,7 @@ describe('data access export Social audit contract', () => {
       SOCIAL_ACTIVITY_TARGET_REFERENCE_DECISION_ID,
       SOCIAL_ACTIVITY_TARGET_LIFECYCLE_DECISION_ID,
       SOCIAL_ACTIVITY_SOURCE_PLAN_DECISION_ID,
+      SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_DECISION_ID,
     ]);
   });
 
@@ -284,8 +286,17 @@ describe('data access export Social audit contract', () => {
     });
   });
 
-  it('has no remaining Social audit policy or source-plan blockers', () => {
+  it('allows the reviewed complete Social projection implementation only', () => {
     expect(SOCIAL_EXPORT_GLOBAL_BLOCKERS).toEqual([]);
-    expect(SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_ALLOWED).toBe(false);
+    expect(SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_DECISION_ID).toBe(
+      'complete_social_projection_implemented_with_postgresql_evidence',
+    );
+    expect(SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_ALLOWED).toBe(true);
+    expect(SOCIAL_NOTIFICATION_DISPOSITION.sourceImplementationAllowed).toBe(
+      false,
+    );
+    expect(SOCIAL_MANAGED_MEDIA_NOTICE_PROJECTION_IMPLEMENTATION_ALLOWED).toBe(
+      false,
+    );
   });
 });

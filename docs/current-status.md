@@ -1,20 +1,17 @@
 # Smart Fitness Backend Current Status
 
-Updated: 2026-08-06
+Updated: 2026-08-08
 
 ## Verified repository baseline
 
-Verified before the Social notification source-plan slice, then refreshed after the CI infrastructure merge:
+Before the complete Social projection implementation slice:
 
-- backend `main`: `053a037ae2dff3b9f62afdf2e3d71fae3e206c5b`;
-- mobile `main`: `9f850036142fd72bc8cb76a3beaf756989ad0b38`;
-- backend PR #170 added the executable Social ownership audit;
-- backend PR #171 added the bounded own-profile/own-post source without registering a complete Social projection;
-- backend PR #172 resolved managed-media disposition as separate notice-only mixed-policy data;
-- backend PR #173 resolved notification actor/target representation while preserving disclosure and source blocking;
-- mobile PR #452 synchronized the canonical roadmap to that decision;
-- backend PR #176 and mobile PR #453 moved required CI workflows to repository-level Hermes self-hosted runners;
-- backend PR #174 is the only open project pull request at this checkpoint.
+- backend `main`: `787965c0616d7cb3e5a7298d522f7aa81309b0c1`;
+- mobile `main`: `0d0901acd76e1435088c9b88bb28bb86a769e8f0`;
+- backend PR #187 resolved the remaining follow-request-history policy test alignment;
+- backend PR #188 merged the bounded outgoing relationship source plan;
+- backend PR #189 merged the bounded owner-authored activity source plan and cleared the executable Social policy/source-plan blocker list;
+- backend PR #190 is the complete Social source/projection implementation and PostgreSQL-evidence slice.
 
 Always re-check both repositories and open pull requests before work. This file records a checkpoint, not a live Git query.
 
@@ -30,140 +27,108 @@ Backend source contains:
 - fail-closed analytics and consent prerequisites;
 - disabled-by-default data-access export preparation and optional route composition;
 - durable PostgreSQL export-attempt limiting;
-- six complete ownership-safe export projections:
+- seven complete ownership-safe export projections:
   - `profile_and_account_metadata`;
   - `progress_measurements_and_weight`;
   - `limitations_recovery_and_safety_context`;
   - `nutrition_and_meal_data`;
   - `workouts_programs_and_exercises`;
   - `coach_reviews_proposals_and_run_history`;
-- one bounded non-surface Social source, `social_profile_and_authored_posts`.
+  - `social_relationships_and_account_activity`;
+- the earlier bounded non-surface Social source, `social_profile_and_authored_posts`, retained as focused evidence and compatibility context.
 
-The registered Social candidate surface `social_relationships_and_account_activity` is not an implemented projection.
+No projection is assembled into a downloadable export by default.
 
-## Social audit and bounded source state
+## Complete Social projection
 
-The executable audit covers all eight current Social candidate tables and keeps:
+Decision `complete_social_projection_implemented_with_postgresql_evidence` allows the reviewed `social_relationships_and_account_activity` source/projection implementation after all Social audit policy/source-plan blockers were resolved.
 
-- own `social_profiles` rows implemented only through the bounded source;
-- active own `social_workout_posts` implemented only through the bounded source;
-- follows, requests, blocks, reactions, comments, and notifications blocked on explicit third-party, counterpart, target, inaccessible-record, or remaining table-bound decisions;
-- incoming block disclosure permanently prohibited;
-- `SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_ALLOWED = false`.
+The complete source:
 
-The bounded source includes only:
+- verifies an active authenticated owner;
+- uses one read-only PostgreSQL `REPEATABLE READ` transaction;
+- exports only the owner's Social profile and active authored workout posts;
+- exports outgoing follows, current pending outgoing follow requests, and outgoing blocks without counterpart identity;
+- exports owner-authored reactions and comments only when the target is currently readable;
+- omits incoming follows/requests, incoming blocks, target/counterpart identity, other-user comments, resolved request history, deleted post history, managed-media values, notification rows, internal IDs, revisions, idempotency keys, raw JSON, moderation internals, and provider/operational metadata;
+- deterministically orders rows with internal IDs used only as non-exported tie-breakers;
+- fails closed above 1,000 authored posts and above 5,000 rows for each reviewed relationship/activity table.
 
-- own username, display name, bio, visibility, and timestamps;
-- active own posts rebuilt through a strict version-1 workout snapshot parser;
-- one read-only repeatable-read transaction;
-- a fail-closed 1,000-post bound.
+Readable activity targets require an active, moderation-visible post and target profile, no block in either direction, and a current follow for private non-self target authors.
 
-It excludes avatar/media values, graph edges, other-user fields, received activity, action targets, notifications, internal IDs, revisions, idempotency keys, and raw JSON. It uses a source ID and explicitly records `fullSurfaceProjectionAllowed: false`.
+PostgreSQL evidence covers ownership isolation, incoming-edge exclusion, target visibility/block/moderation/deletion behavior, secret/internal-field exclusion, and fail-closed relationship/comment/reaction overflow. The PostgreSQL workflow explicitly executes this evidence.
 
-## Resolved managed-media disposition
+## Social exclusions that remain unchanged
 
-Decision `managed_media_notice_only` assigns profile avatar and workout-post media bindings to the separate registered `managed_media_metadata` surface.
+Complete Social projection implementation does not broaden previously conservative policy decisions:
 
-The decision requires:
+- received `social_notifications` remain permanently excluded;
+- notification actor/target-free source planning remains a retained non-implementable specification;
+- managed media remains on the separate `managed_media_metadata` notice-only / mixed-policy-review surface;
+- managed-media notice projection and binary export remain unimplemented;
+- incoming blocks remain permanently excluded;
+- incoming follows and follow requests remain permanently excluded;
+- counterpart and target representation remain omitted.
 
-- `notice_only` disposition;
-- `mixed_policy_review` row scope;
-- exclusion from owned-content and raw Social relationship/activity sources;
-- no raw URL, managed asset ID, public descriptor, object key, hash, provider/model field, moderation/OCR signal, reviewer state, appeal, legal hold, cleanup, delivery, lease, or retention internal;
-- export of eligible non-media profile/post content even when media is missing, deleted, rejected, failed, or unavailable;
-- no internal-ID or raw-URL fallback.
+The earlier `sourceImplementationAllowed: false` values inside individual policy/source-plan decision records remain historical non-authorization boundaries for those isolated decisions. Final implementation approval is represented separately by `SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_ALLOWED` and the complete-projection implementation decision.
 
-The seven managed-media governance tables remain notice-only. A reviewed notice projection, binary export, public wording, provider evidence, archive, and delivery path are not implemented. `SOCIAL_MANAGED_MEDIA_NOTICE_PROJECTION_IMPLEMENTATION_ALLOWED` remains `false`.
+## Data-access route and delivery state
 
-## Resolved notification representation
+The complete Social projection is source-complete but not product-available.
 
-Decision `notification_metadata_without_actor_or_target` defines only the maximum shape of a future notification record:
+Unchanged boundaries:
 
-- one of the four closed notification types;
-- read timestamp;
-- creation timestamp.
+- default `createApp()` does not compose the optional data-access export route;
+- optional `POST /v1/privacy/data-access/export/prepare` remains fail closed and returns `DATA_EXPORT_NOT_AVAILABLE` after authentication, structural validation, attempt limiting, and same-invocation password re-verification;
+- export preparation does not invoke complete projections;
+- multi-surface assembly is not implemented;
+- export audit persistence is not implemented;
+- archive generation is not implemented;
+- secure delivery is not implemented;
+- mobile export UI is not implemented;
+- no deployment or production activation is implied by source completion.
 
-Actor and target representation are always omitted. Actor/recipient IDs, actor profile/display fields, post/comment IDs and content, dedupe keys, and delivery metadata remain excluded. Actor or target deletion, blocking, privacy changes, or inaccessibility have no representation effect because actor/target data is absent.
+## P9-B3 retention evidence
 
-The decision does not approve received-notification disclosure. `receivedActivityDisclosure` remains `blocked` and `sourceImplementationAllowed` remains `false`.
+Provider/environment retention evidence remains externally blocked until exact selected environments can prove maximum lifetime, access, expiry/deletion behavior, failure monitoring, account-deletion handling, and bounded exceptional-retention behavior.
 
-## Resolved notification source-plan semantics
+Do not replace evidence blockers with generic provider documentation or assumptions.
 
-Decision `notification_bounded_repeatable_read_source_plan` defines deterministic technical requirements without adding a query:
+## P9-C analytics and consent
 
-- active authenticated owner verification;
-- rows selected only where the owner is the recipient;
-- one read-only `REPEATABLE READ` PostgreSQL transaction;
-- deterministic order by `created_at` ascending, then internal notification ID ascending;
-- the internal tie-breaker is never exported;
-- fail-closed maximum of 5,000 eligible rows;
-- no silent truncation, continuation token, or independently committed page;
-- closed notification-type and type-specific target-shape validation;
-- self-actor rejection;
-- owner deletion/missing-owner and PostgreSQL isolation evidence required before implementation.
+Analytics, crash collection, performance telemetry, attribution, advertising tracking, and generic measurement remain disabled.
 
-Notification-specific bounds and snapshot semantics are no longer unresolved. The only notification-specific blocker is whether received third-party notification metadata is disclosed at all. Source implementation remains `false`.
+The existing fail-closed activation, event/property, and consent-state contracts remain source controls only. Activation still requires purpose/region policy decisions, exact provider evidence, persistence/ownership semantics, reviewed disclosures, product behavior, localization/accessibility, and separate implementation approval.
 
-The global Social deterministic-bounds blocker remains because follows, requests, blocks, comments, and reactions do not yet have complete table-specific plans.
+## Next safe P9-D boundary
 
-Evidence:
+With seven complete candidate projections now implemented, the next safe source-only work is **not** to activate the route automatically.
 
-- `src/privacy/data-access-export-social-notification-source-plan.ts`;
-- `src/privacy/data-access-export-social-notification-disposition.ts`;
-- `tests/data-access-export-social-audit.test.ts`;
-- `docs/privacy/data-access-export-social-notification-source-plan.md`.
+The next reviewed package should address one of:
 
-## Cross-repository roadmap
+1. complete multi-surface assembly behind the existing fail-closed preparation boundary;
+2. export audit-record persistence and lifecycle semantics;
+3. secure archive/delivery design without production activation;
+4. mobile companion export requirements and UX contracts;
+5. managed-media notice wording/projection after its mixed-policy review.
 
-The canonical implementation plan estimates approximately:
+Route composition, archive delivery, deployment, production migration execution, provider activation, and production data access remain separate authorization-gated actions.
 
-- completed: 89%;
-- remaining: 11%.
+## Operational and physical evidence
 
-Active packages remain:
+Still authorization-gated:
 
-1. P9-B3 provider/environment retention evidence — blocked on exact operational evidence.
-2. P9-C consent and analytics prerequisites — every collection path remains disabled.
-3. P9-D privacy-facing controls and policy evidence — six complete projections, bounded Social owned-content source, notice-only media disposition, actor/target-free notification representation, and bounded notification source plan.
-4. Operational and physical evidence — staging, deployment, lifecycle proof, device validation, and release execution remain authorization-gated.
-
-These decisions do not increase the complete projection count or activate a route.
-
-## Next safe Social boundary
-
-Do not treat the remaining Social tables as one implementation task.
-
-The next slice must resolve exactly one remaining audit decision with a conservative representation and tests. Candidate decisions include:
-
-- whether minimized actor/target-free notification metadata is disclosed at all;
-- counterpart representation for outgoing relationships without internal IDs or private fields;
-- incoming relationship/request third-party disclosure;
-- target representation for comments/reactions authored by the owner;
-- deleted, blocked, private, and inaccessible target behavior for owner-authored actions;
-- deterministic bounds and snapshot semantics for one exact remaining graph/action table boundary.
-
-Incoming block disclosure remains permanently prohibited. Received third-party activity is not automatically owner-authored export data.
-
-## Disabled or authorization-gated
-
-The following remain disabled, absent from default production composition, or require direct authorization:
-
-- provider-backed production activation;
-- analytics, crash collection, performance telemetry, attribution, and advertising tracking;
-- complete Social projection implementation;
-- notification source implementation and received-activity disclosure;
-- managed-media notice projection or binary export;
-- public data-access export assembly, archive generation, secure delivery, and mobile UI;
-- worker scheduling and provider lifecycle proof;
-- backend deployment and production migration execution;
-- destructive cleanup;
-- credential, DNS, provider-account, or production-environment changes.
-
-Source decision completion must not be described as deployed or production-verified behavior.
+- provider/staging execution;
+- backend deployment;
+- production migration execution;
+- worker scheduling;
+- provider lifecycle/deletion proof;
+- standalone-runtime and physical-device release validation;
+- native build, OTA/EAS publication, rollback execution, and store submission.
 
 ## Validation boundary
 
-Required source validation:
+For the complete Social implementation slice, the exact implementation/evidence head must pass:
 
 ```bash
 npm run lint
@@ -172,4 +137,6 @@ npm run build
 npm test
 ```
 
-The exact final head must also pass migration/schema, PostgreSQL Social/Sync, production health, and account-deletion receipt workflows. This decision adds no database query or migration.
+and the authoritative PostgreSQL workflow must pass migration application/idempotency, migrated schema, Social API plus complete Social export evidence, and Sync PostgreSQL correctness.
+
+Source-level green evidence does not constitute deployment or production verification.

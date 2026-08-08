@@ -1,0 +1,274 @@
+import { and, asc, eq, exists, isNull, notExists, or, sql } from 'drizzle-orm';
+
+import { BaseRepository } from './base.js';
+import type { DataAccessExportSocialCompleteRecords } from './data-access-export-social-complete-records.js';
+import {
+  assertSocialExportBound,
+  DATA_ACCESS_EXPORT_MAX_SOCIAL_POSTS,
+  invalidSocialExportData,
+} from './data-access-export-social-records.js';
+import { parseSocialWorkoutSnapshot } from './data-access-export-social-snapshot-parser.js';
+import {
+  postIsNotModerationRestricted,
+  profileIsNotModerationRestricted,
+} from './social-moderation-visibility.js';
+import { assertNonEmptyString } from '../lib/repository-errors.js';
+import {
+  DATA_ACCESS_EXPORT_MAX_SOCIAL_COMMENTS,
+  DATA_ACCESS_EXPORT_MAX_SOCIAL_REACTIONS,
+} from '../privacy/data-access-export-social-activity-source-plan.js';
+import { DATA_ACCESS_EXPORT_MAX_SOCIAL_BLOCKS } from '../privacy/data-access-export-social-block-source-plan.js';
+import {
+  DATA_ACCESS_EXPORT_MAX_SOCIAL_FOLLOW_REQUESTS,
+  DATA_ACCESS_EXPORT_MAX_SOCIAL_FOLLOWS,
+} from '../privacy/data-access-export-social-relationship-source-plan.js';
+import {
+  socialBlocks,
+  socialFollowRequests,
+  socialFollows,
+} from '../schema/social-graph.js';
+import { socialProfiles } from '../schema/social-profiles.js';
+import { socialWorkoutComments } from '../schema/social-workout-comments.js';
+import { socialWorkoutPosts } from '../schema/social-workout-posts.js';
+import { socialWorkoutReactions } from '../schema/social-workout-reactions.js';
+import { users } from '../schema/users.js';
+
+export class DataAccessExportSocialCompleteRepository extends BaseRepository {
+  async loadForUser(
+    userId: string,
+  ): Promise<DataAccessExportSocialCompleteRecords | null> {
+    const ownerUserId = assertNonEmptyString(userId, 'userId');
+
+    return this.execute(
+      () =>
+        this.db.transaction(async (transaction) => {
+          await transaction.execute(
+            sql`set transaction isolation level repeatable read read only`,
+          );
+
+          const [owner] = await transaction
+            .select({ activeOwner: users.id })
+            .from(users)
+            .where(and(eq(users.id, ownerUserId), isNull(users.deletedAt)))
+            .limit(1);
+          if (!owner) return null;
+
+          const [profileRow] = await transaction
+            .select({
+              username: socialProfiles.username,
+              displayName: socialProfiles.displayName,
+              bio: socialProfiles.bio,
+              visibility: socialProfiles.visibility,
+              createdAt: socialProfiles.createdAt,
+              updatedAt: socialProfiles.updatedAt,
+            })
+            .from(socialProfiles)
+            .where(eq(socialProfiles.userId, ownerUserId))
+            .limit(1);
+          if (
+            profileRow &&
+            (!profileRow.username.trim() ||
+              !profileRow.displayName.trim() ||
+              !['public', 'private'].includes(profileRow.visibility))
+          ) {
+            throw invalidSocialExportData('owner_profile');
+          }
+
+          const postRows = await transaction
+            .select({
+              snapshotVersion: socialWorkoutPosts.snapshotVersion,
+              snapshot: socialWorkoutPosts.snapshot,
+              caption: socialWorkoutPosts.caption,
+              createdAt: socialWorkoutPosts.createdAt,
+            })
+            .from(socialWorkoutPosts)
+            .where(
+              and(
+                eq(socialWorkoutPosts.userId, ownerUserId),
+                isNull(socialWorkoutPosts.deletedAt),
+              ),
+            )
+            .orderBy(
+              asc(socialWorkoutPosts.createdAt),
+              asc(socialWorkoutPosts.id),
+            )
+            .limit(DATA_ACCESS_EXPORT_MAX_SOCIAL_POSTS + 1);
+          assertSocialExportBound(
+            postRows.length,
+            DATA_ACCESS_EXPORT_MAX_SOCIAL_POSTS,
+            'maxAuthoredPosts',
+          );
+
+          const followRows = await transaction
+            .select({ createdAt: socialFollows.createdAt })
+            .from(socialFollows)
+            .where(eq(socialFollows.followerUserId, ownerUserId))
+            .orderBy(asc(socialFollows.createdAt), asc(socialFollows.id))
+            .limit(DATA_ACCESS_EXPORT_MAX_SOCIAL_FOLLOWS + 1);
+          assertSocialExportBound(
+            followRows.length,
+            DATA_ACCESS_EXPORT_MAX_SOCIAL_FOLLOWS,
+            'maxOutgoingFollows',
+          );
+
+          const followRequestRows = await transaction
+            .select({
+              createdAt: socialFollowRequests.createdAt,
+              updatedAt: socialFollowRequests.updatedAt,
+            })
+            .from(socialFollowRequests)
+            .where(eq(socialFollowRequests.requesterUserId, ownerUserId))
+            .orderBy(
+              asc(socialFollowRequests.createdAt),
+              asc(socialFollowRequests.id),
+            )
+            .limit(DATA_ACCESS_EXPORT_MAX_SOCIAL_FOLLOW_REQUESTS + 1);
+          assertSocialExportBound(
+            followRequestRows.length,
+            DATA_ACCESS_EXPORT_MAX_SOCIAL_FOLLOW_REQUESTS,
+            'maxOutgoingFollowRequests',
+          );
+
+          const blockRows = await transaction
+            .select({ createdAt: socialBlocks.createdAt })
+            .from(socialBlocks)
+            .where(eq(socialBlocks.blockerUserId, ownerUserId))
+            .orderBy(asc(socialBlocks.createdAt), asc(socialBlocks.id))
+            .limit(DATA_ACCESS_EXPORT_MAX_SOCIAL_BLOCKS + 1);
+          assertSocialExportBound(
+            blockRows.length,
+            DATA_ACCESS_EXPORT_MAX_SOCIAL_BLOCKS,
+            'maxOutgoingBlocks',
+          );
+
+          const readableTarget = and(
+            isNull(socialWorkoutPosts.deletedAt),
+            postIsNotModerationRestricted(transaction, socialWorkoutPosts.id),
+            profileIsNotModerationRestricted(
+              transaction,
+              socialWorkoutPosts.userId,
+            ),
+            notExists(
+              transaction
+                .select({ id: socialBlocks.id })
+                .from(socialBlocks)
+                .where(
+                  and(
+                    eq(socialBlocks.blockerUserId, ownerUserId),
+                    eq(socialBlocks.blockedUserId, socialWorkoutPosts.userId),
+                  ),
+                ),
+            ),
+            notExists(
+              transaction
+                .select({ id: socialBlocks.id })
+                .from(socialBlocks)
+                .where(
+                  and(
+                    eq(socialBlocks.blockerUserId, socialWorkoutPosts.userId),
+                    eq(socialBlocks.blockedUserId, ownerUserId),
+                  ),
+                ),
+            ),
+            or(
+              eq(socialWorkoutPosts.userId, ownerUserId),
+              eq(socialProfiles.visibility, 'public'),
+              exists(
+                transaction
+                  .select({ id: socialFollows.id })
+                  .from(socialFollows)
+                  .where(
+                    and(
+                      eq(socialFollows.followerUserId, ownerUserId),
+                      eq(
+                        socialFollows.followedUserId,
+                        socialWorkoutPosts.userId,
+                      ),
+                    ),
+                  ),
+              ),
+            ),
+          );
+
+          const reactionRows = await transaction
+            .select({ createdAt: socialWorkoutReactions.createdAt })
+            .from(socialWorkoutReactions)
+            .innerJoin(
+              socialWorkoutPosts,
+              eq(socialWorkoutReactions.postId, socialWorkoutPosts.id),
+            )
+            .innerJoin(
+              socialProfiles,
+              eq(socialWorkoutPosts.userId, socialProfiles.userId),
+            )
+            .where(
+              and(
+                eq(socialWorkoutReactions.userId, ownerUserId),
+                readableTarget,
+              ),
+            )
+            .orderBy(
+              asc(socialWorkoutReactions.createdAt),
+              asc(socialWorkoutReactions.id),
+            )
+            .limit(DATA_ACCESS_EXPORT_MAX_SOCIAL_REACTIONS + 1);
+          assertSocialExportBound(
+            reactionRows.length,
+            DATA_ACCESS_EXPORT_MAX_SOCIAL_REACTIONS,
+            'maxAuthoredReactions',
+          );
+
+          const commentRows = await transaction
+            .select({
+              body: socialWorkoutComments.body,
+              createdAt: socialWorkoutComments.createdAt,
+            })
+            .from(socialWorkoutComments)
+            .innerJoin(
+              socialWorkoutPosts,
+              eq(socialWorkoutComments.postId, socialWorkoutPosts.id),
+            )
+            .innerJoin(
+              socialProfiles,
+              eq(socialWorkoutPosts.userId, socialProfiles.userId),
+            )
+            .where(
+              and(
+                eq(socialWorkoutComments.userId, ownerUserId),
+                readableTarget,
+              ),
+            )
+            .orderBy(
+              asc(socialWorkoutComments.createdAt),
+              asc(socialWorkoutComments.id),
+            )
+            .limit(DATA_ACCESS_EXPORT_MAX_SOCIAL_COMMENTS + 1);
+          assertSocialExportBound(
+            commentRows.length,
+            DATA_ACCESS_EXPORT_MAX_SOCIAL_COMMENTS,
+            'maxAuthoredComments',
+          );
+
+          return {
+            profile: profileRow ?? null,
+            authoredPosts: postRows.map((post) => {
+              if (post.snapshotVersion !== 1) {
+                throw invalidSocialExportData('workout_post_snapshot');
+              }
+              return {
+                snapshot: parseSocialWorkoutSnapshot(post.snapshot),
+                caption: post.caption,
+                createdAt: post.createdAt,
+              };
+            }),
+            outgoingFollows: followRows,
+            outgoingFollowRequests: followRequestRows,
+            outgoingBlocks: blockRows,
+            authoredReactions: reactionRows,
+            authoredComments: commentRows,
+          };
+        }),
+      'Failed to load complete Social export source',
+    );
+  }
+}
