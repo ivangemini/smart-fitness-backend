@@ -6,9 +6,7 @@ import {
   assembleDataAccessExport,
   type DataAccessExportProjectionLoaders,
 } from '../src/privacy/data-access-export-assembly.js';
-import {
-  DATA_ACCESS_EXPORT_TABLE_POLICIES,
-} from '../src/privacy/data-access-export-preparation.js';
+import { DATA_ACCESS_EXPORT_TABLE_POLICIES } from '../src/privacy/data-access-export-preparation.js';
 
 const profileProjection = {
   schemaVersion: 1,
