@@ -13,7 +13,7 @@ describe('Social follow-request export history policy', () => {
       'resolved_follow_request_history_not_synthesized',
     );
     expect(SOCIAL_FOLLOW_REQUEST_DISPOSITION).toMatchObject({
-      schemaVersion: 2,
+      schemaVersion: 3,
       rowSelection: 'owner_is_actor_only',
       incomingRequestDisclosure: 'permanently_excluded',
       historySemantics: 'current_pending_rows_only',
@@ -24,7 +24,6 @@ describe('Social follow-request export history policy', () => {
       'resolved_or_removed_request_history',
     );
     expect(SOCIAL_FOLLOW_REQUEST_REMAINING_BLOCKERS).toEqual([
-      'counterpart_identity_representation',
       'deterministic_bounds_and_snapshot_semantics',
     ]);
   });
@@ -36,8 +35,8 @@ describe('Social follow-request export history policy', () => {
 
     expect(requestRule).toMatchObject({
       rowSelection: 'owner_is_actor_only',
-      readiness: 'blocked_policy_decision',
-      unresolvedDecisions: ['counterpart_identity_representation'],
+      readiness: 'blocked_source_plan',
+      unresolvedDecisions: [],
     });
     expect(requestRule?.excludedDataClasses).toContain(
       'resolved_or_removed_request_history',
