@@ -6,16 +6,17 @@ Updated: 2026-08-08
 
 P9-D data-access export continuation baseline:
 
-- backend `main` before this slice: `788ecf9e98a0e5e3b346ac307f4dc5e0abedf327` (PR #192, audit/idempotency source contract);
+- backend `main` before this slice: `7546a38509534c33ff5d322bc0247bc5a97e0f09` (PR #193, durable audit/idempotency persistence);
 - mobile `main`: `76ad9166eb8f9a58df17a551b5b76db8f5a9cc29` (PR #457, roadmap sync);
-- PR #192 established canonical request fingerprints, account-scoped idempotency-key hashing, replay/conflict semantics, and bounded secret-free audit metadata;
-- this slice adds durable owner-bound persistence for that metadata without activating route execution, assembly, archive generation, or delivery.
+- PR #192 established canonical request fingerprints, account-scoped idempotency-key hashing, replay/conflict semantics and bounded secret-free audit metadata;
+- PR #193 added durable owner-bound `data_access_export_requests` persistence and migration `0038`;
+- PR #194 integrates the explicitly composed preparation route with that durable audit identity while preserving fail-closed export availability.
 
 The authoritative GitHub commit history must be used after the account transfer; numeric-repository REST redirects can return stale/non-authoritative snapshots and must not override normal repository reads.
 
-## Existing candidate projection and assembly state
+## Candidate projection and assembly state
 
-The seven complete ownership-safe candidate projections remain:
+Seven ownership-safe candidate projections are complete:
 
 1. `profile_and_account_metadata`;
 2. `workouts_programs_and_exercises`;
@@ -25,85 +26,98 @@ The seven complete ownership-safe candidate projections remain:
 6. `coach_reviews_proposals_and_run_history`;
 7. `social_relationships_and_account_activity`.
 
-`src/privacy/data-access-export-assembly.ts` remains the deterministic source-only assembly boundary. Received Social notifications remain excluded. Managed media and sync/operational metadata remain notice-only.
+`src/privacy/data-access-export-assembly.ts` is the deterministic source-only assembly boundary. It canonicalizes selected candidate surfaces, preflights every selected loader, validates returned surface/schema contracts and returns no partial payload on failure.
 
-## Durable audit/idempotency persistence
+Received Social notifications remain excluded. Managed media and sync/operational metadata remain notice-only.
 
-`data_access_export_requests` and `DataAccessExportRequestRepository` now implement the persistence boundary defined by `data-access-export-audit.ts`.
+## Durable audit/idempotency state
 
-Stored metadata is limited to:
+`data-access-export-audit.ts`, `data_access_export_requests` and `DataAccessExportRequestRepository` provide:
 
-- internal owner UUID;
-- opaque request reference;
-- audit/preparation schema versions;
-- `json_v1` format;
-- canonical selected candidate surfaces;
-- request fingerprint;
-- optional account-scoped idempotency-key hash;
-- identity-reverification and creation timestamps.
+- canonical request fingerprints;
+- optional strict bounded idempotency keys;
+- raw-key exclusion and account-scoped SHA-256 key identity;
+- committed-response-loss replay;
+- deterministic same-key/different-request conflict;
+- independent unkeyed requests;
+- owner-scoped lookup and concurrency-safe persistence;
+- account-deletion cascade;
+- bounded secret-free metadata only.
 
-Persistence invariants:
+Migration `0038_data_access_export_requests.sql` exists in source. No production migration has been executed.
 
-- owner FK uses `ON DELETE CASCADE`;
-- request references are unique;
-- keyed identity is unique by `(user_id, idempotency_key_hash)`;
-- unkeyed requests remain independent;
-- all repository reads are owner-scoped;
-- concurrent keyed retries converge through PostgreSQL uniqueness plus conflict reread;
-- same key/fingerprint replays the canonical request reference;
-- same key/different fingerprint returns `idempotency_key_reused`;
-- database checks constrain schema versions, format, candidate surfaces, SHA-256 identities, and reverification chronology;
-- password material, raw idempotency keys, reusable authorization, projection/archive/provider payloads, and delivery credentials have no persistence columns.
+## Preparation/audit integration
 
-Migration evidence: `src/db/migrations/0038_data_access_export_requests.sql`.
-Focused design/evidence: `docs/privacy/data-access-export-request-persistence.md` and `tests/data-access-export-request-postgres.test.ts`.
+PR #194 changes only the explicitly composed preparation route and source readiness contracts.
 
-The existing migration integration suite now expects the durable table. The repository migration chain remains apply-twice checked by Backend PostgreSQL CI. No production migration is executed by this slice.
+Guard order:
 
-## Preparation and route state
+1. authenticated session;
+2. strict versioned body validation;
+3. optional `Idempotency-Key` validation;
+4. configured export-attempt guard;
+5. fresh current-password re-verification;
+6. bounded audit metadata construction;
+7. durable create/replay/conflict handling;
+8. final fail-closed response.
+
+No audit write occurs before successful re-verification.
+
+After re-verification:
+
+- new/replayed identity still yields `409 DATA_EXPORT_NOT_AVAILABLE`;
+- same keyed identity with a changed request yields `409 DATA_EXPORT_IDEMPOTENCY_CONFLICT`;
+- audit persistence failure yields `503 DATA_EXPORT_AUDIT_UNAVAILABLE`.
+
+Responses do not expose owner IDs, request references, fingerprints, idempotency-key hashes, raw keys, passwords, reusable authorization or repository errors.
+
+`audit_record_not_implemented` is retired from preparation blockers because the runtime preparation path now reaches durable audit persistence. This does not activate assembly or delivery.
+
+## Route/product state
 
 Still fail closed:
 
 - default `createApp()` does not compose the optional data-access route;
-- `/v1/privacy/data-access/export/prepare`, when explicitly composed, still returns `DATA_EXPORT_NOT_AVAILABLE` after its current authentication, attempt-limit, request, and password checks;
-- preparation does not yet persist `data_access_export_requests` rows;
-- preparation does not invoke the assembler;
-- there is no archive generator;
-- there is no secure delivery path;
-- there is no mobile export UI;
-- no backend deployment or production migration is performed by this slice.
-
-The standing preparation blocker should remain `audit_record_not_implemented` until the next integration slice wires this repository into preparation. Source-level persistence existing is not the same as runtime preparation integration.
-
-The assembler still does not claim one cross-surface PostgreSQL snapshot across independently implemented projection repositories. Snapshot/pagination and maximum assembled-size semantics remain separately reviewable before delivery.
+- projection assembly is not invoked from `/prepare`;
+- no cross-surface PostgreSQL snapshot contract is claimed;
+- no maximum assembled-size or pagination execution policy has been integrated;
+- no archive generator exists;
+- no secure delivery path exists;
+- no mobile export UI exists;
+- no deployment or production migration is performed by this slice.
 
 ## Current continuation boundary
 
-After this persistence slice is exact-head green and merged, continue P9-D with **preparation/audit integration while preserving fail-closed export availability**.
+After PR #194 is exact-head green and merged, continue P9-D with **bounded assembly execution semantics** without activating delivery.
 
 Recommended next package:
 
-1. accept an optional bounded `Idempotency-Key` only on the explicitly composed preparation route;
-2. create canonical audit metadata only after authentication, request validation, attempt limiting, and fresh password reverification succeed;
-3. persist/replay through `DataAccessExportRequestRepository`;
-4. expose deterministic validation/conflict behavior without leaking hashes, internal owner IDs, or secrets;
-5. keep the final export result `DATA_EXPORT_NOT_AVAILABLE` and do not invoke projection assembly;
-6. replace the standing `audit_record_not_implemented` blocker only after durable audit persistence is actually reached by preparation;
-7. add route/integration tests for no-write-before-reverification, replay, conflict, owner isolation, and fail-closed response behavior.
+1. introduce a pure execution coordinator around the existing seven-surface assembler;
+2. accept only an already canonical, audited candidate-export request boundary;
+3. define a strict maximum serialized `json_v1` assembled size and deterministic oversize failure;
+4. preserve all-or-nothing semantics: no partial payload on unavailable loader, contract mismatch, thrown loader or oversize result;
+5. return bounded execution status/errors without owner IDs, repository errors or projection fragments on failure;
+6. keep the coordinator disconnected from default/public route composition unless a later reviewed slice explicitly wires it;
+7. do not generate archives, create object-storage records, mint download credentials or claim one cross-surface PostgreSQL snapshot.
 
-Do not combine that integration with archive generation, secure delivery, public/default route activation, mobile export UI, provider activation, deployment, production migration execution, or production data access.
+Snapshot/pagination semantics remain separately reviewable unless they can be proven without broad repository rewrites. Archive generation and secure delivery remain later independent packages.
 
-After preparation/audit integration, the next separately reviewed P9-D boundaries are assembly execution semantics, archive generation, and secure delivery. Keep P9-B3 exact provider/environment retention evidence blocked until real evidence exists. Keep P9-C collection paths disabled.
+After that source execution package, synchronize the mobile canonical roadmap/status/handoff so it no longer stops at PR #191.
+
+Keep P9-B3 exact provider/environment retention evidence blocked until real evidence exists. Keep P9-C collection paths disabled.
 
 ## Validation required on final head
+
+For PR #194:
 
 - `npm run lint`;
 - `npm run format:check`;
 - `npm run build`;
 - full `npm test`;
-- exact-head Backend CI success;
-- exact-head Backend PostgreSQL CI success for schema/migration/repository changes.
+- exact-head Backend CI success.
+
+No schema/migration change is introduced by PR #194, so production migration execution is neither required nor authorized.
 
 ## Prohibited implicit actions
 
-Do not perform or claim backend deployment, production migration execution, route activation, archive generation, secure delivery, managed-media notice/binary implementation, provider activation, worker scheduling, destructive cleanup, credential/DNS changes, OTA/EAS publication, native release actions, or production activation without direct authorization.
+Do not perform or claim backend deployment, production migration execution, default/public route activation, archive generation, secure delivery, managed-media binary implementation, provider activation, worker scheduling, destructive cleanup, credential/DNS changes, OTA/EAS publication, native release actions or production activation without direct authorization.
