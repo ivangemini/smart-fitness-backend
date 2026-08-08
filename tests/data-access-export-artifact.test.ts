@@ -74,7 +74,10 @@ describe('data-access export JSON artifact generation', () => {
     expect(result.status).toBe('generated');
     if (result.status !== 'generated') return;
 
-    const expectedBytes = Buffer.from(JSON.stringify(execution.assembly), 'utf8');
+    const expectedBytes = Buffer.from(
+      JSON.stringify(execution.assembly),
+      'utf8',
+    );
     const expectedDigest = createHash('sha256')
       .update(expectedBytes)
       .digest('hex');
