@@ -408,7 +408,9 @@ export const convergeCommittedDataAccessExportStorage = async (input: {
       requestReference,
       artifact: built.artifact,
       now,
-      retentionMs: input.retentionMs,
+      ...(input.retentionMs !== undefined
+        ? { retentionMs: input.retentionMs }
+        : {}),
     });
     if (!lifecycle) {
       return {
