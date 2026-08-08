@@ -1,8 +1,4 @@
-import type {
-  FastifyInstance,
-  FastifyReply,
-  FastifyRequest,
-} from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { AppError } from '../../lib/errors.js';
 import type { DataAccessExportDeliveryRuntimeService } from '../../privacy/data-access-export-delivery-runtime.js';
@@ -132,10 +128,14 @@ export const registerDataAccessExportDeliveryRoutes = (
         request.params.artifactReference,
       );
       if (result.status === 'not_found') {
-        return reply.code(404).send({ error: 'DATA_EXPORT_ARTIFACT_NOT_FOUND' });
+        return reply
+          .code(404)
+          .send({ error: 'DATA_EXPORT_ARTIFACT_NOT_FOUND' });
       }
       if (result.status === 'unavailable') {
-        return reply.code(503).send({ error: 'DATA_EXPORT_STATUS_UNAVAILABLE' });
+        return reply
+          .code(503)
+          .send({ error: 'DATA_EXPORT_STATUS_UNAVAILABLE' });
       }
       return reply.code(200).send(result.value);
     },
@@ -161,7 +161,9 @@ export const registerDataAccessExportDeliveryRoutes = (
         request.params.artifactReference,
       );
       if (result.status === 'not_found') {
-        return reply.code(404).send({ error: 'DATA_EXPORT_ARTIFACT_NOT_FOUND' });
+        return reply
+          .code(404)
+          .send({ error: 'DATA_EXPORT_ARTIFACT_NOT_FOUND' });
       }
       if (result.status === 'unavailable') {
         return reply
@@ -201,7 +203,9 @@ export const registerDataAccessExportDeliveryRoutes = (
         request.body.grantToken,
       );
       if (result.status === 'not_found') {
-        return reply.code(404).send({ error: 'DATA_EXPORT_ARTIFACT_NOT_FOUND' });
+        return reply
+          .code(404)
+          .send({ error: 'DATA_EXPORT_ARTIFACT_NOT_FOUND' });
       }
       if (result.status === 'not_authorized') {
         return reply
@@ -209,7 +213,9 @@ export const registerDataAccessExportDeliveryRoutes = (
           .send({ error: 'DATA_EXPORT_DOWNLOAD_NOT_AUTHORIZED' });
       }
       if (result.status === 'unavailable') {
-        return reply.code(503).send({ error: 'DATA_EXPORT_DELIVERY_UNAVAILABLE' });
+        return reply
+          .code(503)
+          .send({ error: 'DATA_EXPORT_DELIVERY_UNAVAILABLE' });
       }
 
       reply.header(
