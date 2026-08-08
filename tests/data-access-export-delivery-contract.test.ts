@@ -117,22 +117,30 @@ describe('data-access export secure delivery contract', () => {
       new Date(CREATED_AT.getTime() + 1_000),
     );
     expect(available?.state).toBe('available');
-    expect(markDataAccessExportArtifactAvailable(available!, CREATED_AT)).toBeNull();
+    expect(
+      markDataAccessExportArtifactAvailable(available!, CREATED_AT),
+    ).toBeNull();
 
     const revoked = revokeDataAccessExportArtifact(
       available!,
       new Date(CREATED_AT.getTime() + 2_000),
     );
     expect(revoked?.state).toBe('revoked');
-    expect(dataAccessExportArtifactNeedsCleanup(revoked!, CREATED_AT)).toBe(true);
+    expect(dataAccessExportArtifactNeedsCleanup(revoked!, CREATED_AT)).toBe(
+      true,
+    );
 
     const deleted = markDataAccessExportArtifactDeleted(
       revoked!,
       new Date(CREATED_AT.getTime() + 3_000),
     );
     expect(deleted?.state).toBe('deleted');
-    expect(markDataAccessExportArtifactDeleted(deleted!, CREATED_AT)).toBeNull();
-    expect(dataAccessExportArtifactNeedsCleanup(deleted!, CREATED_AT)).toBe(false);
+    expect(
+      markDataAccessExportArtifactDeleted(deleted!, CREATED_AT),
+    ).toBeNull();
+    expect(dataAccessExportArtifactNeedsCleanup(deleted!, CREATED_AT)).toBe(
+      false,
+    );
   });
 
   it('marks storage failure for cleanup without making the artifact downloadable', () => {
@@ -146,8 +154,12 @@ describe('data-access export secure delivery contract', () => {
       state: 'failed',
       failureCode: 'storage_integrity_mismatch',
     });
-    expect(dataAccessExportArtifactIsDownloadable(failed!, CREATED_AT)).toBe(false);
-    expect(dataAccessExportArtifactNeedsCleanup(failed!, CREATED_AT)).toBe(true);
+    expect(dataAccessExportArtifactIsDownloadable(failed!, CREATED_AT)).toBe(
+      false,
+    );
+    expect(dataAccessExportArtifactNeedsCleanup(failed!, CREATED_AT)).toBe(
+      true,
+    );
   });
 
   it('treats an available artifact as unavailable at its exact expiry', () => {
@@ -155,13 +167,15 @@ describe('data-access export secure delivery contract', () => {
     const beforeExpiry = new Date(Date.parse(available.expiresAt) - 1);
     const atExpiry = new Date(available.expiresAt);
 
-    expect(dataAccessExportArtifactIsDownloadable(available, beforeExpiry)).toBe(
-      true,
-    );
+    expect(
+      dataAccessExportArtifactIsDownloadable(available, beforeExpiry),
+    ).toBe(true);
     expect(dataAccessExportArtifactIsDownloadable(available, atExpiry)).toBe(
       false,
     );
-    expect(dataAccessExportArtifactNeedsCleanup(available, atExpiry)).toBe(true);
+    expect(dataAccessExportArtifactNeedsCleanup(available, atExpiry)).toBe(
+      true,
+    );
   });
 
   it('issues an owner-session-bound short-lived grant while persisting only its hash', () => {
