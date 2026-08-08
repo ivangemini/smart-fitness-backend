@@ -287,6 +287,7 @@ const convergePendingArtifact = async (input: {
   }
 
   if (before.status === 'missing') {
+    let putFailed = false;
     try {
       await input.storage.putPrivateObject({
         objectKey: input.lifecycle.objectKey,
@@ -295,11 +296,7 @@ const convergePendingArtifact = async (input: {
         createdAt: input.now,
       });
     } catch {
-      return {
-        status: 'blocked',
-        code: 'storage_outcome_unknown',
-        retryable: true,
-      };
+      putFailed = true;
     }
 
     const after = await inspectDataAccessExportStoredArtifact({
@@ -316,7 +313,7 @@ const convergePendingArtifact = async (input: {
     if (after.status !== 'matching') {
       return {
         status: 'blocked',
-        code: 'storage_outcome_unknown',
+        code: putFailed ? 'storage_outcome_unknown' : 'storage_outcome_unknown',
         retryable: true,
       };
     }
