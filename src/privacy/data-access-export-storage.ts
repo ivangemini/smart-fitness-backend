@@ -5,9 +5,7 @@ import type {
   PrivateObjectStorageProvider,
   PrivateStoredObject,
 } from '../modules/object-storage/index.js';
-import {
-  DATA_ACCESS_EXPORT_MAX_ASSEMBLED_JSON_BYTES,
-} from './data-access-export-execution.js';
+import { DATA_ACCESS_EXPORT_MAX_ASSEMBLED_JSON_BYTES } from './data-access-export-execution.js';
 import type { DataAccessExportJsonArtifact } from './data-access-export-artifact.js';
 import {
   dataAccessExportArtifactIsDownloadable,
@@ -104,7 +102,8 @@ const artifactMatchesLifecycle = (
   artifact.byteLength === lifecycle.byteLength &&
   artifact.bytes.byteLength === lifecycle.byteLength &&
   artifact.sha256 === lifecycle.sha256 &&
-  createHash('sha256').update(artifact.bytes).digest('hex') === lifecycle.sha256;
+  createHash('sha256').update(artifact.bytes).digest('hex') ===
+    lifecycle.sha256;
 
 const tryDeleteStoredObject = async (
   storage: PrivateObjectStorageProvider,
@@ -201,10 +200,7 @@ export const storeDataAccessExportArtifact = async (input: {
     };
   }
 
-  const available = markDataAccessExportArtifactAvailable(
-    input.lifecycle,
-    now,
-  );
+  const available = markDataAccessExportArtifactAvailable(input.lifecycle, now);
   if (!available) {
     const cleaned = await tryDeleteStoredObject(
       input.storage,
@@ -267,7 +263,9 @@ export const deleteDataAccessExportArtifact = async (input: {
   if (input.lifecycle.state === 'deleted') {
     return { status: 'deleted', lifecycle: input.lifecycle };
   }
-  if (!(await tryDeleteStoredObject(input.storage, input.lifecycle.objectKey))) {
+  if (
+    !(await tryDeleteStoredObject(input.storage, input.lifecycle.objectKey))
+  ) {
     return {
       status: 'blocked',
       code: 'cleanup_failed',
