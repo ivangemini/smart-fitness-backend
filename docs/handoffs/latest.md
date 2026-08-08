@@ -4,19 +4,18 @@ Updated: 2026-08-08
 
 ## Checkpoint
 
-P9-D multi-surface data-access assembly continuation baseline:
+P9-D data-access export continuation baseline:
 
-- backend `main` before this slice: `8f9ef546ec343a45007205077268cd5447ec6cc5`;
-- mobile `main`: `0d0901acd76e1435088c9b88bb28bb86a769e8f0`;
-- backend PR #190 merged the complete `social_relationships_and_account_activity` source/projection and PostgreSQL evidence;
-- immediately after PR #190 there were no open pull requests;
-- backend PR #191 adds the deterministic source-only assembler for all seven complete candidate projections.
+- backend `main` before this slice: `203887655ef93c268b06db85ef03dcd4de272228` (PR #191, deterministic seven-surface source assembly);
+- mobile `main`: `76ad9166eb8f9a58df17a551b5b76db8f5a9cc29` (PR #457, roadmap sync);
+- there were no open backend or mobile pull requests at resumption;
+- the authoritative GitHub commit history must be used after the account transfer; numeric-repository REST redirects can return stale/non-authoritative snapshots and must not override `GitHub.search_commits`/normal repo reads.
 
-This file must be refreshed after merge or whenever active blockers, repository baselines, or the next safe action materially changes.
+This slice defines source-only export auditability and idempotency semantics. It does not activate export execution or delivery.
 
-## Current candidate projection set
+## Existing candidate projection and assembly state
 
-The seven complete ownership-safe candidate projections are:
+The seven complete ownership-safe candidate projections remain:
 
 1. `profile_and_account_metadata`;
 2. `workouts_programs_and_exercises`;
@@ -26,77 +25,81 @@ The seven complete ownership-safe candidate projections are:
 6. `coach_reviews_proposals_and_run_history`;
 7. `social_relationships_and_account_activity`.
 
-Received Social notifications remain permanently excluded. Managed media and sync/operational metadata remain notice-only rather than complete candidate projections.
+`src/privacy/data-access-export-assembly.ts` remains the deterministic source-only assembly boundary. It canonically orders selected surfaces, preflights loaders, validates projection surface/schema contracts, and returns no partial projection payload on failure.
 
-## Assembly boundary
+Received Social notifications remain excluded. Managed media and sync/operational metadata remain notice-only rather than complete candidate projections.
 
-`src/privacy/data-access-export-assembly.ts` defines assembly schema version 1.
+## Auditability and idempotency contract
 
-The assembler:
+`src/privacy/data-access-export-audit.ts` defines audit schema version 1.
 
-- receives an authenticated owner identifier, selected surface IDs, and injected projection loaders;
-- rejects empty, duplicate, or blank-owner requests;
-- rejects notice-only/non-candidate surfaces before loader execution;
-- preflights all selected loaders;
-- orders selected surfaces canonically rather than preserving caller order;
-- invokes only selected loaders;
-- verifies the returned projection surface ID and schema version;
-- returns a bounded blocked result with no partial projection payload on loader absence, loader failure, or contract mismatch;
-- does not serialize the owner identifier or thrown repository error details.
+The contract now provides:
 
-Focused evidence: `docs/privacy/data-access-export-assembly.md`.
+- canonical request fingerprints independent of caller surface ordering;
+- optional explicit idempotency keys with strict bounded validation;
+- SHA-256 account-scoped storage identities for idempotency keys rather than raw key persistence;
+- no implicit indefinite dedupe for requests that do not provide a key;
+- committed-response-loss replay semantics: the same account/key/request fingerprint reuses the canonical request reference;
+- deterministic same-key/different-request conflict semantics;
+- fail-closed owner/key identity mismatch behavior;
+- bounded audit metadata with creation and identity-reverification timestamps;
+- an explicit `reusableAuthorizationStored: false` invariant;
+- no password, raw idempotency key, reusable authorization proof, projection payload, archive contents, provider payload, or bearer/download credential field in the audit metadata contract.
+
+Focused evidence: `docs/privacy/data-access-export-audit-idempotency.md` and `tests/data-access-export-audit.test.ts`.
 
 ## Preparation and route state
 
-Do not confuse source assembly with public export availability.
+Do not confuse source contracts with public export availability.
 
 Still fail closed:
 
 - default `createApp()` does not compose the optional data-access route;
-- `/v1/privacy/data-access/export/prepare`, when explicitly composed, still returns `DATA_EXPORT_NOT_AVAILABLE` after its existing authentication, request, attempt-limit, and password checks;
+- `/v1/privacy/data-access/export/prepare`, when explicitly composed, still returns `DATA_EXPORT_NOT_AVAILABLE` after authentication, request, attempt-limit, and password checks;
 - preparation does not invoke the assembler;
-- the preparation issue is now `assembly_not_integrated`, not `assembly_adapters_not_implemented`;
-- there is no export audit-record persistence;
-- there is no idempotent export request/audit contract;
-- there is no committed-response-loss recovery contract;
+- there is no durable export audit-record persistence yet;
+- the existing preparation blocker `audit_record_not_implemented` therefore remains accurate for runtime behavior even though the source-level audit/idempotency semantics now exist;
 - there is no archive generator;
 - there is no secure delivery path;
 - there is no mobile export UI;
 - no deployment or production migration is performed by this slice.
 
-The assembler also does not claim one cross-surface PostgreSQL snapshot across the independently implemented projection repositories. Snapshot/pagination and maximum assembled-size semantics remain separately reviewable before delivery.
+The assembler still does not claim one cross-surface PostgreSQL snapshot across independently implemented projection repositories. Snapshot/pagination and maximum assembled-size semantics remain separately reviewable before delivery.
 
-## Evidence
+## Evidence for this slice
 
-`tests/data-access-export-assembly.test.ts` covers:
+`tests/data-access-export-audit.test.ts` covers:
 
-- candidate registry alignment;
-- deterministic canonical ordering;
-- selected-only dispatch;
-- notice-only rejection before execution;
-- loader-availability preflight;
-- loader failure with no partial output;
-- returned projection contract mismatch;
-- empty, duplicate, and blank-owner requests;
-- owner/internal-error non-disclosure.
+- canonical request fingerprinting;
+- account-scoped raw-key hashing;
+- malformed explicit-key rejection;
+- successful committed-response-loss replay;
+- same-key/different-request conflict;
+- cross-owner mismatch fail-closed behavior;
+- no implicit dedupe without a key;
+- bounded audit metadata and reusable-authorization exclusion;
+- invalid owner/reference/timestamp rejection.
 
-`tests/data-access-export-preparation.test.ts` guards the renamed `assembly_not_integrated` standing blocker.
+No existing route or assembly behavior is changed by this slice.
 
 ## Current continuation boundary
 
-After PR #191 is exact-head green and merged:
+After this slice is exact-head green and merged, continue P9-D without activating delivery.
 
-1. Re-check backend/mobile `main` and open pull requests.
-2. Synchronize the canonical mobile implementation plan to the seven-projection + source-assembly backend state.
-3. Keep P9-B3 exact provider/environment retention evidence blocked until real evidence is available.
-4. Keep P9-C collection paths disabled.
-5. Continue P9-D with one bounded package rather than activating route/delivery.
+Recommended next package: **durable audit/idempotency persistence**.
 
-Recommended next P9-D package: define **export auditability and idempotency semantics**.
+That package should:
 
-That package should define bounded ownership-safe audit metadata, request identity, deterministic replay/committed-response-loss behavior, retention/deletion interaction, and explicit secret exclusions without generating archives or delivering data.
+1. introduce an owner-bound export request/audit persistence model with `ON DELETE CASCADE` to account deletion;
+2. store only the bounded metadata defined by `data-access-export-audit.ts`;
+3. enforce account-scoped keyed uniqueness and transaction-safe replay/conflict behavior;
+4. add repository tests proving every lookup/mutation is owner-scoped and plaintext secrets/raw idempotency keys cannot be persisted through the contract;
+5. add schema/migration evidence only through the repository's approved migration workflow;
+6. keep `/prepare` fail closed and do not invoke projection assembly in the same persistence PR unless a later handoff explicitly narrows and authorizes that integration.
 
-Do not combine it with route activation, archive generation, secure delivery, mobile UI, deployment, provider activation, production migrations, or production execution.
+After durable persistence is proven, the next safe P9-D boundary is preparation/audit integration while preserving `DATA_EXPORT_NOT_AVAILABLE`, followed later by archive generation and secure delivery as separate reviewed packages.
+
+Keep P9-B3 exact provider/environment retention evidence blocked until real evidence exists. Keep P9-C collection paths disabled.
 
 ## Validation required on final head
 
@@ -106,7 +109,7 @@ Do not combine it with route activation, archive generation, secure delivery, mo
 - full `npm test`;
 - exact-head Backend CI success.
 
-No schema or migration change exists in PR #191, so this slice does not require production migration or provider evidence.
+This source-contract slice has no schema/migration changes and requires no deployment/provider evidence.
 
 ## Prohibited implicit actions
 
