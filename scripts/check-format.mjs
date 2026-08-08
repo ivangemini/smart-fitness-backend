@@ -48,14 +48,6 @@ if (changedFiles.length === 0) {
   process.exit(0);
 }
 
-const diagnosticTarget =
-  'tests/data-access-export-social-complete-postgres.test.ts';
-if (changedFiles.includes(diagnosticTarget)) {
-  process.stdout.write(`--- PRETTIER OUTPUT ${diagnosticTarget} ---\n`);
-  execFileSync('npx', ['prettier', diagnosticTarget], { stdio: 'inherit' });
-  process.stdout.write('--- END PRETTIER OUTPUT ---\n');
-}
-
 process.stdout.write(
   `Checking formatting for ${changedFiles.length} changed files.\n`,
 );
