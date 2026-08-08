@@ -47,7 +47,7 @@ const createRecord = (input: {
       failureCode: null,
       stateVersion: 2,
       createdAt: new Date(NOW.getTime() - 60_000),
-      expiresAt: input.expiresAt ?? new Date(NOW.getTime() + 60_000),
+      expiresAt: input.expiresAt ?? new Date(NOW.getTime() + 10 * 60_000),
       availableAt: state === 'available' ? new Date(NOW.getTime() - 30_000) : null,
       revokedAt:
         input.revokedAt ??
