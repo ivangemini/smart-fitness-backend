@@ -1,0 +1,149 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import type { Database } from '../src/db/client.js';
+import type { PrivateObjectStorageProvider } from '../src/modules/object-storage/index.js';
+import { DATA_ACCESS_EXPORT_CANDIDATE_SURFACE_IDS } from '../src/privacy/data-access-export-assembly.js';
+import {
+  createDataAccessExportProjectionLoaders,
+  createPreparedDataAccessExportConvergenceFromDependencies,
+  createPreparedDataAccessExportConvergenceRuntime,
+  type DataAccessExportProjectionSources,
+} from '../src/privacy/data-access-export-generation-runtime.js';
+
+const RECORDED_AT = new Date('2026-08-08T12:00:00.000Z');
+
+const createProjectionSources = (): DataAccessExportProjectionSources => ({
+  profile: {
+    loadForUser: vi.fn(async () => ({
+      account: {
+        email: 'owner@example.com',
+        displayName: 'Owner',
+        avatarUrl: null,
+        createdAt: RECORDED_AT,
+        updatedAt: RECORDED_AT,
+      },
+      devices: [],
+      fitnessProfile: null,
+    })),
+  },
+  workouts: {
+    loadForUser: vi.fn(async () => ({
+      workoutTemplates: [],
+      workoutSessions: [],
+      trainingPrograms: [],
+      customExercises: [],
+    })),
+  },
+  nutrition: {
+    loadForUser: vi.fn(async () => ({
+      foodEntries: [],
+      mealTemplates: [],
+      nutritionTargets: [],
+      libraryItems: [],
+    })),
+  },
+  progress: {
+    loadForUser: vi.fn(async () => ({
+      weights: [],
+      bodyMeasurements: [],
+    })),
+  },
+  health: {
+    loadForUser: vi.fn(async () => ({
+      limitations: [],
+      recoveryCheckIns: [],
+    })),
+  },
+  coach: {
+    loadForUser: vi.fn(async () => []),
+  },
+  social: {
+    loadForUser: vi.fn(async () => ({
+      profile: null,
+      authoredPosts: [],
+      outgoingFollows: [],
+      outgoingFollowRequests: [],
+      outgoingBlocks: [],
+      authoredReactions: [],
+      authoredComments: [],
+    })),
+  },
+});
+
+const createStorage = (): PrivateObjectStorageProvider => ({
+  createSignedPrivateUpload: vi.fn(),
+  putPrivateObject: vi.fn(),
+  headPrivateObject: vi.fn(),
+  getPrivateObject: vi.fn(),
+  deletePrivateObject: vi.fn(),
+});
+
+describe('data-access export generation runtime composition', () => {
+  it('builds all seven candidate projection loaders from owner-scoped sources', async () => {
+    const sources = createProjectionSources();
+    const loaders = createDataAccessExportProjectionLoaders(sources);
+
+    expect(Object.keys(loaders)).toEqual(DATA_ACCESS_EXPORT_CANDIDATE_SURFACE_IDS);
+
+    for (const surfaceId of DATA_ACCESS_EXPORT_CANDIDATE_SURFACE_IDS) {
+      const loader = loaders[surfaceId];
+      expect(loader).toBeDefined();
+      const projection = await loader?.({ userId: 'owner-123' });
+      expect(projection?.surfaceId).toBe(surfaceId);
+      expect(projection?.schemaVersion).toBe(1);
+    }
+
+    for (const source of Object.values(sources)) {
+      expect(source.loadForUser).toHaveBeenCalledOnce();
+      expect(source.loadForUser).toHaveBeenCalledWith('owner-123');
+    }
+  });
+
+  it('fails a loader when the ownership-safe source cannot resolve the owner', async () => {
+    const sources = createProjectionSources();
+    sources.profile.loadForUser = vi.fn(async () => null);
+    const loaders = createDataAccessExportProjectionLoaders(sources);
+
+    await expect(
+      loaders.profile_and_account_metadata?.({ userId: 'missing-owner' }),
+    ).rejects.toThrow(/owner source is unavailable/u);
+  });
+
+  it('sanitizes internal convergence failure codes at the prepare boundary', async () => {
+    const storage = createStorage();
+    const converge = createPreparedDataAccessExportConvergenceFromDependencies({
+      requests: {
+        getOwnedByRequestReference: vi.fn(async () => null),
+      },
+      loaders: {},
+      store: {
+        getOwnedArtifactByRequestReference: vi.fn(async () => {
+          throw new Error('database unavailable');
+        }),
+        getOwnedArtifact: vi.fn(async () => null),
+        createOrReplayArtifact: vi.fn(),
+        markArtifactAvailable: vi.fn(async () => null),
+      },
+      storage,
+    });
+
+    const result = await converge({
+      userId: 'owner-123',
+      requestReference: 'request-123',
+    });
+
+    expect(result).toEqual({ status: 'blocked', retryable: true });
+    expect(result).not.toHaveProperty('code');
+    expect(storage.putPrivateObject).not.toHaveBeenCalled();
+    expect(storage.deletePrivateObject).not.toHaveBeenCalled();
+  });
+
+  it('constructs the real repository-backed runtime without registering or executing it', () => {
+    const runtime = createPreparedDataAccessExportConvergenceRuntime({
+      db: {} as Database,
+      storage: createStorage(),
+    });
+
+    expect(runtime).toBeTypeOf('function');
+  });
+});
