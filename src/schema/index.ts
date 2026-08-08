@@ -1,6 +1,7 @@
 export * from './common.js';
 export * from './account-deletion-receipts.js';
 export * from './data-access-export-attempt-limits.js';
+export * from './data-access-export-requests.js';
 export * from './users.js';
 export * from './devices.js';
 export * from './sessions.js';
@@ -28,6 +29,7 @@ export * from './coach/index.js';
 
 import { accountDeletionReceipts } from './account-deletion-receipts.js';
 import { dataAccessExportAttemptLimits } from './data-access-export-attempt-limits.js';
+import { dataAccessExportRequests } from './data-access-export-requests.js';
 import { bodyMeasurements } from './fitness/body-measurements.js';
 import { customExercises } from './fitness/custom-exercises.js';
 import { fitnessProfiles } from './fitness/fitness-profiles.js';
@@ -85,6 +87,7 @@ import { coachAgentRuns } from './coach/coach-agent-runs.js';
 export const schema = {
   accountDeletionReceipts,
   dataAccessExportAttemptLimits,
+  dataAccessExportRequests,
   users,
   devices,
   sessions,

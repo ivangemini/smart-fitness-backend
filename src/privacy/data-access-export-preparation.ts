@@ -102,6 +102,19 @@ export const DATA_ACCESS_EXPORT_TABLE_POLICIES: readonly DataAccessExportTablePo
       ],
     ),
     tablePolicy(
+      'data_access_export_requests',
+      'data_access_export_controls',
+      'provider_and_operational_copies',
+      'notice_only',
+      'authenticated_user',
+      [
+        'internal_request_identity',
+        'request_fingerprint',
+        'idempotency_key_hash',
+        'account_ownership_id',
+      ],
+    ),
+    tablePolicy(
       'fitness_profiles',
       'private_fitness_and_profile',
       'profile_and_account_metadata',
