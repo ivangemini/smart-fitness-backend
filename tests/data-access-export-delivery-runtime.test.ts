@@ -23,12 +23,14 @@ const BODY = Buffer.from('{"schemaVersion":1,"runtime":true}', 'utf8');
 const SHA256 = createHash('sha256').update(BODY).digest('hex');
 const TOKEN = 'A'.repeat(43);
 
-const createRecord = (input: {
-  state?: OwnedDataAccessExportArtifactRecord['artifact']['state'];
-  expiresAt?: Date;
-  deliverySchemaVersion?: number;
-  revokedAt?: Date | null;
-} = {}): OwnedDataAccessExportArtifactRecord => {
+const createRecord = (
+  input: {
+    state?: OwnedDataAccessExportArtifactRecord['artifact']['state'];
+    expiresAt?: Date;
+    deliverySchemaVersion?: number;
+    revokedAt?: Date | null;
+  } = {},
+): OwnedDataAccessExportArtifactRecord => {
   const state = input.state ?? 'available';
   return {
     requestReference: REQUEST_REFERENCE,
@@ -47,8 +49,9 @@ const createRecord = (input: {
       failureCode: null,
       stateVersion: 2,
       createdAt: new Date(NOW.getTime() - 60_000),
-      expiresAt: input.expiresAt ?? new Date(NOW.getTime() + 60_000),
-      availableAt: state === 'available' ? new Date(NOW.getTime() - 30_000) : null,
+      expiresAt: input.expiresAt ?? new Date(NOW.getTime() + 10 * 60_000),
+      availableAt:
+        state === 'available' ? new Date(NOW.getTime() - 30_000) : null,
       revokedAt:
         input.revokedAt ??
         (state === 'revoked' ? new Date(NOW.getTime() - 1_000) : null),
@@ -59,12 +62,14 @@ const createRecord = (input: {
   };
 };
 
-const createGrantRow = (input: {
-  token?: string;
-  expiresAt?: Date;
-  revokedAt?: Date | null;
-  deliverySchemaVersion?: number;
-} = {}): DataAccessExportDownloadGrantRow => {
+const createGrantRow = (
+  input: {
+    token?: string;
+    expiresAt?: Date;
+    revokedAt?: Date | null;
+    deliverySchemaVersion?: number;
+  } = {},
+): DataAccessExportDownloadGrantRow => {
   const token = input.token ?? TOKEN;
   return {
     id: randomUUID(),
@@ -160,7 +165,10 @@ describe('data-access export delivery runtime', () => {
       storage,
       () => record.artifact.expiresAt,
     );
-    const atExpiry = await expiredRuntime.getStatus(USER_ID, ARTIFACT_REFERENCE);
+    const atExpiry = await expiredRuntime.getStatus(
+      USER_ID,
+      ARTIFACT_REFERENCE,
+    );
     expect(atExpiry).toMatchObject({
       status: 'ready',
       value: { downloadAvailable: false },
@@ -203,12 +211,13 @@ describe('data-access export delivery runtime', () => {
     expect(result.status).toBe('issued');
     if (result.status !== 'issued') throw new Error('Grant was not issued');
     expect(result.token).toMatch(/^[A-Za-z0-9_-]{43}$/u);
-    expect(result.expiresAt).toBe(new Date(NOW.getTime() + 5 * 60_000).toISOString());
+    expect(result.expiresAt).toBe(
+      new Date(NOW.getTime() + 5 * 60_000).toISOString(),
+    );
 
     expect(stores.deliveryState.persistDownloadGrant).toHaveBeenCalledTimes(1);
-    const persistence = vi.mocked(
-      stores.deliveryState.persistDownloadGrant,
-    ).mock.calls[0]![0];
+    const persistence = vi.mocked(stores.deliveryState.persistDownloadGrant)
+      .mock.calls[0]![0];
     expect(persistence.tokenHash).toMatch(/^[0-9a-f]{64}$/u);
     expect(JSON.stringify(persistence)).not.toContain(result.token);
     expect(storage.getPrivateObject).not.toHaveBeenCalled();
@@ -247,7 +256,9 @@ describe('data-access export delivery runtime', () => {
     await expect(
       runtime.download(USER_ID, ARTIFACT_REFERENCE, TOKEN),
     ).resolves.toEqual({ status: 'not_authorized' });
-    expect(stores.deliveryState.getOwnedDownloadGrantByTokenHash).toHaveBeenCalledWith(
+    expect(
+      stores.deliveryState.getOwnedDownloadGrantByTokenHash,
+    ).toHaveBeenCalledWith(
       USER_ID,
       ARTIFACT_REFERENCE,
       hashDataAccessExportDownloadGrantToken(ARTIFACT_REFERENCE, TOKEN),

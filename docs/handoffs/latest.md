@@ -4,127 +4,101 @@ Updated: 2026-08-08
 
 ## Checkpoint
 
-P9-D data-access export continuation baseline:
+- Backend `main` before the current package: `6b6fa2eaf07e2ce4a123901b41171aba7e1247ed` (PR #199).
+- Current package: PR #200 — committed request → deterministic export artifact builder.
+- Backend and mobile Git history are authoritative over stale handoff prose.
+- No deployment, production migration, provider activation, cleanup scheduling, OTA/EAS/native release work or production activation is authorized by source completion.
 
-- backend main before the durable-delivery package: `d772ff7be1e7a796dc56268f5c48e40d894e148d` (PR #197, secure private storage/delivery contract);
-- the current durable package is PR #198 / its eventual merged history;
-- repository history is authoritative over stale handoff wording;
-- no deployment, production migration, provider activation or export-route activation is authorized by source completion.
+## What is already merged
 
-## Implemented source chain
+P9-D source now includes:
 
-The backend source boundaries now cover:
+1. current-password re-verification and durable attempt throttling;
+2. seven ownership-safe candidate projections;
+3. deterministic canonical multi-surface assembly;
+4. audit/idempotency identity and durable `data_access_export_requests` persistence;
+5. optional `/prepare` audit create/replay/conflict while generation remains unavailable;
+6. audited execution with an 8 MiB hard JSON ceiling;
+7. deterministic JSON artifact bytes + exact SHA-256/byte length;
+8. private-storage lifecycle/read/delete contracts;
+9. durable artifact/grant/cleanup tables and owner-integrity constraints;
+10. concurrency-safe cleanup claiming and account-deletion interlock;
+11. PR #199 authenticated source-only status, grant and POST-download runtime for already-durable artifacts.
 
-1. strict preparation and fresh current-password re-verification;
-2. durable attempt throttling;
-3. seven ownership-safe candidate projections;
-4. deterministic all-or-nothing assembly;
-5. audit/idempotency identity;
-6. durable owner-bound export request persistence;
-7. optional-route audit create/replay/conflict while unavailable;
-8. audited execution with an 8 MiB hard JSON ceiling;
-9. deterministic JSON artifact generation;
-10. private object storage and read-time integrity verification;
-11. owner-session-bound short-lived grant authorization;
-12. durable artifact/grant/cleanup metadata and concurrency-safe cleanup claims.
+PR #199 keeps `DATA_ACCESS_EXPORT_DELIVERY_ENABLED=false` by default and rejects production enablement. It is not evidence of a production-enabled export feature.
 
-The seven candidate projections remain profile/account, workouts/programs/exercises, nutrition/meals, progress/measurements/weight, limitations/recovery/safety, Coach review/proposal/history and Social relationships/account activity.
+## Current PR #200
 
-Received Social notifications remain excluded. Managed media, sync internals, provider/operational copies and the export-control tables themselves remain notice-only.
+The new builder deliberately does **not** accept a public surface list after audit commit.
 
-## Durable delivery schema
+Inputs are limited to:
 
-Migration `0039_data_access_export_delivery_persistence.sql` adds:
+- authenticated user ID;
+- opaque committed request reference;
+- owner-scoped committed-request reader;
+- projection loaders;
+- optional lower execution size ceiling.
 
-- `data_access_export_artifacts`;
-- `data_access_export_download_grants`;
-- `data_access_export_cleanup_operations`.
+The durable request row is revalidated before any projection loader executes:
 
-Artifact rows are owner/request scoped, carry an opaque UUID artifact reference, enforce the private export key, SHA-256/length metadata, lifecycle state/version and expiry no later than 24 hours after creation.
+- owner/reference match;
+- audit/preparation schema versions;
+- `json_v1` format;
+- candidate-only unique surfaces in canonical order;
+- SHA-256 request fingerprint and optional idempotency-key hash shape;
+- recomputed fingerprint equality;
+- valid creation and identity-reverification ordering.
 
-There is one artifact per durable export request and one cleanup operation per artifact.
+After that validation, the builder reuses the existing audited execution and deterministic JSON artifact generator. Any validation/loader/contract/serialization/size failure returns no artifact.
 
-Download-grant rows contain only the token hash plus owner/artifact and bounded timestamps. No raw token column exists. Database grant lifetime is hard-capped at 15 minutes.
+No object storage call or durable artifact lifecycle write exists in PR #200.
 
-## Cleanup concurrency and failure semantics
+## Current fail-closed product state
 
-Cleanup claiming uses deterministic due ordering with `FOR UPDATE SKIP LOCKED`, a UUID claim token, lease expiry and a maximum of 100 attempts.
+Still true:
 
-The PostgreSQL evidence proves:
+- `/prepare` does not invoke PR #200;
+- `/prepare` remains `DATA_EXPORT_NOT_AVAILABLE` after successful audit create/replay;
+- no generation → storage → durable lifecycle convergence service is composed;
+- production delivery enablement is rejected;
+- no selected production private-storage environment/credentials;
+- no deployed cleanup scheduler;
+- no mobile export UI;
+- migration `0039` has not been executed against production by this work;
+- no backend deployment or production activation.
 
-- concurrent workers claim different due operations;
-- an unexpired single-operation lease cannot be reclaimed;
-- after lease expiry the same operation can be reclaimed and its attempt count increments;
-- the old claim token no longer authorizes a durable transition;
-- wrong-token completion cannot mark an artifact deleted;
-- storage deletion failure leaves the artifact non-deleted and the operation retryable;
-- successful storage deletion precedes durable artifact deletion/cleanup completion;
-- account deletion cascades request/artifact/grant/cleanup metadata after external-byte cleanup prerequisites are satisfied.
+## Validation for PR #200
 
-If storage deletion succeeds but database completion fails, the claim stays leased rather than being falsely reported complete. Lease recovery allows an idempotent delete retry and later durable convergence.
+Require exact-head Backend CI success:
 
-## Account-deletion interlock
+- lint;
+- format check;
+- TypeScript build;
+- production configuration validation;
+- full non-DB test suite including committed-request builder tests.
 
-The cross-surface deletion plan has an explicit `dataAccessExportArtifacts` evidence state and export-object cleanup step.
+No schema or migration changes are part of PR #200.
 
-Database user deletion is not allowed while export-object cleanup is pending/unknown/blocked. This prevents PostgreSQL cascade from deleting the metadata needed to clean up external private export bytes.
+Review PR threads before merge.
 
-## Privacy/governance alignment
+## Next safe source boundary
 
-The backend inventory includes all data-access export control tables. The export table-policy registry maps them exactly once as operational/notice-only metadata.
+After #200 merges, implement response-loss-safe **generation → private storage → durable lifecycle convergence** from the same committed request.
 
-Private object keys, integrity hashes, download-grant hashes, cleanup claim tokens, lifecycle internals and ownership IDs are excluded from user export payloads.
+Required properties:
 
-Operational retention still marks the export surface activation-blocked. The blockers are now:
+1. deterministic one-artifact identity per request under replay/concurrency;
+2. recognize already-written matching private bytes after response loss;
+3. do not blindly overwrite when private-object read is ambiguous or mismatched;
+4. verify exact key/media type/length/SHA-256 before durable `available`;
+5. use owner-scoped CAS state transition;
+6. retry storage-success/database-response-loss to the same artifact;
+7. corrupt bytes never become downloadable;
+8. storage failure never creates false availability;
+9. revoked/failed/deleted terminal state is not silently regenerated.
 
-- no selected production private object-storage environment;
-- no deployed/scheduled cleanup execution;
-- no provider-specific lifecycle/deletion evidence;
-- runtime status/grant/download composition remains disabled.
-
-Durable application state is not provider deletion proof.
-
-## Still fail closed
-
-Do not infer product availability from this package:
-
-- default `createApp()` does not compose an active export flow;
-- `/prepare` still does not execute assembly/artifact/storage delivery end-to-end;
-- no status/download HTTP route is exposed;
-- no storage provider credentials/environment are selected;
-- no production object write/delete is executed;
-- no cleanup scheduler/worker is deployed;
-- no mobile export UI is enabled;
-- migration `0039` is source/CI only and has not been run in production;
-- no backend deployment or production activation has occurred.
-
-## Validation required before merge
-
-Require exact-head success for:
-
-- Backend CI: lint, format check, TypeScript build, production-config validation and full non-DB suite;
-- Backend PostgreSQL CI: migration apply + idempotency, migrated-schema tests, export persistence/concurrency/lease/cascade evidence, existing Social API tests and existing Sync PostgreSQL tests;
-- Account Deletion Receipt CI.
-
-Review PR threads/comments before exact-head merge.
-
-## Next source boundary
-
-After durable state is merged, the next safe P9-D package can compose authenticated status/grant/download runtime behavior from the existing layers while keeping production activation explicit and disabled by default.
-
-Required properties include:
-
-1. owner-scoped status without object-key/token-hash leakage;
-2. audited/reverified preparation before execution;
-3. response-loss-safe generation → storage → durable lifecycle convergence;
-4. grant issue only for matching available owner artifact;
-5. authorization before storage read;
-6. exact integrity verification before response body;
-7. expiry/revocation boundary tests;
-8. account-deletion cleanup interlock;
-9. explicit feature/config gate;
-10. no provider/deployment assumptions hidden in source composition.
+Only after that package should optional `/prepare` → execution/storage source composition be reviewed. Provider selection, production routes, workers, migrations and deployment remain separate direct-authorization boundaries.
 
 ## Prohibited implicit actions
 
-Do not deploy backend code, execute production migrations, activate a storage/provider environment, schedule workers, expose the export route, perform real production object writes/deletion, access production data, publish OTA/EAS, run native release actions or activate production without a direct request.
+Do not deploy backend code, execute production migrations, activate storage/provider credentials or environment, schedule workers, access production data, perform real production export writes/deletes, publish OTA/EAS, run native release actions or activate production without a direct request.
