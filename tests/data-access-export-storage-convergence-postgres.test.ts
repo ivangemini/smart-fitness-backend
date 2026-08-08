@@ -1,6 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto';
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 import { createDatabase, type Database } from '../src/db/client.js';
 import type {
@@ -43,20 +51,22 @@ const createStorage = (options: { putStoresThenThrowsOnce?: boolean } = {}) => {
     createSignedPrivateUpload: vi.fn(),
     headPrivateObject: vi.fn(),
     deletePrivateObject: vi.fn(),
-    putPrivateObject: vi.fn(async ({ objectKey, contentType, body, createdAt }) => {
-      objects.set(objectKey, Buffer.from(body));
-      if (throwAfterPut) {
-        throwAfterPut = false;
-        throw new Error('synthetic storage response loss');
-      }
-      return {
-        objectKey,
-        contentType,
-        contentLength: body.byteLength,
-        etag: 'synthetic-etag',
-        createdAt: createdAt ?? NOW,
-      } satisfies PrivateObjectMetadata;
-    }),
+    putPrivateObject: vi.fn(
+      async ({ objectKey, contentType, body, createdAt }) => {
+        objects.set(objectKey, Buffer.from(body));
+        if (throwAfterPut) {
+          throwAfterPut = false;
+          throw new Error('synthetic storage response loss');
+        }
+        return {
+          objectKey,
+          contentType,
+          contentLength: body.byteLength,
+          etag: 'synthetic-etag',
+          createdAt: createdAt ?? NOW,
+        } satisfies PrivateObjectMetadata;
+      },
+    ),
     getPrivateObject: vi.fn(async (objectKey) => {
       const body = objects.get(objectKey);
       if (!body) return null;
@@ -141,7 +151,9 @@ runTests('data-access export storage convergence against PostgreSQL', () => {
       requestReference: input.requestReference,
       requests,
       loaders: {
-        profile_and_account_metadata: vi.fn().mockResolvedValue(profileProjection()),
+        profile_and_account_metadata: vi
+          .fn()
+          .mockResolvedValue(profileProjection()),
       },
       store: input.store ?? delivery,
       storage: input.storage,
