@@ -86,7 +86,8 @@ export const createDataAccessExportRequestIdentity = (input: {
   if (!userId) return null;
 
   const canonicalSurfaceIds = canonicalizeSurfaceIds(input.request.surfaceIds);
-  if (canonicalSurfaceIds.length !== input.request.surfaceIds.length) return null;
+  if (canonicalSurfaceIds.length !== input.request.surfaceIds.length)
+    return null;
 
   let idempotencyKeyHash: string | null = null;
   if (input.idempotencyKey !== null && input.idempotencyKey !== undefined) {
