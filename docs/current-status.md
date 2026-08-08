@@ -1,105 +1,140 @@
 # Smart Fitness Backend Current Status
 
-Updated: 2026-08-08
+Updated: 2026-08-09
 
 ## Verified repository baseline
 
 - Backend repo: `ivangemini/smart-fitness-backend`.
-- Backend `main` before the current package: `e207a5fd0219a0fbb49161df6661a2cc75c3c3e7` (PR #210 — DB-backed delivery runtime composition).
-- Current package: PR #211, `roadmap/p9d-export-prepare-route-options-composition`.
+- Backend `main` before the current package: `66bf0b5c5f18da8bc31d2410a78a41580cf95bba` (PR #211 — preparation route-options composition).
+- Current package: PR #212, `roadmap/p9d-export-runtime-bundle`.
 - Repository history, code, migrations and tests override stale prose.
 
-No source completion here authorizes backend deployment, production migration execution, provider selection/credentials, production object operations, cleanup scheduling, route activation, mobile OTA/EAS/native release actions or production activation.
+No source completion here authorizes backend deployment, production migration execution, provider/environment selection, credentials, production object operations, cleanup scheduling, route activation, mobile OTA/EAS/native release actions or production activation.
 
 ## P9-D source chain
 
-The export source boundary now includes password re-verification, durable attempt throttling, seven ownership-safe projections, deterministic assembly/artifacts, audit/idempotency, durable artifact/grant/cleanup state, private-storage contracts, authenticated delivery behavior, committed-request authority, response-loss-safe storage convergence, shared PostgreSQL snapshot semantics, frozen retry byte identity, durable terminal failures, cleanup runtime composition and DB-backed delivery runtime composition.
+The data-access export source boundary now includes:
+
+1. same-invocation current-password re-verification;
+2. durable account-scoped attempt throttling;
+3. seven bounded ownership-safe candidate projections;
+4. deterministic canonical multi-surface assembly;
+5. durable audit/idempotency request identity;
+6. audited execution with an 8 MiB hard serialized JSON ceiling;
+7. deterministic artifact bytes, byte length and SHA-256;
+8. durable artifact/grant/cleanup metadata and owner-integrity constraints;
+9. private object-storage contracts;
+10. authenticated status/grant/download behavior;
+11. committed request as sole generation authority;
+12. response-loss-safe storage/lifecycle convergence;
+13. one cross-surface PostgreSQL `REPEATABLE READ READ ONLY` snapshot;
+14. frozen byte identity after durable pending-artifact persistence;
+15. durable terminal generation-drift/storage-integrity failures;
+16. DB-backed preparation/generation composition;
+17. DB-backed authenticated delivery composition;
+18. bounded cleanup runtime composition;
+19. current PR #212 unified, unregistered runtime composition using one explicit database/storage pair.
 
 No end-to-end export is product-available by default.
-
-## PR #209 — cleanup runtime composition
-
-PR #209 is merged as `f9a8b40594fc2b4520f22ea95fef76b97b5b458a`.
-
-It composes `DataAccessExportCleanupOperationRepository + DataAccessExportCleanupService + explicitly supplied PrivateObjectStorageProvider` behind a lazy bounded cleanup runtime. It starts no scheduler or loop.
 
 ## PR #210 — delivery runtime composition
 
 PR #210 is merged as `e207a5fd0219a0fbb49161df6661a2cc75c3c3e7`.
 
-It composes:
+It composes `DataAccessExportRuntimeRepository + DataAccessExportDeliveryRepository + explicitly supplied PrivateObjectStorageProvider` into the existing authenticated `DataAccessExportDeliveryRuntimeService`. Construction is lazy and registers no route.
+
+## PR #211 — preparation route-options composition
+
+PR #211 is merged as `66bf0b5c5f18da8bc31d2410a78a41580cf95bba`.
+
+It composes the existing PostgreSQL export-attempt guard and generation convergence runtime into `DataAccessExportRouteOptions`. The route remains authoritative for current-password verification and its default durable audit persistence. Construction performs no request, DB or storage work and registers nothing in `createApp` or `server.ts`.
+
+## Current PR #212 — unified unregistered export runtime bundle
+
+PR #212 makes same-provider composition explicit across all export runtime boundaries:
 
 ```text
-DataAccessExportRuntimeRepository
-+ DataAccessExportDeliveryRepository
-+ explicitly supplied PrivateObjectStorageProvider
-→ DataAccessExportDeliveryRuntimeService
-→ getStatus / issueGrant / download
-```
+Database + one explicitly supplied PrivateObjectStorageProvider
+        ↓
+DataAccessExportRouteOptions
+  - durable attempt guard
+  - preparation/generation convergence
 
-Construction is lazy. The existing service remains authoritative for owner-scoped status, grant hashing/lifetime, expiry/state checks, private-byte integrity verification and sanitized output. PR #210 registers no route and changes no delivery enablement flag.
+DataAccessExportDeliveryRuntimeService
+  - status
+  - grant issuance
+  - authenticated download
 
-## Current PR #211 — preparation route-options composition
-
-`registerDataAccessExportRoutes()` already performs current-password verification and uses `DataAccessExportRequestRepository` as its default durable audit persister. The remaining preparation dependency gap was the absence of one DB/storage-backed `DataAccessExportRouteOptions` factory.
-
-PR #211 composes:
-
-```text
-Database
-→ createPostgresDataAccessExportAttemptGuard()
-→ consumeAttempt
-
-Database + explicitly supplied PrivateObjectStorageProvider
-→ createPreparedDataAccessExportConvergenceRuntime()
-→ convergePreparedExport
-
-{ consumeAttempt, convergePreparedExport }
-→ DataAccessExportRouteOptions
+DataAccessExportCleanupRuntime
+  - bounded cleanupDueBatch
 ```
 
 Important invariants:
 
-- factory construction performs no attempt consumption, DB query, generation or storage operation;
-- `persistAudit` remains undefined so the existing route keeps its established owner-scoped repository default;
-- the same optional deterministic clock can be passed to attempt limiting and generation lifecycle construction;
-- generation retention remains bounded by the existing convergence/runtime contract;
-- no route is registered by the factory;
+- the exact same supplied storage-provider instance is passed to preparation/generation, delivery and cleanup;
+- the same optional deterministic clock is forwarded to lifecycle-sensitive boundaries;
+- generation retention and cleanup lease settings retain their existing bounded validation;
+- bundle construction is lazy and performs no DB query, storage read/write/delete, attempt consumption, grant issuance or cleanup claim;
+- the bundle registers no HTTP route;
+- the bundle starts no timer, interval, cron, scheduler or worker loop;
 - `createApp` and `server.ts` remain unchanged;
-- no provider is selected/configured by this package.
+- no provider or environment is selected/configured by the bundle.
 
-## Activation-readiness audit finding
+## Activation-readiness audit result
 
-After #211, the remaining source-composition question is whether preparation/generation, authenticated delivery and cleanup should be exposed as one **unregistered export runtime bundle** constructed from one `Database + PrivateObjectStorageProvider` pair.
+After the PR #212 bundle, the audited export dependency graph has **no remaining hidden source-composition gap** between the implemented domain/repository/service boundaries.
 
-Such a bundle would make same-provider composition explicit while still performing no route registration, no delivery enablement and no cleanup scheduling. This is the next safe source-only package to evaluate/implement before declaring the code path activation-ready.
+The remaining work crosses explicit environment/activation boundaries rather than requiring another domain implementation package:
 
-## Current fail-closed product state
+1. choose a concrete **non-production** private-object-storage provider/environment;
+2. obtain exact provider/environment retention, access, deletion/expiry, failure-monitoring and exceptional-retention evidence required by P9-B3;
+3. establish the credentials/secrets boundary for that environment;
+4. execute merged database migrations, including `0040`, only in an explicitly authorized non-production environment and in reviewed order;
+5. explicitly instantiate the unified bundle with the selected provider;
+6. explicitly register preparation routes for the controlled non-production runtime;
+7. explicitly enable/register delivery for that non-production runtime;
+8. choose cleanup scheduler ownership, cadence and operational restart/lease behavior, then explicitly schedule it;
+9. define observability that does not log export payloads, raw grant tokens, reusable authorization, private object keys or sensitive credentials;
+10. define disable/rollback behavior before the first controlled end-to-end exercise;
+11. run controlled non-production end-to-end evidence before any production or mobile rollout decision.
 
-Still true through PR #211:
+These are not authorized by this source package.
 
-- default `src/app/server.ts` does not register export preparation/generation;
-- generation, delivery and cleanup runtimes are not instantiated by the default server;
-- no production private-storage provider/environment/credentials are selected or activated for export;
-- `DATA_ACCESS_EXPORT_DELIVERY_ENABLED` remains disabled by default and rejected in production;
-- no cleanup worker/scheduler is deployed or scheduled;
-- migration `0040` has not been executed in production;
+## Existing activation guards
+
+The source remains deliberately fail closed:
+
+- `PRIVATE_OBJECT_STORAGE_PROVIDER` defaults to unavailable unless explicitly configured;
+- the in-memory private-storage provider is available only outside production;
+- S3-compatible private storage requires explicit endpoint, region, bucket and credentials;
+- `DATA_ACCESS_EXPORT_DELIVERY_ENABLED` defaults to `false`;
+- production configuration rejects `DATA_ACCESS_EXPORT_DELIVERY_ENABLED=true`;
+- `createApp` rejects production injection of preparation convergence;
+- delivery routes require both the delivery flag and an explicitly supplied runtime;
+- preparation routes require explicitly supplied route options;
+- `src/app/server.ts` does not instantiate or register the unified export bundle;
+- no cleanup scheduler exists in the default runtime;
+- migration `0040` is merged in source but has not been executed in production;
 - no mobile export UI is enabled;
-- no backend deployment has occurred.
+- no backend deployment has occurred from this work.
 
-Source-level composition is not evidence that user export is live in production.
+Source-level activation readiness is therefore not evidence that export is live.
 
-## Validation boundary for PR #211
+## Validation boundary for PR #212
 
-Require exact-head Backend CI success for lint, Prettier, TypeScript build, production configuration validation and the full non-DB Vitest suite, plus focused route-options composition coverage and no unresolved review threads.
+Require exact-head success for:
 
-PR #211 changes no schema or migration.
+- Backend CI: lint, Prettier, TypeScript build, production configuration validation and full non-DB Vitest suite;
+- focused unified-bundle lazy-construction coverage;
+- no unresolved PR review threads.
 
-## Next safe P9-D boundary
+PR #212 changes no schema or migration, so no PostgreSQL migration gate is required for this package.
 
-After PR #211 is green and merged, add or conclusively reject the source-only unified export runtime bundle. If implemented, it must reuse one explicitly supplied storage provider for preparation/generation, delivery and cleanup and remain completely unregistered/unscheduled.
+## Next P9-D gate
 
-After that, rerun activation-readiness. Provider/environment selection, credentials, route registration, cleanup scheduling, staging exercise, production migration/deployment, mobile UI and product activation remain direct-authorization gates.
+After PR #212 is green and merged, stop autonomous export activation work at the authorization boundary. The next meaningful step requires explicit user authorization to choose/configure a non-production provider/environment and/or activate route/scheduler wiring for a controlled end-to-end exercise.
+
+Until then, keep export routes, delivery and cleanup scheduling disabled by default and continue unrelated source-only roadmap work if requested.
 
 ## Other active release/privacy blockers
 
