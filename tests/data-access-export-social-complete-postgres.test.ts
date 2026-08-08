@@ -1,0 +1,271 @@
+import { execSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+
+import { Pool } from 'pg';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { createDatabase } from '../src/db/client.js';
+import { projectDataAccessExportSocial } from '../src/privacy/data-access-export-social-complete-projection.js';
+import { DataAccessExportSocialCompleteRepository } from '../src/repositories/data-access-export-social-complete-repository.js';
+import {
+  socialBlocks,
+  socialFollowRequests,
+  socialFollows,
+} from '../src/schema/social-graph.js';
+import { socialModerationRestrictions } from '../src/schema/social-moderation-restrictions.js';
+import { socialProfiles } from '../src/schema/social-profiles.js';
+import { socialWorkoutComments } from '../src/schema/social-workout-comments.js';
+import { socialWorkoutPosts } from '../src/schema/social-workout-posts.js';
+import { socialWorkoutReactions } from '../src/schema/social-workout-reactions.js';
+import { users } from '../src/schema/users.js';
+
+const baseDatabaseUrl = process.env.DATABASE_URL;
+const runTests = baseDatabaseUrl ? describe : describe.skip;
+const databaseName = 'smart_fitness_backend_export_social_complete_test';
+const testDatabaseUrl = baseDatabaseUrl ? new URL(baseDatabaseUrl) : null;
+const adminDatabaseUrl = baseDatabaseUrl ? new URL(baseDatabaseUrl) : null;
+if (testDatabaseUrl) testDatabaseUrl.pathname = `/${databaseName}`;
+if (adminDatabaseUrl) adminDatabaseUrl.pathname = '/postgres';
+
+runTests('complete Social data-access export PostgreSQL source', () => {
+  const adminPool = adminDatabaseUrl
+    ? new Pool({ connectionString: adminDatabaseUrl.toString() })
+    : null;
+  const pool = testDatabaseUrl
+    ? new Pool({ connectionString: testDatabaseUrl.toString() })
+    : null;
+  const database = testDatabaseUrl
+    ? createDatabase(testDatabaseUrl.toString())
+    : null;
+
+  beforeAll(async () => {
+    if (!adminPool || !pool || !testDatabaseUrl) return;
+    const { rows } = await adminPool.query<{ exists: boolean }>(
+      'select exists (select 1 from pg_database where datname = $1) as exists;',
+      [databaseName],
+    );
+    if (!rows[0]?.exists) {
+      await adminPool.query(`create database ${databaseName};`);
+    }
+    await pool.query(
+      'drop schema if exists public cascade; create schema public;',
+    );
+    execSync('npm run db:migrate', {
+      cwd: process.cwd(),
+      env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },
+      stdio: 'inherit',
+    });
+  }, 120_000);
+
+  beforeEach(async () => {
+    await pool?.query('truncate users restart identity cascade;');
+  });
+
+  afterAll(async () => {
+    await database?.pool.end();
+    await pool?.end();
+    await adminPool?.end();
+  });
+
+  const repository = () => {
+    if (!database) throw new Error('Test database was not initialized');
+    return new DataAccessExportSocialCompleteRepository(database.db);
+  };
+
+  const insertUser = async (label: string) => {
+    if (!database) throw new Error('Test database was not initialized');
+    const id = randomUUID();
+    const passwordHash = `password-${randomUUID()}`;
+    await database.db.insert(users).values({
+      id,
+      email: `${label}@example.com`,
+      passwordHash,
+      displayName: label,
+    });
+    return { id, passwordHash };
+  };
+
+  const insertProfile = async (
+    userId: string,
+    username: string,
+    visibility: 'public' | 'private',
+  ) => {
+    if (!database) throw new Error('Test database was not initialized');
+    await database.db.insert(socialProfiles).values({
+      userId,
+      username,
+      displayName: `${username} Display`,
+      bio: `${username} bio`,
+      avatarUrl: `https://private.example/${username}.png`,
+      visibility,
+    });
+  };
+
+  const insertPost = async (
+    userId: string,
+    title: string,
+    deletedAt: Date | null = null,
+  ) => {
+    if (!database) throw new Error('Test database was not initialized');
+    const id = randomUUID();
+    const idempotencyKey = `post-${randomUUID()}`;
+    await database.db.insert(socialWorkoutPosts).values({
+      id,
+      userId,
+      sourceWorkoutRevision: 1n,
+      snapshotVersion: 1,
+      snapshot: { schemaVersion: 1, title },
+      caption: `${title} caption`,
+      idempotencyKey,
+      deletedAt,
+    });
+    return { id, idempotencyKey };
+  };
+
+  const addOwnerActivity = async (
+    userId: string,
+    postId: string,
+    body: string,
+  ) => {
+    if (!database) throw new Error('Test database was not initialized');
+    await database.db.insert(socialWorkoutReactions).values({
+      postId,
+      userId,
+    });
+    await database.db.insert(socialWorkoutComments).values({
+      postId,
+      userId,
+      body,
+      idempotencyKey: `comment-${randomUUID()}`,
+    });
+  };
+
+  it('exports only owner-scoped reviewed rows and readable-target activity', async () => {
+    if (!database) throw new Error('Test database was not initialized');
+    const owner = await insertUser('owner-social-complete');
+    const publicTarget = await insertUser('public-target');
+    const followedPrivate = await insertUser('followed-private');
+    const privateTarget = await insertUser('private-target');
+    const blockedTarget = await insertUser('blocked-target');
+    const moderatedTarget = await insertUser('moderated-target');
+    const other = await insertUser('other-social-complete');
+
+    await insertProfile(owner.id, 'owner_complete', 'private');
+    await insertProfile(publicTarget.id, 'public_target', 'public');
+    await insertProfile(followedPrivate.id, 'followed_private', 'private');
+    await insertProfile(privateTarget.id, 'private_target', 'private');
+    await insertProfile(blockedTarget.id, 'blocked_target', 'public');
+    await insertProfile(moderatedTarget.id, 'moderated_target', 'public');
+    await insertProfile(other.id, 'other_complete', 'public');
+
+    const ownerPost = await insertPost(owner.id, 'Owner post');
+    const publicPost = await insertPost(publicTarget.id, 'Public post');
+    const followedPrivatePost = await insertPost(
+      followedPrivate.id,
+      'Followed private post',
+    );
+    const privatePost = await insertPost(privateTarget.id, 'Private post');
+    const blockedPost = await insertPost(blockedTarget.id, 'Blocked post');
+    const moderatedPost = await insertPost(
+      moderatedTarget.id,
+      'Moderated post',
+    );
+    const deletedPost = await insertPost(
+      publicTarget.id,
+      'Deleted post',
+      new Date('2026-08-08T01:00:00.000Z'),
+    );
+
+    await database.db.insert(socialFollows).values([
+      { followerUserId: owner.id, followedUserId: followedPrivate.id },
+      { followerUserId: other.id, followedUserId: owner.id },
+    ]);
+    await database.db.insert(socialFollowRequests).values([
+      { requesterUserId: owner.id, targetUserId: privateTarget.id },
+      { requesterUserId: other.id, targetUserId: owner.id },
+    ]);
+    await database.db.insert(socialBlocks).values([
+      { blockerUserId: owner.id, blockedUserId: blockedTarget.id },
+      { blockerUserId: other.id, blockedUserId: owner.id },
+    ]);
+    await database.db.insert(socialModerationRestrictions).values({
+      targetType: 'workout_post',
+      targetUserId: moderatedTarget.id,
+      postId: moderatedPost.id,
+      targetKey: `workout_post:${moderatedPost.id}`,
+      hiddenBy: 'moderator@test',
+      hiddenReason: 'policy_violation',
+    });
+
+    await addOwnerActivity(owner.id, ownerPost.id, 'self comment');
+    await addOwnerActivity(owner.id, publicPost.id, 'public comment');
+    await addOwnerActivity(
+      owner.id,
+      followedPrivatePost.id,
+      'followed private comment',
+    );
+    await addOwnerActivity(owner.id, privatePost.id, 'private comment');
+    await addOwnerActivity(owner.id, blockedPost.id, 'blocked comment');
+    await addOwnerActivity(owner.id, moderatedPost.id, 'moderated comment');
+    await addOwnerActivity(owner.id, deletedPost.id, 'deleted comment');
+    await database.db.insert(socialWorkoutComments).values({
+      postId: ownerPost.id,
+      userId: other.id,
+      body: 'other authored comment',
+      idempotencyKey: `comment-${randomUUID()}`,
+    });
+
+    const records = await repository().loadForUser(owner.id);
+    expect(records).not.toBeNull();
+    if (!records) return;
+    expect(records.outgoingFollows).toHaveLength(1);
+    expect(records.outgoingFollowRequests).toHaveLength(1);
+    expect(records.outgoingBlocks).toHaveLength(1);
+    expect(records.authoredReactions).toHaveLength(3);
+    expect(records.authoredComments.map((row) => row.body)).toEqual([
+      'self comment',
+      'public comment',
+      'followed private comment',
+    ]);
+
+    const serialized = JSON.stringify(projectDataAccessExportSocial(records));
+    for (const forbidden of [
+      owner.id,
+      publicTarget.id,
+      followedPrivate.id,
+      privateTarget.id,
+      blockedTarget.id,
+      moderatedTarget.id,
+      other.id,
+      owner.passwordHash,
+      other.passwordHash,
+      ownerPost.id,
+      publicPost.id,
+      ownerPost.idempotencyKey,
+      'private_target',
+      'blocked_target',
+      'moderated_target',
+      'other_complete',
+      'https://private.example/owner_complete.png',
+      'other authored comment',
+      'private comment',
+      'blocked comment',
+      'moderated comment',
+      'deleted comment',
+    ]) {
+      expect(serialized).not.toContain(forbidden);
+    }
+  });
+
+  it('returns null for missing and deleted owners', async () => {
+    if (!database) throw new Error('Test database was not initialized');
+    expect(await repository().loadForUser(randomUUID())).toBeNull();
+
+    const deleted = await insertUser('deleted-social-complete');
+    await database.db
+      .update(users)
+      .set({ deletedAt: new Date('2026-08-08T02:00:00.000Z') })
+      .where((fields, operators) => operators.eq(fields.id, deleted.id));
+    expect(await repository().loadForUser(deleted.id)).toBeNull();
+  });
+});
