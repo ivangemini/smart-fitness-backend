@@ -61,14 +61,17 @@ export const dataAccessExportArtifacts = pgTable(
     state: varchar('state', { length: 32 })
       .$type<DataAccessExportArtifactState>()
       .notNull(),
-    failureCode: varchar('failure_code', { length: 64 }).$type<
-      DataAccessExportArtifactFailureCode | null
-    >(),
+    failureCode: varchar('failure_code', {
+      length: 64,
+    }).$type<DataAccessExportArtifactFailureCode | null>(),
     stateVersion: integer('state_version').notNull().default(1),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),
-    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+    expiresAt: timestamp('expires_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
     availableAt: timestamp('available_at', {
       withTimezone: true,
       mode: 'date',
@@ -84,8 +87,12 @@ export const dataAccessExportArtifacts = pgTable(
     uniqueIndex('data_access_export_artifacts_reference_unique').on(
       table.artifactReference,
     ),
-    uniqueIndex('data_access_export_artifacts_request_unique').on(table.requestId),
-    uniqueIndex('data_access_export_artifacts_object_key_unique').on(table.objectKey),
+    uniqueIndex('data_access_export_artifacts_request_unique').on(
+      table.requestId,
+    ),
+    uniqueIndex('data_access_export_artifacts_object_key_unique').on(
+      table.objectKey,
+    ),
     index('data_access_export_artifacts_user_created_idx').on(
       table.userId,
       table.createdAt,
@@ -190,8 +197,14 @@ export const dataAccessExportDownloadGrants = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     deliverySchemaVersion: integer('delivery_schema_version').notNull(),
     tokenHash: char('token_hash', { length: 64 }).notNull(),
-    issuedAt: timestamp('issued_at', { withTimezone: true, mode: 'date' }).notNull(),
-    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+    issuedAt: timestamp('issued_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
+    expiresAt: timestamp('expires_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'date' }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
