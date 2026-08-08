@@ -1,6 +1,8 @@
-export const SOCIAL_ACTIVITY_TARGET_DISPOSITION_SCHEMA_VERSION = 1 as const;
+export const SOCIAL_ACTIVITY_TARGET_DISPOSITION_SCHEMA_VERSION = 2 as const;
 export const SOCIAL_ACTIVITY_TARGET_REFERENCE_DECISION_ID =
   'workout_activity_target_reference_omitted' as const;
+export const SOCIAL_ACTIVITY_TARGET_LIFECYCLE_DECISION_ID =
+  'workout_activity_requires_readable_target_at_snapshot' as const;
 
 export const SOCIAL_ACTIVITY_TARGET_TABLES = [
   'social_workout_reactions',
@@ -15,7 +17,9 @@ export type SocialActivityTargetDispositionRule = {
   rowSelection: 'owner_is_actor_only';
   targetPostRepresentation: 'omit';
   targetAuthorRepresentation: 'omit';
-  targetLifecycleSemantics: 'unresolved';
+  targetLifecycleSemantics: 'current_readable_target_only';
+  deletedTargetBehavior: 'exclude_activity';
+  inaccessibleTargetBehavior: 'exclude_activity';
   sourceImplementationAllowed: false;
 };
 
@@ -26,7 +30,9 @@ export const SOCIAL_ACTIVITY_TARGET_DISPOSITION_RULES: readonly SocialActivityTa
       rowSelection: 'owner_is_actor_only',
       targetPostRepresentation: 'omit',
       targetAuthorRepresentation: 'omit',
-      targetLifecycleSemantics: 'unresolved',
+      targetLifecycleSemantics: 'current_readable_target_only',
+      deletedTargetBehavior: 'exclude_activity',
+      inaccessibleTargetBehavior: 'exclude_activity',
       sourceImplementationAllowed: false,
     },
     {
@@ -34,12 +40,13 @@ export const SOCIAL_ACTIVITY_TARGET_DISPOSITION_RULES: readonly SocialActivityTa
       rowSelection: 'owner_is_actor_only',
       targetPostRepresentation: 'omit',
       targetAuthorRepresentation: 'omit',
-      targetLifecycleSemantics: 'unresolved',
+      targetLifecycleSemantics: 'current_readable_target_only',
+      deletedTargetBehavior: 'exclude_activity',
+      inaccessibleTargetBehavior: 'exclude_activity',
       sourceImplementationAllowed: false,
     },
   ];
 
 export const SOCIAL_ACTIVITY_TARGET_REMAINING_BLOCKERS = [
-  'deleted_or_inaccessible_target_semantics',
   'deterministic_bounds_and_snapshot_semantics',
 ] as const;
