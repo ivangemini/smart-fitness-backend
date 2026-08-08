@@ -76,7 +76,8 @@ const lifecycleFromRecord = (
 ): DataAccessExportArtifactLifecycle | null => {
   const artifact = record.artifact;
   if (
-    artifact.deliverySchemaVersion !== DATA_ACCESS_EXPORT_DELIVERY_SCHEMA_VERSION ||
+    artifact.deliverySchemaVersion !==
+      DATA_ACCESS_EXPORT_DELIVERY_SCHEMA_VERSION ||
     !record.requestReference.trim()
   ) {
     return null;
@@ -107,7 +108,9 @@ const grantFromRow = (
   artifactReference: string,
   row: DataAccessExportDownloadGrantRow,
 ): DataAccessExportDownloadGrantPersistence | null => {
-  if (row.deliverySchemaVersion !== DATA_ACCESS_EXPORT_DELIVERY_SCHEMA_VERSION) {
+  if (
+    row.deliverySchemaVersion !== DATA_ACCESS_EXPORT_DELIVERY_SCHEMA_VERSION
+  ) {
     return null;
   }
   return {
