@@ -1,72 +1,76 @@
 import {
-  DATA_ACCESS_EXPORT_COACH_PROJECTION_SCHEMA_VERSION,
-  DATA_ACCESS_EXPORT_COACH_SURFACE_ID,
-  type DataAccessExportCoachProjection,
+  DATA_ACCESS_EXPORT_COACH_PROJECTION_SCHEMA_VERSION as COACH_VERSION,
+  DATA_ACCESS_EXPORT_COACH_SURFACE_ID as COACH_SURFACE,
+  type DataAccessExportCoachProjection as CoachProjection,
 } from './data-access-export-coach-projection.js';
 import {
-  DATA_ACCESS_EXPORT_HEALTH_PROJECTION_SCHEMA_VERSION,
-  DATA_ACCESS_EXPORT_HEALTH_SURFACE_ID,
-  type DataAccessExportHealthProjection,
+  DATA_ACCESS_EXPORT_HEALTH_PROJECTION_SCHEMA_VERSION as HEALTH_VERSION,
+  DATA_ACCESS_EXPORT_HEALTH_SURFACE_ID as HEALTH_SURFACE,
+  type DataAccessExportHealthProjection as HealthProjection,
 } from './data-access-export-health-projection.js';
 import {
-  DATA_ACCESS_EXPORT_NUTRITION_PROJECTION_SCHEMA_VERSION,
-  DATA_ACCESS_EXPORT_NUTRITION_SURFACE_ID,
-  type DataAccessExportNutritionProjection,
+  DATA_ACCESS_EXPORT_NUTRITION_PROJECTION_SCHEMA_VERSION as NUTRITION_VERSION,
+  DATA_ACCESS_EXPORT_NUTRITION_SURFACE_ID as NUTRITION_SURFACE,
+  type DataAccessExportNutritionProjection as NutritionProjection,
 } from './data-access-export-nutrition-projection.js';
 import type { DataAccessExportSurfaceId } from './data-access-export-preparation.js';
 import {
-  DATA_ACCESS_EXPORT_PROFILE_PROJECTION_SCHEMA_VERSION,
-  DATA_ACCESS_EXPORT_PROFILE_SURFACE_ID,
-  type DataAccessExportProfileProjection,
+  DATA_ACCESS_EXPORT_PROFILE_PROJECTION_SCHEMA_VERSION as PROFILE_VERSION,
+  DATA_ACCESS_EXPORT_PROFILE_SURFACE_ID as PROFILE_SURFACE,
+  type DataAccessExportProfileProjection as ProfileProjection,
 } from './data-access-export-profile-projection.js';
 import {
-  DATA_ACCESS_EXPORT_PROGRESS_PROJECTION_SCHEMA_VERSION,
-  DATA_ACCESS_EXPORT_PROGRESS_SURFACE_ID,
-  type DataAccessExportProgressProjection,
+  DATA_ACCESS_EXPORT_PROGRESS_PROJECTION_SCHEMA_VERSION as PROGRESS_VERSION,
+  DATA_ACCESS_EXPORT_PROGRESS_SURFACE_ID as PROGRESS_SURFACE,
+  type DataAccessExportProgressProjection as ProgressProjection,
 } from './data-access-export-progress-projection.js';
 import {
-  DATA_ACCESS_EXPORT_SOCIAL_SCHEMA_VERSION,
-  DATA_ACCESS_EXPORT_SOCIAL_SURFACE_ID,
-  type DataAccessExportSocialCompleteProjection,
+  DATA_ACCESS_EXPORT_SOCIAL_SCHEMA_VERSION as SOCIAL_VERSION,
+  DATA_ACCESS_EXPORT_SOCIAL_SURFACE_ID as SOCIAL_SURFACE,
+  type DataAccessExportSocialCompleteProjection as SocialProjection,
 } from './data-access-export-social-complete-projection.js';
 import {
-  DATA_ACCESS_EXPORT_WORKOUTS_PROJECTION_SCHEMA_VERSION,
-  DATA_ACCESS_EXPORT_WORKOUTS_SURFACE_ID,
-  type DataAccessExportWorkoutsProjection,
+  DATA_ACCESS_EXPORT_WORKOUTS_PROJECTION_SCHEMA_VERSION as WORKOUTS_VERSION,
+  DATA_ACCESS_EXPORT_WORKOUTS_SURFACE_ID as WORKOUTS_SURFACE,
+  type DataAccessExportWorkoutsProjection as WorkoutsProjection,
 } from './data-access-export-workouts-projection.js';
 
 export const DATA_ACCESS_EXPORT_ASSEMBLY_SCHEMA_VERSION = 1 as const;
 
 export const DATA_ACCESS_EXPORT_CANDIDATE_SURFACE_IDS = [
-  DATA_ACCESS_EXPORT_PROFILE_SURFACE_ID,
-  DATA_ACCESS_EXPORT_WORKOUTS_SURFACE_ID,
-  DATA_ACCESS_EXPORT_NUTRITION_SURFACE_ID,
-  DATA_ACCESS_EXPORT_PROGRESS_SURFACE_ID,
-  DATA_ACCESS_EXPORT_HEALTH_SURFACE_ID,
-  DATA_ACCESS_EXPORT_COACH_SURFACE_ID,
-  DATA_ACCESS_EXPORT_SOCIAL_SURFACE_ID,
+  PROFILE_SURFACE,
+  WORKOUTS_SURFACE,
+  NUTRITION_SURFACE,
+  PROGRESS_SURFACE,
+  HEALTH_SURFACE,
+  COACH_SURFACE,
+  SOCIAL_SURFACE,
 ] as const satisfies readonly DataAccessExportSurfaceId[];
 
 export type DataAccessExportCandidateSurfaceId =
   (typeof DATA_ACCESS_EXPORT_CANDIDATE_SURFACE_IDS)[number];
 
-type DataAccessExportProjectionBySurfaceId = {
-  profile_and_account_metadata: DataAccessExportProfileProjection;
-  workouts_programs_and_exercises: DataAccessExportWorkoutsProjection;
-  nutrition_and_meal_data: DataAccessExportNutritionProjection;
-  progress_measurements_and_weight: DataAccessExportProgressProjection;
-  limitations_recovery_and_safety_context: DataAccessExportHealthProjection;
-  coach_reviews_proposals_and_run_history: DataAccessExportCoachProjection;
-  social_relationships_and_account_activity: DataAccessExportSocialCompleteProjection;
+type ProjectionBySurfaceId = {
+  profile_and_account_metadata: ProfileProjection;
+  workouts_programs_and_exercises: WorkoutsProjection;
+  nutrition_and_meal_data: NutritionProjection;
+  progress_measurements_and_weight: ProgressProjection;
+  limitations_recovery_and_safety_context: HealthProjection;
+  coach_reviews_proposals_and_run_history: CoachProjection;
+  social_relationships_and_account_activity: SocialProjection;
 };
 
 export type DataAccessExportCandidateProjection =
-  DataAccessExportProjectionBySurfaceId[DataAccessExportCandidateSurfaceId];
+  ProjectionBySurfaceId[DataAccessExportCandidateSurfaceId];
+
+type ProjectionLoader<Projection> = (input: {
+  userId: string;
+}) => Promise<Projection>;
 
 export type DataAccessExportProjectionLoaders = Partial<{
-  [SurfaceId in DataAccessExportCandidateSurfaceId]: (input: {
-    userId: string;
-  }) => Promise<DataAccessExportProjectionBySurfaceId[SurfaceId]>;
+  [SurfaceId in DataAccessExportCandidateSurfaceId]: ProjectionLoader<
+    ProjectionBySurfaceId[SurfaceId]
+  >;
 }>;
 
 export type DataAccessExportAssembly = {
@@ -95,20 +99,13 @@ export type DataAccessExportAssemblyResult =
 const EXPECTED_SCHEMA_VERSION_BY_SURFACE_ID: Readonly<
   Record<DataAccessExportCandidateSurfaceId, number>
 > = {
-  profile_and_account_metadata:
-    DATA_ACCESS_EXPORT_PROFILE_PROJECTION_SCHEMA_VERSION,
-  workouts_programs_and_exercises:
-    DATA_ACCESS_EXPORT_WORKOUTS_PROJECTION_SCHEMA_VERSION,
-  nutrition_and_meal_data:
-    DATA_ACCESS_EXPORT_NUTRITION_PROJECTION_SCHEMA_VERSION,
-  progress_measurements_and_weight:
-    DATA_ACCESS_EXPORT_PROGRESS_PROJECTION_SCHEMA_VERSION,
-  limitations_recovery_and_safety_context:
-    DATA_ACCESS_EXPORT_HEALTH_PROJECTION_SCHEMA_VERSION,
-  coach_reviews_proposals_and_run_history:
-    DATA_ACCESS_EXPORT_COACH_PROJECTION_SCHEMA_VERSION,
-  social_relationships_and_account_activity:
-    DATA_ACCESS_EXPORT_SOCIAL_SCHEMA_VERSION,
+  profile_and_account_metadata: PROFILE_VERSION,
+  workouts_programs_and_exercises: WORKOUTS_VERSION,
+  nutrition_and_meal_data: NUTRITION_VERSION,
+  progress_measurements_and_weight: PROGRESS_VERSION,
+  limitations_recovery_and_safety_context: HEALTH_VERSION,
+  coach_reviews_proposals_and_run_history: COACH_VERSION,
+  social_relationships_and_account_activity: SOCIAL_VERSION,
 };
 
 const candidateSurfaceIdSet = new Set<DataAccessExportSurfaceId>(
@@ -138,14 +135,13 @@ const orderSelectedSurfaceIds = (
 const loadProjection = async (
   surfaceId: DataAccessExportCandidateSurfaceId,
   userId: string,
-  loader: NonNullable<
-    DataAccessExportProjectionLoaders[DataAccessExportCandidateSurfaceId]
-  >,
+  loader: ProjectionLoader<DataAccessExportCandidateProjection>,
 ): Promise<DataAccessExportCandidateProjection | null> => {
   const projection = await loader({ userId });
   if (
     projection.surfaceId !== surfaceId ||
-    projection.schemaVersion !== EXPECTED_SCHEMA_VERSION_BY_SURFACE_ID[surfaceId]
+    projection.schemaVersion !==
+      EXPECTED_SCHEMA_VERSION_BY_SURFACE_ID[surfaceId]
   ) {
     return null;
   }
@@ -203,7 +199,11 @@ export const assembleDataAccessExport = async (input: {
 
     let projection: DataAccessExportCandidateProjection | null;
     try {
-      projection = await loadProjection(surfaceId, userId, loader);
+      projection = await loadProjection(
+        surfaceId,
+        userId,
+        loader as ProjectionLoader<DataAccessExportCandidateProjection>,
+      );
     } catch {
       return {
         status: 'blocked',
