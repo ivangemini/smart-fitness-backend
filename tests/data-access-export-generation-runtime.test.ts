@@ -78,6 +78,13 @@ const createStorage = (): PrivateObjectStorageProvider => ({
   deletePrivateObject: vi.fn(),
 });
 
+const createConvergenceStore = (existing: unknown = null) => ({
+  getOwnedArtifactByRequestReference: vi.fn(async () => existing as never),
+  getOwnedArtifact: vi.fn(async () => null),
+  createOrReplayArtifact: vi.fn(),
+  markArtifactAvailable: vi.fn(async () => null),
+});
+
 describe('data-access export generation runtime composition', () => {
   it('builds all seven candidate projection loaders from owner-scoped sources', async () => {
     const sources = createProjectionSources();
@@ -136,6 +143,33 @@ describe('data-access export generation runtime composition', () => {
 
     expect(result).toEqual({ status: 'blocked', retryable: true });
     expect(result).not.toHaveProperty('code');
+    expect(storage.putPrivateObject).not.toHaveBeenCalled();
+    expect(storage.deletePrivateObject).not.toHaveBeenCalled();
+  });
+
+  it('routes dependency composition through an injected committed-artifact builder', async () => {
+    const artifactBuilder = vi.fn(async () => ({
+      status: 'blocked' as const,
+      code: 'committed_request_unavailable' as const,
+    }));
+    const storage = createStorage();
+    const converge = createPreparedDataAccessExportConvergenceFromDependencies({
+      artifactBuilder,
+      store: createConvergenceStore(),
+      storage,
+    });
+
+    const result = await converge({
+      userId: '  owner-123  ',
+      requestReference: '  request-123  ',
+    });
+
+    expect(artifactBuilder).toHaveBeenCalledOnce();
+    expect(artifactBuilder).toHaveBeenCalledWith({
+      authenticatedUserId: 'owner-123',
+      requestReference: 'request-123',
+    });
+    expect(result).toEqual({ status: 'blocked', retryable: true });
     expect(storage.putPrivateObject).not.toHaveBeenCalled();
     expect(storage.deletePrivateObject).not.toHaveBeenCalled();
   });
