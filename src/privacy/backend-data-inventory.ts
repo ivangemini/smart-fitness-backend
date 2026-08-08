@@ -61,20 +61,23 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
     tables: [
       'data_access_export_attempt_limits',
       'data_access_export_requests',
+      'data_access_export_artifacts',
+      'data_access_export_download_grants',
+      'data_access_export_cleanup_operations',
     ],
-    category: 'privacy_request_abuse_and_audit_controls',
+    category: 'privacy_request_abuse_audit_and_delivery_controls',
     contains:
-      'Authenticated account ID, bounded rate-limit policy/window state, opaque export request reference, versioned selected-surface metadata, SHA-256 request fingerprint, optional account-scoped idempotency-key hash and reverification timestamp. Passwords, raw idempotency keys, reusable authorization proofs, sessions, tokens, projection payloads and archive contents are not stored.',
+      'Authenticated account ID, bounded rate-limit policy/window state, opaque export request and artifact references, versioned selected-surface metadata, SHA-256 request/artifact/grant hashes, private object key, content length, bounded lifecycle timestamps and cleanup claim state. Passwords, raw idempotency keys, raw download-grant tokens, reusable authorization proofs, sessions, access/refresh tokens and export payload bytes are not stored in these tables.',
     purpose:
-      'Atomic multi-instance throttling plus durable replay-safe audit identity for the disabled-by-default data-access export preparation boundary.',
+      'Atomic multi-instance throttling, durable replay-safe audit identity, owner-scoped short-lived export lifecycle metadata, hash-only download authorization state and restart-safe external-byte cleanup coordination while the public export capability remains disabled by default.',
     ownership: 'account_owned',
     retention:
-      'Rate-limit state is reset in place for each fixed window. Export request audit rows remain owner-bound until account deletion; a shorter maximum retention interval is not yet codified and must be reviewed before public delivery.',
+      'Rate-limit state is reset in place for each fixed window. Export artifact metadata carries source-enforced expiry no later than 24 hours after creation and grants no later than 15 minutes after issuance. Request audit rows remain owner-bound until account deletion unless a shorter reviewed policy is introduced. External object-storage deletion remains provider/deployment-gated.',
     deletion:
-      'Database cascade on account deletion. No production cleanup worker, route activation, archive generation or delivery is activated by these source boundaries.',
+      'Database rows cascade on account deletion, but account deletion must first confirm private export-object cleanup so metadata cascade cannot orphan external bytes. Source cleanup claims are lease/retry-safe and may mark an artifact deleted only after private storage confirms deletion; production scheduling/provider execution is not activated by source completion.',
     transmission: ['internal_only'],
     userControls:
-      'The authenticated user can initiate a structurally valid preparation attempt; control/audit rows are not directly editable and are removed with account deletion.',
+      'The authenticated user can initiate a structurally valid preparation attempt; future status/download controls remain disabled. Audit/lifecycle rows are not directly editable and are removed with account deletion after required external-byte cleanup.',
   },
   {
     id: 'private_fitness_and_profile',

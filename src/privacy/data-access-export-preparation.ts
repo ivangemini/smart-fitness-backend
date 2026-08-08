@@ -114,6 +114,27 @@ export const DATA_ACCESS_EXPORT_TABLE_POLICIES: readonly DataAccessExportTablePo
         'account_ownership_id',
       ],
     ),
+    ...[
+      'data_access_export_artifacts',
+      'data_access_export_download_grants',
+      'data_access_export_cleanup_operations',
+    ].map((table) =>
+      tablePolicy(
+        table,
+        'data_access_export_controls',
+        'provider_and_operational_copies',
+        'notice_only',
+        'authenticated_user',
+        [
+          'private_object_keys',
+          'artifact_integrity_hashes',
+          'download_grant_token_hashes',
+          'cleanup_claim_tokens',
+          'internal_lifecycle_state',
+          'account_ownership_id',
+        ],
+      ),
+    ),
     tablePolicy(
       'fitness_profiles',
       'private_fitness_and_profile',

@@ -1,10 +1,10 @@
 # Operational retention contracts
 
-Status: P9-B1 source contract.
+Status: P9-B1/P9-D source contract.
 
 This document covers data that can exist outside the primary PostgreSQL tables inventoried in `docs/privacy/backend-data-inventory.md`. The executable registry is `src/privacy/operational-retention-registry.ts`.
 
-The registry does not invent infrastructure guarantees. A surface with no selected provider, maximum lifetime, access model, expiry mechanism or deletion evidence remains `unset_blocker` and blocks activation.
+The registry does not invent infrastructure guarantees. A surface with no selected provider, maximum lifetime, access model, expiry mechanism or deletion evidence remains activation-blocked even when application-side metadata and cleanup logic exist.
 
 ## Contract fields
 
@@ -32,13 +32,7 @@ Retention rules are limited to:
 
 ### Application logging
 
-Fastify/Pino now redacts:
-
-- authorization and cookie headers;
-- request and response bodies;
-- passwords and password hashes;
-- access, refresh and generic tokens/token hashes;
-- API/provider keys.
+Fastify/Pino redacts authorization/cookie headers, request/response bodies, passwords and password hashes, access/refresh/generic tokens and API/provider keys.
 
 The censor remains visible as `[REDACTED]` so operators can distinguish a deliberately removed field from an absent field. Request IDs, route/status metadata and bounded operational error information remain available.
 
@@ -68,20 +62,31 @@ Legal holds may delay destructive cleanup only through the bounded source contra
 
 ## Data-access export artifacts
 
-`data_access_export_artifacts` is now a separate account-scoped operational surface.
+`data_access_export_artifacts` is an account-scoped operational surface backed by durable source state.
 
 The source contract requires:
 
 - private object storage only;
 - a non-identifying opaque artifact reference in the object key;
 - no public ACL or public object URL;
-- application-level expiry no later than 24 hours after artifact creation;
-- cleanup on expiry, revocation, failed storage integrity, or account deletion;
+- artifact expiry no later than 24 hours after creation;
 - exact content-length and SHA-256 verification after storage write and before delivery;
-- a short-lived download grant whose raw token is returned once and whose persistent form contains only a hash;
-- a matching authenticated owner session in addition to the grant token.
+- short-lived grants no later than 15 minutes after issuance;
+- raw grant token returned once and never stored in PostgreSQL;
+- matching authenticated owner session in addition to the grant token;
+- cleanup on expiry, revocation, failed integrity/storage, or account deletion.
 
-The surface remains `activationBlocked: true`. The source-level 24-hour expiry is not proof that an external provider deleted bytes. Production activation still requires a selected private object-storage environment, durable artifact/grant state, cleanup selection/worker semantics, access evidence and provider-specific lifecycle/deletion proof.
+Durable PostgreSQL source state now includes:
+
+- `data_access_export_artifacts` for owner/request-bound lifecycle metadata;
+- `data_access_export_download_grants` for hash-only grant state;
+- `data_access_export_cleanup_operations` for due time, claim token, lease, attempt count, bounded error code and completion state.
+
+Cleanup selection uses bounded attempts plus `FOR UPDATE SKIP LOCKED`. An expired claim lease can be reclaimed safely. Storage failure returns the claim to retryable pending state with a bounded error code. If external deletion succeeds but durable completion is temporarily unavailable, the claim remains leased and is recovered after expiry rather than falsely reporting completion.
+
+The durable artifact is marked `deleted` only after private object storage reports successful deletion. Account deletion must complete export-object cleanup before the user-row cascade so PostgreSQL metadata deletion cannot silently orphan external export bytes.
+
+The surface remains `activationBlocked: true`. Durable source state does not prove provider-side lifecycle execution. Production activation still requires a selected private object-storage environment, deployed/scheduled cleanup execution, access evidence and provider-specific lifecycle/deletion proof. Status/download HTTP composition and default export runtime composition also remain disabled.
 
 ## Provider-bound surfaces
 
