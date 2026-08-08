@@ -4,37 +4,35 @@ Updated: 2026-08-08
 
 ## Verified repository baseline
 
-At the start of the source artifact slice:
+At the start of this secure storage/delivery contract slice:
 
-- backend `main`: `f750119cf7610b8c1a3e9f892190958b39fddc61` (PR #195);
-- mobile `main`: `76ad9166eb8f9a58df17a551b5b76db8f5a9cc29` (PR #457);
-- PR #192 defined export audit/idempotency semantics;
-- PR #193 added durable owner-bound export-request persistence and migration `0038`;
-- PR #194 integrated the explicitly composed preparation route with durable audit create/replay/conflict handling while preserving `DATA_EXPORT_NOT_AVAILABLE`;
-- PR #195 added bounded source-only execution around the existing seven-surface assembler;
-- this slice adds deterministic source-only JSON artifact generation.
+- backend `main`: `431998bfa85bf169fd68e98a7e46651f70cfa2d9` (PR #196);
+- mobile roadmap sync PR #458 was merged before this slice as `60ed093875633721559ada5d4c1b76dea1549414`;
+- backend PRs #192–#196 are merged;
+- no backend export route, storage provider, worker, or production migration is activated by this work.
 
-Always re-check both repositories and open pull requests before work. This file is a checkpoint, not a live Git query.
+Always re-check both repositories and open pull requests before another source package.
 
-## Export source state
+## P9-D export source chain
 
-The data-access export implementation now contains these source boundaries:
+The backend now has source boundaries for:
 
-1. strict versioned preparation plus same-invocation password re-verification;
-2. durable export-attempt throttling;
+1. strict preparation and fresh current-password re-verification;
+2. durable account-scoped preparation-attempt limiting;
 3. seven complete ownership-safe candidate projections;
 4. deterministic all-or-nothing multi-surface assembly;
-5. versioned audit/idempotency identity;
-6. owner-bound durable request persistence with replay/conflict semantics;
-7. optional-route audit persistence after successful re-verification;
-8. audited assembly execution with an 8 MiB hard serialized JSON ceiling;
-9. deterministic in-memory JSON artifact bytes with exact length and SHA-256 integrity metadata.
+5. canonical audit/idempotency identity;
+6. durable owner-bound export-request persistence;
+7. optional-route audit create/replay/conflict while remaining unavailable;
+8. audited assembly execution with an **8 MiB** hard serialized JSON ceiling;
+9. deterministic in-memory JSON artifact generation with exact byte length and SHA-256;
+10. source-only private storage/lifecycle/download-authorization contract.
 
 No export is product-available by default.
 
 ## Candidate export projections
 
-The seven complete candidate surfaces are:
+Complete candidate surfaces remain:
 
 1. `profile_and_account_metadata`;
 2. `workouts_programs_and_exercises`;
@@ -44,125 +42,147 @@ The seven complete candidate surfaces are:
 6. `coach_reviews_proposals_and_run_history`;
 7. `social_relationships_and_account_activity`.
 
-Received Social notifications remain excluded. Managed media and sync/operational metadata remain notice-only rather than complete candidate projections.
+Received Social notifications remain excluded. Managed media and sync/operational metadata remain notice-only.
 
-## Assembly and bounded execution
+## Artifact generation
 
-`data-access-export-assembly.ts` canonicalizes surface order, preflights loaders, validates projection contracts and returns no partial projection payload on loader or contract failure.
-
-`data-access-export-execution.ts` accepts audited metadata and adds:
-
-- hard **8 MiB** serialized `json_v1` ceiling;
-- exact UTF-8 byte accounting over `JSON.stringify(assembly)`;
-- caller ability to lower but never raise the ceiling;
-- pre-loader rejection for invalid limits and notice-only surfaces;
-- all-or-nothing loader/contract/serialization/oversize failures;
-- no audit owner/reference/hash data in blocked execution wrappers.
-
-The route does not invoke this execution coordinator yet.
-
-## Deterministic JSON artifact boundary
-
-`data-access-export-artifact.ts` converts only a successful bounded execution result into an in-memory artifact.
-
-Artifact schema version 1 uses:
+PR #196 established source-only artifact generation:
 
 - media type `application/json`;
-- fixed non-identifying filename `smart-fitness-data-export.json`;
-- exact UTF-8 bytes of `JSON.stringify(execution.assembly)`;
-- byte length that must equal the previously measured execution size;
-- lowercase SHA-256 digest of the exact bytes.
+- fixed filename `smart-fitness-data-export.json`;
+- exact UTF-8 serialized assembly bytes;
+- byte length must equal the execution measurement;
+- lowercase SHA-256 digest over the exact bytes;
+- no owner/request/idempotency/auth identity in artifact metadata;
+- blocked generation returns no bytes.
 
-Artifact generation fails closed when execution metadata is invalid, serialization is no longer possible, or generated bytes no longer match the execution measurement. Blocked results return no bytes.
+The generated bytes are sensitive user export content and must not be logged.
 
-Artifact metadata contains no owner ID, request reference, request fingerprint, idempotency identity, password, reusable authorization, object key or delivery credential.
+## Secure storage and delivery source contract
 
-The artifact bytes themselves are sensitive user export content and must not be logged or copied into generic telemetry/audit events.
+This slice reuses the existing `PrivateObjectStorageProvider` instead of introducing another storage client.
 
-This is an **in-memory source artifact only**. It is not persisted or delivered.
+### Private namespace
 
-## Audit, persistence and preparation state
+Export objects are restricted to:
 
-PRs #192–#194 provide:
+`private/data-access-export/v1/<opaque-artifact-reference>.json`
 
-- canonical request fingerprints;
-- optional strict bounded idempotency keys;
-- account-scoped SHA-256 key identity instead of raw-key storage;
-- committed-response-loss replay;
-- deterministic same-key/different-request conflict;
-- independent unkeyed requests;
-- `data_access_export_requests` with owner cascade and database constraints;
-- owner-scoped concurrency-safe persistence;
-- route audit writes only after successful same-invocation current-password re-verification;
-- bounded conflict/unavailable responses without internal audit identity leakage.
+The object key contains neither owner ID nor export request reference. No public ACL, public URL, or signed public GET URL is introduced.
 
-Migration `0038` exists in source. No production migration has been executed by this work.
+### Lifecycle
 
-The explicitly composed preparation route still ends new/replayed requests with `409 DATA_EXPORT_NOT_AVAILABLE`. Default `createApp()` still does not compose the route.
+Delivery schema version 1 defines:
 
-## Still not product-available
+- `pending_storage`;
+- `available`;
+- `revoked`;
+- `failed`;
+- `deleted`.
 
-Unchanged safety boundaries:
+Application artifact retention defaults to and is hard-capped at **24 hours**. Expired/revoked/failed artifacts are non-downloadable and require cleanup. Source expiry is not proof of external-provider byte deletion.
 
-- `/prepare` does not invoke assembly execution or artifact generation;
-- default application composition does not expose the optional route;
-- no one-cross-surface PostgreSQL snapshot contract is claimed;
-- repository pagination/chunking for very large accounts is not implemented;
-- no artifact persistence/database row exists;
-- no object-storage write exists;
-- no expiring/revocable download authorization exists;
-- no secure delivery/status/download route exists;
-- no mobile export UI exists;
-- no backend deployment or production migration is implied by source completion.
+### Storage integrity
 
-If real account data later exceeds the 8 MiB execution ceiling, pagination/chunking must be explicitly designed rather than bypassing the guard.
+Availability requires:
 
-## P9-B3 retention evidence
+1. generated artifact/lifecycle metadata match before write;
+2. private object write succeeds;
+3. returned metadata matches key/media type/length;
+4. object is read back;
+5. exact length and SHA-256 match the generated artifact.
 
-Provider/environment retention evidence remains externally blocked until exact selected environments can prove maximum lifetime, access, expiry/deletion behavior, failure monitoring, account-deletion handling and bounded exceptional-retention behavior.
+Mismatch fails closed and attempts immediate deletion. Cleanup failure is surfaced explicitly rather than reported as successful deletion.
 
-Do not replace evidence blockers with generic provider documentation or assumptions.
+Future delivery reads verify exact bytes again before returning a body.
 
-## P9-C analytics and consent
+### Download authorization
 
-Analytics, crash collection, performance telemetry, attribution, advertising tracking and generic measurement remain disabled.
+A download grant is **not** an owner-independent bearer credential.
 
-Activation still requires purpose/region policy decisions, exact provider evidence, persistence/ownership semantics, reviewed disclosures, product behavior, localization/accessibility and separate implementation approval.
+- issue only for an available, unexpired artifact and matching authenticated owner;
+- default TTL: 5 minutes;
+- hard maximum TTL: 15 minutes;
+- raw 32-byte random token is returned once;
+- durable shape contains only its account/artifact-scoped SHA-256 hash plus bounded timestamps;
+- authorization additionally requires a matching authenticated owner session;
+- wrong owner, wrong artifact, wrong token, expired grant, revoked grant, or unavailable artifact fails closed before storage read.
+
+`data-access-export-delivery.ts` provides a route-ready source coordinator that authorizes first, then performs the integrity-checked private read. It exposes no storage URL/object key/provider errors.
+
+## Operational retention inventory
+
+`data_access_export_artifacts` is now registered as a separate operational surface:
+
+- `record_expiry`;
+- `account_scoped_cleanup_required`;
+- `activationBlocked: true`;
+- private user export JSON is allowed;
+- public ACL/URL, raw persisted grant token, password, access/refresh tokens and provider credentials are forbidden.
+
+The blocker remains until durable lifecycle/grant persistence, cleanup execution, a selected private object-storage environment and provider-specific deletion/lifecycle evidence exist.
+
+## Audit/preparation state
+
+PRs #192–#194 remain authoritative for request identity and preparation:
+
+- raw passwords and raw idempotency keys are not retained;
+- keyed retries replay committed request identity;
+- same key with a different request conflicts deterministically;
+- audit rows are owner-scoped and cascade on account deletion;
+- no audit write happens before fresh password re-verification;
+- new/replayed `/prepare` still returns `409 DATA_EXPORT_NOT_AVAILABLE`;
+- default `createApp()` still does not compose the optional route.
+
+Migration `0038_data_access_export_requests.sql` exists in source. This work does not execute production migrations.
+
+## Still fail closed / not product-available
+
+This slice does **not** add:
+
+- PostgreSQL artifact/grant persistence;
+- cleanup selection/worker/scheduler;
+- a selected storage provider or credentials;
+- real external object writes;
+- `/prepare` → execution/artifact/storage wiring;
+- status/download HTTP routes;
+- default export route composition;
+- mobile export UI;
+- cross-surface PostgreSQL snapshot claims;
+- large-account pagination/chunking;
+- backend deployment or production activation.
+
+If real account data exceeds the 8 MiB hard execution ceiling, chunking/pagination must be designed explicitly rather than relaxing the limit.
+
+## Other active roadmap blockers
+
+### P9-B3
+
+Exact provider/environment retention evidence remains externally blocked. Generic provider documentation is not sufficient evidence for maximum lifetime, access, deletion/expiry, failure monitoring, account deletion, or bounded exceptional retention.
+
+### P9-C
+
+Analytics, crash collection, performance telemetry, attribution, advertising tracking and generic measurement remain disabled. Activation still requires policy/legal decisions, exact provider evidence, persistence/ownership semantics, reviewed disclosures, product behavior, localization/accessibility and separate approval.
 
 ## Next safe P9-D boundary
 
-After this source artifact slice is exact-head green and merged, do **not** activate storage or delivery implicitly.
+After this contract is exact-head green and merged, continue with **durable artifact/grant metadata persistence and deterministic cleanup selection**.
 
-The next implementation boundary is a separately reviewed secure-storage/delivery contract covering:
+That package should add PostgreSQL-backed owner-scoped lifecycle state and prove:
 
-- private owner-scoped artifact identity;
-- encrypted/private object access;
-- explicit retention/expiry and deletion;
-- account-deletion behavior;
-- expiring and revocable download authorization;
-- SHA-256 verification across persistence/download;
-- failure cleanup/orphan handling;
-- no public object URLs or reusable bearer credentials.
+- raw download token is never persisted;
+- expiry/revocation queries are bounded;
+- account deletion cascades metadata;
+- cleanup claim/retry is concurrency-safe;
+- failed external deletion remains visible and retryable;
+- no external byte is claimed deleted until the storage provider confirms deletion;
+- migration/schema behavior passes PostgreSQL CI.
 
-Provider selection, object writes, route activation and production execution require separate authorization/evidence.
-
-Before that implementation, synchronize the mobile canonical roadmap/status/handoff to backend PRs #192–#196 so cross-repo planning reflects the actual source state.
-
-## Operational and physical evidence
-
-Still authorization-gated:
-
-- provider/staging execution;
-- backend deployment;
-- production migration execution;
-- worker scheduling;
-- provider lifecycle/deletion proof;
-- standalone-runtime and physical-device release validation;
-- native build, OTA/EAS publication, rollback execution and store submission.
+Runtime route composition remains a later independent package.
 
 ## Validation boundary
 
-For this source artifact slice, exact-head authoritative Backend CI must pass:
+For this source-only contract slice, exact-head Backend CI must pass:
 
 ```bash
 npm run lint
@@ -171,4 +191,4 @@ npm run build
 npm test
 ```
 
-This slice has no schema/migration change. Source-level green evidence does not constitute deployment or production verification.
+There is no schema/migration change in this slice. No deployment, production migration, provider activation, worker scheduling, OTA/EAS, native build, or production action is authorized by source completion.
