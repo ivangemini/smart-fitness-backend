@@ -370,7 +370,9 @@ runTests('complete Social data-access export PostgreSQL source', () => {
 
     await expect(repository().loadForUser(owner.id)).rejects.toMatchObject({
       name: ValidationRepositoryError.name,
-      details: { maxAuthoredReactions: DATA_ACCESS_EXPORT_MAX_SOCIAL_REACTIONS },
+      details: {
+        maxAuthoredReactions: DATA_ACCESS_EXPORT_MAX_SOCIAL_REACTIONS,
+      },
     });
   });
 });
