@@ -60,11 +60,12 @@ const profileProjection = (displayName = 'Convergence User') => ({
   fitnessProfile: null,
 });
 
-const createLoaders = (displayName = 'Convergence User') => ({
-  profile_and_account_metadata: vi
-    .fn()
-    .mockResolvedValue(profileProjection(displayName)),
-}) satisfies DataAccessExportProjectionLoaders;
+const createLoaders = (displayName = 'Convergence User') =>
+  ({
+    profile_and_account_metadata: vi
+      .fn()
+      .mockResolvedValue(profileProjection(displayName)),
+  }) satisfies DataAccessExportProjectionLoaders;
 
 const rowFromLifecycle = (
   lifecycle: DataAccessExportArtifactLifecycle,
