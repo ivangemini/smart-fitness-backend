@@ -22,9 +22,10 @@ const reverifiedAt = new Date('2026-08-08T10:15:00.000Z');
 const createdAt = new Date('2026-08-08T10:15:01.000Z');
 
 describe('prepared data-access export audit integration', () => {
-  it('persists bounded metadata only after the caller supplies a reverified identity timestamp', async () => {
+  it('persists bounded metadata and returns the committed request reference', async () => {
     const persist = vi.fn<DataAccessExportAuditPersister>(async () => ({
       status: 'created',
+      requestReference: 'export-request-route-001',
     }));
 
     const result = await recordPreparedDataAccessExport({
@@ -37,7 +38,11 @@ describe('prepared data-access export audit integration', () => {
       createRequestReference: () => 'export-request-route-001',
     });
 
-    expect(result).toEqual({ status: 'recorded', replayed: false });
+    expect(result).toEqual({
+      status: 'recorded',
+      replayed: false,
+      requestReference: 'export-request-route-001',
+    });
     expect(persist).toHaveBeenCalledTimes(1);
     expect(persist).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -55,9 +60,10 @@ describe('prepared data-access export audit integration', () => {
     expect(serialized).not.toContain('password');
   });
 
-  it('maps canonical retry replay without exposing the stored request reference', async () => {
+  it('uses the persistence-owned request reference on idempotent replay', async () => {
     const persist = vi.fn<DataAccessExportAuditPersister>(async () => ({
       status: 'replay',
+      requestReference: 'export-authoritative-existing-reference',
     }));
 
     const result = await recordPreparedDataAccessExport({
@@ -67,13 +73,38 @@ describe('prepared data-access export audit integration', () => {
       idempotencyKey: 'retry-key-route-0002',
       persist,
       now: () => createdAt,
-      createRequestReference: () => 'export-client-retry-reference',
+      createRequestReference: () => 'export-fresh-non-authoritative-reference',
     });
 
-    expect(result).toEqual({ status: 'recorded', replayed: true });
+    expect(result).toEqual({
+      status: 'recorded',
+      replayed: true,
+      requestReference: 'export-authoritative-existing-reference',
+    });
     expect(JSON.stringify(result)).not.toContain(
-      'export-client-retry-reference',
+      'export-fresh-non-authoritative-reference',
     );
+  });
+
+  it('fails closed when persistence returns a blank request reference', async () => {
+    const persist = vi.fn<DataAccessExportAuditPersister>(async () => ({
+      status: 'replay',
+      requestReference: '   ',
+    }));
+
+    await expect(
+      recordPreparedDataAccessExport({
+        userId: 'user-123',
+        request,
+        identityReverifiedAt: reverifiedAt,
+        persist,
+        now: () => createdAt,
+        createRequestReference: () => 'export-request-route-blank',
+      }),
+    ).resolves.toEqual({
+      status: 'unavailable',
+      code: 'audit_unavailable',
+    });
   });
 
   it('maps same-key different-request conflicts deterministically', async () => {
@@ -121,6 +152,7 @@ describe('prepared data-access export audit integration', () => {
   it('fails closed before persistence if audit metadata cannot satisfy chronology', async () => {
     const persist = vi.fn<DataAccessExportAuditPersister>(async () => ({
       status: 'created',
+      requestReference: 'export-request-route-005',
     }));
 
     const result = await recordPreparedDataAccessExport({
