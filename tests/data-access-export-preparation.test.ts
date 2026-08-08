@@ -163,12 +163,12 @@ describe('data access export preparation boundary', () => {
     expect(result.issueCodes).toEqual(
       expect.arrayContaining([
         'assembly_not_integrated',
-        'audit_record_not_implemented',
         'mobile_companion_export_not_implemented',
         'rate_limit_not_integrated',
         'secure_delivery_not_implemented',
       ]),
     );
+    expect(result.issueCodes).not.toContain('audit_record_not_implemented');
 
     const serialized = JSON.stringify(result);
     expect(serialized).not.toContain('user-123');
