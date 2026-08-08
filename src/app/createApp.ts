@@ -62,6 +62,14 @@ export type CreateAppOptions = {
 export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   const config = options.config ?? loadEnv();
   if (
+    config.NODE_ENV === 'production' &&
+    config.DATA_ACCESS_EXPORT_DELIVERY_ENABLED
+  ) {
+    throw new Error(
+      'DATA_ACCESS_EXPORT_DELIVERY_ENABLED is blocked in production',
+    );
+  }
+  if (
     config.DATA_ACCESS_EXPORT_DELIVERY_ENABLED &&
     !options.dataAccessExportDeliveryRuntime
   ) {
