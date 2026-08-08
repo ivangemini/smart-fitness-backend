@@ -58,20 +58,20 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
   },
   {
     id: 'data_access_export_controls',
-    tables: ['data_access_export_attempt_limits'],
-    category: 'privacy_request_abuse_controls',
+    tables: ['data_access_export_attempt_limits', 'data_access_export_requests'],
+    category: 'privacy_request_abuse_and_audit_controls',
     contains:
-      'Authenticated account ID, bounded policy key, fixed-window duration and start, capped attempt count and update timestamp. Passwords, sessions, tokens and request payloads are not stored.',
+      'Authenticated account ID, bounded rate-limit policy/window state, opaque export request reference, versioned selected-surface metadata, SHA-256 request fingerprint, optional account-scoped idempotency-key hash and reverification timestamp. Passwords, raw idempotency keys, reusable authorization proofs, sessions, tokens, projection payloads and archive contents are not stored.',
     purpose:
-      'Atomic multi-instance throttling before current-password re-verification for the disabled-by-default data-access export preparation boundary.',
+      'Atomic multi-instance throttling plus durable replay-safe audit identity for the disabled-by-default data-access export preparation boundary.',
     ownership: 'account_owned',
     retention:
-      'One compact row per account and policy is reset in place for each fixed window. A maximum stale-row cleanup interval is not yet codified.',
+      'Rate-limit state is reset in place for each fixed window. Export request audit rows remain owner-bound until account deletion; a shorter maximum retention interval is not yet codified and must be reviewed before public delivery.',
     deletion:
-      'Database cascade on account deletion. No production cleanup worker or deployed route composition is activated by this source boundary.',
+      'Database cascade on account deletion. No production cleanup worker, route activation, archive generation or delivery is activated by these source boundaries.',
     transmission: ['internal_only'],
     userControls:
-      'The authenticated user can initiate a structurally valid preparation attempt; the control row is not directly editable and is removed with account deletion.',
+      'The authenticated user can initiate a structurally valid preparation attempt; control/audit rows are not directly editable and are removed with account deletion.',
   },
   {
     id: 'private_fitness_and_profile',
