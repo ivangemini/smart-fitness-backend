@@ -33,7 +33,7 @@ describe('Social workout-activity target export policy', () => {
     ]);
   });
 
-  it('marks both activity tables policy-resolved but source-plan blocked', () => {
+  it('keeps both activity tables policy-resolved after source planning', () => {
     for (const table of [
       'social_workout_reactions',
       'social_workout_comments',
@@ -42,7 +42,7 @@ describe('Social workout-activity target export policy', () => {
         (rule) => rule.table === table,
       );
       expect(auditRule).toMatchObject({
-        readiness: 'blocked_source_plan',
+        readiness: 'bounded_projection_ready',
         unresolvedDecisions: [],
       });
       expect(auditRule?.excludedDataClasses).toEqual(
