@@ -5,29 +5,30 @@ Updated: 2026-08-08
 ## Verified repository baseline
 
 - Backend repo: `ivangemini/smart-fitness-backend`.
-- Backend `main` before the current package: `becbc037237fb6391decac806384420dc70d2239` (PR #200 — committed request → deterministic artifact builder).
-- Current package: PR #201, `roadmap/p9d-export-storage-convergence`.
+- Backend `main` before the current package: `c7eae5297a08b9524e270d6dea9750a6144fddb2` (PR #202 — safe `/prepare` → convergence source composition).
+- Current package: PR #203, `roadmap/p9d-export-generation-runtime-composition`.
 - Repository history, code, migrations and tests override stale prose.
 
-No source completion in this package authorizes backend deployment, production migration execution, provider credentials, production object writes/deletion, worker scheduling, mobile OTA/EAS/native release actions or production activation.
+No source completion here authorizes backend deployment, production migration execution, provider credentials, production object writes/deletion, cleanup scheduling, mobile OTA/EAS/native release actions or production activation.
 
 ## P9-D source chain
 
-The data-access export source boundary now includes:
+The data-access export source boundary now covers:
 
-1. current-password re-verification inside the same bounded invocation;
+1. same-invocation current-password re-verification;
 2. durable account-scoped preparation-attempt limiting;
-3. seven ownership-safe candidate projections;
+3. seven bounded ownership-safe candidate projection sources;
 4. deterministic canonical multi-surface assembly;
-5. audit/idempotency identity and durable owner-bound export-request persistence;
-6. `/prepare` audit create/replay/conflict while export generation remains blocked;
-7. audited assembly execution with an **8 MiB** hard serialized JSON ceiling;
-8. deterministic JSON artifact bytes with exact byte length and SHA-256;
-9. private object-storage namespace and integrity-checked storage/read contracts;
-10. durable artifact/grant/cleanup metadata, owner-integrity constraints and concurrency-safe cleanup claiming;
-11. source-only authenticated status, short-lived grant and POST-download runtime from PR #199;
-12. committed-request-only artifact construction from PR #200;
-13. current PR #201: response-loss-safe convergence from the committed request through deterministic artifact generation, durable artifact identity, private storage verification and owner-scoped CAS transition to `available`.
+5. audit/idempotency identity and durable owner-bound request persistence;
+6. audited execution with an **8 MiB** hard serialized JSON ceiling;
+7. deterministic JSON artifact bytes with exact byte length and SHA-256;
+8. durable artifact/grant/cleanup metadata and owner-integrity constraints;
+9. private object-storage inspection/read/write/delete contracts;
+10. authenticated source-only artifact status, grant and POST-download runtime from PR #199;
+11. committed-request-only artifact construction from PR #200;
+12. response-loss-safe generation/storage/lifecycle convergence from PR #201;
+13. PR #202 post-audit `/prepare` composition using only authenticated user ID + persistence-owned committed request reference;
+14. current PR #203: a source-only generation runtime factory that supplies PR #202 with the existing real repositories, seven projection loaders, durable artifact store and an already-provided `PrivateObjectStorageProvider`.
 
 No end-to-end export is product-available by default.
 
@@ -49,7 +50,7 @@ Received Social notifications remain excluded. Managed media, sync internals, ex
 
 PR #199 is merged.
 
-It provides source-only authenticated status, grant issuance and POST download for **already-existing durable artifacts**. Raw grant tokens are not persisted; durable grant rows contain only hashes. Public delivery DTOs do not expose private object keys, grant hashes, request fingerprints, owner IDs or provider internals.
+It provides source-only authenticated status, short-lived grant issuance and POST download for already-durable artifacts. Raw grant tokens are not persisted. Public delivery DTOs do not expose private object keys, grant hashes, request fingerprints, owner IDs or provider internals.
 
 `DATA_ACCESS_EXPORT_DELIVERY_ENABLED` remains `false` by default and production enablement is rejected by configuration, including direct `createApp` overrides.
 
@@ -57,63 +58,70 @@ It provides source-only authenticated status, grant issuance and POST download f
 
 PR #200 is merged as `becbc037237fb6391decac806384420dc70d2239`.
 
-The durable `data_access_export_requests` row is now the sole execution authority after audit persistence. The artifact builder accepts authenticated owner ID + opaque request reference, revalidates the committed request, and only then executes the existing bounded assembly and deterministic JSON artifact generator.
-
-It rejects owner/reference mismatch, schema/format mismatch, non-canonical/duplicate surfaces, malformed hashes, fingerprint mismatch and invalid re-verification timestamps before any projection loader executes.
-
-PR #200 also repaired type/test regressions present in merged PR #199 without changing its product activation boundary.
+The durable `data_access_export_requests` row is the sole execution authority after audit persistence. The builder accepts authenticated owner ID + opaque request reference, validates committed request identity and only then executes the bounded assembly and deterministic artifact generator. A second HTTP `surfaceIds` list cannot become execution authority.
 
 ## PR #201 — private-storage convergence
 
-The current package adds a non-destructive convergence boundary:
+PR #201 is merged as `6a1dde221891a0aa7acbfd9a3b10420061bdf55f`.
+
+The convergence path is:
 
 ```text
 committed request
 → deterministic artifact bytes/hash
 → one durable artifact identity per request
-→ private-storage preflight
+→ non-destructive private-storage preflight
 → write only when object is unambiguously missing
 → exact read-back integrity verification
 → owner-scoped state-version CAS to available
 ```
 
-### Non-destructive preflight
+Response-loss recovery covers committed artifact creation, private PUT and availability CAS. Existing mismatched or ambiguous private bytes are neither overwritten nor deleted. Already-available artifacts are verified rather than rebuilt; terminal or expired artifacts are not implicitly regenerated.
 
-`inspectDataAccessExportStoredArtifact()` classifies private storage as:
+PostgreSQL evidence proves concurrent retries converge to one durable artifact identity and one cleanup row. Exactly-once external PUT is intentionally not claimed because the storage interface has no conditional-create primitive.
 
-- `missing`;
-- `matching`;
-- `mismatch`;
-- `unavailable`.
+## PR #202 — post-audit prepare composition
 
-It checks exact object key, media type, content length, body length and SHA-256. It does not write or delete.
+PR #202 is merged as `c7eae5297a08b9524e270d6dea9750a6144fddb2`.
 
-If an existing object is mismatched or storage state is ambiguous, convergence does **not** blindly PUT over it and does **not** delete it.
+The optional route composition now:
 
-### Response-loss recovery
+- receives the persistence-owned committed request reference from audit create/replay;
+- invokes convergence only with `{ userId, requestReference }`;
+- never forwards the password or reparsed HTTP surface selection after audit commit;
+- preserves historical `DATA_EXPORT_NOT_AVAILABLE` when convergence is not composed;
+- maps internal generation/storage/persistence failures to generic public 409/503 states;
+- exposes only sanitized artifact reference, expiry and replay state on success;
+- blocks direct production convergence injection in `createApp`.
 
-The convergence service explicitly handles committed-operation response loss:
+This remains dependency-injected source behavior. It does not select a provider or activate the default server.
 
-- durable artifact insert committed, response lost → owner-scoped reread recovers the same artifact;
-- private PUT committed, response lost → exact storage reread in the same invocation recognizes matching bytes and continues without a second PUT;
-- private PUT failed before bytes existed → artifact stays `pending_storage`, result is retryable, no false `available` state;
-- `pending_storage → available` CAS committed, response lost → owner-scoped reread recognizes the committed available state.
+## Current PR #203 — generation runtime factory
 
-### Replay and terminal behavior
+PR #203 closes the remaining source dependency-graph gap between PR #202 and the already-implemented generation/storage primitives.
 
-- already-available artifacts are verified from storage and returned without rebuilding or rewriting;
-- `revoked`, `failed` and `deleted` artifacts are not implicitly regenerated;
-- expired artifacts are not revived by the generation path;
-- a pending durable artifact whose current deterministic bytes no longer match its persisted hash fails closed;
-- generated bytes are SHA-256 rechecked before they are allowed to match durable lifecycle metadata.
+The factory composes:
 
-### Concurrency guarantee
+- `DataAccessExportRequestRepository` as the owner-scoped committed-request reader;
+- all seven existing bounded owner-scoped projection repositories;
+- the seven existing pure projection functions;
+- `DataAccessExportDeliveryRepository` as the durable convergence store;
+- an explicitly supplied `PrivateObjectStorageProvider`;
+- `convergeCommittedDataAccessExportStorage()`;
+- the sanitized `PreparedDataAccessExportConvergence` contract consumed by PR #202.
 
-PostgreSQL evidence is designed around the guarantee the current provider abstraction can actually enforce:
+The package deliberately does **not**:
 
-- concurrent retries converge to **one durable artifact identity** and one cleanup row;
-- the stored bytes/hash match that durable artifact;
-- the code does not claim exactly-once external PUT semantics because `PrivateObjectStorageProvider` has no conditional-create primitive.
+- select or configure a storage provider;
+- read provider credentials;
+- register export routes in `server.ts`;
+- add an environment activation flag;
+- write/delete a real production object during construction;
+- add or run a database migration;
+- schedule cleanup work;
+- activate mobile UI or production behavior.
+
+Focused tests require all seven candidate loader keys, verify owner-scoped source forwarding/projection, fail when an owner source is absent, and verify internal convergence failure codes remain hidden from the prepare boundary.
 
 ## Durable delivery metadata and cleanup
 
@@ -130,50 +138,49 @@ Existing invariants remain:
 - application retention no later than 24 hours;
 - grant lifetime hard-capped at 15 minutes, default 5 minutes;
 - no raw download-token column;
-- composite PostgreSQL owner foreign keys prevent cross-owner request/artifact/grant linkage;
-- cleanup uses `FOR UPDATE SKIP LOCKED`, lease expiry, claim token and bounded attempts;
+- composite owner foreign keys prevent cross-owner request/artifact/grant linkage;
+- cleanup uses bounded lease/claim semantics;
 - durable `deleted` is committed only after external storage deletion succeeds;
-- account deletion is blocked until required external export-byte cleanup evidence is complete.
+- account deletion remains blocked until required external export-byte cleanup evidence is complete.
 
-PR #201 changes no schema and executes no production migration.
+PR #203 changes no schema and authorizes no production migration execution.
 
 ## Current fail-closed product state
 
-Still true throughout PR #201:
+Still true through PR #203:
 
-- `/prepare` authenticates, rate-limits, re-verifies password and persists/replays audit state, but still returns `DATA_EXPORT_NOT_AVAILABLE`;
-- `/prepare` does **not** invoke PR #201 convergence;
+- default `src/app/server.ts` calls `createApp({ config })` without `dataAccessExportRoutes`, so the export preparation/generation route is not registered in the default server runtime;
+- the PR #203 factory is not instantiated by the default server;
+- no production private-object-storage provider/environment/credentials are selected or activated by this work;
 - production delivery-route enablement remains rejected by configuration;
-- no production private-object-storage environment or credentials are selected/activated by this work;
 - no cleanup worker/scheduler is deployed;
 - no mobile export UI is enabled;
 - no production migration or backend deployment has occurred.
 
-Source-level convergence is therefore not evidence that user export is live in production.
+Source-level composition is therefore not evidence that user export is live in production.
 
-## Validation boundary for PR #201
+## Validation boundary for PR #203
 
 Require exact-head success for:
 
-- Backend CI: lint, Prettier, TypeScript build, production configuration validation, full non-DB Vitest suite;
-- Backend PostgreSQL CI: full migration apply/idempotency, migrated-schema block including real convergence/concurrency/response-loss evidence, existing Social PostgreSQL suite and existing Sync PostgreSQL suite;
+- Backend CI: lint, Prettier, TypeScript build, production configuration validation and full non-DB Vitest suite;
 - no unresolved PR review threads.
+
+No schema/migration file changes in PR #203, so PostgreSQL migration execution is not required for this package.
 
 ## Next safe P9-D boundary
 
-After #201 is green and merged, review an **optional source-only `/prepare` → convergence composition** package.
+After PR #203 is green and merged, review the remaining **cross-surface consistency and activation-readiness boundary** before any staging/provider activation.
 
-That package must remain fail closed by default and should:
+The source review should explicitly resolve:
 
-1. reuse the already committed request reference rather than reparsing a second surface selection;
-2. invoke convergence only after successful password re-verification + audit create/replay;
-3. return a sanitized typed artifact status/reference, never object key/provider data/hash/internal IDs;
-4. map build/storage/persistence failures to stable generic API codes without leaking provider details;
-5. preserve idempotent replay after committed DB/storage response loss;
-6. leave production route enablement/config gate disabled;
-7. not introduce provider credentials, production storage activity, worker scheduling, deployment or mobile UI.
+1. whether seven independently repeatable-read projection transactions provide an acceptable export snapshot contract, or whether one shared database snapshot is required;
+2. how snapshot semantics interact with existing per-surface row ceilings and the global 8 MiB artifact ceiling;
+3. whether retries for a committed request must reproduce identical bytes when underlying user data changes before durable artifact creation;
+4. which failure states should remain retryable versus become durable terminal generation failures;
+5. what cleanup-worker composition is still required before a non-production end-to-end exercise is safe.
 
-Only after optional source composition is reviewed should staging/provider evidence and eventual product activation be considered as separate, directly authorized work.
+Provider selection, staging evidence, cleanup scheduling, production migration/deployment, mobile UI and product activation remain separate direct-authorization gates.
 
 ## Other active release/privacy blockers
 
