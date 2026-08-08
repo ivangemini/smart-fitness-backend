@@ -1,0 +1,83 @@
+import type { DataAccessExportSocialCompleteRecords } from '../repositories/data-access-export-social-complete-records.js';
+
+export const DATA_ACCESS_EXPORT_SOCIAL_SURFACE_ID =
+  'social_relationships_and_account_activity' as const;
+export const DATA_ACCESS_EXPORT_SOCIAL_SCHEMA_VERSION = 1 as const;
+
+export type DataAccessExportSocialCompleteProjection = {
+  schemaVersion: typeof DATA_ACCESS_EXPORT_SOCIAL_SCHEMA_VERSION;
+  surfaceId: typeof DATA_ACCESS_EXPORT_SOCIAL_SURFACE_ID;
+  profile: {
+    username: string;
+    displayName: string;
+    bio: string | null;
+    visibility: 'public' | 'private';
+    createdAt: string;
+    updatedAt: string;
+  } | null;
+  authoredPosts: readonly {
+    workout: DataAccessExportSocialCompleteRecords['authoredPosts'][number]['snapshot'];
+    caption: string | null;
+    createdAt: string;
+  }[];
+  outgoingFollows: readonly {
+    direction: 'outgoing';
+    createdAt: string;
+  }[];
+  outgoingFollowRequests: readonly {
+    direction: 'outgoing';
+    createdAt: string;
+    updatedAt: string;
+  }[];
+  outgoingBlocks: readonly {
+    createdAt: string;
+  }[];
+  authoredReactions: readonly {
+    createdAt: string;
+  }[];
+  authoredComments: readonly {
+    body: string;
+    createdAt: string;
+  }[];
+};
+
+export const projectDataAccessExportSocial = (
+  records: DataAccessExportSocialCompleteRecords,
+): DataAccessExportSocialCompleteProjection => ({
+  schemaVersion: DATA_ACCESS_EXPORT_SOCIAL_SCHEMA_VERSION,
+  surfaceId: DATA_ACCESS_EXPORT_SOCIAL_SURFACE_ID,
+  profile: records.profile
+    ? {
+        username: records.profile.username,
+        displayName: records.profile.displayName,
+        bio: records.profile.bio,
+        visibility: records.profile.visibility,
+        createdAt: records.profile.createdAt.toISOString(),
+        updatedAt: records.profile.updatedAt.toISOString(),
+      }
+    : null,
+  authoredPosts: records.authoredPosts.map((post) => ({
+    workout: post.snapshot,
+    caption: post.caption,
+    createdAt: post.createdAt.toISOString(),
+  })),
+  outgoingFollows: records.outgoingFollows.map((follow) => ({
+    direction: 'outgoing',
+    createdAt: follow.createdAt.toISOString(),
+  })),
+  outgoingFollowRequests: records.outgoingFollowRequests.map((request) => ({
+    direction: 'outgoing',
+    createdAt: request.createdAt.toISOString(),
+    updatedAt: request.updatedAt.toISOString(),
+  })),
+  outgoingBlocks: records.outgoingBlocks.map((block) => ({
+    createdAt: block.createdAt.toISOString(),
+  })),
+  authoredReactions: records.authoredReactions.map((reaction) => ({
+    createdAt: reaction.createdAt.toISOString(),
+  })),
+  authoredComments: records.authoredComments.map((comment) => ({
+    body: comment.body,
+    createdAt: comment.createdAt.toISOString(),
+  })),
+});
