@@ -1,6 +1,7 @@
 import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 
+import { eq } from 'drizzle-orm';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -202,16 +203,24 @@ runTests('complete Social data-access export PostgreSQL source', () => {
     await addOwnerActivity(
       owner.id,
       followedPrivatePost.id,
-      'followed private comment',
+      'followed-visible-private-comment',
     );
-    await addOwnerActivity(owner.id, privatePost.id, 'private comment');
-    await addOwnerActivity(owner.id, blockedPost.id, 'blocked comment');
-    await addOwnerActivity(owner.id, moderatedPost.id, 'moderated comment');
-    await addOwnerActivity(owner.id, deletedPost.id, 'deleted comment');
+    await addOwnerActivity(
+      owner.id,
+      privatePost.id,
+      'unfollowed-private-only-comment',
+    );
+    await addOwnerActivity(owner.id, blockedPost.id, 'blocked-only-comment');
+    await addOwnerActivity(
+      owner.id,
+      moderatedPost.id,
+      'moderated-only-comment',
+    );
+    await addOwnerActivity(owner.id, deletedPost.id, 'deleted-only-comment');
     await database.db.insert(socialWorkoutComments).values({
       postId: ownerPost.id,
       userId: other.id,
-      body: 'other authored comment',
+      body: 'other-authored-only-comment',
       idempotencyKey: `comment-${randomUUID()}`,
     });
 
@@ -225,7 +234,7 @@ runTests('complete Social data-access export PostgreSQL source', () => {
     expect(records.authoredComments.map((row) => row.body)).toEqual([
       'self comment',
       'public comment',
-      'followed private comment',
+      'followed-visible-private-comment',
     ]);
 
     const serialized = JSON.stringify(projectDataAccessExportSocial(records));
@@ -247,11 +256,11 @@ runTests('complete Social data-access export PostgreSQL source', () => {
       'moderated_target',
       'other_complete',
       'https://private.example/owner_complete.png',
-      'other authored comment',
-      'private comment',
-      'blocked comment',
-      'moderated comment',
-      'deleted comment',
+      'other-authored-only-comment',
+      'unfollowed-private-only-comment',
+      'blocked-only-comment',
+      'moderated-only-comment',
+      'deleted-only-comment',
     ]) {
       expect(serialized).not.toContain(forbidden);
     }
@@ -265,7 +274,7 @@ runTests('complete Social data-access export PostgreSQL source', () => {
     await database.db
       .update(users)
       .set({ deletedAt: new Date('2026-08-08T02:00:00.000Z') })
-      .where((fields, operators) => operators.eq(fields.id, deleted.id));
+      .where(eq(users.id, deleted.id));
     expect(await repository().loadForUser(deleted.id)).toBeNull();
   });
 });
