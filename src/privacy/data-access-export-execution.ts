@@ -31,7 +31,9 @@ export type DataAccessExportExecutionResult =
       surfaceId?: DataAccessExportSurfaceId;
     };
 
-const normalizeMaxSerializedBytes = (value: number | undefined): number | null => {
+const normalizeMaxSerializedBytes = (
+  value: number | undefined,
+): number | null => {
   if (value === undefined) return DATA_ACCESS_EXPORT_MAX_ASSEMBLED_JSON_BYTES;
   if (
     !Number.isSafeInteger(value) ||
@@ -51,7 +53,10 @@ export const executeAuditedDataAccessExportAssembly = async (input: {
   const maxSerializedBytes = normalizeMaxSerializedBytes(
     input.maxSerializedBytes,
   );
-  if (!maxSerializedBytes || input.audit.reusableAuthorizationStored !== false) {
+  if (
+    !maxSerializedBytes ||
+    input.audit.reusableAuthorizationStored !== false
+  ) {
     return { status: 'blocked', code: 'request_invalid' };
   }
 
