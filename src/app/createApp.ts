@@ -70,6 +70,14 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
     );
   }
   if (
+    config.NODE_ENV === 'production' &&
+    options.dataAccessExportRoutes?.convergePreparedExport
+  ) {
+    throw new Error(
+      'dataAccessExportRoutes.convergePreparedExport is blocked in production',
+    );
+  }
+  if (
     config.DATA_ACCESS_EXPORT_DELIVERY_ENABLED &&
     !options.dataAccessExportDeliveryRuntime
   ) {
