@@ -300,6 +300,35 @@ describe('data-access export storage convergence', () => {
     expect(harness.store.getOwnedArtifact).toHaveBeenCalledTimes(1);
   });
 
+  it('finalizes matching pending private bytes without rebuilding after source data changes', async () => {
+    const seed = createHarness();
+    await run(seed);
+    const row = seed.getRow()!;
+    const body = seed.getObject(row.objectKey)!;
+    const harness = createHarness({
+      existingRow: {
+        ...row,
+        state: 'pending_storage',
+        availableAt: null,
+        stateVersion: 1,
+      },
+      existingBody: body,
+    });
+    harness.requests.getOwnedByRequestReference.mockRejectedValue(
+      new Error('builder must not run once frozen bytes already exist'),
+    );
+    const loaders = createLoaders('Changed After Storage Commit');
+
+    const result = await run(harness, loaders);
+
+    expect(result.status).toBe('available');
+    expect(harness.getRow()?.state).toBe('available');
+    expect(harness.requests.getOwnedByRequestReference).not.toHaveBeenCalled();
+    expect(loaders.profile_and_account_metadata).not.toHaveBeenCalled();
+    expect(harness.storage.putPrivateObject).not.toHaveBeenCalled();
+    expect(harness.storage.deletePrivateObject).not.toHaveBeenCalled();
+  });
+
   it('never overwrites or deletes mismatched existing private bytes', async () => {
     const seed = createHarness();
     const first = await run(seed);
@@ -442,9 +471,10 @@ describe('data-access export storage convergence', () => {
 
     expect(result).toEqual({
       status: 'blocked',
-      code: 'artifact_contract_mismatch',
+      code: 'artifact_generation_drift',
       retryable: false,
     });
     expect(harness.storage.putPrivateObject).not.toHaveBeenCalled();
+    expect(harness.storage.deletePrivateObject).not.toHaveBeenCalled();
   });
 });

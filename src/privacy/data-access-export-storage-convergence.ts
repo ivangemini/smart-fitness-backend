@@ -57,6 +57,7 @@ export type DataAccessExportStorageConvergenceResult =
         | 'request_invalid'
         | 'artifact_build_blocked'
         | 'artifact_contract_mismatch'
+        | 'artifact_generation_drift'
         | 'artifact_terminal'
         | 'artifact_expired'
         | 'storage_unavailable'
@@ -129,6 +130,22 @@ const artifactMatchesLifecycle = (
   createHash('sha256').update(artifact.bytes).digest('hex') ===
     lifecycle.sha256;
 
+const lifecycleContractMatches = (
+  expected: DataAccessExportArtifactLifecycle,
+  actual: DataAccessExportArtifactLifecycle,
+): boolean =>
+  actual.deliverySchemaVersion === expected.deliverySchemaVersion &&
+  actual.artifactReference === expected.artifactReference &&
+  actual.userId === expected.userId &&
+  actual.requestReference === expected.requestReference &&
+  actual.objectKey === expected.objectKey &&
+  actual.filename === expected.filename &&
+  actual.mediaType === expected.mediaType &&
+  actual.byteLength === expected.byteLength &&
+  actual.sha256 === expected.sha256 &&
+  actual.createdAt === expected.createdAt &&
+  actual.expiresAt === expected.expiresAt;
+
 const availableResult = (
   lifecycle: DataAccessExportArtifactLifecycle,
   replay: boolean,
@@ -194,7 +211,7 @@ const finalizeAvailable = async (input: {
   userId: string;
   requestReference: string;
   row: DataAccessExportArtifactRow;
-  artifact: DataAccessExportJsonArtifact;
+  validateLifecycle: (lifecycle: DataAccessExportArtifactLifecycle) => boolean;
   now: Date;
   replay: boolean;
 }): Promise<DataAccessExportStorageConvergenceResult> => {
@@ -209,7 +226,7 @@ const finalizeAvailable = async (input: {
       const lifecycle = rowToLifecycle(updated, input.requestReference);
       if (
         lifecycle?.state === 'available' &&
-        artifactMatchesLifecycle(input.artifact, lifecycle)
+        input.validateLifecycle(lifecycle)
       ) {
         return availableResult(lifecycle, input.replay);
       }
@@ -245,7 +262,7 @@ const finalizeAvailable = async (input: {
   }
 
   const lifecycle = rowToLifecycle(recovered, input.requestReference);
-  if (!lifecycle || !artifactMatchesLifecycle(input.artifact, lifecycle)) {
+  if (!lifecycle || !input.validateLifecycle(lifecycle)) {
     return {
       status: 'blocked',
       code: 'artifact_contract_mismatch',
@@ -341,7 +358,8 @@ const convergePendingArtifact = async (input: {
     userId: input.lifecycle.userId,
     requestReference: input.lifecycle.requestReference,
     row: input.row,
-    artifact: input.artifact,
+    validateLifecycle: (lifecycle) =>
+      artifactMatchesLifecycle(input.artifact, lifecycle),
     now: input.now,
     replay: input.replay || before.status === 'matching',
   });
@@ -398,6 +416,45 @@ export const convergeCommittedDataAccessExportStorage = async (
       lifecycle.state === 'deleted'
     ) {
       return terminalResult();
+    }
+    if (lifecycle.state === 'pending_storage') {
+      if (now.getTime() >= Date.parse(lifecycle.expiresAt)) {
+        return {
+          status: 'blocked',
+          code: 'artifact_expired',
+          retryable: false,
+        };
+      }
+      const inspection = await inspectDataAccessExportStoredArtifact({
+        storage: input.storage,
+        lifecycle,
+      });
+      if (inspection.status === 'unavailable') {
+        return {
+          status: 'blocked',
+          code: 'storage_unavailable',
+          retryable: true,
+        };
+      }
+      if (inspection.status === 'mismatch') {
+        return {
+          status: 'blocked',
+          code: 'storage_integrity_mismatch',
+          retryable: false,
+        };
+      }
+      if (inspection.status === 'matching') {
+        return finalizeAvailable({
+          store: input.store,
+          userId,
+          requestReference,
+          row: existing,
+          validateLifecycle: (candidate) =>
+            lifecycleContractMatches(lifecycle, candidate),
+          now,
+          replay: true,
+        });
+      }
     }
   }
 
@@ -475,14 +532,17 @@ export const convergeCommittedDataAccessExportStorage = async (
   }
 
   const lifecycle = rowToLifecycle(row, requestReference);
-  if (
-    !lifecycle ||
-    lifecycle.userId !== userId ||
-    !artifactMatchesLifecycle(built.artifact, lifecycle)
-  ) {
+  if (!lifecycle || lifecycle.userId !== userId) {
     return {
       status: 'blocked',
       code: 'artifact_contract_mismatch',
+      retryable: false,
+    };
+  }
+  if (!artifactMatchesLifecycle(built.artifact, lifecycle)) {
+    return {
+      status: 'blocked',
+      code: replay ? 'artifact_generation_drift' : 'artifact_contract_mismatch',
       retryable: false,
     };
   }
