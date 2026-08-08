@@ -404,13 +404,16 @@ describe('data-access export storage convergence', () => {
       expect(harness.storage.putPrivateObject).not.toHaveBeenCalled();
     }
 
+    const expiredCreatedAt = new Date(NOW.getTime() - 2 * 60 * 60 * 1000);
     const expired = createHarness({
       existingRow: {
         ...base,
         state: 'pending_storage',
         availableAt: null,
         stateVersion: 1,
+        createdAt: expiredCreatedAt,
         expiresAt: new Date(NOW.getTime() - 1),
+        updatedAt: expiredCreatedAt,
       },
     });
     await expect(run(expired)).resolves.toEqual({
