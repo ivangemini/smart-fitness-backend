@@ -177,6 +177,10 @@ const baseEnvSchema = z.object({
     .min(1)
     .max(3)
     .default(2),
+  DATA_ACCESS_EXPORT_DELIVERY_ENABLED: z.preprocess(
+    (value: unknown) => parseBoolean(value),
+    z.boolean().default(false),
+  ),
   TRUST_PROXY: z.preprocess(
     (value: unknown) => parseTrustProxy(value),
     z
@@ -207,6 +211,17 @@ const envSchema = baseEnvSchema
           });
         }
       }
+    }
+    if (
+      value.NODE_ENV === 'production' &&
+      value.DATA_ACCESS_EXPORT_DELIVERY_ENABLED
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['DATA_ACCESS_EXPORT_DELIVERY_ENABLED'],
+        message:
+          'DATA_ACCESS_EXPORT_DELIVERY_ENABLED requires an explicitly approved production export-delivery composition',
+      });
     }
     validateProductionProviderEnv(value, context);
   });
