@@ -1,12 +1,4 @@
-import {
-  and,
-  eq,
-  gt,
-  gte,
-  isNull,
-  or,
-  sql,
-} from 'drizzle-orm';
+import { and, eq, gt, gte, isNull, or, sql } from 'drizzle-orm';
 
 import { InternalRepositoryError } from '../lib/repository-errors.js';
 import type {
@@ -128,9 +120,13 @@ export class DataAccessExportDeliveryRepository extends BaseRepository {
               availableAt: lifecycle.availableAt
                 ? asDate(lifecycle.availableAt)
                 : null,
-              revokedAt: lifecycle.revokedAt ? asDate(lifecycle.revokedAt) : null,
+              revokedAt: lifecycle.revokedAt
+                ? asDate(lifecycle.revokedAt)
+                : null,
               failedAt: lifecycle.failedAt ? asDate(lifecycle.failedAt) : null,
-              deletedAt: lifecycle.deletedAt ? asDate(lifecycle.deletedAt) : null,
+              deletedAt: lifecycle.deletedAt
+                ? asDate(lifecycle.deletedAt)
+                : null,
               updatedAt: createdAt,
             })
             .returning();
@@ -207,7 +203,10 @@ export class DataAccessExportDeliveryRepository extends BaseRepository {
                   artifactReference,
                 ),
                 eq(dataAccessExportArtifacts.state, 'pending_storage'),
-                eq(dataAccessExportArtifacts.stateVersion, expectedStateVersion),
+                eq(
+                  dataAccessExportArtifacts.stateVersion,
+                  expectedStateVersion,
+                ),
               ),
             )
             .returning();
@@ -255,7 +254,10 @@ export class DataAccessExportDeliveryRepository extends BaseRepository {
                   eq(dataAccessExportArtifacts.state, 'pending_storage'),
                   eq(dataAccessExportArtifacts.state, 'available'),
                 ),
-                eq(dataAccessExportArtifacts.stateVersion, expectedStateVersion),
+                eq(
+                  dataAccessExportArtifacts.stateVersion,
+                  expectedStateVersion,
+                ),
               ),
             )
             .returning();
@@ -357,7 +359,10 @@ export class DataAccessExportDeliveryRepository extends BaseRepository {
         .from(dataAccessExportDownloadGrants)
         .innerJoin(
           dataAccessExportArtifacts,
-          eq(dataAccessExportArtifacts.id, dataAccessExportDownloadGrants.artifactId),
+          eq(
+            dataAccessExportArtifacts.id,
+            dataAccessExportDownloadGrants.artifactId,
+          ),
         )
         .where(
           and(
