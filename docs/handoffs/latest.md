@@ -5,10 +5,10 @@ Updated: 2026-08-08
 ## Checkpoint
 
 - Backend repo: `ivangemini/smart-fitness-backend`.
-- Backend `main` before the current package: `c7eae5297a08b9524e270d6dea9750a6144fddb2` (PR #202).
-- Current package: PR #203 — source-only export generation runtime composition.
+- Backend `main` before the current package: `47fe21a84cfea788bb5f3d77a670fcf306b287c9` (PR #203).
+- Current package: PR #204 — snapshot-ready committed-artifact builder seam.
 - Mobile has independent active work; do not use mobile branch state as backend truth.
-- Git history, code, migrations and tests override stale prose.
+- Git history, code, migrations and tests override stale handoff prose.
 
 No deployment, production migration execution, provider selection/credentials, real production object operations, cleanup scheduling, OTA/EAS/native release work or production activation is authorized by this package.
 
@@ -23,15 +23,12 @@ No deployment, production migration execution, provider selection/credentials, r
 7. PR #199 authenticated source-only status/grant/download runtime;
 8. PR #200 committed request as sole generation authority;
 9. PR #201 response-loss-safe private-storage convergence;
-10. PR #202 optional post-audit `/prepare` → convergence composition using only authenticated owner + persistence-owned committed request reference.
+10. PR #202 optional post-audit `/prepare` → convergence composition using only authenticated owner + persistence-owned committed request reference;
+11. PR #203 real generation runtime dependency factory, merged as `47fe21a84cfea788bb5f3d77a670fcf306b287c9`.
 
-PR #202 merge: `c7eae5297a08b9524e270d6dea9750a6144fddb2`.
+## PR #203 baseline
 
-## Current PR #203
-
-PR #203 supplies the missing real source dependency graph for the PR #202 convergence hook.
-
-It composes existing code only:
+The source-only factory composes:
 
 ```text
 Database
@@ -44,22 +41,44 @@ Database
 → sanitized PreparedDataAccessExportConvergence
 ```
 
+It selects no provider, performs no constructor-time DB/storage work and remains absent from the default server path.
+
+## Current PR #204
+
+PR #204 adds an injectable committed-artifact builder seam to storage convergence while preserving the existing request-reader + loader path as the default.
+
+The purpose is architectural isolation:
+
+```text
+shared-snapshot builder (future)
+        ↓
+DataAccessExportCommittedArtifactBuildResult
+        ↓
+existing durable artifact / storage convergence state machine
+```
+
 Important invariants:
 
-- every candidate surface has one explicit loader;
-- loaders receive only the authenticated owner ID;
-- a missing/deleted owner source fails generation rather than synthesizing an empty export;
-- the committed request remains the sole surface-selection authority;
-- internal convergence codes are reduced to the public retryable/terminal prepare contract;
-- the factory constructor performs no DB query and no object-storage operation;
-- no provider is selected or configured by the factory;
-- the default server does not instantiate or register this runtime.
+- exactly one build dependency form is accepted: injected `artifactBuilder` **or** existing `requests + loaders`;
+- the builder receives only trimmed authenticated user ID + committed request reference;
+- existing default behavior still calls `buildCommittedDataAccessExportArtifact()`;
+- a thrown builder error becomes retryable `artifact_build_blocked`;
+- builder failure occurs before artifact persistence, PUT or DELETE;
+- lifecycle validation, one-artifact identity, storage preflight, hash verification, response-loss recovery and availability CAS are not duplicated or weakened.
+
+## Snapshot finding
+
+Current projection repositories each create their own `REPEATABLE READ READ ONLY` transaction. That is per-surface consistency, not one cross-surface snapshot.
+
+Do **not** solve this by simply wrapping the existing loaders in an outer transaction: the source methods themselves unconditionally call `transaction()` and `SET TRANSACTION`, so nested transaction/savepoint behavior would be the wrong trust boundary.
+
+`BaseRepository` already accepts `RepositoryDb`, which provides a clean direction: add transaction-aware export source reads that can execute directly on a supplied transaction, then instantiate/use all selected sources inside one outer repeatable-read read-only snapshot.
 
 ## Current fail-closed product state
 
-- `src/app/server.ts` still calls `createApp({ config })` with no `dataAccessExportRoutes` composition;
-- the PR #203 generation runtime is therefore absent from the default server path;
-- production delivery enablement is still rejected by configuration;
+- `src/app/server.ts` still calls `createApp({ config })` without export route composition;
+- PR #203 runtime and PR #204 builder seam are not instantiated by the default server;
+- production delivery enablement is rejected by configuration;
 - no production storage environment/credentials are activated;
 - no cleanup scheduler/worker is deployed;
 - no mobile export UI is enabled;
@@ -67,32 +86,35 @@ Important invariants:
 
 Source completeness must not be described as product/production availability.
 
-## Validation required for #203
+## Validation required for #204
 
 Require exact-head Backend CI success for:
 
 - lint;
-- Prettier formatting;
+- Prettier;
 - TypeScript build;
 - production configuration validation;
-- full non-DB Vitest suite, including generation-runtime composition tests;
+- full non-DB Vitest suite;
+- focused artifact-builder seam tests;
 - no unresolved review threads.
 
-PR #203 changes no schema or migration, so no production migration execution is required or authorized.
+PR #204 changes no schema or migration.
 
 ## Next safe source boundary
 
-After #203 merges, inspect cross-surface consistency and activation readiness before any provider/staging activation.
+After #204 merges, implement one shared PostgreSQL snapshot behind the new artifact-builder seam.
 
-Questions to resolve in source/tests:
+Requirements:
 
-1. Is one repeatable-read transaction per projection an acceptable snapshot contract, or must all selected surfaces share one database snapshot?
-2. If data changes between projection loads or between retries before artifact persistence, what deterministic contract is required?
-3. Are the current per-surface row ceilings + global 8 MiB ceiling sufficient, or is pagination/snapshot metadata required?
-4. Which generation failures should be durable terminal failures instead of indefinitely retryable pending state?
-5. What source-only cleanup-worker composition is required before a controlled non-production end-to-end exercise?
+1. one outer `REPEATABLE READ READ ONLY` transaction owns committed-request validation and all selected projection reads;
+2. selected source readers execute directly on the supplied transaction rather than opening nested transactions;
+3. only committed-request-selected surfaces execute;
+4. existing row bounds, pure projections, audited assembly, 8 MiB ceiling and deterministic artifact serialization are reused;
+5. PostgreSQL concurrency evidence proves a write committed after snapshot establishment cannot create a mixed old/new cross-surface artifact;
+6. storage/lifecycle retry and response-loss logic stays outside the snapshot builder and remains unchanged;
+7. no default-server/provider/product activation is introduced.
 
-Only after those source questions are resolved should selected-provider staging evidence be considered. Provider credentials, deployment, production migration execution, production activation and mobile rollout remain direct-authorization gates.
+After that, review retry determinism before durable artifact creation, durable terminal generation-failure semantics and cleanup-worker composition as separate packages.
 
 ## Prohibited implicit actions
 
