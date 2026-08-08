@@ -41,6 +41,10 @@ export const dataAccessExportRequests = pgTable(
     uniqueIndex('data_access_export_requests_reference_unique').on(
       table.requestReference,
     ),
+    uniqueIndex('data_access_export_requests_id_user_unique').on(
+      table.id,
+      table.userId,
+    ),
     uniqueIndex('data_access_export_requests_user_idempotency_unique').on(
       table.userId,
       table.idempotencyKeyHash,
