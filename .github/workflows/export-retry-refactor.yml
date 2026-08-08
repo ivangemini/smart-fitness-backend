@@ -1,0 +1,104 @@
+name: Export Retry Refactor
+
+on:
+  push:
+    branches:
+      - roadmap/p9d-export-pending-retry-determinism
+
+permissions:
+  contents: write
+
+jobs:
+  refactor:
+    if: ${{ !contains(github.event.head_commit.message, '[retry-refactor]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: roadmap/p9d-export-pending-retry-determinism
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply exact retry-determinism refactor
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          source = Path('src/privacy/data-access-export-storage-convergence.ts')
+          text = source.read_text()
+
+          old = "        | 'artifact_contract_mismatch'\n        | 'artifact_terminal'"
+          new = "        | 'artifact_contract_mismatch'\n        | 'artifact_generation_drift'\n        | 'artifact_terminal'"
+          if text.count(old) != 1:
+              raise SystemExit('result code insertion mismatch')
+          text = text.replace(old, new)
+
+          marker = """const availableResult = (\n  lifecycle: DataAccessExportArtifactLifecycle,\n  replay: boolean,\n): DataAccessExportStorageConvergenceResult => ({\n"""
+          helper = """const lifecycleContractMatches = (\n  expected: DataAccessExportArtifactLifecycle,\n  actual: DataAccessExportArtifactLifecycle,\n): boolean =>\n  actual.deliverySchemaVersion === expected.deliverySchemaVersion &&\n  actual.artifactReference === expected.artifactReference &&\n  actual.userId === expected.userId &&\n  actual.requestReference === expected.requestReference &&\n  actual.objectKey === expected.objectKey &&\n  actual.filename === expected.filename &&\n  actual.mediaType === expected.mediaType &&\n  actual.byteLength === expected.byteLength &&\n  actual.sha256 === expected.sha256 &&\n  actual.createdAt === expected.createdAt &&\n  actual.expiresAt === expected.expiresAt;\n\n"""
+          if text.count(marker) != 1:
+              raise SystemExit('lifecycle helper marker mismatch')
+          text = text.replace(marker, helper + marker)
+
+          start = text.index('const finalizeAvailable = async (input: {')
+          end = text.index('const convergePendingArtifact = async (input: {')
+          section = text[start:end]
+          if section.count('  artifact: DataAccessExportJsonArtifact;') != 1:
+              raise SystemExit('finalize artifact field mismatch')
+          section = section.replace(
+              '  artifact: DataAccessExportJsonArtifact;',
+              '  validateLifecycle: (lifecycle: DataAccessExportArtifactLifecycle) => boolean;',
+          )
+          if section.count('artifactMatchesLifecycle(input.artifact, lifecycle)') != 2:
+              raise SystemExit('finalize validation call mismatch')
+          section = section.replace(
+              'artifactMatchesLifecycle(input.artifact, lifecycle)',
+              'input.validateLifecycle(lifecycle)',
+          )
+          text = text[:start] + section + text[end:]
+
+          old_call = """    row: input.row,\n    artifact: input.artifact,\n    now: input.now,\n"""
+          new_call = """    row: input.row,\n    validateLifecycle: (lifecycle) =>\n      artifactMatchesLifecycle(input.artifact, lifecycle),\n    now: input.now,\n"""
+          if text.count(old_call) != 1:
+              raise SystemExit('pending finalize call mismatch')
+          text = text.replace(old_call, new_call)
+
+          old_existing_tail = """    if (\n      lifecycle.state === 'revoked' ||\n      lifecycle.state === 'failed' ||\n      lifecycle.state === 'deleted'\n    ) {\n      return terminalResult();\n    }\n  }\n\n  let built: DataAccessExportCommittedArtifactBuildResult;\n"""
+          new_existing_tail = """    if (\n      lifecycle.state === 'revoked' ||\n      lifecycle.state === 'failed' ||\n      lifecycle.state === 'deleted'\n    ) {\n      return terminalResult();\n    }\n    if (lifecycle.state === 'pending_storage') {\n      if (now.getTime() >= Date.parse(lifecycle.expiresAt)) {\n        return {\n          status: 'blocked',\n          code: 'artifact_expired',\n          retryable: false,\n        };\n      }\n      const inspection = await inspectDataAccessExportStoredArtifact({\n        storage: input.storage,\n        lifecycle,\n      });\n      if (inspection.status === 'unavailable') {\n        return {\n          status: 'blocked',\n          code: 'storage_unavailable',\n          retryable: true,\n        };\n      }\n      if (inspection.status === 'mismatch') {\n        return {\n          status: 'blocked',\n          code: 'storage_integrity_mismatch',\n          retryable: false,\n        };\n      }\n      if (inspection.status === 'matching') {\n        return finalizeAvailable({\n          store: input.store,\n          userId,\n          requestReference,\n          row: existing,\n          validateLifecycle: (candidate) =>\n            lifecycleContractMatches(lifecycle, candidate),\n          now,\n          replay: true,\n        });\n      }\n    }\n  }\n\n  let built: DataAccessExportCommittedArtifactBuildResult;\n"""
+          if text.count(old_existing_tail) != 1:
+              raise SystemExit('existing pending insertion mismatch')
+          text = text.replace(old_existing_tail, new_existing_tail)
+
+          old_contract = """  const lifecycle = rowToLifecycle(row, requestReference);\n  if (\n    !lifecycle ||\n    lifecycle.userId !== userId ||\n    !artifactMatchesLifecycle(built.artifact, lifecycle)\n  ) {\n    return {\n      status: 'blocked',\n      code: 'artifact_contract_mismatch',\n      retryable: false,\n    };\n  }\n"""
+          new_contract = """  const lifecycle = rowToLifecycle(row, requestReference);\n  if (!lifecycle || lifecycle.userId !== userId) {\n    return {\n      status: 'blocked',\n      code: 'artifact_contract_mismatch',\n      retryable: false,\n    };\n  }\n  if (!artifactMatchesLifecycle(built.artifact, lifecycle)) {\n    return {\n      status: 'blocked',\n      code: replay ? 'artifact_generation_drift' : 'artifact_contract_mismatch',\n      retryable: false,\n    };\n  }\n"""
+          if text.count(old_contract) != 1:
+              raise SystemExit('artifact contract split mismatch')
+          text = text.replace(old_contract, new_contract)
+          source.write_text(text)
+
+          test = Path('tests/data-access-export-storage-convergence.test.ts')
+          tests = test.read_text()
+          insertion_marker = """  it('never overwrites or deletes mismatched existing private bytes', async () => {\n"""
+          new_test = """  it('finalizes matching pending private bytes without rebuilding after source data changes', async () => {\n    const seed = createHarness();\n    await run(seed);\n    const row = seed.getRow()!;\n    const body = seed.getObject(row.objectKey)!;\n    const harness = createHarness({\n      existingRow: {\n        ...row,\n        state: 'pending_storage',\n        availableAt: null,\n        stateVersion: 1,\n      },\n      existingBody: body,\n    });\n    harness.requests.getOwnedByRequestReference.mockRejectedValue(\n      new Error('builder must not run once frozen bytes already exist'),\n    );\n    const loaders = createLoaders('Changed After Storage Commit');\n\n    const result = await run(harness, loaders);\n\n    expect(result.status).toBe('available');\n    expect(harness.getRow()?.state).toBe('available');\n    expect(harness.requests.getOwnedByRequestReference).not.toHaveBeenCalled();\n    expect(loaders.profile_and_account_metadata).not.toHaveBeenCalled();\n    expect(harness.storage.putPrivateObject).not.toHaveBeenCalled();\n    expect(harness.storage.deletePrivateObject).not.toHaveBeenCalled();\n  });\n\n"""
+          if tests.count(insertion_marker) != 1:
+              raise SystemExit('new retry test insertion marker mismatch')
+          tests = tests.replace(insertion_marker, new_test + insertion_marker)
+
+          old_expect = """    expect(result).toEqual({\n      status: 'blocked',\n      code: 'artifact_contract_mismatch',\n      retryable: false,\n    });\n    expect(harness.storage.putPrivateObject).not.toHaveBeenCalled();\n  });\n});\n"""
+          new_expect = """    expect(result).toEqual({\n      status: 'blocked',\n      code: 'artifact_generation_drift',\n      retryable: false,\n    });\n    expect(harness.storage.putPrivateObject).not.toHaveBeenCalled();\n    expect(harness.storage.deletePrivateObject).not.toHaveBeenCalled();\n  });\n});\n"""
+          if tests.count(old_expect) != 1:
+              raise SystemExit('generation drift expectation mismatch')
+          tests = tests.replace(old_expect, new_expect)
+          test.write_text(tests)
+          PY
+          npx prettier --write src/privacy/data-access-export-storage-convergence.ts tests/data-access-export-storage-convergence.test.ts
+      - name: Commit exact retry refactor
+        run: |
+          git config user.name ivangemini
+          git config user.email ivangemini13@gmail.com
+          git add src/privacy/data-access-export-storage-convergence.ts tests/data-access-export-storage-convergence.test.ts
+          git diff --cached --check
+          git commit -m "Freeze pending export byte identity [retry-refactor]"
+          git push origin HEAD:roadmap/p9d-export-pending-retry-determinism
