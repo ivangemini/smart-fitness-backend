@@ -60,6 +60,7 @@ jobs:
           COACH_MODEL_ENABLED: 'false'
           SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED: 'false'
           SOCIAL_MEDIA_UPLOADS_ENABLED: 'false'
+          DATA_ACCESS_EXPORT_DELIVERY_ENABLED: 'false'
         run: >-
           node --input-type=module -e
           "import('./dist/config/env.js').then(({loadEnv}) => {
@@ -68,7 +69,8 @@ jobs:
               value.NODE_ENV !== 'production' ||
               value.COACH_MODEL_ENABLED !== false ||
               value.SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED !== false ||
-              value.SOCIAL_MEDIA_UPLOADS_ENABLED !== false
+              value.SOCIAL_MEDIA_UPLOADS_ENABLED !== false ||
+              value.DATA_ACCESS_EXPORT_DELIVERY_ENABLED !== false
             ) process.exit(1);
           })"
 
