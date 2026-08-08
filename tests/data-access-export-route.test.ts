@@ -12,6 +12,7 @@ import {
 } from 'vitest';
 
 import { createApp } from '../src/app/createApp.js';
+import type { DataAccessExportAuditPersister } from '../src/privacy/data-access-export-audit-integration.js';
 import type {
   DataAccessExportAttemptDecision,
   DataAccessExportAttemptGuard,
@@ -70,9 +71,17 @@ runRouteTests('guarded data access export route', () => {
   let email = '';
   let attemptDecision: DataAccessExportAttemptDecision = 'allowed';
   let throwAttemptError = false;
+  let auditMode: 'created' | 'replay' | 'conflict' | 'throw' = 'created';
   const consumeAttempt = vi.fn<DataAccessExportAttemptGuard>(async () => {
     if (throwAttemptError) throw new Error('rate-limit storage unavailable');
     return attemptDecision;
+  });
+  const persistAudit = vi.fn<DataAccessExportAuditPersister>(async () => {
+    if (auditMode === 'throw') throw new Error('audit storage unavailable');
+    if (auditMode === 'conflict') {
+      return { status: 'conflict', code: 'idempotency_key_reused' };
+    }
+    return { status: auditMode };
   });
 
   beforeAll(async () => {
@@ -98,7 +107,7 @@ runRouteTests('guarded data access export route', () => {
     apps.push(
       createApp({
         config: testConfig,
-        dataAccessExportRoutes: { consumeAttempt },
+        dataAccessExportRoutes: { consumeAttempt, persistAudit },
       }),
     );
     apps.push(createApp({ config: testConfig }));
@@ -108,7 +117,9 @@ runRouteTests('guarded data access export route', () => {
     email = `data-export-${randomUUID()}@example.com`;
     attemptDecision = 'allowed';
     throwAttemptError = false;
+    auditMode = 'created';
     consumeAttempt.mockClear();
+    persistAudit.mockClear();
     await pool?.query('truncate users restart identity cascade;');
   });
 
@@ -147,11 +158,18 @@ runRouteTests('guarded data access export route', () => {
     return response.json() as AuthEnvelope;
   };
 
-  const prepare = (accessToken: string, payload: unknown = validPayload) =>
+  const prepare = (
+    accessToken: string,
+    payload: unknown = validPayload,
+    idempotencyKey?: string,
+  ) =>
     enabledApp().inject({
       method: 'POST',
       url: '/v1/privacy/data-access/export/prepare',
-      headers: { authorization: `Bearer ${accessToken}` },
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        ...(idempotencyKey ? { 'idempotency-key': idempotencyKey } : {}),
+      },
       payload,
     });
 
@@ -167,7 +185,7 @@ runRouteTests('guarded data access export route', () => {
     expect(response.statusCode).toBe(404);
   });
 
-  it('requires an authenticated session before consuming an attempt', async () => {
+  it('requires an authenticated session before consuming an attempt or writing audit metadata', async () => {
     const response = await enabledApp().inject({
       method: 'POST',
       url: '/v1/privacy/data-access/export/prepare',
@@ -176,9 +194,10 @@ runRouteTests('guarded data access export route', () => {
 
     expect(response.statusCode).toBe(401);
     expect(consumeAttempt).not.toHaveBeenCalled();
+    expect(persistAudit).not.toHaveBeenCalled();
   });
 
-  it('rejects malformed or duplicate surfaces before consuming an attempt', async () => {
+  it('rejects malformed or duplicate surfaces before consuming an attempt or writing audit metadata', async () => {
     const auth = await register();
     const response = await prepare(auth.accessToken, {
       ...validPayload,
@@ -190,6 +209,19 @@ runRouteTests('guarded data access export route', () => {
 
     expect(response.statusCode).toBe(400);
     expect(consumeAttempt).not.toHaveBeenCalled();
+    expect(persistAudit).not.toHaveBeenCalled();
+  });
+
+  it('rejects malformed idempotency keys before consuming an attempt', async () => {
+    const auth = await register();
+    const response = await prepare(auth.accessToken, validPayload, 'short');
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({
+      error: { code: 'DATA_EXPORT_IDEMPOTENCY_KEY_INVALID' },
+    });
+    expect(consumeAttempt).not.toHaveBeenCalled();
+    expect(persistAudit).not.toHaveBeenCalled();
   });
 
   it('fails closed when the injected durable attempt guard is unavailable', async () => {
@@ -202,9 +234,10 @@ runRouteTests('guarded data access export route', () => {
       error: { code: 'DATA_EXPORT_RATE_LIMIT_UNAVAILABLE' },
     });
     expect(consumeAttempt).toHaveBeenCalledTimes(1);
+    expect(persistAudit).not.toHaveBeenCalled();
   });
 
-  it('rate-limits before checking the current password', async () => {
+  it('rate-limits before checking the current password or writing audit metadata', async () => {
     const auth = await register();
     attemptDecision = 'rate_limited';
     const response = await prepare(auth.accessToken, {
@@ -216,9 +249,10 @@ runRouteTests('guarded data access export route', () => {
     expect(response.json()).toMatchObject({
       error: { code: 'DATA_EXPORT_RATE_LIMITED' },
     });
+    expect(persistAudit).not.toHaveBeenCalled();
   });
 
-  it('rejects an incorrect current password with the existing bounded auth code', async () => {
+  it('rejects an incorrect current password without writing audit metadata', async () => {
     const auth = await register();
     const response = await prepare(auth.accessToken, {
       ...validPayload,
@@ -230,11 +264,13 @@ runRouteTests('guarded data access export route', () => {
       error: { code: 'AUTH_INVALID_CREDENTIALS' },
     });
     expect(consumeAttempt).toHaveBeenCalledTimes(1);
+    expect(persistAudit).not.toHaveBeenCalled();
   });
 
-  it('returns only a bounded blocked response after valid re-verification', async () => {
+  it('writes bounded audit metadata after valid re-verification and still returns only the blocked response', async () => {
     const auth = await register();
-    const response = await prepare(auth.accessToken);
+    const rawKey = 'route-retry-key-0001';
+    const response = await prepare(auth.accessToken, validPayload, rawKey);
 
     expect(response.statusCode).toBe(409);
     expect(response.json()).toEqual({
@@ -249,17 +285,79 @@ runRouteTests('guarded data access export route', () => {
       },
     });
     expect(consumeAttempt).toHaveBeenCalledTimes(1);
+    expect(persistAudit).toHaveBeenCalledTimes(1);
 
-    const serialized = response.body;
+    const metadata = persistAudit.mock.calls[0]?.[0];
+    expect(metadata).toMatchObject({
+      format: 'json_v1',
+      preparationSchemaVersion: 1,
+      canonicalSurfaceIds: validPayload.surfaceIds,
+      reusableAuthorizationStored: false,
+    });
+    expect(metadata?.userId).toBeTruthy();
+    expect(metadata?.idempotencyKeyHash).toMatch(/^[a-f0-9]{64}$/);
+
+    const serializedMetadata = JSON.stringify(metadata);
+    expect(serializedMetadata).not.toContain(rawKey);
+    expect(serializedMetadata).not.toContain(validPayload.password);
+
+    const serializedResponse = response.body;
     for (const forbidden of [
       email,
       validPayload.password,
+      rawKey,
+      metadata?.userId ?? 'missing-user-id',
+      metadata?.requestReference ?? 'missing-request-reference',
+      metadata?.idempotencyKeyHash ?? 'missing-key-hash',
       'users',
       'password_hash',
-      'assembly_adapters_not_implemented',
       'private_object_keys',
     ]) {
-      expect(serialized).not.toContain(forbidden);
+      expect(serializedResponse).not.toContain(forbidden);
     }
+  });
+
+  it('maps an idempotent replay to the same bounded unavailable response', async () => {
+    const auth = await register();
+    auditMode = 'replay';
+    const response = await prepare(
+      auth.accessToken,
+      validPayload,
+      'route-retry-key-0002',
+    );
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toMatchObject({
+      dataExport: { code: 'DATA_EXPORT_NOT_AVAILABLE' },
+    });
+    expect(persistAudit).toHaveBeenCalledTimes(1);
+  });
+
+  it('maps same-key different-request conflicts without leaking audit identity', async () => {
+    const auth = await register();
+    auditMode = 'conflict';
+    const rawKey = 'route-retry-key-0003';
+    const response = await prepare(auth.accessToken, validPayload, rawKey);
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toMatchObject({
+      error: { code: 'DATA_EXPORT_IDEMPOTENCY_CONFLICT' },
+    });
+    expect(response.body).not.toContain(rawKey);
+    const metadata = persistAudit.mock.calls[0]?.[0];
+    expect(response.body).not.toContain(metadata?.requestReference ?? 'missing');
+    expect(response.body).not.toContain(metadata?.idempotencyKeyHash ?? 'missing');
+  });
+
+  it('fails closed when durable audit persistence is unavailable', async () => {
+    const auth = await register();
+    auditMode = 'throw';
+    const response = await prepare(auth.accessToken);
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toMatchObject({
+      error: { code: 'DATA_EXPORT_AUDIT_UNAVAILABLE' },
+    });
+    expect(response.body).not.toContain('audit storage unavailable');
   });
 });
