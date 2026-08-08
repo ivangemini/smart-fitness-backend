@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 
 import { describe, expect, it, vi } from 'vitest';
 
@@ -9,10 +9,7 @@ import type {
 } from '../src/modules/object-storage/index.js';
 import type { DataAccessExportProjectionLoaders } from '../src/privacy/data-access-export-assembly.js';
 import { createDataAccessExportRequestIdentity } from '../src/privacy/data-access-export-audit.js';
-import {
-  buildDataAccessExportPrivateObjectKey,
-  type DataAccessExportArtifactLifecycle,
-} from '../src/privacy/data-access-export-delivery-contract.js';
+import type { DataAccessExportArtifactLifecycle } from '../src/privacy/data-access-export-delivery-contract.js';
 import {
   convergeCommittedDataAccessExportStorage,
   type DataAccessExportConvergenceStore,
@@ -94,7 +91,9 @@ const rowFromLifecycle = (
   updatedAt: new Date(lifecycle.createdAt),
 });
 
-const availableRow = (row: DataAccessExportArtifactRow): DataAccessExportArtifactRow => ({
+const availableRow = (
+  row: DataAccessExportArtifactRow,
+): DataAccessExportArtifactRow => ({
   ...row,
   state: 'available',
   stateVersion: row.stateVersion + 1,
@@ -114,7 +113,11 @@ type HarnessOptions = {
 const createHarness = (options: HarnessOptions = {}) => {
   let row = options.existingRow ?? null;
   const objects = new Map<string, Buffer>();
-  if (row && options.existingBody !== undefined && options.existingBody !== null) {
+  if (
+    row &&
+    options.existingBody !== undefined &&
+    options.existingBody !== null
+  ) {
     objects.set(row.objectKey, options.existingBody);
   }
   let putThrows = options.putStoresThenThrowsOnce ?? false;
@@ -137,46 +140,53 @@ const createHarness = (options: HarnessOptions = {}) => {
         throw new Error('committed response lost');
       }
       return {
-        status: row.artifactReference === lifecycle.artifactReference ? 'created' : 'replay',
+        status:
+          row.artifactReference === lifecycle.artifactReference
+            ? 'created'
+            : 'replay',
         row,
       } as const;
     }),
-    markArtifactAvailable: vi.fn(async (_userId, artifactReference, stateVersion) => {
-      if (
-        !row ||
-        row.artifactReference !== artifactReference ||
-        row.state !== 'pending_storage' ||
-        row.stateVersion !== stateVersion
-      ) {
-        return null;
-      }
-      row = availableRow(row);
-      if (markThrows) {
-        markThrows = false;
-        throw new Error('availability response lost');
-      }
-      return row;
-    }),
+    markArtifactAvailable: vi.fn(
+      async (_userId, artifactReference, stateVersion) => {
+        if (
+          !row ||
+          row.artifactReference !== artifactReference ||
+          row.state !== 'pending_storage' ||
+          row.stateVersion !== stateVersion
+        ) {
+          return null;
+        }
+        row = availableRow(row);
+        if (markThrows) {
+          markThrows = false;
+          throw new Error('availability response lost');
+        }
+        return row;
+      },
+    ),
   };
 
   const storage: PrivateObjectStorageProvider = {
     createSignedPrivateUpload: vi.fn(),
     headPrivateObject: vi.fn(),
     deletePrivateObject: vi.fn(),
-    putPrivateObject: vi.fn(async ({ objectKey, contentType, body, createdAt }) => {
-      objects.set(objectKey, Buffer.from(body));
-      if (putThrows) {
-        putThrows = false;
-        throw new Error('storage response lost');
-      }
-      return {
-        objectKey,
-        contentType,
-        contentLength: body.byteLength,
-        etag: 'synthetic-etag',
-        createdAt: createdAt ?? NOW,
-      } satisfies PrivateObjectMetadata;
-    }),
+    putPrivateObject: vi.fn(
+      async ({ objectKey, contentType, body, createdAt }) => {
+        objects.set(objectKey, Buffer.from(body));
+        if (putThrows) {
+          putThrows = false;
+          throw new Error('storage response lost');
+        }
+        return {
+          objectKey,
+          contentType,
+          contentLength: body.byteLength,
+          etag: 'synthetic-etag',
+          createdAt: createdAt ?? NOW,
+        } satisfies PrivateObjectMetadata;
+      },
+    ),
     getPrivateObject: vi.fn(async (objectKey) => {
       if (options.getUnavailable) throw new Error('storage unavailable');
       const body = objects.get(objectKey);
@@ -257,7 +267,9 @@ describe('data-access export storage convergence', () => {
 
     expect(result.status).toBe('available');
     expect(harness.store.createOrReplayArtifact).toHaveBeenCalledTimes(1);
-    expect(harness.store.getOwnedArtifactByRequestReference).toHaveBeenCalledTimes(2);
+    expect(
+      harness.store.getOwnedArtifactByRequestReference,
+    ).toHaveBeenCalledTimes(2);
   });
 
   it('recovers an available CAS transition when its response is lost', async () => {
@@ -277,7 +289,12 @@ describe('data-access export storage convergence', () => {
     const row = seed.getRow()!;
     const mismatch = Buffer.from('{"unknown":"bytes"}', 'utf8');
     const harness = createHarness({
-      existingRow: { ...row, state: 'pending_storage', availableAt: null, stateVersion: 1 },
+      existingRow: {
+        ...row,
+        state: 'pending_storage',
+        availableAt: null,
+        stateVersion: 1,
+      },
       existingBody: mismatch,
     });
 
@@ -297,7 +314,12 @@ describe('data-access export storage convergence', () => {
     await run(seed);
     const row = seed.getRow()!;
     const harness = createHarness({
-      existingRow: { ...row, state: 'pending_storage', availableAt: null, stateVersion: 1 },
+      existingRow: {
+        ...row,
+        state: 'pending_storage',
+        availableAt: null,
+        stateVersion: 1,
+      },
       getUnavailable: true,
     });
 
@@ -335,7 +357,12 @@ describe('data-access export storage convergence', () => {
     const base = seed.getRow()!;
 
     for (const row of [
-      { ...base, state: 'revoked' as const, revokedAt: NOW, availableAt: null },
+      {
+        ...base,
+        state: 'revoked' as const,
+        revokedAt: NOW,
+        availableAt: null,
+      },
       {
         ...base,
         state: 'failed' as const,
@@ -343,7 +370,12 @@ describe('data-access export storage convergence', () => {
         failureCode: 'storage_integrity_mismatch' as const,
         availableAt: null,
       },
-      { ...base, state: 'deleted' as const, deletedAt: NOW, availableAt: null },
+      {
+        ...base,
+        state: 'deleted' as const,
+        deletedAt: NOW,
+        availableAt: null,
+      },
     ]) {
       const harness = createHarness({ existingRow: row });
       await expect(run(harness)).resolves.toEqual({
@@ -377,7 +409,12 @@ describe('data-access export storage convergence', () => {
     expect(first.status).toBe('available');
     const base = seed.getRow()!;
     const harness = createHarness({
-      existingRow: { ...base, state: 'pending_storage', availableAt: null, stateVersion: 1 },
+      existingRow: {
+        ...base,
+        state: 'pending_storage',
+        availableAt: null,
+        stateVersion: 1,
+      },
     });
 
     const result = await run(harness, createLoaders('Changed After Commit'));
