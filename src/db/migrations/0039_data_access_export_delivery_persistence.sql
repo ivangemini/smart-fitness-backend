@@ -1,3 +1,6 @@
+CREATE UNIQUE INDEX IF NOT EXISTS "data_access_export_requests_id_user_unique"
+  ON "data_access_export_requests" USING btree ("id", "user_id");
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "data_access_export_artifacts" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "artifact_reference" uuid NOT NULL,
@@ -24,6 +27,10 @@ CREATE TABLE IF NOT EXISTS "data_access_export_artifacts" (
     ON DELETE cascade ON UPDATE no action,
   CONSTRAINT "data_access_export_artifacts_request_id_data_access_export_requests_id_fk"
     FOREIGN KEY ("request_id") REFERENCES "public"."data_access_export_requests"("id")
+    ON DELETE cascade ON UPDATE no action,
+  CONSTRAINT "data_access_export_artifacts_request_owner_fk"
+    FOREIGN KEY ("request_id", "user_id")
+    REFERENCES "public"."data_access_export_requests"("id", "user_id")
     ON DELETE cascade ON UPDATE no action,
   CONSTRAINT "data_access_export_artifacts_delivery_schema_check"
     CHECK ("delivery_schema_version" = 1),
@@ -95,6 +102,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS "data_access_export_artifacts_request_unique"
 CREATE UNIQUE INDEX IF NOT EXISTS "data_access_export_artifacts_object_key_unique"
   ON "data_access_export_artifacts" USING btree ("object_key");
 --> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "data_access_export_artifacts_id_user_unique"
+  ON "data_access_export_artifacts" USING btree ("id", "user_id");
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "data_access_export_artifacts_user_created_idx"
   ON "data_access_export_artifacts" USING btree ("user_id", "created_at", "id");
 --> statement-breakpoint
@@ -116,6 +126,10 @@ CREATE TABLE IF NOT EXISTS "data_access_export_download_grants" (
     ON DELETE cascade ON UPDATE no action,
   CONSTRAINT "data_access_export_download_grants_user_id_users_id_fk"
     FOREIGN KEY ("user_id") REFERENCES "public"."users"("id")
+    ON DELETE cascade ON UPDATE no action,
+  CONSTRAINT "data_access_export_download_grants_artifact_owner_fk"
+    FOREIGN KEY ("artifact_id", "user_id")
+    REFERENCES "public"."data_access_export_artifacts"("id", "user_id")
     ON DELETE cascade ON UPDATE no action,
   CONSTRAINT "data_access_export_download_grants_delivery_schema_check"
     CHECK ("delivery_schema_version" = 1),
