@@ -43,10 +43,7 @@ jobs:
         run: npm run lint
 
       - name: Check formatting
-        run: |
-          npx prettier --write src/repositories/data-access-export-cleanup-operation-repository.ts src/repositories/data-access-export-delivery-repository.ts src/schema/data-access-export-delivery.ts src/services/data-access-export-cleanup/data-access-export-cleanup-service.ts tests/data-access-export-cleanup-service.test.ts tests/data-access-export-delivery-persistence-postgres.test.ts
-          git diff -- src/repositories/data-access-export-cleanup-operation-repository.ts src/repositories/data-access-export-delivery-repository.ts src/schema/data-access-export-delivery.ts src/services/data-access-export-cleanup/data-access-export-cleanup-service.ts tests/data-access-export-cleanup-service.test.ts tests/data-access-export-delivery-persistence-postgres.test.ts
-          exit 1
+        run: npm run format:check
 
       - name: Build
         run: npm run build
