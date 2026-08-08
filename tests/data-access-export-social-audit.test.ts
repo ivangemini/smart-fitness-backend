@@ -122,7 +122,11 @@ describe('data access export Social audit contract', () => {
     expect(requestRule).toMatchObject({
       rowSelection: 'owner_is_actor_only',
       readiness: 'blocked_policy_decision',
-      allowedDataClasses: ['relationship_direction', 'created_at', 'updated_at'],
+      allowedDataClasses: [
+        'relationship_direction',
+        'created_at',
+        'updated_at',
+      ],
       unresolvedDecisions: ['counterpart_identity_representation'],
     });
     expect(requestRule?.excludedDataClasses).toEqual(
