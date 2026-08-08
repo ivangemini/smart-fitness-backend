@@ -106,6 +106,7 @@ type HarnessOptions = {
   existingBody?: Buffer | null;
   getUnavailable?: boolean;
   putStoresThenThrowsOnce?: boolean;
+  putThrowsBeforeStoreOnce?: boolean;
   createStoresThenThrowsOnce?: boolean;
   markStoresThenThrowsOnce?: boolean;
 };
@@ -120,7 +121,8 @@ const createHarness = (options: HarnessOptions = {}) => {
   ) {
     objects.set(row.objectKey, options.existingBody);
   }
-  let putThrows = options.putStoresThenThrowsOnce ?? false;
+  let putThrowsAfterStore = options.putStoresThenThrowsOnce ?? false;
+  let putThrowsBeforeStore = options.putThrowsBeforeStoreOnce ?? false;
   let createThrows = options.createStoresThenThrowsOnce ?? false;
   let markThrows = options.markStoresThenThrowsOnce ?? false;
 
@@ -173,9 +175,13 @@ const createHarness = (options: HarnessOptions = {}) => {
     deletePrivateObject: vi.fn(),
     putPrivateObject: vi.fn(
       async ({ objectKey, contentType, body, createdAt }) => {
+        if (putThrowsBeforeStore) {
+          putThrowsBeforeStore = false;
+          throw new Error('storage rejected write');
+        }
         objects.set(objectKey, Buffer.from(body));
-        if (putThrows) {
-          putThrows = false;
+        if (putThrowsAfterStore) {
+          putThrowsAfterStore = false;
           throw new Error('storage response lost');
         }
         return {
@@ -244,8 +250,19 @@ describe('data-access export storage convergence', () => {
     expect(harness.getObject(row.objectKey)?.byteLength).toBe(row.byteLength);
   });
 
-  it('recovers storage success when the PUT response is lost without rewriting', async () => {
+  it('recovers a committed PUT after its response is lost in the same invocation', async () => {
     const harness = createHarness({ putStoresThenThrowsOnce: true });
+
+    const result = await run(harness);
+
+    expect(result.status).toBe('available');
+    expect(harness.getRow()?.state).toBe('available');
+    expect(harness.storage.putPrivateObject).toHaveBeenCalledTimes(1);
+    expect(harness.storage.deletePrivateObject).not.toHaveBeenCalled();
+  });
+
+  it('keeps the artifact pending when a failed PUT leaves no matching object', async () => {
+    const harness = createHarness({ putThrowsBeforeStoreOnce: true });
 
     await expect(run(harness)).resolves.toEqual({
       status: 'blocked',
@@ -253,11 +270,11 @@ describe('data-access export storage convergence', () => {
       retryable: true,
     });
     expect(harness.getRow()?.state).toBe('pending_storage');
+    expect(harness.storage.deletePrivateObject).not.toHaveBeenCalled();
 
     const retry = await run(harness);
     expect(retry.status).toBe('available');
-    expect(harness.storage.putPrivateObject).toHaveBeenCalledTimes(1);
-    expect(harness.storage.deletePrivateObject).not.toHaveBeenCalled();
+    expect(harness.storage.putPrivateObject).toHaveBeenCalledTimes(2);
   });
 
   it('recovers a committed artifact row when create response is lost', async () => {
