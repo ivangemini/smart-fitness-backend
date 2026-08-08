@@ -129,7 +129,7 @@ export const createPreparedDataAccessExportConvergenceFromDependencies =
     return { status: 'blocked', retryable: result.retryable };
   };
 
-const createSnapshotProjectionLoaders = (
+export const createDataAccessExportSnapshotProjectionLoaders = (
   snapshotDb: RepositoryDb,
 ): DataAccessExportProjectionLoaders => {
   const snapshotOptions = { snapshotMode: 'existing_snapshot' } as const;
@@ -165,7 +165,7 @@ export const createPreparedDataAccessExportConvergenceRuntime = (input: {
   createPreparedDataAccessExportConvergenceFromDependencies({
     artifactBuilder: createSharedSnapshotDataAccessExportArtifactBuilder({
       db: input.db,
-      createProjectionLoaders: createSnapshotProjectionLoaders,
+      createProjectionLoaders: createDataAccessExportSnapshotProjectionLoaders,
     }),
     store: new DataAccessExportDeliveryRepository(input.db),
     storage: input.storage,
