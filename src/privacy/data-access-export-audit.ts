@@ -80,7 +80,7 @@ export const normalizeDataAccessExportIdempotencyKey = (
 export const createDataAccessExportRequestIdentity = (input: {
   userId: string;
   request: DataAccessExportPreparationRequest;
-  idempotencyKey?: string | null;
+  idempotencyKey?: string | null | undefined;
 }): DataAccessExportRequestIdentity | null => {
   const userId = normalizeRequiredText(input.userId, 128);
   if (!userId) return null;
@@ -122,7 +122,7 @@ export const createDataAccessExportAuditMetadata = (input: {
   request: DataAccessExportPreparationRequest;
   identityReverifiedAt: Date;
   createdAt: Date;
-  idempotencyKey?: string | null;
+  idempotencyKey?: string | null | undefined;
 }): DataAccessExportAuditMetadata | null => {
   const userId = normalizeRequiredText(input.userId, 128);
   const requestReference = normalizeRequiredText(
