@@ -6,16 +6,11 @@ import {
   assembleDataAccessExport,
   type DataAccessExportProjectionLoaders,
 } from '../src/privacy/data-access-export-assembly.js';
-import { DATA_ACCESS_EXPORT_TABLE_POLICIES } from '../src/privacy/data-access-export-preparation.js';
-import type { DataAccessExportCoachProjection } from '../src/privacy/data-access-export-coach-projection.js';
-import type { DataAccessExportHealthProjection } from '../src/privacy/data-access-export-health-projection.js';
-import type { DataAccessExportNutritionProjection } from '../src/privacy/data-access-export-nutrition-projection.js';
-import type { DataAccessExportProfileProjection } from '../src/privacy/data-access-export-profile-projection.js';
-import type { DataAccessExportProgressProjection } from '../src/privacy/data-access-export-progress-projection.js';
-import type { DataAccessExportSocialCompleteProjection } from '../src/privacy/data-access-export-social-complete-projection.js';
-import type { DataAccessExportWorkoutsProjection } from '../src/privacy/data-access-export-workouts-projection.js';
+import {
+  DATA_ACCESS_EXPORT_TABLE_POLICIES,
+} from '../src/privacy/data-access-export-preparation.js';
 
-const profileProjection: DataAccessExportProfileProjection = {
+const profileProjection = {
   schemaVersion: 1,
   surfaceId: 'profile_and_account_metadata',
   account: {
@@ -27,47 +22,47 @@ const profileProjection: DataAccessExportProfileProjection = {
   },
   devices: [],
   fitnessProfile: null,
-};
+} as const;
 
-const workoutsProjection: DataAccessExportWorkoutsProjection = {
+const workoutsProjection = {
   schemaVersion: 1,
   surfaceId: 'workouts_programs_and_exercises',
   workoutTemplates: [],
   workoutSessions: [],
   trainingPrograms: [],
   customExercises: [],
-};
+} as const;
 
-const nutritionProjection: DataAccessExportNutritionProjection = {
+const nutritionProjection = {
   schemaVersion: 1,
   surfaceId: 'nutrition_and_meal_data',
   foodEntries: [],
   mealTemplates: [],
   nutritionTargets: [],
   libraryItems: [],
-};
+} as const;
 
-const progressProjection: DataAccessExportProgressProjection = {
+const progressProjection = {
   schemaVersion: 1,
   surfaceId: 'progress_measurements_and_weight',
   weightHistory: [],
   bodyMeasurements: [],
-};
+} as const;
 
-const healthProjection: DataAccessExportHealthProjection = {
+const healthProjection = {
   schemaVersion: 1,
   surfaceId: 'limitations_recovery_and_safety_context',
   limitations: [],
   recoveryCheckIns: [],
-};
+} as const;
 
-const coachProjection: DataAccessExportCoachProjection = {
+const coachProjection = {
   schemaVersion: 1,
   surfaceId: 'coach_reviews_proposals_and_run_history',
   runs: [],
-};
+} as const;
 
-const socialProjection: DataAccessExportSocialCompleteProjection = {
+const socialProjection = {
   schemaVersion: 1,
   surfaceId: 'social_relationships_and_account_activity',
   profile: null,
@@ -77,7 +72,7 @@ const socialProjection: DataAccessExportSocialCompleteProjection = {
   outgoingBlocks: [],
   authoredReactions: [],
   authoredComments: [],
-};
+} as const;
 
 const createLoaders = (): DataAccessExportProjectionLoaders => ({
   profile_and_account_metadata: vi.fn(async () => profileProjection),
@@ -86,11 +81,13 @@ const createLoaders = (): DataAccessExportProjectionLoaders => ({
   progress_measurements_and_weight: vi.fn(async () => progressProjection),
   limitations_recovery_and_safety_context: vi.fn(async () => healthProjection),
   coach_reviews_proposals_and_run_history: vi.fn(async () => coachProjection),
-  social_relationships_and_account_activity: vi.fn(async () => socialProjection),
+  social_relationships_and_account_activity: vi.fn(
+    async () => socialProjection,
+  ),
 });
 
 describe('data access export assembly boundary', () => {
-  it('matches the complete candidate-export registry surface set', () => {
+  it('matches the candidate registry', () => {
     const candidateSurfaceIds = [
       ...new Set(
         DATA_ACCESS_EXPORT_TABLE_POLICIES.flatMap((policy) =>
@@ -106,7 +103,7 @@ describe('data access export assembly boundary', () => {
     );
   });
 
-  it('assembles only selected projections in deterministic canonical order', async () => {
+  it('orders selected projections canonically', async () => {
     const loaders = createLoaders();
     const result = await assembleDataAccessExport({
       userId: ' owner-123 ',
@@ -153,11 +150,10 @@ describe('data access export assembly boundary', () => {
     expect(
       loaders.coach_reviews_proposals_and_run_history,
     ).not.toHaveBeenCalled();
-
     expect(JSON.stringify(result)).not.toContain('owner-123');
   });
 
-  it('rejects notice-only surfaces before invoking any projection loader', async () => {
+  it('blocks notice-only surfaces before loading', async () => {
     const loaders = createLoaders();
     const result = await assembleDataAccessExport({
       userId: 'owner-123',
@@ -178,7 +174,7 @@ describe('data access export assembly boundary', () => {
     }
   });
 
-  it('preflights loader availability before executing any projection', async () => {
+  it('preflights loader availability', async () => {
     const profileLoader = vi.fn(async () => profileProjection);
     const result = await assembleDataAccessExport({
       userId: 'owner-123',
@@ -199,7 +195,7 @@ describe('data access export assembly boundary', () => {
     expect(profileLoader).not.toHaveBeenCalled();
   });
 
-  it('returns no partial projection payload when a selected loader fails', async () => {
+  it('returns no partial payload on loader failure', async () => {
     const profileLoader = vi.fn(async () => profileProjection);
     const workoutsLoader = vi.fn(async () => {
       throw new Error('repository internals must not escape');
@@ -228,7 +224,7 @@ describe('data access export assembly boundary', () => {
     expect(JSON.stringify(result)).not.toContain('repository internals');
   });
 
-  it('fails closed when a loader returns the wrong projection contract', async () => {
+  it('blocks projection contract mismatch', async () => {
     const result = await assembleDataAccessExport({
       userId: 'owner-123',
       selectedSurfaceIds: ['profile_and_account_metadata'],
@@ -250,7 +246,7 @@ describe('data access export assembly boundary', () => {
     });
   });
 
-  it('rejects empty, duplicate, and blank-owner assembly requests', async () => {
+  it('rejects invalid assembly requests', async () => {
     const loaders = createLoaders();
 
     await expect(
