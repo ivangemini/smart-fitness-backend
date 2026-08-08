@@ -1,0 +1,23 @@
+name: Prettier Diagnostic
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Print exact Prettier diff
+        run: |
+          npx prettier --write src/privacy/data-access-export-committed-request.ts tests/data-access-export-committed-artifact.test.ts
+          git diff -- src/privacy/data-access-export-committed-request.ts tests/data-access-export-committed-artifact.test.ts
+          test -z "$(git status --short -- src/privacy/data-access-export-committed-request.ts tests/data-access-export-committed-artifact.test.ts)"
