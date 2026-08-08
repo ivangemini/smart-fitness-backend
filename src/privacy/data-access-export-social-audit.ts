@@ -23,6 +23,9 @@ import { SOCIAL_NOTIFICATION_SOURCE_PLAN_DECISION_ID } from './data-access-expor
 import { SOCIAL_POST_DELETED_HISTORY_DECISION_ID } from './data-access-export-social-post-disposition.js';
 import { SOCIAL_RELATIONSHIP_SOURCE_PLAN_DECISION_ID } from './data-access-export-social-relationship-source-plan.js';
 
+export const SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_DECISION_ID =
+  'complete_social_projection_implemented_with_postgresql_evidence' as const;
+
 export const SOCIAL_EXPORT_CANDIDATE_TABLES = [
   'social_profiles',
   'social_follows',
@@ -218,8 +221,9 @@ export const SOCIAL_EXPORT_RESOLVED_DECISIONS = [
   SOCIAL_ACTIVITY_TARGET_REFERENCE_DECISION_ID,
   SOCIAL_ACTIVITY_TARGET_LIFECYCLE_DECISION_ID,
   SOCIAL_ACTIVITY_SOURCE_PLAN_DECISION_ID,
+  SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_DECISION_ID,
 ] as const;
 
 export const SOCIAL_EXPORT_GLOBAL_BLOCKERS = [] as const;
 
-export const SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_ALLOWED = false as const;
+export const SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_ALLOWED = true as const;
