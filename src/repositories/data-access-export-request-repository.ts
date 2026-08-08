@@ -59,10 +59,7 @@ export class DataAccessExportRequestRepository extends BaseRepository {
         .where(
           and(
             eq(dataAccessExportRequests.userId, userId),
-            eq(
-              dataAccessExportRequests.idempotencyKeyHash,
-              idempotencyKeyHash,
-            ),
+            eq(dataAccessExportRequests.idempotencyKeyHash, idempotencyKeyHash),
           ),
         )
         .limit(1);
