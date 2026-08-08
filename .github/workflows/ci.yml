@@ -43,10 +43,7 @@ jobs:
         run: npm run lint
 
       - name: Check formatting
-        run: |
-          npx prettier --write tests/data-access-export-audit-integration.test.ts tests/data-access-export-route.test.ts
-          git diff -- tests/data-access-export-audit-integration.test.ts tests/data-access-export-route.test.ts
-          exit 1
+        run: npm run format:check
 
       - name: Build
         run: npm run build
