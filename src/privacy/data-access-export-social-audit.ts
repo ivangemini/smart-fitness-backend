@@ -11,6 +11,7 @@ import {
   SOCIAL_NOTIFICATION_DISCLOSURE_DECISION_ID,
 } from './data-access-export-social-notification-disposition.js';
 import { SOCIAL_NOTIFICATION_SOURCE_PLAN_DECISION_ID } from './data-access-export-social-notification-source-plan.js';
+import { SOCIAL_POST_DELETED_HISTORY_DECISION_ID } from './data-access-export-social-post-disposition.js';
 
 export const SOCIAL_EXPORT_CANDIDATE_TABLES = [
   'social_profiles',
@@ -123,8 +124,10 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
       'idempotency_key',
       'managed_media_asset_id',
       'deleted_row_internal_state',
+      'deleted_post_snapshot',
+      'deleted_post_caption',
     ],
-    unresolvedDecisions: ['deleted_post_history_semantics'],
+    unresolvedDecisions: [],
   }),
   rule({
     table: 'social_workout_reactions',
@@ -195,6 +198,7 @@ export const SOCIAL_EXPORT_RESOLVED_DECISIONS = [
   SOCIAL_FOLLOW_INCOMING_DISCLOSURE_DECISION_ID,
   SOCIAL_FOLLOW_REQUEST_INCOMING_DISCLOSURE_DECISION_ID,
   SOCIAL_FOLLOW_REQUEST_HISTORY_DECISION_ID,
+  SOCIAL_POST_DELETED_HISTORY_DECISION_ID,
 ] as const;
 
 export const SOCIAL_EXPORT_GLOBAL_BLOCKERS = [
