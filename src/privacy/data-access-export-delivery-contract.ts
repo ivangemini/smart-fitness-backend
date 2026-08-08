@@ -21,16 +21,10 @@ const ARTIFACT_REFERENCE_PATTERN =
 const SHA256_PATTERN = /^[0-9a-f]{64}$/;
 
 export type DataAccessExportArtifactLifecycleState =
-  | 'pending_storage'
-  | 'available'
-  | 'revoked'
-  | 'failed'
-  | 'deleted';
+  'pending_storage' | 'available' | 'revoked' | 'failed' | 'deleted';
 
 export type DataAccessExportArtifactFailureCode =
-  | 'storage_unavailable'
-  | 'storage_integrity_mismatch'
-  | 'cleanup_failed';
+  'storage_unavailable' | 'storage_integrity_mismatch' | 'cleanup_failed';
 
 export type DataAccessExportArtifactLifecycle = {
   deliverySchemaVersion: typeof DATA_ACCESS_EXPORT_DELIVERY_SCHEMA_VERSION;
@@ -147,7 +141,10 @@ export const markDataAccessExportArtifactAvailable = (
   lifecycle: DataAccessExportArtifactLifecycle,
   at: Date,
 ): DataAccessExportArtifactLifecycle | null => {
-  if (lifecycle.state !== 'pending_storage' || at.getTime() < Date.parse(lifecycle.createdAt)) {
+  if (
+    lifecycle.state !== 'pending_storage' ||
+    at.getTime() < Date.parse(lifecycle.createdAt)
+  ) {
     return null;
   }
   return {
@@ -205,7 +202,8 @@ export const dataAccessExportArtifactNeedsCleanup = (
   now: Date,
 ): boolean => {
   if (lifecycle.state === 'deleted') return false;
-  if (lifecycle.state === 'revoked' || lifecycle.state === 'failed') return true;
+  if (lifecycle.state === 'revoked' || lifecycle.state === 'failed')
+    return true;
   const expiresAt = parseDateMs(lifecycle.expiresAt);
   return expiresAt === null || now.getTime() >= expiresAt;
 };
@@ -249,7 +247,10 @@ export const issueDataAccessExportDownloadGrant = (input: {
   }
 
   const grantExpiresAtMs = Math.min(now.getTime() + ttlMs, lifecycleExpiresAt);
-  if (grantExpiresAtMs - now.getTime() < DATA_ACCESS_EXPORT_MIN_DOWNLOAD_GRANT_TTL_MS) {
+  if (
+    grantExpiresAtMs - now.getTime() <
+    DATA_ACCESS_EXPORT_MIN_DOWNLOAD_GRANT_TTL_MS
+  ) {
     return null;
   }
 
