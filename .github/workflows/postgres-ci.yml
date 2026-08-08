@@ -99,6 +99,7 @@ jobs:
           tests/data-access-export-delivery-persistence-postgres.test.ts
           tests/data-access-export-cleanup-lease-postgres.test.ts
           tests/data-access-export-owner-integrity-postgres.test.ts
+          tests/data-access-export-storage-convergence-postgres.test.ts
           --maxWorkers=1 --no-file-parallelism
 
       - name: Validate social API against PostgreSQL
