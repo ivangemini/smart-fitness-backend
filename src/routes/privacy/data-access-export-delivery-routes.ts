@@ -1,6 +1,12 @@
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type {
+  FastifyInstance,
+  FastifyReply,
+  FastifyRequest,
+} from 'fastify';
 
+import { AppError } from '../../lib/errors.js';
 import type { DataAccessExportDeliveryRuntimeService } from '../../privacy/data-access-export-delivery-runtime.js';
+import { requireAuth } from '../../plugins/auth.js';
 
 const ARTIFACT_REFERENCE_PATTERN =
   '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$';
@@ -87,21 +93,30 @@ export type DataAccessExportDeliveryRuntimeApi = Pick<
   'getStatus' | 'issueGrant' | 'download'
 >;
 
+export type DataAccessExportDeliveryAuthGuard = typeof requireAuth;
+
 const noStore = (reply: FastifyReply): void => {
   reply.header('cache-control', 'no-store');
   reply.header('pragma', 'no-cache');
 };
 
+const getAuthenticatedUserId = (request: FastifyRequest): string => {
+  if (!request.auth) {
+    throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
+  }
+  return request.auth.user.id;
+};
+
 export const registerDataAccessExportDeliveryRoutes = (
   app: FastifyInstance,
   runtime: DataAccessExportDeliveryRuntimeApi,
+  authenticate: DataAccessExportDeliveryAuthGuard = requireAuth,
 ): void => {
   app.get<{ Params: { artifactReference: string } }>(
     '/v1/privacy/data-access/export/:artifactReference/status',
     {
+      preHandler: authenticate,
       schema: {
-        tags: ['privacy'],
-        summary: 'Get the authenticated owner export artifact status',
         params: paramsSchema,
         response: {
           200: statusResponseSchema,
@@ -111,12 +126,9 @@ export const registerDataAccessExportDeliveryRoutes = (
       },
     },
     async (request, reply) => {
-      const authenticated = await app.requireAuth(request, reply);
-      if (!authenticated) return;
       noStore(reply);
-
       const result = await runtime.getStatus(
-        request.user.userId,
+        getAuthenticatedUserId(request),
         request.params.artifactReference,
       );
       if (result.status === 'not_found') {
@@ -132,9 +144,8 @@ export const registerDataAccessExportDeliveryRoutes = (
   app.post<{ Params: { artifactReference: string } }>(
     '/v1/privacy/data-access/export/:artifactReference/grants',
     {
+      preHandler: authenticate,
       schema: {
-        tags: ['privacy'],
-        summary: 'Issue a short-lived owner-bound export download grant',
         params: paramsSchema,
         response: {
           201: grantResponseSchema,
@@ -144,12 +155,9 @@ export const registerDataAccessExportDeliveryRoutes = (
       },
     },
     async (request, reply) => {
-      const authenticated = await app.requireAuth(request, reply);
-      if (!authenticated) return;
       noStore(reply);
-
       const result = await runtime.issueGrant(
-        request.user.userId,
+        getAuthenticatedUserId(request),
         request.params.artifactReference,
       );
       if (result.status === 'not_found') {
@@ -174,9 +182,8 @@ export const registerDataAccessExportDeliveryRoutes = (
   }>(
     '/v1/privacy/data-access/export/:artifactReference/download',
     {
+      preHandler: authenticate,
       schema: {
-        tags: ['privacy'],
-        summary: 'Download an export through owner session and short-lived grant',
         params: paramsSchema,
         body: downloadBodySchema,
         response: {
@@ -187,12 +194,9 @@ export const registerDataAccessExportDeliveryRoutes = (
       },
     },
     async (request, reply) => {
-      const authenticated = await app.requireAuth(request, reply);
-      if (!authenticated) return;
       noStore(reply);
-
       const result = await runtime.download(
-        request.user.userId,
+        getAuthenticatedUserId(request),
         request.params.artifactReference,
         request.body.grantToken,
       );
