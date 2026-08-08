@@ -62,6 +62,7 @@ import {
   SOCIAL_NOTIFICATION_SOURCE_PLAN_DECISION_ID,
 } from '../src/privacy/data-access-export-social-notification-source-plan.js';
 import { SOCIAL_POST_DELETED_HISTORY_DECISION_ID } from '../src/privacy/data-access-export-social-post-disposition.js';
+import { SOCIAL_RELATIONSHIP_SOURCE_PLAN_DECISION_ID } from '../src/privacy/data-access-export-social-relationship-source-plan.js';
 import { SOCIAL_NOTIFICATION_TYPES } from '../src/schema/social-notifications.js';
 
 const socialCandidatePolicies = (): readonly DataAccessExportTablePolicy[] =>
@@ -85,7 +86,7 @@ describe('data access export Social audit contract', () => {
     expect(auditedTables).toEqual(registeredTables);
   });
 
-  it('permanently excludes incoming follow relationships and omits counterpart identity', () => {
+  it('bounds outgoing follow relationships without counterpart identity', () => {
     const followRule = SOCIAL_EXPORT_AUDIT_RULES.find(
       (rule) => rule.table === 'social_follows',
     );
@@ -105,7 +106,7 @@ describe('data access export Social audit contract', () => {
     ]);
     expect(followRule).toMatchObject({
       rowSelection: 'owner_is_actor_only',
-      readiness: 'blocked_source_plan',
+      readiness: 'bounded_projection_ready',
       allowedDataClasses: ['relationship_direction', 'created_at'],
       unresolvedDecisions: [],
     });
@@ -114,7 +115,7 @@ describe('data access export Social audit contract', () => {
     );
   });
 
-  it('permanently excludes incoming follow requests and omits counterpart identity', () => {
+  it('bounds current outgoing follow requests without counterpart identity', () => {
     const requestRule = SOCIAL_EXPORT_AUDIT_RULES.find(
       (rule) => rule.table === 'social_follow_requests',
     );
@@ -135,7 +136,7 @@ describe('data access export Social audit contract', () => {
     ]);
     expect(requestRule).toMatchObject({
       rowSelection: 'owner_is_actor_only',
-      readiness: 'blocked_source_plan',
+      readiness: 'bounded_projection_ready',
       allowedDataClasses: [
         'relationship_direction',
         'created_at',
@@ -210,6 +211,7 @@ describe('data access export Social audit contract', () => {
       SOCIAL_FOLLOW_REQUEST_INCOMING_DISCLOSURE_DECISION_ID,
       SOCIAL_FOLLOW_REQUEST_HISTORY_DECISION_ID,
       SOCIAL_FOLLOW_REQUEST_COUNTERPART_DECISION_ID,
+      SOCIAL_RELATIONSHIP_SOURCE_PLAN_DECISION_ID,
       SOCIAL_POST_DELETED_HISTORY_DECISION_ID,
       SOCIAL_ACTIVITY_TARGET_REFERENCE_DECISION_ID,
       SOCIAL_ACTIVITY_TARGET_LIFECYCLE_DECISION_ID,

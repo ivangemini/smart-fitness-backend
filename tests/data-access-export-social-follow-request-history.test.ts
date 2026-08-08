@@ -28,14 +28,14 @@ describe('Social follow-request export history policy', () => {
     ]);
   });
 
-  it('removes resolved-request history from the audit blocker list', () => {
+  it('keeps resolved-request history excluded after source planning', () => {
     const requestRule = SOCIAL_EXPORT_AUDIT_RULES.find(
       (rule) => rule.table === 'social_follow_requests',
     );
 
     expect(requestRule).toMatchObject({
       rowSelection: 'owner_is_actor_only',
-      readiness: 'blocked_source_plan',
+      readiness: 'bounded_projection_ready',
       unresolvedDecisions: [],
     });
     expect(requestRule?.excludedDataClasses).toContain(

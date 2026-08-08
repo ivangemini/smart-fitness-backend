@@ -54,13 +54,13 @@ describe('Social relationship counterpart export policy', () => {
     );
   });
 
-  it('marks both relationship tables policy-resolved but source-plan blocked', () => {
+  it('keeps both relationship tables policy-resolved after source planning', () => {
     for (const table of ['social_follows', 'social_follow_requests'] as const) {
       const auditRule = SOCIAL_EXPORT_AUDIT_RULES.find(
         (rule) => rule.table === table,
       );
       expect(auditRule).toMatchObject({
-        readiness: 'blocked_source_plan',
+        readiness: 'bounded_projection_ready',
         unresolvedDecisions: [],
       });
       expect(auditRule?.excludedDataClasses).toContain('counterpart_identity');
