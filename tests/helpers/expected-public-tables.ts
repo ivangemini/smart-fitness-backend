@@ -6,6 +6,7 @@ export const EXPECTED_PUBLIC_TABLES = [
   'conflicts',
   'custom_exercises',
   'data_access_export_attempt_limits',
+  'data_access_export_requests',
   'devices',
   'exercise_catalog',
   'fitness_profiles',
