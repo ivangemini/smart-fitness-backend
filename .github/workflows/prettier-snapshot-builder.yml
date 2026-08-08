@@ -1,0 +1,25 @@
+name: Shared Snapshot Formatter
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prettier --write src/privacy/data-access-export-shared-snapshot-builder.ts tests/data-access-export-shared-snapshot-builder-postgres.test.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shared-snapshot-formatted
+          path: |
+            src/privacy/data-access-export-shared-snapshot-builder.ts
+            tests/data-access-export-shared-snapshot-builder-postgres.test.ts
