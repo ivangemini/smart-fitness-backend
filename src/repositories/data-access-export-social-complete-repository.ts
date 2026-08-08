@@ -155,10 +155,7 @@ export class DataAccessExportSocialCompleteRepository extends BaseRepository {
                 .where(
                   and(
                     eq(socialBlocks.blockerUserId, ownerUserId),
-                    eq(
-                      socialBlocks.blockedUserId,
-                      socialWorkoutPosts.userId,
-                    ),
+                    eq(socialBlocks.blockedUserId, socialWorkoutPosts.userId),
                   ),
                 ),
             ),
