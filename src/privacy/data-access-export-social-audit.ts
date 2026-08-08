@@ -1,4 +1,7 @@
-import { SOCIAL_ACTIVITY_TARGET_REFERENCE_DECISION_ID } from './data-access-export-social-activity-target-disposition.js';
+import {
+  SOCIAL_ACTIVITY_TARGET_LIFECYCLE_DECISION_ID,
+  SOCIAL_ACTIVITY_TARGET_REFERENCE_DECISION_ID,
+} from './data-access-export-social-activity-target-disposition.js';
 import { SOCIAL_BLOCK_COUNTERPART_DECISION_ID } from './data-access-export-social-block-disposition.js';
 import { SOCIAL_BLOCK_SOURCE_PLAN_DECISION_ID } from './data-access-export-social-block-source-plan.js';
 import { SOCIAL_FOLLOW_INCOMING_DISCLOSURE_DECISION_ID } from './data-access-export-social-follow-disposition.js';
@@ -37,6 +40,7 @@ export type SocialExportRowSelection =
 export type SocialExportReadiness =
   | 'bounded_projection_ready'
   | 'blocked_policy_decision'
+  | 'blocked_source_plan'
   | 'permanently_excluded';
 
 export type SocialExportAuditRule = {
@@ -133,7 +137,7 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
   rule({
     table: 'social_workout_reactions',
     rowSelection: 'owner_is_actor_only',
-    readiness: 'blocked_policy_decision',
+    readiness: 'blocked_source_plan',
     allowedDataClasses: ['created_at'],
     excludedDataClasses: [
       'internal_primary_key',
@@ -142,13 +146,14 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
       'target_post_representation',
       'target_author_representation',
       'target_author_private_profile_fields',
+      'activity_on_deleted_or_inaccessible_target',
     ],
-    unresolvedDecisions: ['deleted_or_inaccessible_target_semantics'],
+    unresolvedDecisions: [],
   }),
   rule({
     table: 'social_workout_comments',
     rowSelection: 'owner_is_actor_only',
-    readiness: 'blocked_policy_decision',
+    readiness: 'blocked_source_plan',
     allowedDataClasses: ['comment_body', 'created_at'],
     excludedDataClasses: [
       'internal_primary_key',
@@ -159,8 +164,9 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
       'target_author_representation',
       'target_author_private_profile_fields',
       'comments_authored_by_other_users',
+      'activity_on_deleted_or_inaccessible_target',
     ],
-    unresolvedDecisions: ['deleted_or_inaccessible_target_semantics'],
+    unresolvedDecisions: [],
   }),
   rule({
     table: 'social_notifications',
@@ -199,11 +205,11 @@ export const SOCIAL_EXPORT_RESOLVED_DECISIONS = [
   SOCIAL_FOLLOW_REQUEST_HISTORY_DECISION_ID,
   SOCIAL_POST_DELETED_HISTORY_DECISION_ID,
   SOCIAL_ACTIVITY_TARGET_REFERENCE_DECISION_ID,
+  SOCIAL_ACTIVITY_TARGET_LIFECYCLE_DECISION_ID,
 ] as const;
 
 export const SOCIAL_EXPORT_GLOBAL_BLOCKERS = [
   'counterpart_identity_representation',
-  'deleted_or_inaccessible_target_semantics',
   'deterministic_bounds_and_snapshot_semantics',
 ] as const;
 
