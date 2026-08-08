@@ -83,9 +83,10 @@ export type DataAccessExportGenerationRuntimeDependencies = {
   retentionMs?: number | undefined;
 };
 
-export const createPreparedDataAccessExportConvergenceFromDependencies = (
-  dependencies: DataAccessExportGenerationRuntimeDependencies,
-): PreparedDataAccessExportConvergence =>
+export const createPreparedDataAccessExportConvergenceFromDependencies =
+  (
+    dependencies: DataAccessExportGenerationRuntimeDependencies,
+  ): PreparedDataAccessExportConvergence =>
   async ({ userId, requestReference }) => {
     const result = await convergeCommittedDataAccessExportStorage({
       authenticatedUserId: userId,
