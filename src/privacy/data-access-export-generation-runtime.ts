@@ -1,4 +1,5 @@
 import type { Database } from '../db/client.js';
+import type { RepositoryDb } from '../db/repository.js';
 import type { PrivateObjectStorageProvider } from '../modules/object-storage/index.js';
 import { DataAccessExportCoachRepository } from '../repositories/data-access-export-coach-repository.js';
 import { DataAccessExportDeliveryRepository } from '../repositories/data-access-export-delivery-repository.js';
@@ -6,7 +7,6 @@ import { DataAccessExportHealthRepository } from '../repositories/data-access-ex
 import { DataAccessExportNutritionRepository } from '../repositories/data-access-export-nutrition-repository.js';
 import { DataAccessExportProfileRepository } from '../repositories/data-access-export-profile-repository.js';
 import { DataAccessExportProgressRepository } from '../repositories/data-access-export-progress-repository.js';
-import { DataAccessExportRequestRepository } from '../repositories/data-access-export-request-repository.js';
 import { DataAccessExportSocialCompleteRepository } from '../repositories/data-access-export-social-complete-repository.js';
 import { DataAccessExportWorkoutsRepository } from '../repositories/data-access-export-workouts-repository.js';
 import type { DataAccessExportProjectionLoaders } from './data-access-export-assembly.js';
@@ -17,9 +17,11 @@ import { projectDataAccessExportNutrition } from './data-access-export-nutrition
 import type { PreparedDataAccessExportConvergence } from './data-access-export-prepare-convergence.js';
 import { projectDataAccessExportProfile } from './data-access-export-profile-projection.js';
 import { projectDataAccessExportProgress } from './data-access-export-progress-projection.js';
+import { createSharedSnapshotDataAccessExportArtifactBuilder } from './data-access-export-shared-snapshot-builder.js';
 import { projectDataAccessExportSocial } from './data-access-export-social-complete-projection.js';
 import {
   convergeCommittedDataAccessExportStorage,
+  type DataAccessExportCommittedArtifactBuilder,
   type DataAccessExportConvergenceStore,
 } from './data-access-export-storage-convergence.js';
 import { projectDataAccessExportWorkouts } from './data-access-export-workouts-projection.js';
@@ -74,25 +76,40 @@ export const createDataAccessExportProjectionLoaders = (
     ),
 });
 
-export type DataAccessExportGenerationRuntimeDependencies = {
-  requests: DataAccessExportCommittedRequestReader;
-  loaders: DataAccessExportProjectionLoaders;
+type DataAccessExportGenerationRuntimeCommonDependencies = {
   store: DataAccessExportConvergenceStore;
   storage: PrivateObjectStorageProvider;
   now?: () => Date;
   retentionMs?: number | undefined;
 };
 
+export type DataAccessExportGenerationRuntimeDependencies =
+  DataAccessExportGenerationRuntimeCommonDependencies &
+    (
+      | {
+          artifactBuilder: DataAccessExportCommittedArtifactBuilder;
+          requests?: never;
+          loaders?: never;
+        }
+      | {
+          artifactBuilder?: undefined;
+          requests: DataAccessExportCommittedRequestReader;
+          loaders: DataAccessExportProjectionLoaders;
+        }
+    );
+
 export const createPreparedDataAccessExportConvergenceFromDependencies =
   (
     dependencies: DataAccessExportGenerationRuntimeDependencies,
   ): PreparedDataAccessExportConvergence =>
   async ({ userId, requestReference }) => {
+    const buildDependencies = dependencies.artifactBuilder
+      ? { artifactBuilder: dependencies.artifactBuilder }
+      : { requests: dependencies.requests, loaders: dependencies.loaders };
     const result = await convergeCommittedDataAccessExportStorage({
       authenticatedUserId: userId,
       requestReference,
-      requests: dependencies.requests,
-      loaders: dependencies.loaders,
+      ...buildDependencies,
       store: dependencies.store,
       storage: dependencies.storage,
       ...(dependencies.now ? { now: dependencies.now } : {}),
@@ -112,25 +129,44 @@ export const createPreparedDataAccessExportConvergenceFromDependencies =
     return { status: 'blocked', retryable: result.retryable };
   };
 
+const createSnapshotProjectionLoaders = (
+  snapshotDb: RepositoryDb,
+): DataAccessExportProjectionLoaders => {
+  const snapshotOptions = { snapshotMode: 'existing_snapshot' } as const;
+  return createDataAccessExportProjectionLoaders({
+    profile: new DataAccessExportProfileRepository(snapshotDb, snapshotOptions),
+    workouts: new DataAccessExportWorkoutsRepository(
+      snapshotDb,
+      snapshotOptions,
+    ),
+    nutrition: new DataAccessExportNutritionRepository(
+      snapshotDb,
+      snapshotOptions,
+    ),
+    progress: new DataAccessExportProgressRepository(
+      snapshotDb,
+      snapshotOptions,
+    ),
+    health: new DataAccessExportHealthRepository(snapshotDb, snapshotOptions),
+    coach: new DataAccessExportCoachRepository(snapshotDb, snapshotOptions),
+    social: new DataAccessExportSocialCompleteRepository(
+      snapshotDb,
+      snapshotOptions,
+    ),
+  });
+};
+
 export const createPreparedDataAccessExportConvergenceRuntime = (input: {
   db: Database;
   storage: PrivateObjectStorageProvider;
   now?: () => Date;
   retentionMs?: number | undefined;
-}): PreparedDataAccessExportConvergence => {
-  const sources: DataAccessExportProjectionSources = {
-    profile: new DataAccessExportProfileRepository(input.db),
-    workouts: new DataAccessExportWorkoutsRepository(input.db),
-    nutrition: new DataAccessExportNutritionRepository(input.db),
-    progress: new DataAccessExportProgressRepository(input.db),
-    health: new DataAccessExportHealthRepository(input.db),
-    coach: new DataAccessExportCoachRepository(input.db),
-    social: new DataAccessExportSocialCompleteRepository(input.db),
-  };
-
-  return createPreparedDataAccessExportConvergenceFromDependencies({
-    requests: new DataAccessExportRequestRepository(input.db),
-    loaders: createDataAccessExportProjectionLoaders(sources),
+}): PreparedDataAccessExportConvergence =>
+  createPreparedDataAccessExportConvergenceFromDependencies({
+    artifactBuilder: createSharedSnapshotDataAccessExportArtifactBuilder({
+      db: input.db,
+      createProjectionLoaders: createSnapshotProjectionLoaders,
+    }),
     store: new DataAccessExportDeliveryRepository(input.db),
     storage: input.storage,
     ...(input.now ? { now: input.now } : {}),
@@ -138,4 +174,3 @@ export const createPreparedDataAccessExportConvergenceRuntime = (input: {
       ? { retentionMs: input.retentionMs }
       : {}),
   });
-};
