@@ -49,8 +49,12 @@ if (changedFiles.length === 0) {
 }
 
 process.stdout.write(
-  `Checking formatting for ${changedFiles.length} changed files.\n`,
+  `Formatting ${changedFiles.length} changed files for diagnostic diff.\n`,
 );
-execFileSync('npx', ['prettier', '--check', ...changedFiles], {
+execFileSync('npx', ['prettier', '--write', ...changedFiles], {
   stdio: 'inherit',
 });
+execFileSync('git', ['diff', '--', ...changedFiles], {
+  stdio: 'inherit',
+});
+process.exit(1);
