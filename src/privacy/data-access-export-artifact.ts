@@ -8,7 +8,8 @@ import {
 } from './data-access-export-execution.js';
 
 export const DATA_ACCESS_EXPORT_ARTIFACT_SCHEMA_VERSION = 1 as const;
-export const DATA_ACCESS_EXPORT_ARTIFACT_MEDIA_TYPE = 'application/json' as const;
+export const DATA_ACCESS_EXPORT_ARTIFACT_MEDIA_TYPE =
+  'application/json' as const;
 export const DATA_ACCESS_EXPORT_ARTIFACT_FILENAME =
   'smart-fitness-data-export.json' as const;
 
