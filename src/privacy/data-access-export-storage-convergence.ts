@@ -13,6 +13,7 @@ import {
 import {
   buildDataAccessExportPrivateObjectKey,
   createDataAccessExportArtifactLifecycle,
+  type DataAccessExportArtifactFailureCode,
   type DataAccessExportArtifactLifecycle,
 } from './data-access-export-delivery-contract.js';
 import { inspectDataAccessExportStoredArtifact } from './data-access-export-storage-inspection.js';
@@ -25,6 +26,7 @@ export type DataAccessExportConvergenceStore = Pick<
   | 'getOwnedArtifact'
   | 'createOrReplayArtifact'
   | 'markArtifactAvailable'
+  | 'failPendingArtifact'
 >;
 
 export type DataAccessExportCommittedArtifactBuilder = (input: {
@@ -206,6 +208,102 @@ const recoverPersistedArtifact = async (input: {
   }
 };
 
+type DurablePendingFailure =
+  | {
+      resultCode: 'artifact_generation_drift';
+      failureCode: Extract<
+        DataAccessExportArtifactFailureCode,
+        'generation_drift'
+      >;
+    }
+  | {
+      resultCode: 'storage_integrity_mismatch';
+      failureCode: Extract<
+        DataAccessExportArtifactFailureCode,
+        'storage_integrity_mismatch'
+      >;
+    };
+
+const persistPendingTerminalFailure = async (input: {
+  store: DataAccessExportConvergenceStore;
+  storage: PrivateObjectStorageProvider;
+  lifecycle: DataAccessExportArtifactLifecycle;
+  row: DataAccessExportArtifactRow;
+  now: Date;
+  failure: DurablePendingFailure;
+}): Promise<DataAccessExportStorageConvergenceResult> => {
+  const terminalFailure = (): DataAccessExportStorageConvergenceResult => ({
+    status: 'blocked',
+    code: input.failure.resultCode,
+    retryable: false,
+  });
+
+  let updated: DataAccessExportArtifactRow | null = null;
+  try {
+    updated = await input.store.failPendingArtifact(
+      input.lifecycle.userId,
+      input.lifecycle.artifactReference,
+      input.row.stateVersion,
+      input.failure.failureCode,
+      input.now,
+    );
+  } catch {
+    // A committed failure transition may have lost its response. Re-read below.
+  }
+
+  let candidate = updated;
+  if (!candidate) {
+    try {
+      candidate = await input.store.getOwnedArtifact(
+        input.lifecycle.userId,
+        input.lifecycle.artifactReference,
+      );
+    } catch {
+      return {
+        status: 'blocked',
+        code: 'persistence_unavailable',
+        retryable: true,
+      };
+    }
+  }
+  if (!candidate) {
+    return {
+      status: 'blocked',
+      code: 'persistence_unavailable',
+      retryable: true,
+    };
+  }
+
+  const lifecycle = rowToLifecycle(candidate, input.lifecycle.requestReference);
+  if (!lifecycle || !lifecycleContractMatches(input.lifecycle, lifecycle)) {
+    return {
+      status: 'blocked',
+      code: 'artifact_contract_mismatch',
+      retryable: false,
+    };
+  }
+  if (lifecycle.state === 'failed') {
+    return lifecycle.failureCode === input.failure.failureCode
+      ? terminalFailure()
+      : terminalResult();
+  }
+  if (lifecycle.state === 'available') {
+    return inspectAvailableArtifact({
+      storage: input.storage,
+      lifecycle,
+      now: input.now,
+    });
+  }
+  if (lifecycle.state === 'revoked' || lifecycle.state === 'deleted') {
+    return terminalResult();
+  }
+  return {
+    status: 'blocked',
+    code: 'persistence_unavailable',
+    retryable: true,
+  };
+};
+
 const finalizeAvailable = async (input: {
   store: DataAccessExportConvergenceStore;
   userId: string;
@@ -314,11 +412,17 @@ const convergePendingArtifact = async (input: {
     return { status: 'blocked', code: 'storage_unavailable', retryable: true };
   }
   if (before.status === 'mismatch') {
-    return {
-      status: 'blocked',
-      code: 'storage_integrity_mismatch',
-      retryable: false,
-    };
+    return persistPendingTerminalFailure({
+      store: input.store,
+      storage: input.storage,
+      lifecycle: input.lifecycle,
+      row: input.row,
+      now: input.now,
+      failure: {
+        resultCode: 'storage_integrity_mismatch',
+        failureCode: 'storage_integrity_mismatch',
+      },
+    });
   }
 
   if (before.status === 'missing') {
@@ -338,11 +442,17 @@ const convergePendingArtifact = async (input: {
       lifecycle: input.lifecycle,
     });
     if (after.status === 'mismatch') {
-      return {
-        status: 'blocked',
-        code: 'storage_integrity_mismatch',
-        retryable: false,
-      };
+      return persistPendingTerminalFailure({
+        store: input.store,
+        storage: input.storage,
+        lifecycle: input.lifecycle,
+        row: input.row,
+        now: input.now,
+        failure: {
+          resultCode: 'storage_integrity_mismatch',
+          failureCode: 'storage_integrity_mismatch',
+        },
+      });
     }
     if (after.status !== 'matching') {
       return {
@@ -437,11 +547,17 @@ export const convergeCommittedDataAccessExportStorage = async (
         };
       }
       if (inspection.status === 'mismatch') {
-        return {
-          status: 'blocked',
-          code: 'storage_integrity_mismatch',
-          retryable: false,
-        };
+        return persistPendingTerminalFailure({
+          store: input.store,
+          storage: input.storage,
+          lifecycle,
+          row: existing,
+          now,
+          failure: {
+            resultCode: 'storage_integrity_mismatch',
+            failureCode: 'storage_integrity_mismatch',
+          },
+        });
       }
       if (inspection.status === 'matching') {
         return finalizeAvailable({
@@ -539,13 +655,6 @@ export const convergeCommittedDataAccessExportStorage = async (
       retryable: false,
     };
   }
-  if (!artifactMatchesLifecycle(built.artifact, lifecycle)) {
-    return {
-      status: 'blocked',
-      code: replay ? 'artifact_generation_drift' : 'artifact_contract_mismatch',
-      retryable: false,
-    };
-  }
   if (lifecycle.state === 'available') {
     return inspectAvailableArtifact({ storage: input.storage, lifecycle, now });
   }
@@ -555,6 +664,26 @@ export const convergeCommittedDataAccessExportStorage = async (
     lifecycle.state === 'deleted'
   ) {
     return terminalResult();
+  }
+  if (!artifactMatchesLifecycle(built.artifact, lifecycle)) {
+    if (replay) {
+      return persistPendingTerminalFailure({
+        store: input.store,
+        storage: input.storage,
+        lifecycle,
+        row,
+        now,
+        failure: {
+          resultCode: 'artifact_generation_drift',
+          failureCode: 'generation_drift',
+        },
+      });
+    }
+    return {
+      status: 'blocked',
+      code: 'artifact_contract_mismatch',
+      retryable: false,
+    };
   }
 
   return convergePendingArtifact({

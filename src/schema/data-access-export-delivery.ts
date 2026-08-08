@@ -29,6 +29,7 @@ export type DataAccessExportArtifactState =
 export const DATA_ACCESS_EXPORT_ARTIFACT_FAILURE_CODES = [
   'storage_unavailable',
   'storage_integrity_mismatch',
+  'generation_drift',
   'cleanup_failed',
 ] as const;
 export type DataAccessExportArtifactFailureCode =
@@ -146,7 +147,7 @@ export const dataAccessExportArtifacts = pgTable(
     ),
     check(
       'data_access_export_artifacts_failure_code_check',
-      sql`${table.failureCode} is null or ${table.failureCode} in ('storage_unavailable', 'storage_integrity_mismatch', 'cleanup_failed')`,
+      sql`${table.failureCode} is null or ${table.failureCode} in ('storage_unavailable', 'storage_integrity_mismatch', 'generation_drift', 'cleanup_failed')`,
     ),
     check(
       'data_access_export_artifacts_state_version_check',

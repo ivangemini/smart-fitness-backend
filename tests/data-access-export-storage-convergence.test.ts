@@ -110,6 +110,8 @@ type HarnessOptions = {
   putThrowsBeforeStoreOnce?: boolean;
   createStoresThenThrowsOnce?: boolean;
   markStoresThenThrowsOnce?: boolean;
+  failStoresThenThrowsOnce?: boolean;
+  failThrowsBeforeStoreOnce?: boolean;
 };
 
 const createHarness = (options: HarnessOptions = {}) => {
@@ -126,6 +128,8 @@ const createHarness = (options: HarnessOptions = {}) => {
   let putThrowsBeforeStore = options.putThrowsBeforeStoreOnce ?? false;
   let createThrows = options.createStoresThenThrowsOnce ?? false;
   let markThrows = options.markStoresThenThrowsOnce ?? false;
+  let failThrowsAfterStore = options.failStoresThenThrowsOnce ?? false;
+  let failThrowsBeforeStore = options.failThrowsBeforeStoreOnce ?? false;
 
   const requests = {
     getOwnedByRequestReference: vi.fn().mockResolvedValue(requestRow),
@@ -164,6 +168,35 @@ const createHarness = (options: HarnessOptions = {}) => {
         if (markThrows) {
           markThrows = false;
           throw new Error('availability response lost');
+        }
+        return row;
+      },
+    ),
+    failPendingArtifact: vi.fn(
+      async (_userId, artifactReference, stateVersion, failureCode, at) => {
+        if (failThrowsBeforeStore) {
+          failThrowsBeforeStore = false;
+          throw new Error('failure persistence unavailable');
+        }
+        if (
+          !row ||
+          row.artifactReference !== artifactReference ||
+          row.state !== 'pending_storage' ||
+          row.stateVersion !== stateVersion
+        ) {
+          return null;
+        }
+        row = {
+          ...row,
+          state: 'failed',
+          failureCode,
+          failedAt: at,
+          stateVersion: row.stateVersion + 1,
+          updatedAt: at,
+        };
+        if (failThrowsAfterStore) {
+          failThrowsAfterStore = false;
+          throw new Error('failure response lost');
         }
         return row;
       },
@@ -352,6 +385,12 @@ describe('data-access export storage convergence', () => {
       code: 'storage_integrity_mismatch',
       retryable: false,
     });
+    expect(harness.getRow()).toMatchObject({
+      state: 'failed',
+      failureCode: 'storage_integrity_mismatch',
+      failedAt: NOW,
+    });
+    expect(harness.store.failPendingArtifact).toHaveBeenCalledTimes(1);
     expect(harness.storage.putPrivateObject).not.toHaveBeenCalled();
     expect(harness.storage.deletePrivateObject).not.toHaveBeenCalled();
   });
@@ -474,7 +513,66 @@ describe('data-access export storage convergence', () => {
       code: 'artifact_generation_drift',
       retryable: false,
     });
+    expect(harness.getRow()).toMatchObject({
+      state: 'failed',
+      failureCode: 'generation_drift',
+      failedAt: NOW,
+    });
+    expect(harness.store.failPendingArtifact).toHaveBeenCalledTimes(1);
     expect(harness.storage.putPrivateObject).not.toHaveBeenCalled();
     expect(harness.storage.deletePrivateObject).not.toHaveBeenCalled();
+  });
+
+  it('recovers a committed terminal failure when its CAS response is lost', async () => {
+    const seed = createHarness();
+    await run(seed);
+    const base = seed.getRow()!;
+    const harness = createHarness({
+      existingRow: {
+        ...base,
+        state: 'pending_storage',
+        availableAt: null,
+        stateVersion: 1,
+      },
+      failStoresThenThrowsOnce: true,
+    });
+
+    await expect(
+      run(harness, createLoaders('Changed After Frozen Commit')),
+    ).resolves.toEqual({
+      status: 'blocked',
+      code: 'artifact_generation_drift',
+      retryable: false,
+    });
+    expect(harness.getRow()).toMatchObject({
+      state: 'failed',
+      failureCode: 'generation_drift',
+      failedAt: NOW,
+    });
+    expect(harness.store.getOwnedArtifact).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps terminal failure persistence unresolved when the failure CAS is unavailable', async () => {
+    const seed = createHarness();
+    await run(seed);
+    const base = seed.getRow()!;
+    const harness = createHarness({
+      existingRow: {
+        ...base,
+        state: 'pending_storage',
+        availableAt: null,
+        stateVersion: 1,
+      },
+      failThrowsBeforeStoreOnce: true,
+    });
+
+    await expect(
+      run(harness, createLoaders('Changed Without Durable Failure')),
+    ).resolves.toEqual({
+      status: 'blocked',
+      code: 'persistence_unavailable',
+      retryable: true,
+    });
+    expect(harness.getRow()?.state).toBe('pending_storage');
   });
 });

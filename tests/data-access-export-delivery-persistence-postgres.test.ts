@@ -179,6 +179,36 @@ runTests('data-access export delivery persistence against PostgreSQL', () => {
     expect(counts.rows[0]).toEqual({ artifacts: '1', cleanup: '1' });
   });
 
+  it('persists generation drift as terminal failure and advances cleanup immediately', async () => {
+    const userId = await createUser('generation-drift');
+    const lifecycle = await createLifecycle({
+      userId,
+      label: 'generation-drift',
+    });
+    const created = await delivery.createOrReplayArtifact(lifecycle);
+
+    const failed = await delivery.failPendingArtifact(
+      userId,
+      lifecycle.artifactReference,
+      created.row.stateVersion,
+      'generation_drift',
+      NOW,
+    );
+
+    expect(failed).toMatchObject({
+      state: 'failed',
+      failureCode: 'generation_drift',
+      failedAt: NOW,
+    });
+    const cleanupRow = await pool.query<{ due_at: Date }>(
+      `select due_at
+       from data_access_export_cleanup_operations
+       where artifact_id = $1;`,
+      [created.row.id],
+    );
+    expect(cleanupRow.rows[0]?.due_at).toEqual(NOW);
+  });
+
   it('keeps artifact and grant reads owner-scoped and persists hash only', async () => {
     const ownerId = await createUser('owner');
     const otherId = await createUser('other');
