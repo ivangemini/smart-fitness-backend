@@ -1,3 +1,4 @@
+import { SOCIAL_ACTIVITY_SOURCE_PLAN_DECISION_ID } from './data-access-export-social-activity-source-plan.js';
 import {
   SOCIAL_ACTIVITY_TARGET_LIFECYCLE_DECISION_ID,
   SOCIAL_ACTIVITY_TARGET_REFERENCE_DECISION_ID,
@@ -144,7 +145,7 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
   rule({
     table: 'social_workout_reactions',
     rowSelection: 'owner_is_actor_only',
-    readiness: 'blocked_source_plan',
+    readiness: 'bounded_projection_ready',
     allowedDataClasses: ['created_at'],
     excludedDataClasses: [
       'internal_primary_key',
@@ -160,7 +161,7 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
   rule({
     table: 'social_workout_comments',
     rowSelection: 'owner_is_actor_only',
-    readiness: 'blocked_source_plan',
+    readiness: 'bounded_projection_ready',
     allowedDataClasses: ['comment_body', 'created_at'],
     excludedDataClasses: [
       'internal_primary_key',
@@ -216,10 +217,9 @@ export const SOCIAL_EXPORT_RESOLVED_DECISIONS = [
   SOCIAL_POST_DELETED_HISTORY_DECISION_ID,
   SOCIAL_ACTIVITY_TARGET_REFERENCE_DECISION_ID,
   SOCIAL_ACTIVITY_TARGET_LIFECYCLE_DECISION_ID,
+  SOCIAL_ACTIVITY_SOURCE_PLAN_DECISION_ID,
 ] as const;
 
-export const SOCIAL_EXPORT_GLOBAL_BLOCKERS = [
-  'deterministic_bounds_and_snapshot_semantics',
-] as const;
+export const SOCIAL_EXPORT_GLOBAL_BLOCKERS = [] as const;
 
 export const SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_ALLOWED = false as const;

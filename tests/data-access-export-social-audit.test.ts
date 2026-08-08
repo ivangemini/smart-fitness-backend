@@ -4,6 +4,7 @@ import {
   DATA_ACCESS_EXPORT_TABLE_POLICIES,
   type DataAccessExportTablePolicy,
 } from '../src/privacy/data-access-export-preparation.js';
+import { SOCIAL_ACTIVITY_SOURCE_PLAN_DECISION_ID } from '../src/privacy/data-access-export-social-activity-source-plan.js';
 import {
   SOCIAL_ACTIVITY_TARGET_LIFECYCLE_DECISION_ID,
   SOCIAL_ACTIVITY_TARGET_REFERENCE_DECISION_ID,
@@ -198,6 +199,20 @@ describe('data access export Social audit contract', () => {
     );
   });
 
+  it('marks owner-authored activity bounded at contract level', () => {
+    for (const table of [
+      'social_workout_reactions',
+      'social_workout_comments',
+    ] as const) {
+      expect(
+        SOCIAL_EXPORT_AUDIT_RULES.find((rule) => rule.table === table),
+      ).toMatchObject({
+        readiness: 'bounded_projection_ready',
+        unresolvedDecisions: [],
+      });
+    }
+  });
+
   it('records all resolved Social decisions', () => {
     expect(SOCIAL_EXPORT_RESOLVED_DECISIONS).toEqual([
       SOCIAL_MANAGED_MEDIA_DECISION_ID,
@@ -215,6 +230,7 @@ describe('data access export Social audit contract', () => {
       SOCIAL_POST_DELETED_HISTORY_DECISION_ID,
       SOCIAL_ACTIVITY_TARGET_REFERENCE_DECISION_ID,
       SOCIAL_ACTIVITY_TARGET_LIFECYCLE_DECISION_ID,
+      SOCIAL_ACTIVITY_SOURCE_PLAN_DECISION_ID,
     ]);
   });
 
@@ -268,10 +284,8 @@ describe('data access export Social audit contract', () => {
     });
   });
 
-  it('keeps the complete Social projection globally source-plan blocked', () => {
-    expect(SOCIAL_EXPORT_GLOBAL_BLOCKERS).toEqual([
-      'deterministic_bounds_and_snapshot_semantics',
-    ]);
+  it('has no remaining Social audit policy or source-plan blockers', () => {
+    expect(SOCIAL_EXPORT_GLOBAL_BLOCKERS).toEqual([]);
     expect(SOCIAL_EXPORT_PROJECTION_IMPLEMENTATION_ALLOWED).toBe(false);
   });
 });
