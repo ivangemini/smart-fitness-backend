@@ -5,8 +5,8 @@ Updated: 2026-08-08
 ## Verified repository baseline
 
 - Backend repo: `ivangemini/smart-fitness-backend`.
-- Backend `main` before the current package: `e5664bf85dab929d6828956e29802d242d00332b` (PR #204 — snapshot-ready committed-artifact builder seam).
-- Current package: PR #205, `roadmap/p9d-export-snapshot-aware-sources`.
+- Backend `main` before the current package: `87a2d06f343b9b03ccde63a8b8f50e93c556e4ba` (PR #205 — transaction-aware export source repositories).
+- Current package: PR #206, `roadmap/p9d-export-shared-snapshot-builder`.
 - Repository history, code, migrations and tests override stale prose.
 
 No source completion here authorizes backend deployment, production migration execution, provider selection/credentials, production object writes/deletion, cleanup scheduling, mobile OTA/EAS/native release actions or production activation.
@@ -30,7 +30,8 @@ The data-access export source boundary now covers:
 13. PR #202 optional post-audit `/prepare` → convergence composition using authenticated owner + persistence-owned request reference only;
 14. PR #203 real source-only generation runtime dependency composition;
 15. PR #204 injectable committed-artifact builder seam preserving the existing convergence state machine;
-16. current PR #205: transaction-aware source repositories that can either establish their historical per-surface repeatable-read/read-only snapshot or reuse one already-established shared snapshot without a nested transaction.
+16. PR #205 transaction-aware export source repositories capable of reusing one caller-owned database snapshot;
+17. current PR #206: one PostgreSQL `REPEATABLE READ READ ONLY` snapshot now owns committed-request validation and all selected projection reads before deterministic assembly/artifact generation.
 
 No end-to-end export is product-available by default.
 
@@ -48,43 +49,63 @@ Canonical order remains:
 
 Received Social notifications remain excluded. Managed media, sync internals, export-control metadata and provider/operational metadata remain notice-only rather than recursively entering the export payload.
 
-## PRs #200–#204 — established execution boundaries
+## PRs #200–#205 — established execution boundaries
 
-- **#200**, merged as `becbc037237fb6391decac806384420dc70d2239`, makes the durable request row the sole generation authority after audit persistence.
-- **#201**, merged as `6a1dde221891a0aa7acbfd9a3b10420061bdf55f`, adds non-destructive private-storage convergence and DB/storage response-loss recovery.
-- **#202**, merged as `c7eae5297a08b9524e270d6dea9750a6144fddb2`, composes post-audit `/prepare` into convergence using only `{ userId, requestReference }` and keeps internal generation/provider state out of public responses.
-- **#203**, merged as `47fe21a84cfea788bb5f3d77a670fcf306b287c9`, supplies the real source-only generation dependency graph over the committed-request reader, seven projections, durable artifact store and an explicitly supplied private-storage provider.
-- **#204**, merged as `e5664bf85dab929d6828956e29802d242d00332b`, adds an injectable committed-artifact builder seam to `convergeCommittedDataAccessExportStorage()` while retaining the historical `requests + loaders` path as the default.
+- **#200**, merge `becbc037237fb6391decac806384420dc70d2239`: durable request row becomes the sole generation authority after audit persistence.
+- **#201**, merge `6a1dde221891a0aa7acbfd9a3b10420061bdf55f`: non-destructive private-storage convergence plus DB/storage response-loss recovery.
+- **#202**, merge `c7eae5297a08b9524e270d6dea9750a6144fddb2`: post-audit `/prepare` composition uses only `{ userId, requestReference }` and hides internal generation/provider state from public responses.
+- **#203**, merge `47fe21a84cfea788bb5f3d77a670fcf306b287c9`: source-only generation dependency graph over committed-request reader, seven projections, durable artifact store and explicitly supplied private-storage provider.
+- **#204**, merge `e5664bf85dab929d6828956e29802d242d00332b`: injectable committed-artifact builder seam while retaining the historical `requests + loaders` convergence path.
+- **#205**, merge `87a2d06f343b9b03ccde63a8b8f50e93c556e4ba`: all seven export source repositories support managed snapshots or reuse of an existing caller-owned snapshot without nested transactions.
 
-## Current PR #205 — snapshot-aware source repositories
+## Current PR #206 — one shared committed-export snapshot
 
-PR #205 introduces `DataAccessExportRepositoryBase` with two explicit modes:
+PR #206 adds `createSharedSnapshotDataAccessExportArtifactBuilder()` and switches the real source-only generation runtime to use it through the PR #204 builder seam.
 
-- `managed` — default compatibility mode; opens one repository-local transaction and sets it to `REPEATABLE READ READ ONLY` before any source query;
-- `existing_snapshot` — executes the exact same query body on the supplied `RepositoryDb` without opening another transaction or issuing another `SET TRANSACTION`.
+The builder performs:
 
-All seven candidate source repositories now share this shell:
+```text
+begin transaction
+→ SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY
+→ owner-scoped committed request read/validation
+→ create selected projection loaders on the same transaction-scoped RepositoryDb
+→ selected owner-scoped source reads
+→ existing pure projections
+→ existing audited deterministic assembly
+→ existing 8 MiB serialized ceiling
+→ existing deterministic JSON bytes + SHA-256
+→ transaction completes
+→ existing durable artifact/storage convergence continues outside the read snapshot
+```
 
-- profile/account;
-- workouts/programs/exercises;
-- nutrition/meals;
-- progress/measurements/weight;
-- limitations/recovery/safety context;
-- Coach run history;
-- complete Social source.
+Important invariants:
 
-The mechanical refactor intentionally leaves their SQL query bodies, ownership predicates, ordering, hard row ceilings, normalization checks and returned record contracts unchanged.
+- the snapshot is established before the first committed-request/source read;
+- request surface selection still comes only from the committed durable request;
+- all seven candidate repository implementations are available over the same transaction through PR #205 `existing_snapshot` mode;
+- only committed-request-selected loaders execute because the existing assembly remains selective;
+- source query bodies, row ceilings, ownership filters, projection schemas and artifact serializer are reused rather than forked;
+- storage/lifecycle response-loss logic remains outside the database read snapshot and is not duplicated;
+- the generic dependency-injection convergence helper still supports the legacy `requests + loaders` form for isolated tests, while the real repository-backed runtime now injects the shared-snapshot builder.
 
-### Snapshot evidence
+### PostgreSQL cross-surface consistency evidence
 
-Unit evidence verifies:
+A deterministic PostgreSQL race test selects profile + progress surfaces and creates this sequence:
 
-- default mode opens/configures a managed snapshot;
-- `existing_snapshot` does not call `transaction()` and uses the supplied DB object directly.
+1. persisted committed export request exists;
+2. a separate transaction takes `ACCESS EXCLUSIVE` on `weight_history`;
+3. that transaction changes the user display name from `Snapshot Old` to `Snapshot New` and inserts a new weight, but does not commit;
+4. the shared-snapshot artifact builder starts, reads profile inside its repeatable-read snapshot, then blocks trying to read `weight_history`;
+5. the test observes the waiting table lock through `pg_locks` and only then commits the concurrent profile + weight transaction;
+6. the builder resumes and completes.
 
-A dedicated PostgreSQL test establishes a real outer `REPEATABLE READ READ ONLY` transaction, supplies a transaction-scoped `RepositoryDb` whose nested `transaction()` method is a fail-fast trap, and successfully loads the profile export source. The test is permanently included in `Backend PostgreSQL CI` migrated-schema validation.
+Evidence after the fixture correction:
 
-This closes the nested-transaction prerequisite for the next shared-snapshot artifact builder. PR #205 itself does **not** yet place committed-request validation and all selected surfaces inside one outer transaction.
+- live database state after the concurrent commit is `Snapshot New` with one weight row;
+- generated artifact remains `Snapshot Old` with an empty weight history;
+- therefore the artifact cannot combine a pre-commit profile with post-commit progress data.
+
+The test is permanently included in `Backend PostgreSQL CI` migrated-schema validation and has passed there.
 
 ## Durable delivery metadata and cleanup
 
@@ -96,46 +117,42 @@ Migration `0039_data_access_export_delivery_persistence.sql` remains the source 
 
 Existing invariants remain unchanged: one artifact identity per request, private object keys, <=24-hour application retention, <=15-minute grant lifetime, hashed grant tokens only, owner-integrity foreign keys, bounded cleanup claims and deletion completion only after external object deletion succeeds.
 
-PR #205 changes no schema and authorizes no production migration execution.
+PR #206 changes no database schema or migration and authorizes no production migration execution.
 
 ## Current fail-closed product state
 
-Still true through PR #205:
+Still true through PR #206:
 
 - default `src/app/server.ts` calls `createApp({ config })` without `dataAccessExportRoutes`;
-- PR #203 runtime, PR #204 builder seam and PR #205 snapshot-aware source mode are not instantiated by the default server;
+- the generation runtime, shared-snapshot builder and delivery runtime are not instantiated by the default server;
 - no production private-object-storage provider/environment/credentials are selected or activated;
 - production delivery-route enablement remains rejected by configuration;
 - no cleanup worker/scheduler is deployed;
 - no mobile export UI is enabled;
 - no production migration or backend deployment has occurred.
 
-Source-level composition is not evidence that user export is live in production.
+Source-level completion is not evidence that user export is live in production.
 
-## Validation boundary for PR #205
+## Validation boundary for PR #206
 
 Require exact-head success for:
 
 - Backend CI: lint, Prettier, TypeScript build, production configuration validation and full non-DB Vitest suite;
-- Backend PostgreSQL CI, including migration apply/idempotency, live existing-snapshot reuse evidence and existing Social/Sync regressions;
+- Backend PostgreSQL CI: migration apply/idempotency, existing export persistence/convergence evidence, shared-snapshot race evidence, Social regressions and Sync regressions;
 - no unresolved PR review threads.
 
 ## Next safe P9-D boundary
 
-After PR #205 is green and merged, implement the **shared-snapshot committed-artifact builder** behind the PR #204 seam.
+After PR #206 is green and merged, inspect **retry determinism before first durable artifact creation**.
 
-The package should:
+Current shared-snapshot generation is internally consistent per attempt, but if no durable artifact row has yet been committed, a later retry can legitimately open a newer database snapshot and produce different bytes after user data changes. The next package should make that semantic explicit and decide whether a committed export request represents:
 
-1. start one PostgreSQL `REPEATABLE READ READ ONLY` transaction;
-2. read/validate the owner-scoped committed export request inside that transaction;
-3. construct only the committed-request-selected source repositories in `existing_snapshot` mode over that same transaction;
-4. run selected surface reads and pure projections inside that one snapshot;
-5. reuse the existing deterministic assembly, audit checks, 8 MiB ceiling and JSON artifact serializer;
-6. prove with PostgreSQL concurrency evidence that a write committed after snapshot establishment cannot yield a mixed old/new artifact across surfaces;
-7. inject the resulting builder into PR #204 convergence so storage/lifecycle response-loss behavior remains unchanged;
-8. keep default-server/provider/product activation disabled.
+1. a request identity whose first successful generation snapshot may vary across pre-persistence retries; or
+2. a frozen generation attempt whose byte identity must survive retries even before durable artifact persistence.
 
-After that, review retry determinism before durable artifact creation, durable terminal generation-failure semantics and cleanup-worker composition as separate bounded packages.
+Do not solve that implicitly by persisting raw export payloads or weakening current fail-closed integrity checks. If stronger retry determinism is required, define bounded durable metadata/attempt-state semantics first, including crash/response-loss behavior and account-deletion cleanup interaction.
+
+After retry determinism, durable terminal generation-failure semantics and cleanup-worker composition remain separate bounded packages before any controlled non-production activation review.
 
 ## Other active release/privacy blockers
 
