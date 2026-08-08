@@ -126,6 +126,7 @@ jobs:
           tests/social-media-retention-cleanup.test.ts
           tests/social-managed-avatar-profile.test.ts
           tests/social-workout-post-media.test.ts
+          tests/data-access-export-social-complete-postgres.test.ts
           --maxWorkers=1 --no-file-parallelism
 
       - name: Validate sync correctness against PostgreSQL
