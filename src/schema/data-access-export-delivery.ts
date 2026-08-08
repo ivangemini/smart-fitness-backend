@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   char,
   check,
+  foreignKey,
   index,
   integer,
   pgTable,
@@ -93,6 +94,10 @@ export const dataAccessExportArtifacts = pgTable(
     uniqueIndex('data_access_export_artifacts_object_key_unique').on(
       table.objectKey,
     ),
+    uniqueIndex('data_access_export_artifacts_id_user_unique').on(
+      table.id,
+      table.userId,
+    ),
     index('data_access_export_artifacts_user_created_idx').on(
       table.userId,
       table.createdAt,
@@ -103,6 +108,14 @@ export const dataAccessExportArtifacts = pgTable(
       table.expiresAt,
       table.id,
     ),
+    foreignKey({
+      name: 'data_access_export_artifacts_request_owner_fk',
+      columns: [table.requestId, table.userId],
+      foreignColumns: [
+        dataAccessExportRequests.id,
+        dataAccessExportRequests.userId,
+      ],
+    }).onDelete('cascade'),
     check(
       'data_access_export_artifacts_delivery_schema_check',
       sql`${table.deliverySchemaVersion} = 1`,
@@ -224,6 +237,14 @@ export const dataAccessExportDownloadGrants = pgTable(
       table.artifactId,
       table.id,
     ),
+    foreignKey({
+      name: 'data_access_export_download_grants_artifact_owner_fk',
+      columns: [table.artifactId, table.userId],
+      foreignColumns: [
+        dataAccessExportArtifacts.id,
+        dataAccessExportArtifacts.userId,
+      ],
+    }).onDelete('cascade'),
     check(
       'data_access_export_download_grants_delivery_schema_check',
       sql`${table.deliverySchemaVersion} = 1`,
