@@ -7,6 +7,7 @@ import type { DataAccessExportJsonArtifact } from './data-access-export-artifact
 import type { DataAccessExportProjectionLoaders } from './data-access-export-assembly.js';
 import {
   buildCommittedDataAccessExportArtifact,
+  type DataAccessExportCommittedArtifactBuildResult,
   type DataAccessExportCommittedRequestReader,
 } from './data-access-export-committed-artifact.js';
 import {
@@ -25,6 +26,23 @@ export type DataAccessExportConvergenceStore = Pick<
   | 'createOrReplayArtifact'
   | 'markArtifactAvailable'
 >;
+
+export type DataAccessExportCommittedArtifactBuilder = (input: {
+  authenticatedUserId: string;
+  requestReference: string;
+}) => Promise<DataAccessExportCommittedArtifactBuildResult>;
+
+type DataAccessExportStorageConvergenceBuildDependencies =
+  | {
+      artifactBuilder: DataAccessExportCommittedArtifactBuilder;
+      requests?: never;
+      loaders?: never;
+    }
+  | {
+      artifactBuilder?: undefined;
+      requests: DataAccessExportCommittedRequestReader;
+      loaders: DataAccessExportProjectionLoaders;
+    };
 
 export type DataAccessExportStorageConvergenceResult =
   | {
@@ -329,16 +347,16 @@ const convergePendingArtifact = async (input: {
   });
 };
 
-export const convergeCommittedDataAccessExportStorage = async (input: {
-  authenticatedUserId: string;
-  requestReference: string;
-  requests: DataAccessExportCommittedRequestReader;
-  loaders: DataAccessExportProjectionLoaders;
-  store: DataAccessExportConvergenceStore;
-  storage: PrivateObjectStorageProvider;
-  now?: () => Date;
-  retentionMs?: number | undefined;
-}): Promise<DataAccessExportStorageConvergenceResult> => {
+export const convergeCommittedDataAccessExportStorage = async (
+  input: {
+    authenticatedUserId: string;
+    requestReference: string;
+    store: DataAccessExportConvergenceStore;
+    storage: PrivateObjectStorageProvider;
+    now?: () => Date;
+    retentionMs?: number | undefined;
+  } & DataAccessExportStorageConvergenceBuildDependencies,
+): Promise<DataAccessExportStorageConvergenceResult> => {
   const userId = input.authenticatedUserId.trim();
   const requestReference = input.requestReference.trim();
   if (!userId || !requestReference) {
@@ -383,12 +401,26 @@ export const convergeCommittedDataAccessExportStorage = async (input: {
     }
   }
 
-  const built = await buildCommittedDataAccessExportArtifact({
-    authenticatedUserId: userId,
-    requestReference,
-    requests: input.requests,
-    loaders: input.loaders,
-  });
+  let built: DataAccessExportCommittedArtifactBuildResult;
+  try {
+    built = input.artifactBuilder
+      ? await input.artifactBuilder({
+          authenticatedUserId: userId,
+          requestReference,
+        })
+      : await buildCommittedDataAccessExportArtifact({
+          authenticatedUserId: userId,
+          requestReference,
+          requests: input.requests,
+          loaders: input.loaders,
+        });
+  } catch {
+    return {
+      status: 'blocked',
+      code: 'artifact_build_blocked',
+      retryable: true,
+    };
+  }
   if (built.status !== 'generated') {
     return {
       status: 'blocked',
