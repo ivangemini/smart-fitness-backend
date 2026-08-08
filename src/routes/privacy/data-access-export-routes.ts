@@ -92,9 +92,10 @@ const verifyCurrentPassword = async (
   return verifyPassword(user.passwordHash, input.password);
 };
 
-const persistAuditWithRepository = (
-  repository: DataAccessExportRequestRepository,
-): DataAccessExportAuditPersister =>
+const persistAuditWithRepository =
+  (
+    repository: DataAccessExportRequestRepository,
+  ): DataAccessExportAuditPersister =>
   async (metadata) => {
     const persisted = await repository.createOrReplay(metadata);
     if (persisted.status === 'conflict') return persisted;

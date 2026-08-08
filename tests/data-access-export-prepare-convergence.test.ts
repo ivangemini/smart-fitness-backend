@@ -102,13 +102,19 @@ describe('prepared data-access export convergence composition', () => {
       userId: 'user-123',
       audit,
       preparation,
-      converge: vi.fn(async () => ({ status: 'blocked' as const, retryable: true })),
+      converge: vi.fn(async () => ({
+        status: 'blocked' as const,
+        retryable: true,
+      })),
     });
     const terminal = await composePreparedDataAccessExport({
       userId: 'user-123',
       audit,
       preparation,
-      converge: vi.fn(async () => ({ status: 'blocked' as const, retryable: false })),
+      converge: vi.fn(async () => ({
+        status: 'blocked' as const,
+        retryable: false,
+      })),
     });
 
     expect(retryable).toEqual({ status: 'blocked', retryable: true });
