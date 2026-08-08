@@ -29,124 +29,130 @@ const waitForWeightHistoryReader = async (
   throw new Error('Shared-snapshot builder did not reach weight_history lock');
 };
 
-runTests('data-access export shared snapshot builder against PostgreSQL', () => {
-  let pool: ReturnType<typeof createDatabase>['pool'];
-  let db: Database;
-  let requests: DataAccessExportRequestRepository;
+runTests(
+  'data-access export shared snapshot builder against PostgreSQL',
+  () => {
+    let pool: ReturnType<typeof createDatabase>['pool'];
+    let db: Database;
+    let requests: DataAccessExportRequestRepository;
 
-  beforeAll(() => {
-    const created = createDatabase(databaseUrl!);
-    pool = created.pool;
-    db = created.db;
-    requests = new DataAccessExportRequestRepository(db);
-  });
+    beforeAll(() => {
+      const created = createDatabase(databaseUrl!);
+      pool = created.pool;
+      db = created.db;
+      requests = new DataAccessExportRequestRepository(db);
+    });
 
-  beforeEach(async () => {
-    await pool.query('truncate users restart identity cascade;');
-  });
+    beforeEach(async () => {
+      await pool.query('truncate users restart identity cascade;');
+    });
 
-  afterAll(async () => {
-    await pool?.end();
-  });
+    afterAll(async () => {
+      await pool?.end();
+    });
 
-  it('cannot mix pre-commit profile data with post-commit progress data across selected surfaces', async () => {
-    const userId = randomUUID();
-    const requestReference = `shared-snapshot-${randomUUID()}`;
-    await pool.query(
-      `insert into users (id, email, password_hash, display_name)
+    it('cannot mix pre-commit profile data with post-commit progress data across selected surfaces', async () => {
+      const userId = randomUUID();
+      const requestReference = `shared-snapshot-${randomUUID()}`;
+      await pool.query(
+        `insert into users (id, email, password_hash, display_name)
        values ($1, $2, 'hash', 'Snapshot Old');`,
-      [userId, `shared-snapshot-${randomUUID()}@example.com`],
-    );
-
-    const identity = createDataAccessExportRequestIdentity({
-      userId,
-      request: {
-        schemaVersion: 1,
-        format: 'json_v1',
-        surfaceIds: [
-          'profile_and_account_metadata',
-          'progress_measurements_and_weight',
-        ],
-      },
-    });
-    if (!identity) throw new Error('Test export request identity failed');
-    const persisted = await requests.createOrReplay({
-      ...identity,
-      userId,
-      requestReference,
-      createdAt: NOW.toISOString(),
-      identityReverifiedAt: new Date(NOW.getTime() - 1_000).toISOString(),
-      reusableAuthorizationStored: false,
-    });
-    if (persisted.status === 'conflict') {
-      throw new Error('Test export request unexpectedly conflicted');
-    }
-
-    const blocker = await pool.connect();
-    let blockerOpen = false;
-    try {
-      await blocker.query('begin;');
-      blockerOpen = true;
-      await blocker.query('lock table weight_history in access exclusive mode;');
-      await blocker.query(
-        `update users set display_name = 'Snapshot New' where id = $1;`,
-        [userId],
-      );
-      await blocker.query(
-        `insert into weight_history (user_id, measured_at, value, unit)
-         values ($1, $2, 99.9, 'kg');`,
-        [userId, NOW],
+        [userId, `shared-snapshot-${randomUUID()}@example.com`],
       );
 
-      const build = createSharedSnapshotDataAccessExportArtifactBuilder({
-        db,
-        createProjectionLoaders: createDataAccessExportSnapshotProjectionLoaders,
+      const identity = createDataAccessExportRequestIdentity({
+        userId,
+        request: {
+          schemaVersion: 1,
+          format: 'json_v1',
+          surfaceIds: [
+            'profile_and_account_metadata',
+            'progress_measurements_and_weight',
+          ],
+        },
       });
-      const buildPromise = build({
-        authenticatedUserId: userId,
+      if (!identity) throw new Error('Test export request identity failed');
+      const persisted = await requests.createOrReplay({
+        ...identity,
+        userId,
         requestReference,
+        createdAt: NOW.toISOString(),
+        identityReverifiedAt: new Date(NOW.getTime() - 1_000).toISOString(),
+        reusableAuthorizationStored: false,
       });
+      if (persisted.status === 'conflict') {
+        throw new Error('Test export request unexpectedly conflicted');
+      }
 
-      await waitForWeightHistoryReader(pool);
-      await blocker.query('commit;');
-      blockerOpen = false;
+      const blocker = await pool.connect();
+      let blockerOpen = false;
+      try {
+        await blocker.query('begin;');
+        blockerOpen = true;
+        await blocker.query(
+          'lock table weight_history in access exclusive mode;',
+        );
+        await blocker.query(
+          `update users set display_name = 'Snapshot New' where id = $1;`,
+          [userId],
+        );
+        await blocker.query(
+          `insert into weight_history (user_id, measured_at, value, unit)
+         values ($1, $2, 99.9, 'kg');`,
+          [userId, NOW],
+        );
 
-      const result = await buildPromise;
-      expect(result.status).toBe('generated');
-      if (result.status !== 'generated') return;
+        const build = createSharedSnapshotDataAccessExportArtifactBuilder({
+          db,
+          createProjectionLoaders:
+            createDataAccessExportSnapshotProjectionLoaders,
+        });
+        const buildPromise = build({
+          authenticatedUserId: userId,
+          requestReference,
+        });
 
-      const assembly = JSON.parse(result.artifact.bytes.toString('utf8')) as {
-        projections: Array<{
-          surfaceId: string;
-          account?: { displayName: string | null };
-          weightHistory?: unknown[];
-        }>;
-      };
-      const profile = assembly.projections.find(
-        (projection) =>
-          projection.surfaceId === 'profile_and_account_metadata',
-      );
-      const progress = assembly.projections.find(
-        (projection) =>
-          projection.surfaceId === 'progress_measurements_and_weight',
-      );
+        await waitForWeightHistoryReader(pool);
+        await blocker.query('commit;');
+        blockerOpen = false;
 
-      expect(profile?.account?.displayName).toBe('Snapshot Old');
-      expect(progress?.weightHistory).toEqual([]);
+        const result = await buildPromise;
+        expect(result.status).toBe('generated');
+        if (result.status !== 'generated') return;
 
-      const current = await pool.query<{ display_name: string }>(
-        'select display_name from users where id = $1;',
-        [userId],
-      );
-      const weights = await pool.query<{ count: number }>(
-        'select count(*)::int as count from weight_history where user_id = $1;',
-        [userId],
-      );
-      expect(current.rows[0]?.display_name).toBe('Snapshot New');
-      expect(weights.rows[0]?.count).toBe(1);
-    } finally {
-      if (blockerOpen) await blocker.query('rollback;');
-      blocker.release();
-    }
-  });
-});
+        const assembly = JSON.parse(result.artifact.bytes.toString('utf8')) as {
+          projections: Array<{
+            surfaceId: string;
+            account?: { displayName: string | null };
+            weightHistory?: unknown[];
+          }>;
+        };
+        const profile = assembly.projections.find(
+          (projection) =>
+            projection.surfaceId === 'profile_and_account_metadata',
+        );
+        const progress = assembly.projections.find(
+          (projection) =>
+            projection.surfaceId === 'progress_measurements_and_weight',
+        );
+
+        expect(profile?.account?.displayName).toBe('Snapshot Old');
+        expect(progress?.weightHistory).toEqual([]);
+
+        const current = await pool.query<{ display_name: string }>(
+          'select display_name from users where id = $1;',
+          [userId],
+        );
+        const weights = await pool.query<{ count: number }>(
+          'select count(*)::int as count from weight_history where user_id = $1;',
+          [userId],
+        );
+        expect(current.rows[0]?.display_name).toBe('Snapshot New');
+        expect(weights.rows[0]?.count).toBe(1);
+      } finally {
+        if (blockerOpen) await blocker.query('rollback;');
+        blocker.release();
+      }
+    });
+  },
+);
