@@ -55,36 +55,33 @@ runTests(
       return result.rows[0]!.id;
     };
 
-    it(
-      'rejects an artifact whose owner does not own its durable export request',
-      async () => {
-        const requestOwnerId = await createUser('request-owner');
-        const wrongArtifactOwnerId = await createUser('wrong-artifact-owner');
-        const requestId = await createRequest(requestOwnerId);
-        const artifactReference = randomUUID();
+    it('rejects an artifact whose owner does not own its durable export request', async () => {
+      const requestOwnerId = await createUser('request-owner');
+      const wrongArtifactOwnerId = await createUser('wrong-artifact-owner');
+      const requestId = await createRequest(requestOwnerId);
+      const artifactReference = randomUUID();
 
-        await expect(
-          pool.query(
-            `insert into data_access_export_artifacts
+      await expect(
+        pool.query(
+          `insert into data_access_export_artifacts
          (artifact_reference, user_id, request_id, delivery_schema_version,
           object_key, filename, media_type, byte_length, sha256, state,
           created_at, expires_at)
          values ($1, $2, $3, 1, $4,
           'smart-fitness-data-export.json', 'application/json', 10, $5,
           'pending_storage', $6, $7);`,
-            [
-              artifactReference,
-              wrongArtifactOwnerId,
-              requestId,
-              `private/data-access-export/v1/${artifactReference}.json`,
-              'a'.repeat(64),
-              NOW,
-              new Date(NOW.getTime() + 60_000),
-            ],
-          ),
-        ).rejects.toMatchObject({ code: '23503' });
-      },
-    );
+          [
+            artifactReference,
+            wrongArtifactOwnerId,
+            requestId,
+            `private/data-access-export/v1/${artifactReference}.json`,
+            'a'.repeat(64),
+            NOW,
+            new Date(NOW.getTime() + 60_000),
+          ],
+        ),
+      ).rejects.toMatchObject({ code: '23503' });
+    });
 
     it('rejects a grant whose owner does not own its artifact', async () => {
       const artifactOwnerId = await createUser('artifact-owner');
