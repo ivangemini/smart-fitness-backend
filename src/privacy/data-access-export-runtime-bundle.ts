@@ -6,9 +6,7 @@ import {
   createDataAccessExportCleanupRuntime,
   type DataAccessExportCleanupRuntime,
 } from './data-access-export-cleanup-runtime.js';
-import {
-  createDataAccessExportDeliveryRuntime,
-} from './data-access-export-delivery-runtime-composition.js';
+import { createDataAccessExportDeliveryRuntime } from './data-access-export-delivery-runtime-composition.js';
 import type { DataAccessExportDeliveryRuntimeService } from './data-access-export-delivery-runtime.js';
 
 export type DataAccessExportRuntimeBundle = {
