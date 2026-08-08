@@ -10,6 +10,10 @@ import {
   type DataAccessExportAuditPersister,
 } from '../../privacy/data-access-export-audit-integration.js';
 import {
+  composePreparedDataAccessExport,
+  type PreparedDataAccessExportConvergence,
+} from '../../privacy/data-access-export-prepare-convergence.js';
+import {
   DATA_ACCESS_EXPORT_PREPARATION_SCHEMA_VERSION,
   DATA_ACCESS_EXPORT_SURFACE_IDS,
   prepareDataAccessExport,
@@ -30,6 +34,7 @@ export type DataAccessExportAttemptGuard = (input: {
 export type DataAccessExportRouteOptions = {
   consumeAttempt: DataAccessExportAttemptGuard;
   persistAudit?: DataAccessExportAuditPersister;
+  convergePreparedExport?: PreparedDataAccessExportConvergence;
 };
 
 const dataAccessExportBodySchema = z
@@ -86,6 +91,19 @@ const verifyCurrentPassword = async (
   if (!user || user.deletedAt) return false;
   return verifyPassword(user.passwordHash, input.password);
 };
+
+const persistAuditWithRepository =
+  (
+    repository: DataAccessExportRequestRepository,
+  ): DataAccessExportAuditPersister =>
+  async (metadata) => {
+    const persisted = await repository.createOrReplay(metadata);
+    if (persisted.status === 'conflict') return persisted;
+    return {
+      status: persisted.status,
+      requestReference: persisted.row.requestReference,
+    };
+  };
 
 export const registerDataAccessExportRoutes = (
   app: FastifyInstance,
@@ -166,8 +184,7 @@ export const registerDataAccessExportRoutes = (
         identityReverifiedAt: new Date(),
         idempotencyKey,
         persist:
-          options.persistAudit ??
-          ((metadata) => requestRepository.createOrReplay(metadata)),
+          options.persistAudit ?? persistAuditWithRepository(requestRepository),
       });
 
       if (auditResult.status === 'conflict') {
@@ -185,17 +202,51 @@ export const registerDataAccessExportRoutes = (
         );
       }
 
-      return reply.code(409).send({
-        dataExport: {
-          schemaVersion: result.schemaVersion,
-          format: result.format,
-          status: 'blocked' as const,
-          code: 'DATA_EXPORT_NOT_AVAILABLE' as const,
-          retryable: false,
-          reusableAuthorization: result.reusableAuthorization,
-          selectedSurfaceIds: result.selectedSurfaceIds,
-        },
+      const composition = await composePreparedDataAccessExport({
+        userId: request.auth.user.id,
+        audit: auditResult,
+        preparation: result,
+        ...(options.convergePreparedExport
+          ? { converge: options.convergePreparedExport }
+          : {}),
       });
+
+      if (composition.status === 'not_composed') {
+        return reply.code(409).send({
+          dataExport: {
+            schemaVersion: result.schemaVersion,
+            format: result.format,
+            status: 'blocked' as const,
+            code: 'DATA_EXPORT_NOT_AVAILABLE' as const,
+            retryable: false,
+            reusableAuthorization: result.reusableAuthorization,
+            selectedSurfaceIds: result.selectedSurfaceIds,
+          },
+        });
+      }
+      if (composition.status === 'unavailable') {
+        throw new AppError(
+          503,
+          'DATA_EXPORT_GENERATION_UNAVAILABLE',
+          'Data export generation is unavailable',
+        );
+      }
+      if (composition.status === 'blocked') {
+        if (composition.retryable) {
+          throw new AppError(
+            503,
+            'DATA_EXPORT_GENERATION_UNAVAILABLE',
+            'Data export generation is unavailable',
+          );
+        }
+        throw new AppError(
+          409,
+          'DATA_EXPORT_GENERATION_BLOCKED',
+          'Data export generation is blocked',
+        );
+      }
+
+      return reply.code(200).send({ dataExport: composition.dataExport });
     },
   );
 };
