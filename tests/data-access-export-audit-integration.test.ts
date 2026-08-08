@@ -71,7 +71,9 @@ describe('prepared data-access export audit integration', () => {
     });
 
     expect(result).toEqual({ status: 'recorded', replayed: true });
-    expect(JSON.stringify(result)).not.toContain('export-client-retry-reference');
+    expect(JSON.stringify(result)).not.toContain(
+      'export-client-retry-reference',
+    );
   });
 
   it('maps same-key different-request conflicts deterministically', async () => {
