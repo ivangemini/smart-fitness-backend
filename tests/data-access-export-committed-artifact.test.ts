@@ -63,7 +63,9 @@ const createRow = (
   ...overrides,
 });
 
-const createReader = (row: DataAccessExportRequestRow | null = createRow()) => ({
+const createReader = (
+  row: DataAccessExportRequestRow | null = createRow(),
+) => ({
   getOwnedByRequestReference: vi.fn().mockResolvedValue(row),
 });
 
@@ -89,7 +91,8 @@ describe('committed data-access export artifact builder', () => {
     });
 
     expect(result.status).toBe('generated');
-    if (result.status !== 'generated') throw new Error('Artifact was not generated');
+    if (result.status !== 'generated')
+      throw new Error('Artifact was not generated');
 
     expect(reader.getOwnedByRequestReference).toHaveBeenCalledWith(
       USER_ID,
@@ -125,13 +128,18 @@ describe('committed data-access export artifact builder', () => {
         requests: reader,
         loaders,
       }),
-    ).resolves.toEqual({ status: 'blocked', code: 'committed_request_invalid' });
+    ).resolves.toEqual({
+      status: 'blocked',
+      code: 'committed_request_invalid',
+    });
     expect(loaders.profile_and_account_metadata).not.toHaveBeenCalled();
   });
 
   it('blocks unavailable or missing committed request state before loaders', async () => {
     const unavailableReader = {
-      getOwnedByRequestReference: vi.fn().mockRejectedValue(new Error('db secret')),
+      getOwnedByRequestReference: vi
+        .fn()
+        .mockRejectedValue(new Error('db secret')),
     };
     const loaders = createLoaders();
 
@@ -161,15 +169,29 @@ describe('committed data-access export artifact builder', () => {
   });
 
   it.each([
-    ['duplicate surface IDs', { surfaceIds: ['profile_and_account_metadata', 'profile_and_account_metadata'] }],
-    ['non-canonical surface order', {
-      surfaceIds: ['nutrition_and_meal_data', 'profile_and_account_metadata'],
-    }],
+    [
+      'duplicate surface IDs',
+      {
+        surfaceIds: [
+          'profile_and_account_metadata',
+          'profile_and_account_metadata',
+        ],
+      },
+    ],
+    [
+      'non-canonical surface order',
+      {
+        surfaceIds: ['nutrition_and_meal_data', 'profile_and_account_metadata'],
+      },
+    ],
     ['fingerprint mismatch', { requestFingerprint: 'a'.repeat(64) }],
     ['invalid idempotency hash', { idempotencyKeyHash: 'raw-idempotency-key' }],
-    ['future reverification', {
-      identityReverifiedAt: new Date(CREATED_AT.getTime() + 1),
-    }],
+    [
+      'future reverification',
+      {
+        identityReverifiedAt: new Date(CREATED_AT.getTime() + 1),
+      },
+    ],
     ['unsupported audit schema', { auditSchemaVersion: 2 }],
   ])('rejects corrupted committed state: %s', async (_label, overrides) => {
     const row = createRow(overrides as Partial<DataAccessExportRequestRow>);
@@ -189,7 +211,10 @@ describe('committed data-access export artifact builder', () => {
         requests: createReader(row),
         loaders,
       }),
-    ).resolves.toEqual({ status: 'blocked', code: 'committed_request_invalid' });
+    ).resolves.toEqual({
+      status: 'blocked',
+      code: 'committed_request_invalid',
+    });
     expect(loaders.profile_and_account_metadata).not.toHaveBeenCalled();
   });
 
