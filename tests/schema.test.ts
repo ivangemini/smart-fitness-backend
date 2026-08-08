@@ -13,6 +13,7 @@ describe('database schema foundation', () => {
       'conflicts',
       'customExercises',
       'dataAccessExportAttemptLimits',
+      'dataAccessExportRequests',
       'devices',
       'exerciseCatalog',
       'fitnessProfiles',
