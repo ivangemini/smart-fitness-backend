@@ -1,6 +1,8 @@
+import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 
 import {
+  DATA_ACCESS_EXPORT_EXECUTION_SCHEMA_VERSION,
   DATA_ACCESS_EXPORT_MAX_ASSEMBLED_JSON_BYTES,
   type DataAccessExportExecutionResult,
 } from './data-access-export-execution.js';
@@ -38,7 +40,8 @@ export const generateDataAccessExportJsonArtifact = (
   execution: AssembledExecution,
 ): DataAccessExportArtifactResult => {
   if (
-    execution.executionSchemaVersion !== 1 ||
+    execution.executionSchemaVersion !==
+      DATA_ACCESS_EXPORT_EXECUTION_SCHEMA_VERSION ||
     !Number.isSafeInteger(execution.serializedBytes) ||
     execution.serializedBytes <= 0 ||
     execution.serializedBytes > DATA_ACCESS_EXPORT_MAX_ASSEMBLED_JSON_BYTES
