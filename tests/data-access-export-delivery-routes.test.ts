@@ -3,8 +3,10 @@ import { randomUUID } from 'node:crypto';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { AppError } from '../src/lib/errors.js';
 import {
   registerDataAccessExportDeliveryRoutes,
+  type DataAccessExportDeliveryAuthGuard,
   type DataAccessExportDeliveryRuntimeApi,
 } from '../src/routes/privacy/data-access-export-delivery-routes.js';
 
@@ -53,15 +55,20 @@ const createRouteApp = (
   authenticated = true,
 ): FastifyInstance => {
   const app = Fastify({ logger: false });
-  app.decorate('requireAuth', async (request, reply) => {
+  const authenticate: DataAccessExportDeliveryAuthGuard = async (request) => {
     if (!authenticated) {
-      await reply.code(401).send({ error: 'UNAUTHORIZED' });
-      return false;
+      throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
     }
-    Object.assign(request, { user: { userId: USER_ID } });
-    return true;
-  });
-  registerDataAccessExportDeliveryRoutes(app, runtime);
+    Object.assign(request, {
+      auth: {
+        user: { id: USER_ID },
+        device: {},
+        session: {},
+        accessToken: 'test-access-token',
+      } as never,
+    });
+  };
+  registerDataAccessExportDeliveryRoutes(app, runtime, authenticate);
   apps.push(app);
   return app;
 };
