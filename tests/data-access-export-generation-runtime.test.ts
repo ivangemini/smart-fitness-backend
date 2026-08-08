@@ -83,7 +83,9 @@ describe('data-access export generation runtime composition', () => {
     const sources = createProjectionSources();
     const loaders = createDataAccessExportProjectionLoaders(sources);
 
-    expect(Object.keys(loaders)).toEqual(DATA_ACCESS_EXPORT_CANDIDATE_SURFACE_IDS);
+    expect(Object.keys(loaders)).toEqual(
+      DATA_ACCESS_EXPORT_CANDIDATE_SURFACE_IDS,
+    );
 
     for (const surfaceId of DATA_ACCESS_EXPORT_CANDIDATE_SURFACE_IDS) {
       const loader = loaders[surfaceId];
