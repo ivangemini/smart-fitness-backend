@@ -281,6 +281,13 @@
       "when": 1786198620000,
       "tag": "0039_data_access_export_delivery_persistence",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1786227000000,
+      "tag": "0040_data_access_export_terminal_failure_codes",
+      "breakpoints": true
     }
   ]
 }

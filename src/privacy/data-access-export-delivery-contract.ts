@@ -24,7 +24,10 @@ export type DataAccessExportArtifactLifecycleState =
   'pending_storage' | 'available' | 'revoked' | 'failed' | 'deleted';
 
 export type DataAccessExportArtifactFailureCode =
-  'storage_unavailable' | 'storage_integrity_mismatch' | 'cleanup_failed';
+  | 'storage_unavailable'
+  | 'storage_integrity_mismatch'
+  | 'generation_drift'
+  | 'cleanup_failed';
 
 export type DataAccessExportArtifactLifecycle = {
   deliverySchemaVersion: typeof DATA_ACCESS_EXPORT_DELIVERY_SCHEMA_VERSION;
