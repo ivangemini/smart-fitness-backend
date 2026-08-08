@@ -31,6 +31,10 @@ import { registerCoachRoutes } from '../routes/coach/index.js';
 import { registerFoodRoutes } from '../routes/foods/index.js';
 import { registerHealthRoutes } from '../routes/health.js';
 import {
+  registerDataAccessExportDeliveryRoutes,
+  type DataAccessExportDeliveryRuntimeApi,
+} from '../routes/privacy/data-access-export-delivery-routes.js';
+import {
   registerDataAccessExportRoutes,
   type DataAccessExportRouteOptions,
 } from '../routes/privacy/data-access-export-routes.js';
@@ -52,10 +56,20 @@ export type CreateAppOptions = {
   socialMediaImageValidator?: SocialMediaImageValidator;
   passwordResetDelivery?: PasswordResetDelivery;
   dataAccessExportRoutes?: DataAccessExportRouteOptions;
+  dataAccessExportDeliveryRuntime?: DataAccessExportDeliveryRuntimeApi;
 };
 
 export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   const config = options.config ?? loadEnv();
+  if (
+    config.DATA_ACCESS_EXPORT_DELIVERY_ENABLED &&
+    !options.dataAccessExportDeliveryRuntime
+  ) {
+    throw new Error(
+      'DATA_ACCESS_EXPORT_DELIVERY_ENABLED requires dataAccessExportDeliveryRuntime',
+    );
+  }
+
   const modelClient =
     options.modelClient ?? createConfiguredStructuredModelClient(config);
   const contentModerationProvider =
@@ -108,6 +122,15 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   });
   if (options.dataAccessExportRoutes) {
     registerDataAccessExportRoutes(app, options.dataAccessExportRoutes);
+  }
+  if (
+    config.DATA_ACCESS_EXPORT_DELIVERY_ENABLED &&
+    options.dataAccessExportDeliveryRuntime
+  ) {
+    registerDataAccessExportDeliveryRoutes(
+      app,
+      options.dataAccessExportDeliveryRuntime,
+    );
   }
   registerCoachRoutes(app, modelClient ? { modelClient } : {});
   registerFoodRoutes(app);
