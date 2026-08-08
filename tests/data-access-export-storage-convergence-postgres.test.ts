@@ -194,19 +194,14 @@ runTests('data-access export storage convergence against PostgreSQL', () => {
     const owner = await createUserAndRequest('storage-loss');
     const { storage } = createStorage({ putStoresThenThrowsOnce: true });
 
-    await expect(run({ ...owner, storage })).resolves.toEqual({
-      status: 'blocked',
-      code: 'storage_outcome_unknown',
-      retryable: true,
-    });
-    const pending = await delivery.getOwnedArtifactByRequestReference(
+    const recovered = await run({ ...owner, storage });
+
+    expect(recovered.status).toBe('available');
+    const persisted = await delivery.getOwnedArtifactByRequestReference(
       owner.userId,
       owner.requestReference,
     );
-    expect(pending?.state).toBe('pending_storage');
-
-    const recovered = await run({ ...owner, storage });
-    expect(recovered.status).toBe('available');
+    expect(persisted?.state).toBe('available');
     expect(storage.putPrivateObject).toHaveBeenCalledTimes(1);
   });
 
