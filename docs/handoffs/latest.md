@@ -5,51 +5,51 @@ Updated: 2026-08-08
 ## Checkpoint
 
 - Backend repo: `ivangemini/smart-fitness-backend`.
-- Backend `main` before the current package: `f9a8b40594fc2b4520f22ea95fef76b97b5b458a` (PR #209).
-- Current package: PR #210 — source-only data-access export delivery runtime composition.
+- Backend `main` before the current package: `e207a5fd0219a0fbb49161df6661a2cc75c3c3e7` (PR #210).
+- Current package: PR #211 — source-only export preparation route-options composition.
 - Mobile has independent active work; do not use mobile branch state as backend truth.
 - Git history, code, migrations and tests override stale handoff prose.
 
-No deployment, production migration execution, provider selection/credentials, real production object operations, cleanup scheduling, OTA/EAS/native release work or production activation is authorized by this package.
+No deployment, production migration execution, provider selection/credentials, real production object operations, cleanup scheduling, route registration, OTA/EAS/native release work or production activation is authorized by this package.
 
 ## Merged P9-D chain
 
-The merged source chain now includes password re-verification, durable attempt throttling, seven export surfaces, deterministic assembly/artifacts, durable audit/idempotency, artifact/grant/cleanup persistence, private storage contracts, authenticated delivery service behavior, committed-request authority, response-loss-safe convergence, shared PostgreSQL snapshot semantics, frozen pending byte identity, durable terminal failures and PR #209 cleanup runtime composition.
+The merged chain includes password re-verification, durable attempt throttling, seven export surfaces, deterministic assembly/artifacts, durable audit/idempotency and artifact/grant/cleanup persistence, private-storage contracts, authenticated delivery behavior, committed-request authority, response-loss-safe convergence, one shared PostgreSQL snapshot, frozen pending byte identity, durable terminal failures, cleanup runtime composition and PR #210 DB-backed delivery runtime composition.
 
-PR #209 merge: `f9a8b40594fc2b4520f22ea95fef76b97b5b458a`.
+PR #210 merge: `e207a5fd0219a0fbb49161df6661a2cc75c3c3e7`.
 
-## Current PR #210
+## Current PR #211
 
-PR #210 adds the DB-backed composition factory missing from the existing authenticated delivery service:
+PR #211 supplies the missing preparation options factory:
 
 ```text
-DataAccessExportRuntimeRepository
-+ DataAccessExportDeliveryRepository
-+ explicitly supplied PrivateObjectStorageProvider
-→ DataAccessExportDeliveryRuntimeService
-→ getStatus / issueGrant / download
+Database
+→ createPostgresDataAccessExportAttemptGuard()
+→ consumeAttempt
+
+Database + explicitly supplied PrivateObjectStorageProvider
+→ createPreparedDataAccessExportConvergenceRuntime()
+→ convergePreparedExport
+
+→ DataAccessExportRouteOptions
 ```
+
+The route itself remains authoritative for current-password verification and default durable audit persistence. `persistAudit` is intentionally not injected by this factory.
 
 Invariants:
 
-- construction is lazy and performs no DB/storage operation;
-- owner-scoped artifact reads remain in `DataAccessExportRuntimeRepository`;
-- grant persistence/read remains in `DataAccessExportDeliveryRepository`;
-- existing service controls token hashing, expiry/state checks and storage-integrity verification;
-- raw grant tokens are still not persisted;
-- no route is registered and `DATA_ACCESS_EXPORT_DELIVERY_ENABLED` is unchanged;
-- no provider is selected/configured by this factory.
+- construction is lazy and performs no attempt consumption, DB read/write, generation or storage operation;
+- one optional deterministic clock can be supplied to attempt-window and generation-lifecycle code;
+- existing retention bounds remain authoritative;
+- no route is registered;
+- `createApp` and `server.ts` are unchanged;
+- no provider is selected/configured.
 
 ## Activation-readiness finding
 
-There is still one safe source-only composition gap after #210:
+After #211, the remaining safe source-composition question is a unified, still-unregistered export runtime bundle built from one `Database + PrivateObjectStorageProvider` pair. Such a bundle would explicitly keep preparation/generation, delivery and cleanup on the same provider while performing no activation itself.
 
-- preparation route already performs current-password verification and default audit persistence;
-- durable attempt limiter already has `createPostgresDataAccessExportAttemptGuard()`;
-- generation convergence already has `createPreparedDataAccessExportConvergenceRuntime()`;
-- but no factory bundles those into a `DataAccessExportRouteOptions` value.
-
-Next package should create that route-options composition boundary from `db + explicitly supplied storage`, while leaving it completely unregistered by `createApp`/`server.ts`.
+This should be evaluated/implemented as the next bounded package before declaring the source dependency graph activation-ready.
 
 ## Current fail-closed product state
 
@@ -62,15 +62,13 @@ Next package should create that route-options composition boundary from `db + ex
 - no mobile export UI is enabled;
 - no backend deployment has occurred.
 
-Source completeness must not be described as product/production availability.
+## Validation required for #211
 
-## Validation required for #210
-
-Require exact-head Backend CI success for lint, Prettier, TypeScript build, production configuration validation and the full non-DB Vitest suite, plus no unresolved review threads. PR #210 changes no schema or migration.
+Require exact-head Backend CI success for lint, Prettier, TypeScript build, production configuration validation and the full non-DB Vitest suite, plus focused route-options composition coverage and no unresolved review threads. PR #211 changes no schema or migration.
 
 ## Next safe source boundary
 
-After #210 merges, add the source-only preparation route-options composition factory. Then rerun the activation-readiness audit before crossing any environment/provider/scheduler/route-registration gate.
+After #211 merges, add or conclusively reject the unified unregistered export runtime bundle. Then rerun activation-readiness before crossing any provider/environment/credentials/route-registration/scheduler/staging gate.
 
 ## Prohibited implicit actions
 
