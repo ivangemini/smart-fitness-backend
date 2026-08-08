@@ -29,6 +29,7 @@ import {
 } from '../src/privacy/data-access-export-social-follow-disposition.js';
 import {
   SOCIAL_FOLLOW_REQUEST_DISPOSITION,
+  SOCIAL_FOLLOW_REQUEST_HISTORY_DECISION_ID,
   SOCIAL_FOLLOW_REQUEST_INCOMING_DISCLOSURE_DECISION_ID,
   SOCIAL_FOLLOW_REQUEST_REMAINING_BLOCKERS,
 } from '../src/privacy/data-access-export-social-follow-request-disposition.js';
@@ -116,7 +117,6 @@ describe('data access export Social audit contract', () => {
     });
     expect(SOCIAL_FOLLOW_REQUEST_REMAINING_BLOCKERS).toEqual([
       'counterpart_identity_representation',
-      'resolved_request_history_semantics',
       'deterministic_bounds_and_snapshot_semantics',
     ]);
     expect(requestRule).toMatchObject({
@@ -127,12 +127,14 @@ describe('data access export Social audit contract', () => {
         'created_at',
         'updated_at',
       ],
-      unresolvedDecisions: [
-        'counterpart_identity_representation',
-        'resolved_request_history_semantics',
-      ],
+      unresolvedDecisions: ['counterpart_identity_representation'],
     });
-    expect(requestRule?.excludedDataClasses).toContain('incoming_request');
+    expect(requestRule?.excludedDataClasses).toEqual(
+      expect.arrayContaining([
+        'incoming_request',
+        'resolved_or_removed_request_history',
+      ]),
+    );
   });
 
   it('bounds outgoing blocks while omitting counterpart identity', () => {
@@ -190,6 +192,7 @@ describe('data access export Social audit contract', () => {
       SOCIAL_BLOCK_SOURCE_PLAN_DECISION_ID,
       SOCIAL_FOLLOW_INCOMING_DISCLOSURE_DECISION_ID,
       SOCIAL_FOLLOW_REQUEST_INCOMING_DISCLOSURE_DECISION_ID,
+      SOCIAL_FOLLOW_REQUEST_HISTORY_DECISION_ID,
     ]);
   });
 
