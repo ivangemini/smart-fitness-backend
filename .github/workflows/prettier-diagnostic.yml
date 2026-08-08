@@ -1,0 +1,23 @@
+name: Prettier Diagnostic
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Print exact Prettier diff
+        run: |
+          npx prettier --write tests/data-access-export-delivery-runtime.test.ts
+          git diff -- tests/data-access-export-delivery-runtime.test.ts
+          test -z "$(git status --short -- tests/data-access-export-delivery-runtime.test.ts)"
