@@ -1,129 +1,101 @@
-# Social owned-content data-access source
+# Social data-access export projection
 
-Status: P9-D bounded source planning under the Social ownership audit.
+Updated: 2026-08-08
 
-Source ID: `social_profile_and_authored_posts`.
+Surface ID: `social_relationships_and_account_activity`.
 
-This boundary implements only the two Social tables marked `bounded_projection_ready` by `src/privacy/data-access-export-social-audit.ts`:
+Status: complete ownership-safe source/projection implemented after reviewed policy, source-plan, and PostgreSQL evidence. The projection remains disconnected from export preparation and route composition.
 
-- `social_profiles` for the authenticated owner's own row;
-- `social_workout_posts` for active posts authored by the owner.
+## Implemented output
 
-It is not the registered `social_relationships_and_account_activity` projection. The executable audit keeps complete Social projection implementation globally blocked.
+The version-1 projection contains only:
 
-## Included owner data
+- the authenticated owner's Social profile: username, display name, bio, visibility, created timestamp, and updated timestamp;
+- active workout posts authored by the owner, rebuilt through the strict version-1 workout snapshot parser, plus caption and creation timestamp;
+- outgoing follows as direction plus creation timestamp;
+- current pending outgoing follow requests as direction plus creation and update timestamps;
+- outgoing blocks as creation timestamp;
+- reactions authored by the owner as creation timestamp, only when the target is currently readable;
+- comments authored by the owner as body plus creation timestamp, only when the target is currently readable.
 
-The source exposes only:
+The projection does not contain counterpart identity or target identity. Internal row IDs are used only as deterministic ordering tie-breakers and are never serialized.
 
-- own Social username, display name, bio, visibility, created timestamp, and updated timestamp;
-- active own workout posts with a strict version-1 snapshot, caption, and creation timestamp.
+## Permanently or separately excluded data
 
-Workout snapshots are rebuilt into bounded title, duration, exercise, set, RPE, and total-volume values. Raw JSON is never serialized.
+The complete Social projection excludes:
 
-## Explicit exclusions
-
-The source excludes:
-
-- profile avatar URL and managed-media asset IDs;
-- user, profile, post, workout-session, revision, and media IDs;
-- password, session, token, device, sync, ownership, and idempotency material;
+- incoming follows and incoming follow requests;
+- incoming block relationships;
+- received notification metadata and every notification row;
+- counterpart user/profile representation for follows, requests, and blocks;
+- target post and target-author representation for reactions and comments;
+- comments authored by other users;
+- resolved or removed follow-request history;
+- deleted workout-post history;
+- raw avatar URLs and managed-media asset IDs;
 - source workout-session IDs and revisions;
-- deleted posts and raw tombstone state;
-- unknown snapshot keys or unsupported snapshot versions;
-- follows, followers, follow requests, and blocks;
-- reactions, comments, received engagement, and notifications;
-- counterpart, actor, target-author, or other-user fields;
-- moderation, restrictions, anti-abuse state, reports, managed-media governance, provider payloads, and operational lifecycle data.
+- idempotency keys, internal ownership IDs, raw database IDs, raw JSON, tombstone internals, anti-abuse state, moderation internals, provider payloads, and hidden operational metadata.
 
-The output deliberately uses `sourceId`, not the registered Social `surfaceId`, and contains `fullSurfaceProjectionAllowed: false`.
+Managed media remains assigned to the separate `managed_media_metadata` surface with `notice_only` / `mixed_policy_review` disposition. Its notice projection and binary export remain unimplemented.
 
-## Managed-media disposition
+Received Social notifications remain permanently excluded. The retained notification source plan is non-implementable and is not queried by the complete Social repository.
 
-Decision `managed_media_notice_only` keeps profile avatars and workout-post media outside this source.
+## Snapshot, ordering, and bounds
 
-The profile `avatar_url`, `avatar_media_asset_id`, and post `media_asset_id` bindings map only to the separate registered `managed_media_metadata` notice surface. They do not cause this source to expose a raw URL, asset ID, public descriptor, object key, content hash, provider/model field, moderation/OCR signal, reviewer state, appeal, legal hold, cleanup, delivery, lease, or retention metadata.
+The complete source verifies an active authenticated owner and performs all reads in one read-only PostgreSQL `REPEATABLE READ` transaction.
 
-Missing, deleted, rejected, failed, or unavailable media does not block export of otherwise eligible non-media profile/post content. No internal identifier or raw URL is substituted.
+Deterministic source bounds are fail closed:
 
-The notice surface remains `mixed_policy_review`, and its projection implementation is still blocked. This decision does not add binary media or public notice text.
+- active authored workout posts: 1,000;
+- outgoing follows: 5,000;
+- current outgoing follow requests: 5,000;
+- outgoing blocks: 5,000;
+- eligible owner-authored reactions: 5,000;
+- eligible owner-authored comments: 5,000.
 
-Evidence: `docs/privacy/data-access-export-social-media-disposition.md`.
+Rows are ordered by creation timestamp and internal row ID, with follow requests also preserving their reviewed update timestamp. Exceeding a bound aborts the complete source; there is no silent truncation, independently committed pagination, or partial projection result.
 
-## Notification representation
+## Readable-target predicate
 
-Decision `notification_metadata_without_actor_or_target` does not add notifications to this source.
+Owner-authored reactions and comments are included only when, in the same snapshot:
 
-It defines only the maximum future notification shape:
+- the target workout post exists and is not soft deleted;
+- the target post is not moderation restricted;
+- the target author's Social profile exists and is not moderation restricted;
+- there is no block in either direction between the owner and target author;
+- a private target author is either the owner or currently followed by the owner.
 
-- closed notification type;
-- read timestamp;
-- creation timestamp.
+Historical visibility is not reconstructed. If the target is deleted, private and unfollowed, blocked, moderation restricted, or otherwise inaccessible, the action is omitted without exposing why.
 
-Actor and target representation are always omitted. No actor ID/profile data, post/comment ID, target content, dedupe key, or delivery metadata may be exposed. Actor or target deletion, blocking, privacy changes, or inaccessibility have no representation effect because those entities are absent.
+## Implementation evidence
 
-Received-notification disclosure and notification source implementation remain blocked.
+Source and projection:
 
-The separate source plan now defines active-owner/recipient selection, one read-only repeatable-read transaction, deterministic `created_at`/internal-ID ordering, internal tie-breaker exclusion, a 5,000-row fail-closed maximum, no silent truncation, closed type/target validation, and self-actor rejection. Deleted-owner, cross-user isolation, real overflow, and snapshot consistency remain future PostgreSQL evidence rather than implemented behavior.
+- `src/repositories/data-access-export-social-complete-records.ts`;
+- `src/repositories/data-access-export-social-complete-repository.ts`;
+- `src/privacy/data-access-export-social-complete-projection.ts`;
+- `src/privacy/data-access-export-social-audit.ts`.
 
-Evidence:
-
-- `docs/privacy/data-access-export-social-notification-disposition.md`;
-- `docs/privacy/data-access-export-social-notification-source-plan.md`.
-
-## Snapshot and transaction rules
-
-All owned-content reads occur in one read-only `REPEATABLE READ` PostgreSQL transaction after verifying that the authenticated owner exists and is not soft deleted.
-
-The source:
-
-- deterministically orders posts by creation timestamp and internal row ID while omitting that ID from output;
-- fails closed above 1,000 active authored posts;
-- requires snapshot version 1;
-- uses a strict parser that rejects unknown or malformed fields;
-- excludes missing and deleted owners;
-- excludes deleted posts;
-- returns `profile: null` when the active owner has no Social profile.
-
-The 1,000-post cap is a source-safety bound, not product pagination or legal-response policy.
-
-## Evidence
-
-Implementation and decisions:
-
-- `src/privacy/data-access-export-social-audit.ts`;
-- `src/privacy/data-access-export-social-media-disposition.ts`;
-- `src/privacy/data-access-export-social-notification-disposition.ts`;
-- `src/privacy/data-access-export-social-notification-source-plan.ts`;
-- `src/repositories/data-access-export-social-snapshot-parser.ts`;
-- `src/repositories/data-access-export-social-records.ts`;
-- `src/repositories/data-access-export-social-repository.ts`;
-- `src/privacy/data-access-export-social-projection.ts`.
+Policy/source-plan inputs remain in the focused Social disposition and source-plan files under `src/privacy/`.
 
 Tests:
 
+- `tests/data-access-export-social-complete-projection.test.ts`;
+- `tests/data-access-export-social-complete-postgres.test.ts`;
 - `tests/data-access-export-social-audit.test.ts`;
-- `tests/data-access-export-social-projection.test.ts`;
-- `tests/data-access-export-social-repository.test.ts`;
-- `tests/data-access-export-social-safety.test.ts`;
 - `tests/data-access-export-projection-registry-alignment.test.ts`.
 
-PostgreSQL evidence covers owner and cross-user isolation, deleted owners and posts, strict snapshot failure, actual post-bound overflow, internal-field exclusion, raw-avatar exclusion, and one repeatable-read snapshot across profile and post reads.
+PostgreSQL evidence covers active/missing/deleted owners, owner/cross-user and incoming-edge isolation, public/private/current-follow visibility, block and moderation exclusions, deleted targets, internal/secret-field non-disclosure, and fail-closed relationship/comment/reaction overflow. Existing owned-content PostgreSQL evidence covers strict workout-snapshot parsing, authored-post overflow, and repeatable-read snapshot consistency for the profile/post subset.
 
-## Remaining Social blockers
+`Backend PostgreSQL CI` explicitly executes the complete Social PostgreSQL evidence test.
 
-The complete registered Social surface remains blocked on:
+## Implementation versus product availability
 
-- counterpart identity representation;
-- incoming third-party relationship and activity disclosure, including whether minimized notification metadata is included at all;
-- outgoing block counterpart representation while permanently excluding incoming blocks;
-- target representation for authored comments and reactions;
-- deleted, blocked, private, and inaccessible target semantics where target data exists;
-- deterministic bounds and snapshot semantics for the remaining graph/action tables.
+Decision `complete_social_projection_implemented_with_postgresql_evidence` allows the reviewed complete Social source/projection to exist and be counted as an implemented candidate projection.
 
-Managed media is conservatively assigned to a separate notice-only mixed-policy surface. Notification actor/target representation and notification-specific source-plan semantics are resolved. These decisions do not authorize notification disclosure or a new source.
+This is **not** route or product activation:
 
-No graph, action, received-activity, notification, or media source may be added to this output merely because own profile and own posts are bounded.
-
-## Authorization boundary
-
-This source remains disconnected from export preparation and optional route composition. It does not authorize route activation, registered-surface assembly, notification disclosure, managed-media notice/binary implementation, archive generation, audit persistence, secure delivery, mobile integration, deployment, or production use.
+- default `createApp()` still does not compose the optional data-access route;
+- the optional `/v1/privacy/data-access/export/prepare` boundary remains fail closed and returns only `DATA_EXPORT_NOT_AVAILABLE` after its existing checks;
+- preparation does not invoke this projection;
+- multi-surface assembly, export audit persistence, archive generation, secure delivery, mobile UI, public policy wording, managed-media notice/binary export, deployment, and production execution remain separate reviewed work.
