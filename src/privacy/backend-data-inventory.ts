@@ -58,7 +58,10 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
   },
   {
     id: 'data_access_export_controls',
-    tables: ['data_access_export_attempt_limits', 'data_access_export_requests'],
+    tables: [
+      'data_access_export_attempt_limits',
+      'data_access_export_requests',
+    ],
     category: 'privacy_request_abuse_and_audit_controls',
     contains:
       'Authenticated account ID, bounded rate-limit policy/window state, opaque export request reference, versioned selected-surface metadata, SHA-256 request fingerprint, optional account-scoped idempotency-key hash and reverification timestamp. Passwords, raw idempotency keys, reusable authorization proofs, sessions, tokens, projection payloads and archive contents are not stored.',
