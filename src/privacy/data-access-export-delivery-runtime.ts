@@ -236,7 +236,7 @@ export class DataAccessExportDeliveryRuntimeService {
         body: delivered.body,
       };
     }
-    if (delivered.code === 'grant_not_authorized') {
+    if (delivered.code === 'delivery_not_authorized') {
       return { status: 'not_authorized' };
     }
     return { status: 'unavailable' };
