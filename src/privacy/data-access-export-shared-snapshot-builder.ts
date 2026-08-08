@@ -13,11 +13,12 @@ export type DataAccessExportSnapshotProjectionLoaderFactory = (
   snapshotDb: RepositoryDb,
 ) => DataAccessExportProjectionLoaders;
 
-export const createSharedSnapshotDataAccessExportArtifactBuilder = (input: {
-  db: Database;
-  createProjectionLoaders: DataAccessExportSnapshotProjectionLoaderFactory;
-  maxSerializedBytes?: number | undefined;
-}) =>
+export const createSharedSnapshotDataAccessExportArtifactBuilder =
+  (input: {
+    db: Database;
+    createProjectionLoaders: DataAccessExportSnapshotProjectionLoaderFactory;
+    maxSerializedBytes?: number | undefined;
+  }) =>
   async (request: {
     authenticatedUserId: string;
     requestReference: string;
