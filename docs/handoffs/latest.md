@@ -5,8 +5,8 @@ Updated: 2026-08-08
 ## Checkpoint
 
 - Backend repo: `ivangemini/smart-fitness-backend`.
-- Backend `main` before the current package: `47fe21a84cfea788bb5f3d77a670fcf306b287c9` (PR #203).
-- Current package: PR #204 — snapshot-ready committed-artifact builder seam.
+- Backend `main` before the current package: `e5664bf85dab929d6828956e29802d242d00332b` (PR #204).
+- Current package: PR #205 — transaction-aware export source repositories.
 - Mobile has independent active work; do not use mobile branch state as backend truth.
 - Git history, code, migrations and tests override stale handoff prose.
 
@@ -24,61 +24,42 @@ No deployment, production migration execution, provider selection/credentials, r
 8. PR #200 committed request as sole generation authority;
 9. PR #201 response-loss-safe private-storage convergence;
 10. PR #202 optional post-audit `/prepare` → convergence composition using only authenticated owner + persistence-owned committed request reference;
-11. PR #203 real generation runtime dependency factory, merged as `47fe21a84cfea788bb5f3d77a670fcf306b287c9`.
+11. PR #203 real generation runtime dependency factory, merge `47fe21a84cfea788bb5f3d77a670fcf306b287c9`;
+12. PR #204 snapshot-ready committed-artifact builder seam, merge `e5664bf85dab929d6828956e29802d242d00332b`.
 
-## PR #203 baseline
+## Current PR #205
 
-The source-only factory composes:
+PR #205 removes the nested-transaction blocker for a real cross-surface snapshot.
 
-```text
-Database
-→ DataAccessExportRequestRepository
-→ seven bounded owner-scoped projection repositories
-→ seven pure projection functions
-→ DataAccessExportDeliveryRepository
-+ explicitly supplied PrivateObjectStorageProvider
-→ convergeCommittedDataAccessExportStorage
-→ sanitized PreparedDataAccessExportConvergence
-```
-
-It selects no provider, performs no constructor-time DB/storage work and remains absent from the default server path.
-
-## Current PR #204
-
-PR #204 adds an injectable committed-artifact builder seam to storage convergence while preserving the existing request-reader + loader path as the default.
-
-The purpose is architectural isolation:
+`DataAccessExportRepositoryBase` now owns the export read transaction shell:
 
 ```text
-shared-snapshot builder (future)
-        ↓
-DataAccessExportCommittedArtifactBuildResult
-        ↓
-existing durable artifact / storage convergence state machine
+managed (default)
+→ open transaction
+→ SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY
+→ existing source query body
+
+existing_snapshot
+→ reuse supplied RepositoryDb directly
+→ existing source query body
 ```
 
-Important invariants:
+All seven candidate source repositories use this base. Their SQL bodies, owner filters, ordering, bounds, normalization checks and record contracts are intentionally unchanged.
 
-- exactly one build dependency form is accepted: injected `artifactBuilder` **or** existing `requests + loaders`;
-- the builder receives only trimmed authenticated user ID + committed request reference;
-- existing default behavior still calls `buildCommittedDataAccessExportArtifact()`;
-- a thrown builder error becomes retryable `artifact_build_blocked`;
-- builder failure occurs before artifact persistence, PUT or DELETE;
-- lifecycle validation, one-artifact identity, storage preflight, hash verification, response-loss recovery and availability CAS are not duplicated or weakened.
+### Evidence
 
-## Snapshot finding
+- unit test: managed mode opens/configures the transaction;
+- unit test: `existing_snapshot` performs no nested `transaction()` call;
+- PostgreSQL test: a real outer repeatable-read/read-only transaction supplies a transaction-scoped DB with nested `transaction()` replaced by a throwing trap; `DataAccessExportProfileRepository` still loads the owner data successfully;
+- the PostgreSQL test is wired permanently into `.github/workflows/postgres-ci.yml`.
 
-Current projection repositories each create their own `REPEATABLE READ READ ONLY` transaction. That is per-surface consistency, not one cross-surface snapshot.
-
-Do **not** solve this by simply wrapping the existing loaders in an outer transaction: the source methods themselves unconditionally call `transaction()` and `SET TRANSACTION`, so nested transaction/savepoint behavior would be the wrong trust boundary.
-
-`BaseRepository` already accepts `RepositoryDb`, which provides a clean direction: add transaction-aware export source reads that can execute directly on a supplied transaction, then instantiate/use all selected sources inside one outer repeatable-read read-only snapshot.
+This proves source repositories can now participate in one caller-owned database snapshot. PR #205 does not itself create the shared multi-surface artifact transaction yet.
 
 ## Current fail-closed product state
 
 - `src/app/server.ts` still calls `createApp({ config })` without export route composition;
-- PR #203 runtime and PR #204 builder seam are not instantiated by the default server;
-- production delivery enablement is rejected by configuration;
+- the generation runtime, builder seam and snapshot-aware source mode are not instantiated by the default server;
+- production delivery enablement remains rejected by configuration;
 - no production storage environment/credentials are activated;
 - no cleanup scheduler/worker is deployed;
 - no mobile export UI is enabled;
@@ -86,35 +67,32 @@ Do **not** solve this by simply wrapping the existing loaders in an outer transa
 
 Source completeness must not be described as product/production availability.
 
-## Validation required for #204
+## Validation required for #205
 
-Require exact-head Backend CI success for:
+Require exact-head success for:
 
-- lint;
-- Prettier;
-- TypeScript build;
-- production configuration validation;
-- full non-DB Vitest suite;
-- focused artifact-builder seam tests;
+- Backend CI: lint, Prettier, TypeScript build, production configuration validation and full non-DB suite;
+- Backend PostgreSQL CI: migration apply/idempotency, live snapshot-reuse evidence, existing Social regression suite and existing Sync regression suite;
 - no unresolved review threads.
 
-PR #204 changes no schema or migration.
+PR #205 changes no database schema or migration.
 
 ## Next safe source boundary
 
-After #204 merges, implement one shared PostgreSQL snapshot behind the new artifact-builder seam.
+After #205 merges, implement the shared-snapshot committed-artifact builder behind PR #204.
 
 Requirements:
 
-1. one outer `REPEATABLE READ READ ONLY` transaction owns committed-request validation and all selected projection reads;
-2. selected source readers execute directly on the supplied transaction rather than opening nested transactions;
-3. only committed-request-selected surfaces execute;
-4. existing row bounds, pure projections, audited assembly, 8 MiB ceiling and deterministic artifact serialization are reused;
-5. PostgreSQL concurrency evidence proves a write committed after snapshot establishment cannot create a mixed old/new cross-surface artifact;
-6. storage/lifecycle retry and response-loss logic stays outside the snapshot builder and remains unchanged;
-7. no default-server/provider/product activation is introduced.
+1. one outer PostgreSQL `REPEATABLE READ READ ONLY` transaction starts before committed-request validation;
+2. owner-scoped committed request is read inside that transaction;
+3. only committed-request-selected repositories are instantiated in `existing_snapshot` mode over the same transaction;
+4. selected reads feed the existing pure projections and deterministic assembly/artifact serializer;
+5. existing per-surface row ceilings and global 8 MiB artifact ceiling remain enforced;
+6. PostgreSQL concurrency evidence proves a write committed after snapshot establishment cannot create a mixed old/new cross-surface artifact;
+7. the builder is injected through PR #204, leaving storage/lifecycle response-loss convergence outside the read snapshot;
+8. no default-server/provider/product activation is introduced.
 
-After that, review retry determinism before durable artifact creation, durable terminal generation-failure semantics and cleanup-worker composition as separate packages.
+After shared-snapshot semantics are proven, handle retry determinism before first durable artifact creation, durable terminal generation-failure semantics and cleanup-worker composition as separate packages.
 
 ## Prohibited implicit actions
 
