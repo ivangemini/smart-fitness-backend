@@ -245,7 +245,7 @@ export const socialMediaAssets = pgTable(
     ),
     check(
       'social_media_assets_type_check',
-      sql`${table.assetType} in ('avatar', 'workout_post_image')`,
+      sql`${table.assetType} in ('avatar', 'workout_post_image', 'story_image')`,
     ),
     check(
       'social_media_assets_state_check',
@@ -432,7 +432,7 @@ export const socialMediaAssets = pgTable(
             and (${table.publicDescriptor}->'variants') - array['avatar_64', 'avatar_128', 'avatar_256', 'avatar_512'] = '{}'::jsonb
           )
           or (
-            ${table.assetType} = 'workout_post_image'
+            ${table.assetType} in ('workout_post_image', 'story_image')
             and (${table.publicDescriptor}->'variants') ?& array['post_320', 'post_640', 'post_1080', 'post_1440']
             and (${table.publicDescriptor}->'variants') - array['post_320', 'post_640', 'post_1080', 'post_1440'] = '{}'::jsonb
           )
