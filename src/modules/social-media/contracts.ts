@@ -6,6 +6,7 @@ export const SOCIAL_MEDIA_PUBLIC_DESCRIPTOR_VERSION = 1 as const;
 export const SOCIAL_MEDIA_ASSET_TYPES = [
   'avatar',
   'workout_post_image',
+  'story_image',
 ] as const;
 export type SocialMediaAssetType = (typeof SOCIAL_MEDIA_ASSET_TYPES)[number];
 
