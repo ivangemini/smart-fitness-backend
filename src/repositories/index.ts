@@ -107,6 +107,12 @@ export type {
   SocialReportWorkoutCommentTarget,
   SocialReportWorkoutPostTarget,
 } from './social-report-repository.js';
+export { SocialStoryRepository } from './social-story-repository.js';
+export type {
+  CreateSocialStoryRowInput,
+  SocialStoryCursor,
+  SocialStoryFeedRow,
+} from './social-story-repository.js';
 export { SocialWorkoutCommentRepository } from './social-workout-comment-repository.js';
 export type {
   CreateSocialWorkoutCommentInput,
