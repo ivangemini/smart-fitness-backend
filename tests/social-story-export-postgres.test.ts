@@ -6,14 +6,21 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createDatabase } from '../src/db/client.js';
 import { ValidationRepositoryError } from '../src/lib/repository-errors.js';
-import { projectDataAccessExportSocial } from '../src/privacy/data-access-export-social-complete-projection.js';
+import {
+  projectDataAccessExportSocial,
+} from '../src/privacy/data-access-export-social-complete-projection.js';
 import {
   DATA_ACCESS_EXPORT_MAX_SOCIAL_STORIES,
   DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_VIEWS,
 } from '../src/repositories/data-access-export-social-complete-records.js';
-import { DataAccessExportSocialCompleteRepository } from '../src/repositories/data-access-export-social-complete-repository.js';
+import {
+  DataAccessExportSocialCompleteRepository,
+} from '../src/repositories/data-access-export-social-complete-repository.js';
 import { socialMediaAssets } from '../src/schema/social-media-assets.js';
-import { socialStories, socialStoryViews } from '../src/schema/social-stories.js';
+import {
+  socialStories,
+  socialStoryViews,
+} from '../src/schema/social-stories.js';
 import { users } from '../src/schema/users.js';
 
 const baseDatabaseUrl = process.env.DATABASE_URL;
