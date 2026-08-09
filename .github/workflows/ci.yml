@@ -21,7 +21,9 @@ concurrency:
 
 jobs:
   validate:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'Merge pull request #'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -35,6 +37,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+
+      - name: Enforce permanent workflow allowlist
+        run: node scripts/check-workflow-policy.mjs
 
       - name: Install dependencies
         run: npm ci
