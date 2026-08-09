@@ -253,6 +253,8 @@ export const DATA_ACCESS_EXPORT_TABLE_POLICIES: readonly DataAccessExportTablePo
       ),
     ),
     ...[
+      'social_stories',
+      'social_story_views',
       'social_workout_posts',
       'social_workout_reactions',
       'social_workout_comments',
@@ -264,7 +266,11 @@ export const DATA_ACCESS_EXPORT_TABLE_POLICIES: readonly DataAccessExportTablePo
         'social_relationships_and_account_activity',
         'candidate_export',
         'authenticated_user',
-        ['other_users_private_fields', 'internal_delivery_metadata'],
+        [
+          'other_users_private_fields',
+          'internal_delivery_metadata',
+          'internal_ownership_ids',
+        ],
       ),
     ),
     tablePolicy(
