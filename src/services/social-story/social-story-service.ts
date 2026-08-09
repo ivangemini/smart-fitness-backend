@@ -3,9 +3,12 @@ import {
   socialMediaPublicDescriptorSchema,
   type SocialMediaPublicDescriptor,
 } from '../../modules/social-media/contracts.js';
-import { createRepositoryLayer, type RepositoryLayer } from '../../repositories/index.js';
-import type { SocialProfileRow } from '../../schema/social-profiles.js';
+import {
+  createRepositoryLayer,
+  type RepositoryLayer,
+} from '../../repositories/index.js';
 import type { SocialStoryFeedRow } from '../../repositories/social-story-repository.js';
+import type { SocialProfileRow } from '../../schema/social-profiles.js';
 import {
   toSocialProfileDto,
   type SocialProfileDto,
@@ -62,7 +65,10 @@ export type SocialStoryServiceOptions = {
 };
 
 export type SocialStoryService = {
-  create(userId: string, input: CreateSocialStoryInput): Promise<SocialStoryDto>;
+  create(
+    userId: string,
+    input: CreateSocialStoryInput,
+  ): Promise<SocialStoryDto>;
   get(viewerUserId: string, storyId: string): Promise<SocialStoryDto>;
   listHome(
     viewerUserId: string,
@@ -137,36 +143,43 @@ export const createSocialStoryService = (
           replay.id,
           currentTime,
         );
-        if (!visible) throw new SocialStoryServiceError('SOCIAL_STORY_NOT_FOUND');
+        if (!visible) {
+          throw new SocialStoryServiceError('SOCIAL_STORY_NOT_FOUND');
+        }
         return toDto(visible);
       }
 
-      const story = await repositories.runInTransaction(async (transaction) => {
-        const concurrent = await transaction.socialStories.getByIdempotencyKey(
-          userId,
-          input.idempotencyKey,
-        );
-        if (concurrent) {
-          if (concurrent.mediaAssetId !== input.image.assetId) {
-            throw new SocialStoryServiceError(
-              'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE',
+      const story = await repositories.runInTransaction(
+        async (transaction) => {
+          const concurrent =
+            await transaction.socialStories.getByIdempotencyKey(
+              userId,
+              input.idempotencyKey,
             );
+          if (concurrent) {
+            if (concurrent.mediaAssetId !== input.image.assetId) {
+              throw new SocialStoryServiceError(
+                'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE',
+              );
+            }
+            return concurrent;
           }
-          return concurrent;
-        }
-        const media = await requireAttachableStoryMedia(
-          transaction,
-          userId,
-          input.image,
-        );
-        return transaction.socialStories.create({
-          userId,
-          mediaAssetId: media.id,
-          idempotencyKey: input.idempotencyKey,
-          createdAt: currentTime,
-          expiresAt: new Date(currentTime.getTime() + SOCIAL_STORY_LIFETIME_MS),
-        });
-      });
+          const media = await requireAttachableStoryMedia(
+            transaction,
+            userId,
+            input.image,
+          );
+          return transaction.socialStories.create({
+            userId,
+            mediaAssetId: media.id,
+            idempotencyKey: input.idempotencyKey,
+            createdAt: currentTime,
+            expiresAt: new Date(
+              currentTime.getTime() + SOCIAL_STORY_LIFETIME_MS,
+            ),
+          });
+        },
+      );
       const visible = await repositories.socialStories.getActiveForViewer(
         userId,
         story.id,
@@ -224,13 +237,20 @@ export const createSocialStoryService = (
     },
 
     async deleteOwn(userId, storyId) {
-      const deleted = await repositories.runInTransaction(async (transaction) => {
-        const story = await transaction.socialStories.getOwnedById(storyId, userId);
-        if (!story) return false;
-        await deleteAttachedStoryMedia(transaction, story, now());
-        return transaction.socialStories.softDeleteOwned(storyId, userId);
-      });
-      if (!deleted) throw new SocialStoryServiceError('SOCIAL_STORY_NOT_FOUND');
+      const deleted = await repositories.runInTransaction(
+        async (transaction) => {
+          const story = await transaction.socialStories.getOwnedById(
+            storyId,
+            userId,
+          );
+          if (!story) return false;
+          await deleteAttachedStoryMedia(transaction, story, now());
+          return transaction.socialStories.softDeleteOwned(storyId, userId);
+        },
+      );
+      if (!deleted) {
+        throw new SocialStoryServiceError('SOCIAL_STORY_NOT_FOUND');
+      }
     },
   };
 };
