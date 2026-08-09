@@ -30,6 +30,7 @@ import {
   socialRelationshipListQuerySchema,
   upsertSocialProfileBodySchema,
 } from './schemas.js';
+import { registerSocialStoryRoutes } from './story-routes.js';
 import { registerSocialWorkoutPostRoutes } from './workout-post-routes.js';
 import { createSocialWriteRateLimitPreHandler } from './write-rate-limit.js';
 
@@ -374,6 +375,7 @@ export const registerSocialRoutes = (
       : {}),
   });
   registerSocialNotificationRoutes(app);
+  registerSocialStoryRoutes(app);
   registerSocialWorkoutPostRoutes(app, {
     ...(options.contentModerationProvider
       ? { contentModerationProvider: options.contentModerationProvider }
