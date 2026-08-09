@@ -61,6 +61,8 @@ const createProjectionSources = (): DataAccessExportProjectionSources => ({
     loadForUser: vi.fn(async () => ({
       profile: null,
       authoredPosts: [],
+      authoredStories: [],
+      storyViews: [],
       outgoingFollows: [],
       outgoingFollowRequests: [],
       outgoingBlocks: [],
