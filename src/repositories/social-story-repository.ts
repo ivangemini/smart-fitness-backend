@@ -42,24 +42,9 @@ export type SocialStoryCursor = {
 export type SocialStoryFeedRow = {
   story: SocialStoryRow;
   author: SocialProfileRow;
-  image: SocialMediaPublicDescriptor;
+  image: SocialMediaPublicDescriptor | null;
   viewedAt: Date | null;
 };
-
-const visibleToViewer = (viewerUserId: string) =>
-  or(
-    eq(socialStories.userId, viewerUserId),
-    exists(
-      socialFollows
-        .select({ id: socialFollows.id })
-        .where(
-          and(
-            eq(socialFollows.followerUserId, viewerUserId),
-            eq(socialFollows.followedUserId, socialStories.userId),
-          ),
-        ),
-    ),
-  );
 
 export class SocialStoryRepository extends BaseRepository {
   async getOwnedById(
@@ -139,13 +124,40 @@ export class SocialStoryRepository extends BaseRepository {
     now: Date,
   ): Promise<SocialStoryFeedRow | null> {
     return this.execute(async () => {
-      const [row] = await this.baseViewerQuery(viewerUserId)
+      const [row] = await this.db
+        .select({
+          story: socialStories,
+          author: socialProfiles,
+          image: socialMediaAssets.publicDescriptor,
+          viewedAt: socialStoryViews.viewedAt,
+        })
+        .from(socialStories)
+        .innerJoin(
+          socialProfiles,
+          eq(socialProfiles.userId, socialStories.userId),
+        )
+        .innerJoin(
+          socialMediaAssets,
+          and(
+            eq(socialMediaAssets.id, socialStories.mediaAssetId),
+            eq(socialMediaAssets.assetType, 'story_image'),
+            eq(socialMediaAssets.state, 'approved'),
+            isNotNull(socialMediaAssets.publicDescriptor),
+          ),
+        )
+        .leftJoin(
+          socialStoryViews,
+          and(
+            eq(socialStoryViews.storyId, socialStories.id),
+            eq(socialStoryViews.viewerUserId, viewerUserId),
+          ),
+        )
         .where(
           and(
             eq(socialStories.id, storyId),
             isNull(socialStories.deletedAt),
             gt(socialStories.expiresAt, now),
-            visibleToViewer(viewerUserId),
+            this.visibleToViewer(viewerUserId),
             profileIsNotModerationRestricted(this.db, socialStories.userId),
             this.notBlocked(viewerUserId),
           ),
@@ -165,7 +177,7 @@ export class SocialStoryRepository extends BaseRepository {
       const conditions = [
         isNull(socialStories.deletedAt),
         gt(socialStories.expiresAt, now),
-        visibleToViewer(viewerUserId)!,
+        this.visibleToViewer(viewerUserId),
         profileIsNotModerationRestricted(this.db, socialStories.userId),
         this.notBlocked(viewerUserId),
       ];
@@ -180,7 +192,34 @@ export class SocialStoryRepository extends BaseRepository {
           )!,
         );
       }
-      return this.baseViewerQuery(viewerUserId)
+      return this.db
+        .select({
+          story: socialStories,
+          author: socialProfiles,
+          image: socialMediaAssets.publicDescriptor,
+          viewedAt: socialStoryViews.viewedAt,
+        })
+        .from(socialStories)
+        .innerJoin(
+          socialProfiles,
+          eq(socialProfiles.userId, socialStories.userId),
+        )
+        .innerJoin(
+          socialMediaAssets,
+          and(
+            eq(socialMediaAssets.id, socialStories.mediaAssetId),
+            eq(socialMediaAssets.assetType, 'story_image'),
+            eq(socialMediaAssets.state, 'approved'),
+            isNotNull(socialMediaAssets.publicDescriptor),
+          ),
+        )
+        .leftJoin(
+          socialStoryViews,
+          and(
+            eq(socialStoryViews.storyId, socialStories.id),
+            eq(socialStoryViews.viewerUserId, viewerUserId),
+          ),
+        )
         .where(and(...conditions))
         .orderBy(desc(socialStories.createdAt), desc(socialStories.id))
         .limit(limit);
@@ -219,37 +258,21 @@ export class SocialStoryRepository extends BaseRepository {
     }, 'Failed to delete owned social story');
   }
 
-  private baseViewerQuery(viewerUserId: string) {
-    return this.db
-      .select({
-        story: socialStories,
-        author: socialProfiles,
-        image: socialMediaAssets.publicDescriptor,
-        viewedAt: socialStoryViews.viewedAt,
-      })
-      .from(socialStories)
-      .innerJoin(
-        socialProfiles,
-        eq(socialProfiles.userId, socialStories.userId),
-      )
-      .innerJoin(
-        socialMediaAssets,
-        and(
-          eq(socialMediaAssets.id, socialStories.mediaAssetId),
-          eq(socialMediaAssets.assetType, 'story_image'),
-          eq(socialMediaAssets.state, 'approved'),
-          isNotNull(socialMediaAssets.publicDescriptor),
-        ),
-      )
-      .leftJoin(
-        socialStoryViews,
-        and(
-          eq(socialStoryViews.storyId, socialStories.id),
-          eq(socialStoryViews.viewerUserId, viewerUserId),
-        ),
-      ) as unknown as {
-      where: (...args: any[]) => any;
-    };
+  private visibleToViewer(viewerUserId: string) {
+    return or(
+      eq(socialStories.userId, viewerUserId),
+      exists(
+        this.db
+          .select({ id: socialFollows.id })
+          .from(socialFollows)
+          .where(
+            and(
+              eq(socialFollows.followerUserId, viewerUserId),
+              eq(socialFollows.followedUserId, socialStories.userId),
+            ),
+          ),
+      ),
+    )!;
   }
 
   private notBlocked(viewerUserId: string) {
