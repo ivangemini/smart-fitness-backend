@@ -149,37 +149,32 @@ export const createSocialStoryService = (
         return toDto(visible);
       }
 
-      const story = await repositories.runInTransaction(
-        async (transaction) => {
-          const concurrent =
-            await transaction.socialStories.getByIdempotencyKey(
-              userId,
-              input.idempotencyKey,
+      const story = await repositories.runInTransaction(async (transaction) => {
+        const concurrent = await transaction.socialStories.getByIdempotencyKey(
+          userId,
+          input.idempotencyKey,
+        );
+        if (concurrent) {
+          if (concurrent.mediaAssetId !== input.image.assetId) {
+            throw new SocialStoryServiceError(
+              'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE',
             );
-          if (concurrent) {
-            if (concurrent.mediaAssetId !== input.image.assetId) {
-              throw new SocialStoryServiceError(
-                'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE',
-              );
-            }
-            return concurrent;
           }
-          const media = await requireAttachableStoryMedia(
-            transaction,
-            userId,
-            input.image,
-          );
-          return transaction.socialStories.create({
-            userId,
-            mediaAssetId: media.id,
-            idempotencyKey: input.idempotencyKey,
-            createdAt: currentTime,
-            expiresAt: new Date(
-              currentTime.getTime() + SOCIAL_STORY_LIFETIME_MS,
-            ),
-          });
-        },
-      );
+          return concurrent;
+        }
+        const media = await requireAttachableStoryMedia(
+          transaction,
+          userId,
+          input.image,
+        );
+        return transaction.socialStories.create({
+          userId,
+          mediaAssetId: media.id,
+          idempotencyKey: input.idempotencyKey,
+          createdAt: currentTime,
+          expiresAt: new Date(currentTime.getTime() + SOCIAL_STORY_LIFETIME_MS),
+        });
+      });
       const visible = await repositories.socialStories.getActiveForViewer(
         userId,
         story.id,
