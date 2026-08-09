@@ -48,6 +48,7 @@ const toLease = (
   const asset = stagingManagedMediaAssetResultSchema.parse(response);
   if (
     asset.assetId !== assetId ||
+    (asset.assetType !== 'avatar' && asset.assetType !== 'workout_post_image') ||
     asset.state !== 'quarantined' ||
     asset.source === null ||
     asset.publicDescriptor !== null
