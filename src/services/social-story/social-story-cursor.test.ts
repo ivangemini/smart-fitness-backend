@@ -28,8 +28,9 @@ describe('social story cursor', () => {
     expect(decodeSocialStoryCursor('not-base64-json')).toBeNull();
     expect(
       decodeSocialStoryCursor(
-        Buffer.from(JSON.stringify({ createdAt: 'not-a-date', id: row.id }))
-          .toString('base64url'),
+        Buffer.from(
+          JSON.stringify({ createdAt: 'not-a-date', id: row.id }),
+        ).toString('base64url'),
       ),
     ).toBeNull();
     expect(decodeSocialStoryCursor(undefined)).toBeUndefined();
