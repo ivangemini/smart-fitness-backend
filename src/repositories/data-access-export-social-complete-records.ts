@@ -1,5 +1,8 @@
 import type { ParsedSocialWorkoutSnapshot } from './data-access-export-social-snapshot-parser.js';
 
+export const DATA_ACCESS_EXPORT_MAX_SOCIAL_STORIES = 1_000 as const;
+export const DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_VIEWS = 5_000 as const;
+
 export type DataAccessExportSocialProfileRecord = {
   username: string;
   displayName: string;
@@ -13,6 +16,15 @@ export type DataAccessExportSocialPostRecord = {
   snapshot: ParsedSocialWorkoutSnapshot;
   caption: string | null;
   createdAt: Date;
+};
+
+export type DataAccessExportSocialStoryRecord = {
+  createdAt: Date;
+  expiresAt: Date;
+};
+
+export type DataAccessExportSocialStoryViewRecord = {
+  viewedAt: Date;
 };
 
 export type DataAccessExportSocialFollowRecord = {
@@ -40,6 +52,8 @@ export type DataAccessExportSocialCommentRecord = {
 export type DataAccessExportSocialCompleteRecords = {
   profile: DataAccessExportSocialProfileRecord;
   authoredPosts: readonly DataAccessExportSocialPostRecord[];
+  authoredStories: readonly DataAccessExportSocialStoryRecord[];
+  storyViews: readonly DataAccessExportSocialStoryViewRecord[];
   outgoingFollows: readonly DataAccessExportSocialFollowRecord[];
   outgoingFollowRequests: readonly DataAccessExportSocialFollowRequestRecord[];
   outgoingBlocks: readonly DataAccessExportSocialBlockRecord[];
