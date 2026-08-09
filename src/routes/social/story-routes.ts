@@ -33,7 +33,11 @@ const rethrowStoryError = (error: unknown): never => {
     if (error.code === 'SOCIAL_STORY_MEDIA_NOT_FOUND') {
       throw new AppError(404, error.code, 'Managed story image was not found');
     }
-    throw new AppError(409, error.code, 'Managed story image is not attachable');
+    throw new AppError(
+      409,
+      error.code,
+      'Managed story image is not attachable',
+    );
   }
   if (error instanceof SocialStoryServiceError) {
     if (error.code === 'SOCIAL_PROFILE_REQUIRED') {
@@ -81,21 +85,25 @@ export const registerSocialStoryRoutes = (app: FastifyInstance): void => {
     },
   );
 
-  app.get('/v1/social/stories', { preHandler: requireAuth }, async (request) => {
-    const userId = requireUserId(request);
-    const query = socialStoryListQuerySchema.parse(request.query);
-    try {
-      return await createSocialStoryService(getDb(request.server)).listHome(
-        userId,
-        {
-          limit: query.limit,
-          ...(query.cursor !== undefined ? { cursor: query.cursor } : {}),
-        },
-      );
-    } catch (error) {
-      return rethrowStoryError(error);
-    }
-  });
+  app.get(
+    '/v1/social/stories',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      const query = socialStoryListQuerySchema.parse(request.query);
+      try {
+        return await createSocialStoryService(getDb(request.server)).listHome(
+          userId,
+          {
+            limit: query.limit,
+            ...(query.cursor !== undefined ? { cursor: query.cursor } : {}),
+          },
+        );
+      } catch (error) {
+        return rethrowStoryError(error);
+      }
+    },
+  );
 
   app.get(
     '/v1/social/stories/:storyId',
