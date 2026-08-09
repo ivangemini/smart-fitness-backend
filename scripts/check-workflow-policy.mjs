@@ -17,8 +17,12 @@ const workflowFiles = entries
   .map((entry) => entry.name)
   .sort();
 
-const unexpected = workflowFiles.filter((file) => !allowedWorkflows.includes(file));
-const missing = allowedWorkflows.filter((file) => !workflowFiles.includes(file));
+const unexpected = workflowFiles.filter(
+  (file) => !allowedWorkflows.includes(file),
+);
+const missing = allowedWorkflows.filter(
+  (file) => !workflowFiles.includes(file),
+);
 
 if (unexpected.length > 0 || missing.length > 0) {
   console.error('GitHub Actions workflow policy violation.');
@@ -37,4 +41,6 @@ if (unexpected.length > 0 || missing.length > 0) {
   process.exit(1);
 }
 
-console.log(`Workflow policy OK: ${workflowFiles.length} permanent workflow files.`);
+console.log(
+  `Workflow policy OK: ${workflowFiles.length} permanent workflow files.`,
+);
