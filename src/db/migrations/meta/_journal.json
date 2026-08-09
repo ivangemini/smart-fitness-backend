@@ -288,6 +288,13 @@
       "when": 1786227000000,
       "tag": "0040_data_access_export_terminal_failure_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1786286400000,
+      "tag": "0041_social_stories",
+      "breakpoints": true
     }
   ]
 }

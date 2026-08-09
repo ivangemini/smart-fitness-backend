@@ -22,7 +22,7 @@ export type StagingManagedMediaModerationRecoveryStepId =
 
 export type StagingManagedMediaExpiredProcessingLease = {
   assetId: string;
-  assetType: 'avatar' | 'workout_post_image';
+  assetType: 'avatar' | 'workout_post_image' | 'story_image';
   stateVersion: number;
 };
 
@@ -73,7 +73,7 @@ export class StagingManagedMediaModerationRecoveryError extends Error {
 const leaseSchema = z
   .object({
     assetId: z.string().uuid(),
-    assetType: z.enum(['avatar', 'workout_post_image']),
+    assetType: z.enum(['avatar', 'workout_post_image', 'story_image']),
     stateVersion: z.number().int().positive(),
   })
   .strict();

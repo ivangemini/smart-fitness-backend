@@ -10,6 +10,8 @@ describe('complete Social data-access export projection', () => {
   it('serializes only reviewed owner-facing fields', () => {
     const createdAt = new Date('2026-08-08T00:00:00.000Z');
     const updatedAt = new Date('2026-08-08T00:01:00.000Z');
+    const expiresAt = new Date('2026-08-09T00:00:00.000Z');
+    const viewedAt = new Date('2026-08-08T00:02:00.000Z');
     const projection = projectDataAccessExportSocial({
       profile: {
         username: 'owner_user',
@@ -26,6 +28,8 @@ describe('complete Social data-access export projection', () => {
           createdAt,
         },
       ],
+      authoredStories: [{ createdAt, expiresAt }],
+      storyViews: [{ viewedAt }],
       outgoingFollows: [{ createdAt }],
       outgoingFollowRequests: [{ createdAt, updatedAt }],
       outgoingBlocks: [{ createdAt }],
@@ -51,6 +55,13 @@ describe('complete Social data-access export projection', () => {
           createdAt: createdAt.toISOString(),
         },
       ],
+      authoredStories: [
+        {
+          createdAt: createdAt.toISOString(),
+          expiresAt: expiresAt.toISOString(),
+        },
+      ],
+      storyViews: [{ viewedAt: viewedAt.toISOString() }],
       outgoingFollows: [
         { direction: 'outgoing', createdAt: createdAt.toISOString() },
       ],
@@ -68,7 +79,7 @@ describe('complete Social data-access export projection', () => {
       ],
     });
     expect(JSON.stringify(projection)).not.toMatch(
-      /userId|postId|idempotency|counterpart|avatar|mediaAsset|target/i,
+      /userId|postId|storyId|idempotency|counterpart|avatar|mediaAsset|target/i,
     );
   });
 });

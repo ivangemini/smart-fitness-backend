@@ -113,6 +113,8 @@ jobs:
           tests/social-follow-graph.test.ts
           tests/social-profile-relationship-visibility.test.ts
           tests/social-relationship-lists.test.ts
+          tests/social-stories.test.ts
+          tests/social-story-export-postgres.test.ts
           tests/social-workout-posts.test.ts
           tests/social-following-feed.test.ts
           tests/social-workout-reactions.test.ts

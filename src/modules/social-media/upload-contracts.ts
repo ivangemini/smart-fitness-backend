@@ -26,17 +26,20 @@ export const SOCIAL_MEDIA_UPLOAD_TYPES = [
 ] as const;
 export type SocialMediaUploadType = (typeof SOCIAL_MEDIA_UPLOAD_TYPES)[number];
 
+const SOCIAL_MEDIA_POST_IMAGE_LIMITS = {
+  maxBytes: 15 * 1024 * 1024,
+  maxPixels: 40_000_000,
+  maxDimension: 12_000,
+} as const;
+
 export const SOCIAL_MEDIA_UPLOAD_LIMITS = {
   avatar: {
     maxBytes: 8 * 1024 * 1024,
     maxPixels: 25_000_000,
     maxDimension: 10_000,
   },
-  workout_post_image: {
-    maxBytes: 15 * 1024 * 1024,
-    maxPixels: 40_000_000,
-    maxDimension: 12_000,
-  },
+  workout_post_image: SOCIAL_MEDIA_POST_IMAGE_LIMITS,
+  story_image: SOCIAL_MEDIA_POST_IMAGE_LIMITS,
 } as const;
 
 export const createSocialMediaUploadSchema = z

@@ -206,6 +206,8 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
   {
     id: 'social_content_and_engagement',
     tables: [
+      'social_stories',
+      'social_story_views',
       'social_workout_posts',
       'social_workout_reactions',
       'social_workout_comments',
@@ -214,21 +216,21 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
     ],
     category: 'social_content_and_activity',
     contains:
-      'Workout-post content, comments, reactions, notification metadata and bounded write-rate state.',
+      'Expiring image Story metadata and viewed state, workout-post content, comments, reactions, notification metadata and bounded write-rate state. Story image bytes remain in managed object storage rather than PostgreSQL.',
     purpose:
-      'Social publishing, engagement, notifications, anti-abuse throttling and feed delivery.',
+      'Social Stories and workout publishing, engagement, notifications, anti-abuse throttling and feed delivery.',
     ownership: 'account_owned',
     retention:
-      'Until content/action deletion, notification cleanup or account deletion. Exact notification and rate-limit cleanup intervals are not yet codified.',
+      'Stories are server-expired after 24 hours and their managed image enters the existing retention cleanup lifecycle. Other content/action data remains until supported deletion, notification cleanup or account deletion.',
     deletion:
-      'Content-specific delete paths and table-specific account cascades.',
+      'Story expiry/owner deletion, content-specific delete paths and table-specific account cascades. Managed Story media uses the existing object-cleanup pipeline.',
     transmission: [
       'authenticated_api',
       'public_social_api',
       'provider_boundary',
     ],
     userControls:
-      'Create/delete supported content, manage reactions and relationships, report content and delete the account.',
+      'Create/delete supported Stories and posts, manage reactions and relationships, report content and delete the account.',
   },
   {
     id: 'social_safety_and_moderation',

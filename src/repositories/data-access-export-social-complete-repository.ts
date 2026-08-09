@@ -1,7 +1,11 @@
 import { and, asc, eq, exists, isNull, notExists, or } from 'drizzle-orm';
 
 import { DataAccessExportRepositoryBase } from './data-access-export-repository-base.js';
-import type { DataAccessExportSocialCompleteRecords } from './data-access-export-social-complete-records.js';
+import {
+  DATA_ACCESS_EXPORT_MAX_SOCIAL_STORIES,
+  DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_VIEWS,
+  type DataAccessExportSocialCompleteRecords,
+} from './data-access-export-social-complete-records.js';
 import {
   assertSocialExportBound,
   DATA_ACCESS_EXPORT_MAX_SOCIAL_POSTS,
@@ -28,6 +32,7 @@ import {
   socialFollows,
 } from '../schema/social-graph.js';
 import { socialProfiles } from '../schema/social-profiles.js';
+import { socialStories, socialStoryViews } from '../schema/social-stories.js';
 import { socialWorkoutComments } from '../schema/social-workout-comments.js';
 import { socialWorkoutPosts } from '../schema/social-workout-posts.js';
 import { socialWorkoutReactions } from '../schema/social-workout-reactions.js';
@@ -93,6 +98,41 @@ export class DataAccessExportSocialCompleteRepository extends DataAccessExportRe
             postRows.length,
             DATA_ACCESS_EXPORT_MAX_SOCIAL_POSTS,
             'maxAuthoredPosts',
+          );
+
+          const storyRows = await transaction
+            .select({
+              createdAt: socialStories.createdAt,
+              expiresAt: socialStories.expiresAt,
+            })
+            .from(socialStories)
+            .where(
+              and(
+                eq(socialStories.userId, ownerUserId),
+                isNull(socialStories.deletedAt),
+              ),
+            )
+            .orderBy(asc(socialStories.createdAt), asc(socialStories.id))
+            .limit(DATA_ACCESS_EXPORT_MAX_SOCIAL_STORIES + 1);
+          assertSocialExportBound(
+            storyRows.length,
+            DATA_ACCESS_EXPORT_MAX_SOCIAL_STORIES,
+            'maxAuthoredStories',
+          );
+
+          const storyViewRows = await transaction
+            .select({ viewedAt: socialStoryViews.viewedAt })
+            .from(socialStoryViews)
+            .where(eq(socialStoryViews.viewerUserId, ownerUserId))
+            .orderBy(
+              asc(socialStoryViews.viewedAt),
+              asc(socialStoryViews.storyId),
+            )
+            .limit(DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_VIEWS + 1);
+          assertSocialExportBound(
+            storyViewRows.length,
+            DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_VIEWS,
+            'maxStoryViews',
           );
 
           const followRows = await transaction
@@ -257,6 +297,8 @@ export class DataAccessExportSocialCompleteRepository extends DataAccessExportRe
                 createdAt: post.createdAt,
               };
             }),
+            authoredStories: storyRows,
+            storyViews: storyViewRows,
             outgoingFollows: followRows,
             outgoingFollowRequests: followRequestRows,
             outgoingBlocks: blockRows,

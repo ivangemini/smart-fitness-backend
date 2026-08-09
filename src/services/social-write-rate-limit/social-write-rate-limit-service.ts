@@ -5,6 +5,7 @@ export const SOCIAL_WRITE_RATE_LIMIT_ACTIONS = [
   'profile_update',
   'follow_create',
   'workout_post_create',
+  'story_create',
   'reaction_toggle',
   'comment_create',
   'report_create',
@@ -36,6 +37,10 @@ const POLICIES: Record<
   workout_post_create: [
     { policyKey: 'workout_post_create_hour', limit: 10, windowSeconds: 3600 },
     { policyKey: 'workout_post_create_day', limit: 30, windowSeconds: 86400 },
+  ],
+  story_create: [
+    { policyKey: 'story_create_hour', limit: 20, windowSeconds: 3600 },
+    { policyKey: 'story_create_day', limit: 50, windowSeconds: 86400 },
   ],
   reaction_toggle: [
     { policyKey: 'reaction_toggle_10m', limit: 120, windowSeconds: 600 },
