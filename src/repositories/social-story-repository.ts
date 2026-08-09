@@ -1,5 +1,6 @@
 import {
   and,
+  asc,
   desc,
   eq,
   exists,
@@ -7,6 +8,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  lte,
   notExists,
   or,
 } from 'drizzle-orm';
@@ -226,6 +228,24 @@ export class SocialStoryRepository extends BaseRepository {
     }, 'Failed to list active social stories');
   }
 
+  async listExpired(now: Date, limit: number): Promise<SocialStoryRow[]> {
+    return this.execute(
+      () =>
+        this.db
+          .select()
+          .from(socialStories)
+          .where(
+            and(
+              isNull(socialStories.deletedAt),
+              lte(socialStories.expiresAt, now),
+            ),
+          )
+          .orderBy(asc(socialStories.expiresAt), asc(socialStories.id))
+          .limit(limit),
+      'Failed to list expired social stories',
+    );
+  }
+
   async markViewed(
     storyId: string,
     viewerUserId: string,
@@ -241,11 +261,15 @@ export class SocialStoryRepository extends BaseRepository {
     }, 'Failed to mark social story viewed');
   }
 
-  async softDeleteOwned(storyId: string, userId: string): Promise<boolean> {
+  async softDeleteOwned(
+    storyId: string,
+    userId: string,
+    deletedAt: Date,
+  ): Promise<boolean> {
     return this.execute(async () => {
       const rows = await this.db
         .update(socialStories)
-        .set({ deletedAt: new Date() })
+        .set({ deletedAt })
         .where(
           and(
             eq(socialStories.id, storyId),
