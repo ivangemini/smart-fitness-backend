@@ -1,5 +1,7 @@
+import console from 'node:console';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
+import process from 'node:process';
 
 const workflowDirectory = path.resolve('.github/workflows');
 const allowedWorkflows = [
