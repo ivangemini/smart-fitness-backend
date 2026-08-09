@@ -25,6 +25,7 @@ import {
 
 export const SOCIAL_STORY_SCHEMA_VERSION = 1 as const;
 export const SOCIAL_STORY_LIFETIME_MS = 24 * 60 * 60 * 1000;
+const MAX_STORY_EXPIRY_BATCH = 100;
 
 export type CreateSocialStoryInput = {
   idempotencyKey: string;
@@ -76,6 +77,7 @@ export type SocialStoryService = {
   ): Promise<SocialStoryPageDto>;
   markViewed(viewerUserId: string, storyId: string): Promise<void>;
   deleteOwn(userId: string, storyId: string): Promise<void>;
+  expireDue(limit?: number): Promise<number>;
 };
 
 const requireProfile = async (
@@ -117,12 +119,55 @@ const requireCursor = (value: string | undefined) => {
   return cursor;
 };
 
+const requireExpiryLimit = (limit: number): number => {
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_STORY_EXPIRY_BATCH) {
+    throw new Error('Story expiry batch limit is invalid');
+  }
+  return limit;
+};
+
 export const createSocialStoryService = (
   db: Database,
   options: SocialStoryServiceOptions = {},
 ): SocialStoryService => {
   const repositories = createRepositoryLayer(db);
   const now = options.now ?? (() => new Date());
+
+  const expireDue = async (limit = 25): Promise<number> => {
+    const batchLimit = requireExpiryLimit(limit);
+    const expiredAt = now();
+    const candidates = await repositories.socialStories.listExpired(
+      expiredAt,
+      batchLimit,
+    );
+    let expiredCount = 0;
+    for (const candidate of candidates) {
+      const expired = await repositories.runInTransaction(
+        async (transaction) => {
+          const story = await transaction.socialStories.getOwnedById(
+            candidate.id,
+            candidate.userId,
+          );
+          if (!story || story.expiresAt.getTime() > expiredAt.getTime()) {
+            return false;
+          }
+          await deleteAttachedStoryMedia(
+            transaction,
+            story,
+            expiredAt,
+            'retention_expired',
+          );
+          return transaction.socialStories.softDeleteOwned(
+            story.id,
+            story.userId,
+            expiredAt,
+          );
+        },
+      );
+      if (expired) expiredCount += 1;
+    }
+    return expiredCount;
+  };
 
   return {
     async create(userId, input) {
@@ -199,6 +244,7 @@ export const createSocialStoryService = (
     },
 
     async listHome(viewerUserId, input) {
+      await expireDue(MAX_STORY_EXPIRY_BATCH);
       const rows = await repositories.socialStories.listHome(
         viewerUserId,
         now(),
@@ -232,6 +278,7 @@ export const createSocialStoryService = (
     },
 
     async deleteOwn(userId, storyId) {
+      const deletedAt = now();
       const deleted = await repositories.runInTransaction(
         async (transaction) => {
           const story = await transaction.socialStories.getOwnedById(
@@ -239,13 +286,24 @@ export const createSocialStoryService = (
             userId,
           );
           if (!story) return false;
-          await deleteAttachedStoryMedia(transaction, story, now());
-          return transaction.socialStories.softDeleteOwned(storyId, userId);
+          await deleteAttachedStoryMedia(
+            transaction,
+            story,
+            deletedAt,
+            'user_deleted',
+          );
+          return transaction.socialStories.softDeleteOwned(
+            storyId,
+            userId,
+            deletedAt,
+          );
         },
       );
       if (!deleted) {
         throw new SocialStoryServiceError('SOCIAL_STORY_NOT_FOUND');
       }
     },
+
+    expireDue,
   };
 };
