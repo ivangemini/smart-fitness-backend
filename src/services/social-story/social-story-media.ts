@@ -1,6 +1,7 @@
 import {
   socialMediaPublicDescriptorSchema,
   type SocialMediaPublicDescriptor,
+  type SocialMediaStateReasonCode,
 } from '../../modules/social-media/contracts.js';
 import type { RepositoryLayer } from '../../repositories/index.js';
 import type { SocialMediaAssetRow } from '../../schema/social-media-assets.js';
@@ -75,6 +76,10 @@ export const deleteAttachedStoryMedia = async (
   repositories: RepositoryLayer,
   story: SocialStoryRow,
   now: Date,
+  reason: Extract<
+    SocialMediaStateReasonCode,
+    'user_deleted' | 'retention_expired'
+  >,
 ): Promise<void> => {
   const asset = await repositories.socialMediaAssets.getOwnedByIdForUpdate(
     story.userId,
@@ -89,7 +94,7 @@ export const deleteAttachedStoryMedia = async (
     expectedProcessingToken:
       asset.state === 'processing' ? asset.processingToken : null,
     nextState: 'deleted',
-    nextStateReasonCode: 'user_deleted',
+    nextStateReasonCode: reason,
     nextProcessingToken: null,
     nextProcessingLeaseExpiresAt: null,
     nextPublicDescriptor: null,
