@@ -37,6 +37,22 @@ Code, migrations, tests, and exact Git history override stale prose. When a chan
 
 Do not create duplicate broad architecture files when focused canonical documents already exist. Use `docs/architecture/README.md` as the backend architecture index.
 
+## CI runner and Actions cost policy
+
+This is a permanent cross-repository execution rule, not a temporary optimization note.
+
+- Routine **Backend CI**, **Backend PostgreSQL CI**, and **Account Deletion Receipt CI** must use the dedicated Hermes self-hosted runner class `[self-hosted, linux, x64, hermes-mobile-ci]` once the current backend runner-routing change is merged.
+- Routine authoritative **Mobile CI** uses the same Hermes self-hosted runner class.
+- Do **not** move routine validation to `ubuntu-latest` or another GitHub-hosted runner for convenience, diagnostics, or ordinary PR work. A hosted fallback requires an explicit demonstrated Hermes outage or incompatibility and must be bounded to the affected validation.
+- Do not run hosted and Hermes copies of the same authoritative gate in parallel.
+- Preserve `concurrency.cancel-in-progress: true`, path filters, and existing merge-push deduplication.
+- Avoid unnecessary intermediate pushes after opening a PR because every new head may trigger a complete validation run.
+- Never create temporary per-task GitHub Actions workflows when an existing permanent workflow or local/self-hosted execution can perform the work.
+- Runner-cost optimization must not weaken validation: backend lint, formatting, build, production-config validation, full tests, and relevant PostgreSQL suites remain required where applicable.
+- The canonical backend runner contract is `docs/operations/ci-runner-policy.md`; the mobile counterpart is `docs/architecture/mobile-ci-runner-policy.md`.
+
+When starting a new chat or agent session, assume this policy is active unless exact current Git history shows that it was deliberately superseded. Do not require the user to restate it.
+
 ## Required workflow
 
 Before changes:
