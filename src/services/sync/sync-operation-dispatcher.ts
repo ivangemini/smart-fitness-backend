@@ -103,6 +103,7 @@ const fitnessProfilePayloadSchema = z
     trainingDaysPerWeek: z.coerce.number().int().min(0).max(7).nullable(),
     targetWeightKg: nullableNumber(0.001, 1_000),
     targetWeeklyWeightChangeKg: nullableNumber(-5, 5),
+    activeTrainingProgramId: z.string().uuid().nullable().optional(),
     createdAt: z.string().min(1),
     updatedAt: z.string().min(1).optional(),
   })
@@ -400,6 +401,7 @@ const applyFitnessProfileOperation = async (
     trainingDaysPerWeek: payload.trainingDaysPerWeek,
     targetWeightKg: payload.targetWeightKg,
     targetWeeklyWeightChangeKg: payload.targetWeeklyWeightChangeKg,
+    activeTrainingProgramId: payload.activeTrainingProgramId ?? null,
     deviceId,
     revision,
     createdAt,
