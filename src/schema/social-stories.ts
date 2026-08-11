@@ -25,6 +25,7 @@ export const socialStories = pgTable(
       .notNull()
       .references(() => socialMediaAssets.id, { onDelete: 'cascade' }),
     idempotencyKey: varchar('idempotency_key', { length: 128 }).notNull(),
+    caption: varchar('caption', { length: 1000 }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),
@@ -53,6 +54,10 @@ export const socialStories = pgTable(
     check(
       'social_stories_idempotency_check',
       sql`char_length(${table.idempotencyKey}) between 16 and 128`,
+    ),
+    check(
+      'social_stories_caption_check',
+      sql`${table.caption} is null or char_length(${table.caption}) between 1 and 1000`,
     ),
     check(
       'social_stories_expiry_check',
