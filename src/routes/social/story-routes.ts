@@ -131,9 +131,10 @@ export const registerSocialStoryRoutes = (app: FastifyInstance): void => {
       const userId = requireUserId(request);
       const params = socialStoryParamsSchema.parse(request.params);
       try {
-        return await createSocialStoryService(
-          getDb(request.server),
-        ).getCaption(userId, params.storyId);
+        return await createSocialStoryService(getDb(request.server)).getCaption(
+          userId,
+          params.storyId,
+        );
       } catch (error) {
         return rethrowStoryError(error);
       }
