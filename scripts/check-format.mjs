@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import process from 'node:process';
 
 const targets = [
   'src/services/social-graph/social-graph-service.ts',
