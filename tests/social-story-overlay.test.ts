@@ -227,7 +227,11 @@ runTests('Story text overlay', () => {
       headers: fixture.auth(owner.accessToken),
     });
     expect(overlay.statusCode).toBe(200);
-    expect(overlay.json()).toEqual({ schemaVersion: 1, storyId, overlay: null });
+    expect(overlay.json()).toEqual({
+      schemaVersion: 1,
+      storyId,
+      overlay: null,
+    });
   });
 
   it('reuses Story visibility, block and expiry authority for overlay reads', async () => {
