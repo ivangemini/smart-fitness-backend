@@ -51,12 +51,6 @@ if (changedFiles.length === 0) {
 process.stdout.write(
   `Checking formatting for ${changedFiles.length} changed files.\n`,
 );
-execFileSync('npx', ['prettier', '--write', 'tests/social-stories.test.ts'], {
+execFileSync('npx', ['prettier', '--check', ...changedFiles], {
   stdio: 'inherit',
 });
-process.stdout.write(
-  execFileSync('git', ['diff', '--', 'tests/social-stories.test.ts'], {
-    encoding: 'utf8',
-  }),
-);
-process.exit(1);
