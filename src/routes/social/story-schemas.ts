@@ -5,6 +5,15 @@ export const createSocialStoryBodySchema = z
     schemaVersion: z.literal(1),
     idempotencyKey: z.string().trim().min(16).max(128),
     caption: z.string().trim().min(1).max(1000).nullable().optional(),
+    overlay: z
+      .object({
+        schemaVersion: z.literal(1),
+        text: z.string().trim().min(1).max(280),
+        placement: z.enum(['top', 'center', 'bottom']),
+      })
+      .strict()
+      .nullable()
+      .optional(),
     image: z
       .object({
         schemaVersion: z.literal(1),
