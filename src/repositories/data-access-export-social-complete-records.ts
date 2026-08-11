@@ -20,6 +20,10 @@ export type DataAccessExportSocialPostRecord = {
 
 export type DataAccessExportSocialStoryRecord = {
   caption: string | null;
+  overlay: {
+    text: string;
+    placement: 'top' | 'center' | 'bottom';
+  } | null;
   createdAt: Date;
   expiresAt: Date;
 };
