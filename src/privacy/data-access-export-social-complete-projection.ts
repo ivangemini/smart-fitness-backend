@@ -32,6 +32,9 @@ export type DataAccessExportSocialCompleteProjection = {
   storyViews: readonly {
     viewedAt: string;
   }[];
+  authoredStoryLikes: readonly {
+    createdAt: string;
+  }[];
   outgoingFollows: readonly {
     direction: 'outgoing';
     createdAt: string;
@@ -81,6 +84,9 @@ export const projectDataAccessExportSocial = (
   })),
   storyViews: records.storyViews.map((view) => ({
     viewedAt: view.viewedAt.toISOString(),
+  })),
+  authoredStoryLikes: records.authoredStoryLikes.map((like) => ({
+    createdAt: like.createdAt.toISOString(),
   })),
   outgoingFollows: records.outgoingFollows.map((follow) => ({
     direction: 'outgoing',
