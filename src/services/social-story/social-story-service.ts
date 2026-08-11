@@ -24,11 +24,13 @@ import {
 } from './social-story-media.js';
 
 export const SOCIAL_STORY_SCHEMA_VERSION = 1 as const;
+export const SOCIAL_STORY_CAPTION_SCHEMA_VERSION = 1 as const;
 export const SOCIAL_STORY_LIFETIME_MS = 24 * 60 * 60 * 1000;
 const MAX_STORY_EXPIRY_BATCH = 100;
 
 export type CreateSocialStoryInput = {
   idempotencyKey: string;
+  caption?: string | null;
   image: SocialStoryMediaInput;
 };
 
@@ -40,6 +42,12 @@ export type SocialStoryDto = {
   viewed: boolean;
   createdAt: string;
   expiresAt: string;
+};
+
+export type SocialStoryCaptionDto = {
+  schemaVersion: typeof SOCIAL_STORY_CAPTION_SCHEMA_VERSION;
+  storyId: string;
+  caption: string | null;
 };
 
 export type SocialStoryPageDto = {
@@ -71,6 +79,10 @@ export type SocialStoryService = {
     input: CreateSocialStoryInput,
   ): Promise<SocialStoryDto>;
   get(viewerUserId: string, storyId: string): Promise<SocialStoryDto>;
+  getCaption(
+    viewerUserId: string,
+    storyId: string,
+  ): Promise<SocialStoryCaptionDto>;
   listHome(
     viewerUserId: string,
     input: { limit: number; cursor?: string },
@@ -109,6 +121,12 @@ const toDto = (row: SocialStoryFeedRow): SocialStoryDto => ({
   viewed: row.viewedAt !== null,
   createdAt: row.story.createdAt.toISOString(),
   expiresAt: row.story.expiresAt.toISOString(),
+});
+
+const toCaptionDto = (row: SocialStoryFeedRow): SocialStoryCaptionDto => ({
+  schemaVersion: SOCIAL_STORY_CAPTION_SCHEMA_VERSION,
+  storyId: row.story.id,
+  caption: row.story.caption,
 });
 
 const requireCursor = (value: string | undefined) => {
@@ -173,12 +191,16 @@ export const createSocialStoryService = (
     async create(userId, input) {
       await requireProfile(repositories, userId);
       const currentTime = now();
+      const caption = input.caption ?? null;
       const replay = await repositories.socialStories.getByIdempotencyKey(
         userId,
         input.idempotencyKey,
       );
       if (replay) {
-        if (replay.mediaAssetId !== input.image.assetId) {
+        if (
+          replay.mediaAssetId !== input.image.assetId ||
+          replay.caption !== caption
+        ) {
           throw new SocialStoryServiceError(
             'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE',
           );
@@ -200,7 +222,10 @@ export const createSocialStoryService = (
           input.idempotencyKey,
         );
         if (concurrent) {
-          if (concurrent.mediaAssetId !== input.image.assetId) {
+          if (
+            concurrent.mediaAssetId !== input.image.assetId ||
+            concurrent.caption !== caption
+          ) {
             throw new SocialStoryServiceError(
               'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE',
             );
@@ -216,6 +241,7 @@ export const createSocialStoryService = (
           userId,
           mediaAssetId: media.id,
           idempotencyKey: input.idempotencyKey,
+          caption,
           createdAt: currentTime,
           expiresAt: new Date(currentTime.getTime() + SOCIAL_STORY_LIFETIME_MS),
         });
@@ -241,6 +267,16 @@ export const createSocialStoryService = (
       );
       if (!row) throw new SocialStoryServiceError('SOCIAL_STORY_NOT_FOUND');
       return toDto(row);
+    },
+
+    async getCaption(viewerUserId, storyId) {
+      const row = await repositories.socialStories.getActiveForViewer(
+        viewerUserId,
+        storyId,
+        now(),
+      );
+      if (!row) throw new SocialStoryServiceError('SOCIAL_STORY_NOT_FOUND');
+      return toCaptionDto(row);
     },
 
     async listHome(viewerUserId, input) {
