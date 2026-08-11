@@ -76,6 +76,7 @@ export const registerSocialStoryRoutes = (app: FastifyInstance): void => {
           getDb(request.server),
         ).create(userId, {
           idempotencyKey: body.idempotencyKey,
+          caption: body.caption ?? null,
           image: body.image,
         });
         return { story };
@@ -117,6 +118,22 @@ export const registerSocialStoryRoutes = (app: FastifyInstance): void => {
           params.storyId,
         );
         return { story };
+      } catch (error) {
+        return rethrowStoryError(error);
+      }
+    },
+  );
+
+  app.get(
+    '/v1/social/stories/:storyId/caption',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      const params = socialStoryParamsSchema.parse(request.params);
+      try {
+        return await createSocialStoryService(
+          getDb(request.server),
+        ).getCaption(userId, params.storyId);
       } catch (error) {
         return rethrowStoryError(error);
       }
