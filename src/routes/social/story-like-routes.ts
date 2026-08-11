@@ -29,7 +29,11 @@ const rethrowStoryLikeError = (error: unknown): never => {
       throw new AppError(409, error.code, 'Social profile is required');
     }
     if (error.code === 'SOCIAL_STORY_SELF_LIKE_NOT_ALLOWED') {
-      throw new AppError(400, error.code, 'A Story owner cannot Like their own Story');
+      throw new AppError(
+        400,
+        error.code,
+        'A Story owner cannot Like their own Story',
+      );
     }
     throw new AppError(404, error.code, 'Social Story was not found');
   }
@@ -46,10 +50,9 @@ export const registerSocialStoryLikeRoutes = (app: FastifyInstance): void => {
       const userId = requireUserId(request);
       const params = socialStoryParamsSchema.parse(request.params);
       try {
-        return await createSocialStoryLikeService(getDb(request.server)).getState(
-          userId,
-          params.storyId,
-        );
+        return await createSocialStoryLikeService(
+          getDb(request.server),
+        ).getState(userId, params.storyId);
       } catch (error) {
         return rethrowStoryLikeError(error);
       }
