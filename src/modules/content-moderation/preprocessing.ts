@@ -9,6 +9,7 @@ const SURFACE_LIMITS: Record<TextModerationSurface, number> = {
   workout_caption: 1000,
   workout_comment: 500,
   story_caption: 1000,
+  story_overlay_text: 280,
   profile_username: 30,
   profile_display_name: 80,
   profile_bio: 280,

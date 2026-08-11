@@ -21,16 +21,22 @@ describe('content moderation preprocessing', () => {
     expect(first.contentHash).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it('normalizes Story captions under their own moderation surface', () => {
-    const result = preprocessModerationText(
+  it('keeps Story text surfaces in separate moderation hash domains', () => {
+    const caption = preprocessModerationText(
       'story_caption',
       '  Great\u200B   session\n today  ',
     );
+    const overlay = preprocessModerationText(
+      'story_overlay_text',
+      caption.normalizedText,
+    );
 
-    expect(result.normalizedText).toBe('Great session today');
-    expect(result.contentHash).toMatch(/^[0-9a-f]{64}$/);
-    expect(result.contentHash).not.toBe(
-      preprocessModerationText('workout_caption', result.normalizedText)
+    expect(caption.normalizedText).toBe('Great session today');
+    expect(caption.contentHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(overlay.normalizedText).toBe(caption.normalizedText);
+    expect(overlay.contentHash).not.toBe(caption.contentHash);
+    expect(caption.contentHash).not.toBe(
+      preprocessModerationText('workout_caption', caption.normalizedText)
         .contentHash,
     );
   });
@@ -74,6 +80,12 @@ describe('content moderation preprocessing', () => {
     ).toThrow(RangeError);
     expect(() =>
       preprocessModerationText('story_caption', 'a'.repeat(1000)),
+    ).not.toThrow();
+    expect(() =>
+      preprocessModerationText('story_overlay_text', 'a'.repeat(281)),
+    ).toThrow(RangeError);
+    expect(() =>
+      preprocessModerationText('story_overlay_text', 'a'.repeat(280)),
     ).not.toThrow();
   });
 });

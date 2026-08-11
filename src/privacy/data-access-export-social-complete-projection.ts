@@ -22,6 +22,10 @@ export type DataAccessExportSocialCompleteProjection = {
   }[];
   authoredStories: readonly {
     caption: string | null;
+    overlay: {
+      text: string;
+      placement: 'top' | 'center' | 'bottom';
+    } | null;
     createdAt: string;
     expiresAt: string;
   }[];
@@ -71,6 +75,7 @@ export const projectDataAccessExportSocial = (
   })),
   authoredStories: records.authoredStories.map((story) => ({
     caption: story.caption,
+    overlay: story.overlay,
     createdAt: story.createdAt.toISOString(),
     expiresAt: story.expiresAt.toISOString(),
   })),

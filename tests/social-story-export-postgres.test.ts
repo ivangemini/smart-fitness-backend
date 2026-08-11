@@ -16,6 +16,7 @@ import { socialMediaAssets } from '../src/schema/social-media-assets.js';
 import {
   socialStories,
   socialStoryViews,
+  type SocialStoryOverlayPlacement,
 } from '../src/schema/social-stories.js';
 import { users } from '../src/schema/users.js';
 
@@ -88,6 +89,10 @@ runTests('Story data-access export PostgreSQL source', () => {
     userId: string;
     createdAt: Date;
     deletedAt?: Date | null;
+    overlay?: {
+      text: string;
+      placement: SocialStoryOverlayPlacement;
+    } | null;
   }) => {
     if (!database) throw new Error('Test database was not initialized');
     const assetId = randomUUID();
@@ -106,6 +111,8 @@ runTests('Story data-access export PostgreSQL source', () => {
       userId: input.userId,
       mediaAssetId: assetId,
       idempotencyKey,
+      overlayText: input.overlay?.text ?? null,
+      overlayPlacement: input.overlay?.placement ?? null,
       createdAt: input.createdAt,
       expiresAt: new Date(input.createdAt.getTime() + 24 * 60 * 60 * 1000),
       deletedAt: input.deletedAt ?? null,
@@ -113,7 +120,7 @@ runTests('Story data-access export PostgreSQL source', () => {
     return { storyId, assetId, idempotencyKey };
   };
 
-  it('exports only owner-safe Story lifecycle and viewing timestamps', async () => {
+  it('exports only owner-safe Story content, lifecycle and viewing timestamps', async () => {
     if (!database) throw new Error('Test database was not initialized');
     const ownerId = await insertUser('story-export-owner');
     const otherId = await insertUser('story-export-other');
@@ -125,6 +132,7 @@ runTests('Story data-access export PostgreSQL source', () => {
     const activeOwnerStory = await insertStory({
       userId: ownerId,
       createdAt: activeCreatedAt,
+      overlay: { text: 'New PR', placement: 'center' },
     });
     const deletedOwnerStory = await insertStory({
       userId: ownerId,
@@ -134,6 +142,7 @@ runTests('Story data-access export PostgreSQL source', () => {
     const otherStory = await insertStory({
       userId: otherId,
       createdAt: otherCreatedAt,
+      overlay: { text: 'Other private content', placement: 'bottom' },
     });
 
     await database.db.insert(socialStoryViews).values([
@@ -155,6 +164,7 @@ runTests('Story data-access export PostgreSQL source', () => {
     expect(records.authoredStories).toEqual([
       {
         caption: null,
+        overlay: { text: 'New PR', placement: 'center' },
         createdAt: activeCreatedAt,
         expiresAt: new Date('2026-08-09T01:00:00.000Z'),
       },
@@ -162,6 +172,7 @@ runTests('Story data-access export PostgreSQL source', () => {
     expect(records.storyViews).toEqual([{ viewedAt }]);
 
     const serialized = JSON.stringify(projectDataAccessExportSocial(records));
+    expect(serialized).toContain('New PR');
     expect(serialized).toContain(activeCreatedAt.toISOString());
     expect(serialized).toContain(viewedAt.toISOString());
     for (const forbidden of [
@@ -176,6 +187,7 @@ runTests('Story data-access export PostgreSQL source', () => {
       otherStory.storyId,
       otherStory.assetId,
       otherStory.idempotencyKey,
+      'Other private content',
       deletedCreatedAt.toISOString(),
       otherCreatedAt.toISOString(),
       '2026-08-08T05:00:00.000Z',

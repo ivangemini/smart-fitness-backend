@@ -81,7 +81,7 @@ export const socialContentModerationRuns = pgTable(
     ),
     check(
       'social_content_moderation_runs_surface_check',
-      sql`${table.surface} in ('workout_caption', 'workout_comment', 'story_caption', 'profile_username', 'profile_display_name', 'profile_bio', 'media_ocr')`,
+      sql`${table.surface} in ('workout_caption', 'workout_comment', 'story_caption', 'story_overlay_text', 'profile_username', 'profile_display_name', 'profile_bio', 'media_ocr')`,
     ),
     check(
       'social_content_moderation_runs_hash_check',

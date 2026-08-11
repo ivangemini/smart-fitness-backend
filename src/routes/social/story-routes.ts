@@ -98,6 +98,7 @@ export const registerSocialStoryRoutes = (
         }).create(userId, {
           idempotencyKey: body.idempotencyKey,
           caption: body.caption ?? null,
+          overlay: body.overlay ?? null,
           image: body.image,
         });
         return { story };
@@ -153,6 +154,23 @@ export const registerSocialStoryRoutes = (
       const params = socialStoryParamsSchema.parse(request.params);
       try {
         return await createSocialStoryService(getDb(request.server)).getCaption(
+          userId,
+          params.storyId,
+        );
+      } catch (error) {
+        return rethrowStoryError(error);
+      }
+    },
+  );
+
+  app.get(
+    '/v1/social/stories/:storyId/overlay',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      const params = socialStoryParamsSchema.parse(request.params);
+      try {
+        return await createSocialStoryService(getDb(request.server)).getOverlay(
           userId,
           params.storyId,
         );
