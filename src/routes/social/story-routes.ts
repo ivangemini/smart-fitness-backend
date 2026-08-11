@@ -1,22 +1,33 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
+import type { AppConfig } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import { repositoryErrorToAppError } from '../../lib/repository-errors.js';
+import type { ContentModerationProvider } from '../../modules/content-moderation/index.js';
 import { requireAuth } from '../../plugins/auth.js';
 import {
   createSocialStoryService,
   SocialStoryMediaError,
   SocialStoryServiceError,
 } from '../../services/social-story/index.js';
-import { createSocialWriteRateLimitPreHandler } from './write-rate-limit.js';
+import {
+  buildContentModerationOptions,
+  mapContentModerationError,
+} from './content-moderation.js';
 import {
   createSocialStoryBodySchema,
   socialStoryListQuerySchema,
   socialStoryParamsSchema,
 } from './story-schemas.js';
+import { createSocialWriteRateLimitPreHandler } from './write-rate-limit.js';
 
 type RequestWithDb = { db: Database };
+type AppWithConfig = FastifyInstance & { config: AppConfig };
+
+export type SocialStoryRouteOptions = {
+  contentModerationProvider?: ContentModerationProvider;
+};
 
 const getDb = (server: unknown): Database =>
   (server as unknown as RequestWithDb).db;
@@ -29,6 +40,8 @@ const requireUserId = (request: FastifyRequest): string => {
 };
 
 const rethrowStoryError = (error: unknown): never => {
+  const moderationError = mapContentModerationError(error);
+  if (moderationError) throw moderationError;
   if (error instanceof SocialStoryMediaError) {
     if (error.code === 'SOCIAL_STORY_MEDIA_NOT_FOUND') {
       throw new AppError(404, error.code, 'Managed story image was not found');
@@ -59,7 +72,15 @@ const rethrowStoryError = (error: unknown): never => {
   throw error;
 };
 
-export const registerSocialStoryRoutes = (app: FastifyInstance): void => {
+export const registerSocialStoryRoutes = (
+  app: FastifyInstance,
+  options: SocialStoryRouteOptions = {},
+): void => {
+  const moderationOptions = buildContentModerationOptions(
+    (app as AppWithConfig).config,
+    options.contentModerationProvider,
+  );
+
   app.post(
     '/v1/social/stories',
     {
@@ -72,9 +93,9 @@ export const registerSocialStoryRoutes = (app: FastifyInstance): void => {
       const userId = requireUserId(request);
       const body = createSocialStoryBodySchema.parse(request.body);
       try {
-        const story = await createSocialStoryService(
-          getDb(request.server),
-        ).create(userId, {
+        const story = await createSocialStoryService(getDb(request.server), {
+          contentModeration: moderationOptions,
+        }).create(userId, {
           idempotencyKey: body.idempotencyKey,
           caption: body.caption ?? null,
           image: body.image,

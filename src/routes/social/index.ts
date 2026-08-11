@@ -375,7 +375,11 @@ export const registerSocialRoutes = (
       : {}),
   });
   registerSocialNotificationRoutes(app);
-  registerSocialStoryRoutes(app);
+  registerSocialStoryRoutes(app, {
+    ...(options.contentModerationProvider
+      ? { contentModerationProvider: options.contentModerationProvider }
+      : {}),
+  });
   registerSocialWorkoutPostRoutes(app, {
     ...(options.contentModerationProvider
       ? { contentModerationProvider: options.contentModerationProvider }

@@ -1,5 +1,12 @@
 import type { Database } from '../../db/client.js';
 import {
+  assertModerationAllowed,
+  assertModerationHash,
+  ContentModerationError,
+  ContentModerationOrchestrator,
+  type ContentModerationOrchestratorOptions,
+} from '../../modules/content-moderation/index.js';
+import {
   socialMediaPublicDescriptorSchema,
   type SocialMediaPublicDescriptor,
 } from '../../modules/social-media/contracts.js';
@@ -71,6 +78,7 @@ export class SocialStoryServiceError extends Error {
 
 export type SocialStoryServiceOptions = {
   now?: () => Date;
+  contentModeration?: ContentModerationOrchestratorOptions;
 };
 
 export type SocialStoryService = {
@@ -90,6 +98,12 @@ export type SocialStoryService = {
   markViewed(viewerUserId: string, storyId: string): Promise<void>;
   deleteOwn(userId: string, storyId: string): Promise<void>;
   expireDue(limit?: number): Promise<number>;
+};
+
+const normalizeCaption = (value: string | null | undefined): string | null => {
+  if (value === null || value === undefined) return null;
+  const caption = value.trim();
+  return caption || null;
 };
 
 const requireProfile = async (
@@ -150,6 +164,9 @@ export const createSocialStoryService = (
 ): SocialStoryService => {
   const repositories = createRepositoryLayer(db);
   const now = options.now ?? (() => new Date());
+  const moderation = options.contentModeration
+    ? new ContentModerationOrchestrator(db, options.contentModeration)
+    : undefined;
 
   const expireDue = async (limit = 25): Promise<number> => {
     const batchLimit = requireExpiryLimit(limit);
@@ -191,7 +208,36 @@ export const createSocialStoryService = (
     async create(userId, input) {
       await requireProfile(repositories, userId);
       const currentTime = now();
-      const caption = input.caption ?? null;
+      let caption = normalizeCaption(input.caption);
+
+      if (caption && moderation) {
+        try {
+          const moderated = await moderation.moderateText({
+            userId,
+            surface: 'story_caption',
+            submissionKey: `caption:${input.idempotencyKey}`,
+            text: caption,
+          });
+          assertModerationAllowed(moderated.outcome);
+          assertModerationHash(
+            'story_caption',
+            moderated.normalizedText,
+            moderated.outcome.contentHash,
+          );
+          caption = moderated.normalizedText;
+        } catch (error) {
+          if (
+            error instanceof ContentModerationError &&
+            error.code === 'SOCIAL_CONTENT_MODERATION_IDEMPOTENCY_KEY_REUSE'
+          ) {
+            throw new SocialStoryServiceError(
+              'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE',
+            );
+          }
+          throw error;
+        }
+      }
+
       const replay = await repositories.socialStories.getByIdempotencyKey(
         userId,
         input.idempotencyKey,
