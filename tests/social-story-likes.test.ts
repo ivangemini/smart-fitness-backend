@@ -224,12 +224,12 @@ runTests('private Story Likes', () => {
     expect(
       (await getSummary(viewer.accessToken, story.storyId)).statusCode,
     ).toBe(404);
-    expect((await getLike(outsider.accessToken, story.storyId)).statusCode).toBe(
-      404,
-    );
-    expect((await putLike(outsider.accessToken, story.storyId)).statusCode).toBe(
-      404,
-    );
+    expect(
+      (await getLike(outsider.accessToken, story.storyId)).statusCode,
+    ).toBe(404);
+    expect(
+      (await putLike(outsider.accessToken, story.storyId)).statusCode,
+    ).toBe(404);
 
     const removed = await deleteLike(viewer.accessToken, story.storyId);
     const removedReplay = await deleteLike(viewer.accessToken, story.storyId);
