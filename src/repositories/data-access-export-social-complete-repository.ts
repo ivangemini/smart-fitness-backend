@@ -1,8 +1,9 @@
-import { and, asc, eq, exists, isNull, notExists, or } from 'drizzle-orm';
+import { and, asc, eq, exists, gt, isNull, notExists, or } from 'drizzle-orm';
 
 import { DataAccessExportRepositoryBase } from './data-access-export-repository-base.js';
 import {
   DATA_ACCESS_EXPORT_MAX_SOCIAL_STORIES,
+  DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_LIKES,
   DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_VIEWS,
   type DataAccessExportSocialCompleteRecords,
 } from './data-access-export-social-complete-records.js';
@@ -32,6 +33,7 @@ import {
   socialFollows,
 } from '../schema/social-graph.js';
 import { socialProfiles } from '../schema/social-profiles.js';
+import { socialStoryLikes } from '../schema/social-story-likes.js';
 import { socialStories, socialStoryViews } from '../schema/social-stories.js';
 import { socialWorkoutComments } from '../schema/social-workout-comments.js';
 import { socialWorkoutPosts } from '../schema/social-workout-posts.js';
@@ -43,6 +45,7 @@ export class DataAccessExportSocialCompleteRepository extends DataAccessExportRe
     userId: string,
   ): Promise<DataAccessExportSocialCompleteRecords | null> {
     const ownerUserId = assertNonEmptyString(userId, 'userId');
+    const exportNow = new Date();
 
     return this.execute(
       () =>
@@ -136,6 +139,69 @@ export class DataAccessExportSocialCompleteRepository extends DataAccessExportRe
             storyViewRows.length,
             DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_VIEWS,
             'maxStoryViews',
+          );
+
+          const readableStoryTarget = and(
+            isNull(socialStories.deletedAt),
+            gt(socialStories.expiresAt, exportNow),
+            profileIsNotModerationRestricted(transaction, socialStories.userId),
+            notExists(
+              transaction
+                .select({ id: socialBlocks.id })
+                .from(socialBlocks)
+                .where(
+                  and(
+                    eq(socialBlocks.blockerUserId, ownerUserId),
+                    eq(socialBlocks.blockedUserId, socialStories.userId),
+                  ),
+                ),
+            ),
+            notExists(
+              transaction
+                .select({ id: socialBlocks.id })
+                .from(socialBlocks)
+                .where(
+                  and(
+                    eq(socialBlocks.blockerUserId, socialStories.userId),
+                    eq(socialBlocks.blockedUserId, ownerUserId),
+                  ),
+                ),
+            ),
+            or(
+              eq(socialStories.userId, ownerUserId),
+              exists(
+                transaction
+                  .select({ id: socialFollows.id })
+                  .from(socialFollows)
+                  .where(
+                    and(
+                      eq(socialFollows.followerUserId, ownerUserId),
+                      eq(socialFollows.followedUserId, socialStories.userId),
+                    ),
+                  ),
+              ),
+            ),
+          );
+
+          const storyLikeRows = await transaction
+            .select({ createdAt: socialStoryLikes.createdAt })
+            .from(socialStoryLikes)
+            .innerJoin(
+              socialStories,
+              eq(socialStoryLikes.storyId, socialStories.id),
+            )
+            .where(
+              and(
+                eq(socialStoryLikes.userId, ownerUserId),
+                readableStoryTarget,
+              ),
+            )
+            .orderBy(asc(socialStoryLikes.createdAt), asc(socialStoryLikes.id))
+            .limit(DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_LIKES + 1);
+          assertSocialExportBound(
+            storyLikeRows.length,
+            DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_LIKES,
+            'maxAuthoredStoryLikes',
           );
 
           const followRows = await transaction
@@ -313,6 +379,7 @@ export class DataAccessExportSocialCompleteRepository extends DataAccessExportRe
               expiresAt: story.expiresAt,
             })),
             storyViews: storyViewRows,
+            authoredStoryLikes: storyLikeRows,
             outgoingFollows: followRows,
             outgoingFollowRequests: followRequestRows,
             outgoingBlocks: blockRows,

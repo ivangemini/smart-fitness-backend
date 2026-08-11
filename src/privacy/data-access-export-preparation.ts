@@ -255,6 +255,7 @@ export const DATA_ACCESS_EXPORT_TABLE_POLICIES: readonly DataAccessExportTablePo
     ...[
       'social_stories',
       'social_story_views',
+      'social_story_likes',
       'social_workout_posts',
       'social_workout_reactions',
       'social_workout_comments',

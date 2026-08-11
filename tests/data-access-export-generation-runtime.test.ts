@@ -63,6 +63,7 @@ const createProjectionSources = (): DataAccessExportProjectionSources => ({
       authoredPosts: [],
       authoredStories: [],
       storyViews: [],
+      authoredStoryLikes: [],
       outgoingFollows: [],
       outgoingFollowRequests: [],
       outgoingBlocks: [],

@@ -316,6 +316,13 @@
       "when": 1786467600000,
       "tag": "0044_story_text_overlay",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1786471200000,
+      "tag": "0045_social_story_likes",
+      "breakpoints": true
     }
   ]
 }

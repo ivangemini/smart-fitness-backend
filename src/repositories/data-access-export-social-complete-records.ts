@@ -2,6 +2,7 @@ import type { ParsedSocialWorkoutSnapshot } from './data-access-export-social-sn
 
 export const DATA_ACCESS_EXPORT_MAX_SOCIAL_STORIES = 1_000 as const;
 export const DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_VIEWS = 5_000 as const;
+export const DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_LIKES = 5_000 as const;
 
 export type DataAccessExportSocialProfileRecord = {
   username: string;
@@ -32,6 +33,10 @@ export type DataAccessExportSocialStoryViewRecord = {
   viewedAt: Date;
 };
 
+export type DataAccessExportSocialStoryLikeRecord = {
+  createdAt: Date;
+};
+
 export type DataAccessExportSocialFollowRecord = {
   createdAt: Date;
 };
@@ -59,6 +64,7 @@ export type DataAccessExportSocialCompleteRecords = {
   authoredPosts: readonly DataAccessExportSocialPostRecord[];
   authoredStories: readonly DataAccessExportSocialStoryRecord[];
   storyViews: readonly DataAccessExportSocialStoryViewRecord[];
+  authoredStoryLikes: readonly DataAccessExportSocialStoryLikeRecord[];
   outgoingFollows: readonly DataAccessExportSocialFollowRecord[];
   outgoingFollowRequests: readonly DataAccessExportSocialFollowRequestRecord[];
   outgoingBlocks: readonly DataAccessExportSocialBlockRecord[];

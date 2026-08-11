@@ -12,6 +12,7 @@ describe('complete Social data-access export projection', () => {
     const updatedAt = new Date('2026-08-08T00:01:00.000Z');
     const expiresAt = new Date('2026-08-09T00:00:00.000Z');
     const viewedAt = new Date('2026-08-08T00:02:00.000Z');
+    const likedAt = new Date('2026-08-08T00:03:00.000Z');
     const projection = projectDataAccessExportSocial({
       profile: {
         username: 'owner_user',
@@ -37,6 +38,7 @@ describe('complete Social data-access export projection', () => {
         },
       ],
       storyViews: [{ viewedAt }],
+      authoredStoryLikes: [{ createdAt: likedAt }],
       outgoingFollows: [{ createdAt }],
       outgoingFollowRequests: [{ createdAt, updatedAt }],
       outgoingBlocks: [{ createdAt }],
@@ -71,6 +73,7 @@ describe('complete Social data-access export projection', () => {
         },
       ],
       storyViews: [{ viewedAt: viewedAt.toISOString() }],
+      authoredStoryLikes: [{ createdAt: likedAt.toISOString() }],
       outgoingFollows: [
         { direction: 'outgoing', createdAt: createdAt.toISOString() },
       ],
