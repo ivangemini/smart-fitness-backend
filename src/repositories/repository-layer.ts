@@ -22,6 +22,7 @@ import { SocialModerationRestrictionRepository } from './social-moderation-restr
 import { SocialNotificationRepository } from './social-notification-repository.js';
 import { SocialProfileRepository } from './social-profile-repository.js';
 import { SocialReportRepository } from './social-report-repository.js';
+import { SocialStoryLikeRepository } from './social-story-like-repository.js';
 import { SocialStoryRepository } from './social-story-repository.js';
 import { SocialWorkoutCommentRepository } from './social-workout-comment-repository.js';
 import { SocialWorkoutPostRepository } from './social-workout-post-repository.js';
@@ -51,6 +52,7 @@ export class RepositoryLayer {
   readonly socialNotifications: SocialNotificationRepository;
   readonly socialReports: SocialReportRepository;
   readonly socialStories: SocialStoryRepository;
+  readonly socialStoryLikes: SocialStoryLikeRepository;
   readonly socialWorkoutPosts: SocialWorkoutPostRepository;
   readonly socialWorkoutReactions: SocialWorkoutReactionRepository;
   readonly socialWorkoutComments: SocialWorkoutCommentRepository;
@@ -91,6 +93,7 @@ export class RepositoryLayer {
     this.socialNotifications = new SocialNotificationRepository(db);
     this.socialReports = new SocialReportRepository(db);
     this.socialStories = new SocialStoryRepository(db);
+    this.socialStoryLikes = new SocialStoryLikeRepository(db);
     this.socialWorkoutPosts = new SocialWorkoutPostRepository(db);
     this.socialWorkoutReactions = new SocialWorkoutReactionRepository(db);
     this.socialWorkoutComments = new SocialWorkoutCommentRepository(db);
