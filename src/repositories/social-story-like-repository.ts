@@ -71,7 +71,10 @@ export class SocialStoryLikeRepository extends BaseRepository {
     );
   }
 
-  async clearBetweenUsers(firstUserId: string, secondUserId: string): Promise<void> {
+  async clearBetweenUsers(
+    firstUserId: string,
+    secondUserId: string,
+  ): Promise<void> {
     await this.execute(async () => {
       const firstUserStories = this.db
         .select({ id: socialStories.id })
