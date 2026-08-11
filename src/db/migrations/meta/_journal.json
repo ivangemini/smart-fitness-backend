@@ -302,6 +302,13 @@
       "when": 1786464000000,
       "tag": "0042_social_story_captions",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1786465800000,
+      "tag": "0043_story_caption_moderation_surface",
+      "breakpoints": true
     }
   ]
 }
