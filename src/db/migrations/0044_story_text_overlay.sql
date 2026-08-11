@@ -1,0 +1,7 @@
+ALTER TABLE "social_stories" ADD COLUMN "overlay_text" varchar(280);--> statement-breakpoint
+ALTER TABLE "social_stories" ADD COLUMN "overlay_placement" varchar(16);--> statement-breakpoint
+ALTER TABLE "social_stories" ADD CONSTRAINT "social_stories_overlay_pair_check" CHECK (("social_stories"."overlay_text" is null and "social_stories"."overlay_placement" is null) or ("social_stories"."overlay_text" is not null and "social_stories"."overlay_placement" is not null));--> statement-breakpoint
+ALTER TABLE "social_stories" ADD CONSTRAINT "social_stories_overlay_text_check" CHECK ("social_stories"."overlay_text" is null or char_length("social_stories"."overlay_text") between 1 and 280);--> statement-breakpoint
+ALTER TABLE "social_stories" ADD CONSTRAINT "social_stories_overlay_placement_check" CHECK ("social_stories"."overlay_placement" is null or "social_stories"."overlay_placement" in ('top', 'center', 'bottom'));--> statement-breakpoint
+ALTER TABLE "social_content_moderation_runs" DROP CONSTRAINT "social_content_moderation_runs_surface_check";--> statement-breakpoint
+ALTER TABLE "social_content_moderation_runs" ADD CONSTRAINT "social_content_moderation_runs_surface_check" CHECK ("social_content_moderation_runs"."surface" in ('workout_caption', 'workout_comment', 'story_caption', 'story_overlay_text', 'profile_username', 'profile_display_name', 'profile_bio', 'media_ocr'));
