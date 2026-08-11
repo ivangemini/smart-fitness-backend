@@ -74,7 +74,9 @@ runTests('Story text overlay', () => {
   beforeEach(async () => fixture.reset());
   afterAll(async () => fixture.close());
 
-  const insertApprovedStoryMedia = async (userId: string): Promise<MediaFixture> => {
+  const insertApprovedStoryMedia = async (
+    userId: string,
+  ): Promise<MediaFixture> => {
     const assetId = randomUUID();
     const descriptor = buildStoryDescriptor(assetId);
     const stateVersion = 6;
@@ -196,21 +198,26 @@ runTests('Story text overlay', () => {
       },
     ]);
 
+    const invalidMedia = await insertApprovedStoryMedia(owner.user.id);
     await expect(
       fixture.pool.query(
         `insert into social_stories
          (user_id, media_asset_id, idempotency_key, overlay_text,
           created_at, expires_at)
          values ($1, $2, $3, 'broken pair', now(), now() + interval '24 hours');`,
-        [owner.user.id, randomUUID(), `invalid-${randomUUID()}`],
+        [owner.user.id, invalidMedia.assetId, `invalid-${randomUUID()}`],
       ),
-    ).rejects.toMatchObject({ code: expect.stringMatching(/23503|23514/) });
+    ).rejects.toMatchObject({ code: '23514' });
   });
 
   it('returns null for a Story without an overlay', async () => {
     const owner = await fixture.register('story_overlay_none');
     const media = await insertApprovedStoryMedia(owner.user.id);
-    const created = await createStory(fixture.disabledApp, owner.accessToken, media);
+    const created = await createStory(
+      fixture.disabledApp,
+      owner.accessToken,
+      media,
+    );
     expect(created.statusCode).toBe(200);
     const storyId = (created.json() as { story: { id: string } }).story.id;
 
@@ -228,10 +235,12 @@ runTests('Story text overlay', () => {
     const follower = await fixture.register('story_overlay_follower');
     const outsider = await fixture.register('story_overlay_outsider');
     const media = await insertApprovedStoryMedia(owner.user.id);
-    const created = await createStory(fixture.disabledApp, owner.accessToken, media, {
-      text: 'Visible to following',
-      placement: 'top',
-    });
+    const created = await createStory(
+      fixture.disabledApp,
+      owner.accessToken,
+      media,
+      { text: 'Visible to following', placement: 'top' },
+    );
     expect(created.statusCode).toBe(200);
     const storyId = (created.json() as { story: { id: string } }).story.id;
 
@@ -316,29 +325,37 @@ runTests('Story text overlay', () => {
       status: 503,
       code: 'SOCIAL_CONTENT_MODERATION_UNAVAILABLE',
     },
-  ])('fails closed without consuming the managed image on $name', async (testCase) => {
-    const owner = await fixture.register(`story_overlay_${testCase.name}`);
-    const media = await insertApprovedStoryMedia(owner.user.id);
-    const app = fixture.createApp(true, testCase.provider());
+  ])(
+    'fails closed without consuming the managed image on $name',
+    async (testCase) => {
+      const owner = await fixture.register(`story_overlay_${testCase.name}`);
+      const media = await insertApprovedStoryMedia(owner.user.id);
+      const app = fixture.createApp(true, testCase.provider());
 
-    const rejected = await createStory(app, owner.accessToken, media, {
-      text: 'Moderated overlay',
-      placement: 'bottom',
-    });
-    expect(rejected.statusCode).toBe(testCase.status);
-    expect(rejected.json()).toMatchObject({ error: { code: testCase.code } });
+      const rejected = await createStory(app, owner.accessToken, media, {
+        text: 'Moderated overlay',
+        placement: 'bottom',
+      });
+      expect(rejected.statusCode).toBe(testCase.status);
+      expect(rejected.json()).toMatchObject({
+        error: { code: testCase.code },
+      });
 
-    const state = await fixture.pool.query<{
-      stories: string;
-      media_state: string;
-    }>(
-      `select
-        (select count(*) from social_stories)::text as stories,
-        (select state from social_media_assets where id = $1)::text as media_state;`,
-      [media.assetId],
-    );
-    expect(state.rows[0]).toEqual({ stories: '0', media_state: 'approved' });
-  });
+      const state = await fixture.pool.query<{
+        stories: string;
+        media_state: string;
+      }>(
+        `select
+          (select count(*) from social_stories)::text as stories,
+          (select state from social_media_assets where id = $1)::text as media_state;`,
+        [media.assetId],
+      );
+      expect(state.rows[0]).toEqual({
+        stories: '0',
+        media_state: 'approved',
+      });
+    },
+  );
 
   it('binds overlay placement into Story idempotency identity', async () => {
     const owner = await fixture.register('story_overlay_reuse');
