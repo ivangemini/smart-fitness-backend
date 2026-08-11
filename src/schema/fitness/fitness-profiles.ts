@@ -36,6 +36,7 @@ export const fitnessProfiles = pgTable(
       scale: 3,
       mode: 'number',
     }),
+    activeTrainingProgramId: uuid('active_training_program_id'),
   },
   (table) => [
     uniqueIndex('fitness_profiles_user_id_unique').on(table.userId),
