@@ -93,11 +93,7 @@ export const createSocialStoryLikeService = (
     ): Promise<SocialStoryLikeStateDto> {
       return repositories.runInTransaction(async (transaction) => {
         await requireProfile(transaction, viewerUserId);
-        const row = await loadReadableStory(
-          transaction,
-          viewerUserId,
-          storyId,
-        );
+        const row = await loadReadableStory(transaction, viewerUserId, storyId);
         assertNotSelf(viewerUserId, row.story.userId);
         await transaction.socialStoryLikes.add(storyId, viewerUserId);
         return {
@@ -114,11 +110,7 @@ export const createSocialStoryLikeService = (
     ): Promise<SocialStoryLikeStateDto> {
       return repositories.runInTransaction(async (transaction) => {
         await requireProfile(transaction, viewerUserId);
-        const row = await loadReadableStory(
-          transaction,
-          viewerUserId,
-          storyId,
-        );
+        const row = await loadReadableStory(transaction, viewerUserId, storyId);
         assertNotSelf(viewerUserId, row.story.userId);
         await transaction.socialStoryLikes.remove(storyId, viewerUserId);
         return {
