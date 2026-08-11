@@ -155,151 +155,148 @@ runTests('Social Stories', () => {
       },
     });
 
-  it(
-    'publishes for Following only, exposes captions safely, records viewed state idempotently, and honors blocks',
-    async () => {
-      const app = application();
-      const owner = await fixture.register('story_owner');
-      const follower = await fixture.register('story_follower');
-      const outsider = await fixture.register('story_outsider');
-      await createProfile(app, owner.accessToken, 'story_owner');
-      await createProfile(app, follower.accessToken, 'story_follower');
-      await createProfile(app, outsider.accessToken, 'story_outsider');
+  it('publishes for Following only, exposes captions safely, records viewed state idempotently, and honors blocks', async () => {
+    const app = application();
+    const owner = await fixture.register('story_owner');
+    const follower = await fixture.register('story_follower');
+    const outsider = await fixture.register('story_outsider');
+    await createProfile(app, owner.accessToken, 'story_owner');
+    await createProfile(app, follower.accessToken, 'story_follower');
+    await createProfile(app, outsider.accessToken, 'story_outsider');
 
-      const media = await insertApprovedStoryMedia(owner.user.id);
-      const idempotencyKey = `story-${randomUUID()}`;
-      const first = await createStory(
-        app,
-        owner.accessToken,
-        media,
-        idempotencyKey,
-        'Leg day complete',
-      );
-      const replay = await createStory(
-        app,
-        owner.accessToken,
-        media,
-        idempotencyKey,
-        'Leg day complete',
-      );
-      expect(first.statusCode).toBe(200);
-      expect(replay.statusCode).toBe(200);
-      const firstBody = first.json() as StoryResponse;
-      const replayBody = replay.json() as StoryResponse;
-      expect(replayBody.story.id).toBe(firstBody.story.id);
-      expect(firstBody.story.image).toEqual(media.descriptor);
-      expect(firstBody.story.viewed).toBe(false);
-      expect(firstBody.story).not.toHaveProperty('caption');
-      expect(
-        new Date(firstBody.story.expiresAt).getTime() -
-          new Date(firstBody.story.createdAt).getTime(),
-      ).toBe(24 * 60 * 60 * 1000);
+    const media = await insertApprovedStoryMedia(owner.user.id);
+    const idempotencyKey = `story-${randomUUID()}`;
+    const first = await createStory(
+      app,
+      owner.accessToken,
+      media,
+      idempotencyKey,
+      'Leg day complete',
+    );
+    const replay = await createStory(
+      app,
+      owner.accessToken,
+      media,
+      idempotencyKey,
+      'Leg day complete',
+    );
+    expect(first.statusCode).toBe(200);
+    expect(replay.statusCode).toBe(200);
+    const firstBody = first.json() as StoryResponse;
+    const replayBody = replay.json() as StoryResponse;
+    expect(replayBody.story.id).toBe(firstBody.story.id);
+    expect(firstBody.story.image).toEqual(media.descriptor);
+    expect(firstBody.story.viewed).toBe(false);
+    expect(firstBody.story).not.toHaveProperty('caption');
+    expect(
+      new Date(firstBody.story.expiresAt).getTime() -
+        new Date(firstBody.story.createdAt).getTime(),
+    ).toBe(24 * 60 * 60 * 1000);
 
-      const ownerCaption = await app.inject({
-        method: 'GET',
-        url: `/v1/social/stories/${firstBody.story.id}/caption`,
-        headers: fixture.auth(owner.accessToken),
-      });
-      expect(ownerCaption.statusCode).toBe(200);
-      expect(ownerCaption.json()).toEqual({
-        schemaVersion: 1,
-        storyId: firstBody.story.id,
-        caption: 'Leg day complete',
-      });
+    const ownerCaption = await app.inject({
+      method: 'GET',
+      url: `/v1/social/stories/${firstBody.story.id}/caption`,
+      headers: fixture.auth(owner.accessToken),
+    });
+    expect(ownerCaption.statusCode).toBe(200);
+    expect(ownerCaption.json()).toEqual({
+      schemaVersion: 1,
+      storyId: firstBody.story.id,
+      caption: 'Leg day complete',
+    });
 
-      const outsiderRead = await app.inject({
-        method: 'GET',
-        url: `/v1/social/stories/${firstBody.story.id}`,
-        headers: fixture.auth(outsider.accessToken),
-      });
-      expect(outsiderRead.statusCode).toBe(404);
-      const outsiderCaption = await app.inject({
-        method: 'GET',
-        url: `/v1/social/stories/${firstBody.story.id}/caption`,
-        headers: fixture.auth(outsider.accessToken),
-      });
-      expect(outsiderCaption.statusCode).toBe(404);
+    const outsiderRead = await app.inject({
+      method: 'GET',
+      url: `/v1/social/stories/${firstBody.story.id}`,
+      headers: fixture.auth(outsider.accessToken),
+    });
+    expect(outsiderRead.statusCode).toBe(404);
+    const outsiderCaption = await app.inject({
+      method: 'GET',
+      url: `/v1/social/stories/${firstBody.story.id}/caption`,
+      headers: fixture.auth(outsider.accessToken),
+    });
+    expect(outsiderCaption.statusCode).toBe(404);
 
-      const follow = await app.inject({
+    const follow = await app.inject({
+      method: 'POST',
+      url: '/v1/social/profiles/story_owner/follow',
+      headers: fixture.auth(follower.accessToken),
+    });
+    expect(follow.statusCode).toBe(200);
+
+    const followerCaption = await app.inject({
+      method: 'GET',
+      url: `/v1/social/stories/${firstBody.story.id}/caption`,
+      headers: fixture.auth(follower.accessToken),
+    });
+    expect(followerCaption.statusCode).toBe(200);
+    expect(followerCaption.json()).toMatchObject({
+      caption: 'Leg day complete',
+    });
+
+    const beforeView = await app.inject({
+      method: 'GET',
+      url: '/v1/social/stories',
+      headers: fixture.auth(follower.accessToken),
+    });
+    expect(beforeView.statusCode).toBe(200);
+    expect(beforeView.json()).toMatchObject({
+      items: [{ id: firstBody.story.id, viewed: false }],
+      nextCursor: null,
+    });
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const view = await app.inject({
         method: 'POST',
-        url: '/v1/social/profiles/story_owner/follow',
+        url: `/v1/social/stories/${firstBody.story.id}/view`,
         headers: fixture.auth(follower.accessToken),
       });
-      expect(follow.statusCode).toBe(200);
+      expect(view.statusCode).toBe(200);
+      expect(view.json()).toEqual({ success: true });
+    }
+    const { rows: viewRows } = await fixture.pool.query<{ count: string }>(
+      'select count(*)::text as count from social_story_views where story_id = $1 and viewer_user_id = $2;',
+      [firstBody.story.id, follower.user.id],
+    );
+    expect(Number(viewRows[0]?.count)).toBe(1);
 
-      const followerCaption = await app.inject({
-        method: 'GET',
-        url: `/v1/social/stories/${firstBody.story.id}/caption`,
-        headers: fixture.auth(follower.accessToken),
-      });
-      expect(followerCaption.statusCode).toBe(200);
-      expect(followerCaption.json()).toMatchObject({
-        caption: 'Leg day complete',
-      });
+    const afterView = await app.inject({
+      method: 'GET',
+      url: '/v1/social/stories',
+      headers: fixture.auth(follower.accessToken),
+    });
+    expect(afterView.statusCode).toBe(200);
+    expect(afterView.json()).toMatchObject({
+      items: [{ id: firstBody.story.id, viewed: true }],
+    });
 
-      const beforeView = await app.inject({
-        method: 'GET',
-        url: '/v1/social/stories',
-        headers: fixture.auth(follower.accessToken),
-      });
-      expect(beforeView.statusCode).toBe(200);
-      expect(beforeView.json()).toMatchObject({
-        items: [{ id: firstBody.story.id, viewed: false }],
-        nextCursor: null,
-      });
-
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        const view = await app.inject({
-          method: 'POST',
-          url: `/v1/social/stories/${firstBody.story.id}/view`,
-          headers: fixture.auth(follower.accessToken),
-        });
-        expect(view.statusCode).toBe(200);
-        expect(view.json()).toEqual({ success: true });
-      }
-      const { rows: viewRows } = await fixture.pool.query<{ count: string }>(
-        'select count(*)::text as count from social_story_views where story_id = $1 and viewer_user_id = $2;',
-        [firstBody.story.id, follower.user.id],
-      );
-      expect(Number(viewRows[0]?.count)).toBe(1);
-
-      const afterView = await app.inject({
-        method: 'GET',
-        url: '/v1/social/stories',
-        headers: fixture.auth(follower.accessToken),
-      });
-      expect(afterView.statusCode).toBe(200);
-      expect(afterView.json()).toMatchObject({
-        items: [{ id: firstBody.story.id, viewed: true }],
-      });
-
-      const block = await app.inject({
-        method: 'POST',
-        url: '/v1/social/profiles/story_follower/block',
-        headers: fixture.auth(owner.accessToken),
-      });
-      expect(block.statusCode).toBe(200);
-      const blockedRead = await app.inject({
-        method: 'GET',
-        url: `/v1/social/stories/${firstBody.story.id}`,
-        headers: fixture.auth(follower.accessToken),
-      });
-      expect(blockedRead.statusCode).toBe(404);
-      const blockedCaption = await app.inject({
-        method: 'GET',
-        url: `/v1/social/stories/${firstBody.story.id}/caption`,
-        headers: fixture.auth(follower.accessToken),
-      });
-      expect(blockedCaption.statusCode).toBe(404);
-      const blockedList = await app.inject({
-        method: 'GET',
-        url: '/v1/social/stories',
-        headers: fixture.auth(follower.accessToken),
-      });
-      expect(blockedList.statusCode).toBe(200);
-      expect(blockedList.json()).toMatchObject({ items: [] });
-    },
-  );
+    const block = await app.inject({
+      method: 'POST',
+      url: '/v1/social/profiles/story_follower/block',
+      headers: fixture.auth(owner.accessToken),
+    });
+    expect(block.statusCode).toBe(200);
+    const blockedRead = await app.inject({
+      method: 'GET',
+      url: `/v1/social/stories/${firstBody.story.id}`,
+      headers: fixture.auth(follower.accessToken),
+    });
+    expect(blockedRead.statusCode).toBe(404);
+    const blockedCaption = await app.inject({
+      method: 'GET',
+      url: `/v1/social/stories/${firstBody.story.id}/caption`,
+      headers: fixture.auth(follower.accessToken),
+    });
+    expect(blockedCaption.statusCode).toBe(404);
+    const blockedList = await app.inject({
+      method: 'GET',
+      url: '/v1/social/stories',
+      headers: fixture.auth(follower.accessToken),
+    });
+    expect(blockedList.statusCode).toBe(200);
+    expect(blockedList.json()).toMatchObject({ items: [] });
+  });
 
   it('expires a Story and sends its managed image into retention cleanup', async () => {
     const app = application();
@@ -373,67 +370,64 @@ runTests('Social Stories', () => {
     expect(expiredView.statusCode).toBe(404);
   });
 
-  it(
-    'deletes an owned Story and rejects idempotency-key reuse for another image or caption',
-    async () => {
-      const app = application();
-      const owner = await fixture.register('story_delete_owner');
-      await createProfile(app, owner.accessToken, 'story_delete_owner');
-      const firstMedia = await insertApprovedStoryMedia(owner.user.id);
-      const secondMedia = await insertApprovedStoryMedia(owner.user.id);
-      const idempotencyKey = `story-${randomUUID()}`;
-      const created = await createStory(
-        app,
-        owner.accessToken,
-        firstMedia,
-        idempotencyKey,
-        'Original caption',
-      );
-      expect(created.statusCode).toBe(200);
-      const storyId = (created.json() as StoryResponse).story.id;
+  it('deletes an owned Story and rejects idempotency-key reuse for another image or caption', async () => {
+    const app = application();
+    const owner = await fixture.register('story_delete_owner');
+    await createProfile(app, owner.accessToken, 'story_delete_owner');
+    const firstMedia = await insertApprovedStoryMedia(owner.user.id);
+    const secondMedia = await insertApprovedStoryMedia(owner.user.id);
+    const idempotencyKey = `story-${randomUUID()}`;
+    const created = await createStory(
+      app,
+      owner.accessToken,
+      firstMedia,
+      idempotencyKey,
+      'Original caption',
+    );
+    expect(created.statusCode).toBe(200);
+    const storyId = (created.json() as StoryResponse).story.id;
 
-      const reusedKey = await createStory(
-        app,
-        owner.accessToken,
-        secondMedia,
-        idempotencyKey,
-        'Original caption',
-      );
-      expect(reusedKey.statusCode).toBe(409);
-      expect(reusedKey.json()).toMatchObject({
-        error: { code: 'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE' },
-      });
+    const reusedKey = await createStory(
+      app,
+      owner.accessToken,
+      secondMedia,
+      idempotencyKey,
+      'Original caption',
+    );
+    expect(reusedKey.statusCode).toBe(409);
+    expect(reusedKey.json()).toMatchObject({
+      error: { code: 'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE' },
+    });
 
-      const reusedCaption = await createStory(
-        app,
-        owner.accessToken,
-        firstMedia,
-        idempotencyKey,
-        'Changed caption',
-      );
-      expect(reusedCaption.statusCode).toBe(409);
-      expect(reusedCaption.json()).toMatchObject({
-        error: { code: 'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE' },
-      });
+    const reusedCaption = await createStory(
+      app,
+      owner.accessToken,
+      firstMedia,
+      idempotencyKey,
+      'Changed caption',
+    );
+    expect(reusedCaption.statusCode).toBe(409);
+    expect(reusedCaption.json()).toMatchObject({
+      error: { code: 'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE' },
+    });
 
-      const deleted = await app.inject({
-        method: 'DELETE',
-        url: `/v1/social/stories/${storyId}`,
-        headers: fixture.auth(owner.accessToken),
-      });
-      expect(deleted.statusCode).toBe(200);
-      expect(deleted.json()).toEqual({ success: true });
-      const { rows } = await fixture.pool.query<{
-        state: string;
-        state_reason_code: string | null;
-      }>(
-        'select state, state_reason_code from social_media_assets where id = $1;',
-        [firstMedia.assetId],
-      );
-      expect(rows[0]).toMatchObject({
-        state: 'deleted',
-        state_reason_code: 'user_deleted',
-      });
-    },
-  );
+    const deleted = await app.inject({
+      method: 'DELETE',
+      url: `/v1/social/stories/${storyId}`,
+      headers: fixture.auth(owner.accessToken),
+    });
+    expect(deleted.statusCode).toBe(200);
+    expect(deleted.json()).toEqual({ success: true });
+    const { rows } = await fixture.pool.query<{
+      state: string;
+      state_reason_code: string | null;
+    }>(
+      'select state, state_reason_code from social_media_assets where id = $1;',
+      [firstMedia.assetId],
+    );
+    expect(rows[0]).toMatchObject({
+      state: 'deleted',
+      state_reason_code: 'user_deleted',
+    });
+  });
 });
