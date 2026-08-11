@@ -47,6 +47,7 @@ describe('database schema foundation', () => {
       'socialProfiles',
       'socialReports',
       'socialStories',
+      'socialStoryLikes',
       'socialStoryViews',
       'socialWorkoutComments',
       'socialWorkoutPosts',
