@@ -23,6 +23,7 @@ import {
 import {
   socialStories,
   socialStoryViews,
+  type SocialStoryOverlayPlacement,
   type SocialStoryRow,
 } from '../schema/social-stories.js';
 import { BaseRepository } from './base.js';
@@ -33,6 +34,8 @@ export type CreateSocialStoryRowInput = {
   mediaAssetId: string;
   idempotencyKey: string;
   caption: string | null;
+  overlayText: string | null;
+  overlayPlacement: SocialStoryOverlayPlacement | null;
   createdAt: Date;
   expiresAt: Date;
 };
