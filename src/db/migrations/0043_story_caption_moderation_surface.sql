@@ -1,0 +1,2 @@
+ALTER TABLE "social_content_moderation_runs" DROP CONSTRAINT "social_content_moderation_runs_surface_check";--> statement-breakpoint
+ALTER TABLE "social_content_moderation_runs" ADD CONSTRAINT "social_content_moderation_runs_surface_check" CHECK ("social_content_moderation_runs"."surface" in ('workout_caption', 'workout_comment', 'story_caption', 'profile_username', 'profile_display_name', 'profile_bio', 'media_ocr'));
