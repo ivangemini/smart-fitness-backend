@@ -18,6 +18,7 @@ export type UpsertFitnessProfileInput = {
   trainingDaysPerWeek?: number | null;
   targetWeightKg?: number | null;
   targetWeeklyWeightChangeKg?: number | null;
+  activeTrainingProgramId?: string | null;
   deviceId?: string | null;
   revision: number;
   createdAt?: Date;
@@ -70,6 +71,7 @@ export class FitnessProfileRepository extends BaseRepository {
         trainingDaysPerWeek: input.trainingDaysPerWeek ?? null,
         targetWeightKg: input.targetWeightKg ?? null,
         targetWeeklyWeightChangeKg: input.targetWeeklyWeightChangeKg ?? null,
+        activeTrainingProgramId: input.activeTrainingProgramId ?? null,
         deviceId: input.deviceId ?? null,
         updatedBy: input.userId,
         revision: BigInt(input.revision),
