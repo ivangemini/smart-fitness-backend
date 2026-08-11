@@ -77,7 +77,11 @@ const workoutTemplatePayloadSchema = z
     description: z.string().trim().max(5_000).optional(),
     duration: z.string().trim().min(1).max(64),
     exercises: z.array(workoutTemplateExerciseSchema).min(1).max(100),
-    prescription: z.array(workoutTemplatePrescriptionSetSchema).min(1).max(100).optional(),
+    prescription: z
+      .array(workoutTemplatePrescriptionSetSchema)
+      .min(1)
+      .max(100)
+      .optional(),
     coachMetadata: workoutTemplateCoachMetadataSchema.optional(),
     isCustom: z.boolean().default(true),
     createdAt: z.string().min(1),
@@ -95,11 +99,15 @@ const fitnessProfilePayloadSchema = z
     dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
     calculationSex: z.enum(['male', 'female']).nullable(),
     heightCm: nullableNumber(50, 300),
-    goal: z.enum(['maintain', 'fat_loss', 'muscle_gain', 'recomposition']).nullable(),
+    goal: z
+      .enum(['maintain', 'fat_loss', 'muscle_gain', 'recomposition'])
+      .nullable(),
     activityLevel: z
       .enum(['sedentary', 'light', 'moderate', 'high', 'very_high'])
       .nullable(),
-    trainingExperience: z.enum(['beginner', 'intermediate', 'advanced']).nullable(),
+    trainingExperience: z
+      .enum(['beginner', 'intermediate', 'advanced'])
+      .nullable(),
     trainingDaysPerWeek: z.coerce.number().int().min(0).max(7).nullable(),
     targetWeightKg: nullableNumber(0.001, 1_000),
     targetWeeklyWeightChangeKg: nullableNumber(-5, 5),
@@ -131,12 +139,19 @@ const parseDateTime = (value: string, field: string): Date => {
 const parseDateOnly = (value: string | null, field: string): Date | null => {
   if (value === null) return null;
   const parsed = new Date(`${value}T00:00:00.000Z`);
-  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+  if (
+    !Number.isFinite(parsed.getTime()) ||
+    parsed.toISOString().slice(0, 10) !== value
+  ) {
     throw new AppError(400, 'SYNC_INVALID_ENTITY_PAYLOAD', `Invalid ${field}`);
   }
   const today = new Date().toISOString().slice(0, 10);
   if (value < '1900-01-01' || value > today) {
-    throw new AppError(400, 'SYNC_INVALID_ENTITY_PAYLOAD', `${field} is out of range`);
+    throw new AppError(
+      400,
+      'SYNC_INVALID_ENTITY_PAYLOAD',
+      `${field} is out of range`,
+    );
   }
   return parsed;
 };
@@ -146,7 +161,11 @@ const assertPayloadId = (
   payloadId: string | undefined,
 ): void => {
   if (payloadId && payloadId !== operation.entityId) {
-    throw new AppError(400, 'SYNC_ENTITY_ID_MISMATCH', 'Payload id does not match entityId');
+    throw new AppError(
+      400,
+      'SYNC_ENTITY_ID_MISMATCH',
+      'Payload id does not match entityId',
+    );
   }
 };
 
@@ -207,7 +226,10 @@ const parseWorkoutTemplatePayload = (operation: SyncOperationInput) => {
       sourceSetIds.add(set.sourceSetId);
     }
   }
-  if ((payload.prescription && !payload.coachMetadata) || (!payload.prescription && payload.coachMetadata)) {
+  if (
+    (payload.prescription && !payload.coachMetadata) ||
+    (!payload.prescription && payload.coachMetadata)
+  ) {
     throw new AppError(
       400,
       'SYNC_INVALID_ENTITY_PAYLOAD',
@@ -280,7 +302,9 @@ const applyNutritionTargetOperation = async (
   operation: SyncOperationInput,
   appliedAt: Date,
 ): Promise<void> => {
-  const existing = await repositories.nutritionTargets.getById(operation.entityId);
+  const existing = await repositories.nutritionTargets.getById(
+    operation.entityId,
+  );
   assertEntityOwnership(existing?.userId ?? null, userId);
   if (operation.operationType === 'delete') {
     await repositories.nutritionTargets.softDelete({
@@ -320,7 +344,9 @@ const applyWorkoutTemplateOperation = async (
   operation: SyncOperationInput,
   appliedAt: Date,
 ): Promise<void> => {
-  const existing = await repositories.workoutTemplates.getById(operation.entityId);
+  const existing = await repositories.workoutTemplates.getById(
+    operation.entityId,
+  );
   assertEntityOwnership(existing?.userId ?? null, userId);
   if (operation.operationType === 'delete') {
     await repositories.workoutTemplates.softDelete({
@@ -332,7 +358,8 @@ const applyWorkoutTemplateOperation = async (
     });
     return;
   }
-  const { payload, createdAt, updatedAt } = parseWorkoutTemplatePayload(operation);
+  const { payload, createdAt, updatedAt } =
+    parseWorkoutTemplatePayload(operation);
   await repositories.workoutTemplates.upsert({
     id: operation.entityId,
     userId,
@@ -343,7 +370,9 @@ const applyWorkoutTemplateOperation = async (
       duration: payload.duration,
       exercises: payload.exercises,
       ...(payload.prescription ? { prescription: payload.prescription } : {}),
-      ...(payload.coachMetadata ? { coachMetadata: payload.coachMetadata } : {}),
+      ...(payload.coachMetadata
+        ? { coachMetadata: payload.coachMetadata }
+        : {}),
       isCustom: payload.isCustom,
     },
     deviceId,
