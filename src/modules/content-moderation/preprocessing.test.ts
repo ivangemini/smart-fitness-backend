@@ -21,6 +21,20 @@ describe('content moderation preprocessing', () => {
     expect(first.contentHash).toMatch(/^[0-9a-f]{64}$/);
   });
 
+  it('normalizes Story captions under their own moderation surface', () => {
+    const result = preprocessModerationText(
+      'story_caption',
+      '  Great\u200B   session\n today  ',
+    );
+
+    expect(result.normalizedText).toBe('Great session today');
+    expect(result.contentHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(result.contentHash).not.toBe(
+      preprocessModerationText('workout_caption', result.normalizedText)
+        .contentHash,
+    );
+  });
+
   it('builds a conservative analysis form without changing stored text', () => {
     const result = preprocessModerationText(
       'workout_comment',
@@ -55,5 +69,11 @@ describe('content moderation preprocessing', () => {
     expect(() =>
       preprocessModerationText('profile_display_name', 'a'.repeat(81)),
     ).toThrow(RangeError);
+    expect(() =>
+      preprocessModerationText('story_caption', 'a'.repeat(1001)),
+    ).toThrow(RangeError);
+    expect(() =>
+      preprocessModerationText('story_caption', 'a'.repeat(1000)),
+    ).not.toThrow();
   });
 });
