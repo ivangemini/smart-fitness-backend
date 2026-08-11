@@ -5,6 +5,7 @@ import {
   ContentModerationError,
   ContentModerationOrchestrator,
   type ContentModerationOrchestratorOptions,
+  type TextModerationSurface,
 } from '../../modules/content-moderation/index.js';
 import {
   socialMediaPublicDescriptorSchema,
@@ -16,6 +17,10 @@ import {
 } from '../../repositories/index.js';
 import type { SocialStoryFeedRow } from '../../repositories/social-story-repository.js';
 import type { SocialProfileRow } from '../../schema/social-profiles.js';
+import type {
+  SocialStoryOverlayPlacement,
+  SocialStoryRow,
+} from '../../schema/social-stories.js';
 import {
   toSocialProfileDto,
   type SocialProfileDto,
@@ -32,12 +37,20 @@ import {
 
 export const SOCIAL_STORY_SCHEMA_VERSION = 1 as const;
 export const SOCIAL_STORY_CAPTION_SCHEMA_VERSION = 1 as const;
+export const SOCIAL_STORY_OVERLAY_SCHEMA_VERSION = 1 as const;
 export const SOCIAL_STORY_LIFETIME_MS = 24 * 60 * 60 * 1000;
 const MAX_STORY_EXPIRY_BATCH = 100;
+
+export type SocialStoryOverlayInput = {
+  schemaVersion: typeof SOCIAL_STORY_OVERLAY_SCHEMA_VERSION;
+  text: string;
+  placement: SocialStoryOverlayPlacement;
+};
 
 export type CreateSocialStoryInput = {
   idempotencyKey: string;
   caption?: string | null;
+  overlay?: SocialStoryOverlayInput | null;
   image: SocialStoryMediaInput;
 };
 
@@ -55,6 +68,16 @@ export type SocialStoryCaptionDto = {
   schemaVersion: typeof SOCIAL_STORY_CAPTION_SCHEMA_VERSION;
   storyId: string;
   caption: string | null;
+};
+
+export type SocialStoryOverlayDto = {
+  schemaVersion: typeof SOCIAL_STORY_OVERLAY_SCHEMA_VERSION;
+  storyId: string;
+  overlay: {
+    schemaVersion: typeof SOCIAL_STORY_OVERLAY_SCHEMA_VERSION;
+    text: string;
+    placement: SocialStoryOverlayPlacement;
+  } | null;
 };
 
 export type SocialStoryPageDto = {
@@ -91,6 +114,10 @@ export type SocialStoryService = {
     viewerUserId: string,
     storyId: string,
   ): Promise<SocialStoryCaptionDto>;
+  getOverlay(
+    viewerUserId: string,
+    storyId: string,
+  ): Promise<SocialStoryOverlayDto>;
   listHome(
     viewerUserId: string,
     input: { limit: number; cursor?: string },
@@ -104,6 +131,19 @@ const normalizeCaption = (value: string | null | undefined): string | null => {
   if (value === null || value === undefined) return null;
   const caption = value.trim();
   return caption || null;
+};
+
+const normalizeOverlay = (
+  value: SocialStoryOverlayInput | null | undefined,
+): {
+  text: string | null;
+  placement: SocialStoryOverlayPlacement | null;
+} => {
+  if (!value) return { text: null, placement: null };
+  const text = value.text.trim();
+  return text
+    ? { text, placement: value.placement }
+    : { text: null, placement: null };
 };
 
 const requireProfile = async (
@@ -143,6 +183,33 @@ const toCaptionDto = (row: SocialStoryFeedRow): SocialStoryCaptionDto => ({
   caption: row.story.caption,
 });
 
+const toOverlayDto = (row: SocialStoryFeedRow): SocialStoryOverlayDto => ({
+  schemaVersion: SOCIAL_STORY_OVERLAY_SCHEMA_VERSION,
+  storyId: row.story.id,
+  overlay:
+    row.story.overlayText && row.story.overlayPlacement
+      ? {
+          schemaVersion: SOCIAL_STORY_OVERLAY_SCHEMA_VERSION,
+          text: row.story.overlayText,
+          placement: row.story.overlayPlacement,
+        }
+      : null,
+});
+
+const matchesCreateIdentity = (
+  row: SocialStoryRow,
+  input: {
+    mediaAssetId: string;
+    caption: string | null;
+    overlayText: string | null;
+    overlayPlacement: SocialStoryOverlayPlacement | null;
+  },
+): boolean =>
+  row.mediaAssetId === input.mediaAssetId &&
+  row.caption === input.caption &&
+  row.overlayText === input.overlayText &&
+  row.overlayPlacement === input.overlayPlacement;
+
 const requireCursor = (value: string | undefined) => {
   const cursor = decodeSocialStoryCursor(value);
   if (cursor === null) {
@@ -167,6 +234,38 @@ export const createSocialStoryService = (
   const moderation = options.contentModeration
     ? new ContentModerationOrchestrator(db, options.contentModeration)
     : undefined;
+
+  const moderateStoryText = async (
+    userId: string,
+    surface: TextModerationSurface,
+    submissionKey: string,
+    text: string,
+  ): Promise<string> => {
+    if (!moderation) return text;
+    try {
+      const moderated = await moderation.moderateText({
+        userId,
+        surface,
+        submissionKey,
+        text,
+      });
+      assertModerationAllowed(moderated.outcome);
+      assertModerationHash(
+        surface,
+        moderated.normalizedText,
+        moderated.outcome.contentHash,
+      );
+      return moderated.normalizedText;
+    } catch (error) {
+      if (
+        error instanceof ContentModerationError &&
+        error.code === 'SOCIAL_CONTENT_MODERATION_IDEMPOTENCY_KEY_REUSE'
+      ) {
+        throw new SocialStoryServiceError('SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE');
+      }
+      throw error;
+    }
+  };
 
   const expireDue = async (limit = 25): Promise<number> => {
     const batchLimit = requireExpiryLimit(limit);
@@ -209,44 +308,38 @@ export const createSocialStoryService = (
       await requireProfile(repositories, userId);
       const currentTime = now();
       let caption = normalizeCaption(input.caption);
+      const overlay = normalizeOverlay(input.overlay);
+      let overlayText = overlay.text;
 
-      if (caption && moderation) {
-        try {
-          const moderated = await moderation.moderateText({
-            userId,
-            surface: 'story_caption',
-            submissionKey: `caption:${input.idempotencyKey}`,
-            text: caption,
-          });
-          assertModerationAllowed(moderated.outcome);
-          assertModerationHash(
-            'story_caption',
-            moderated.normalizedText,
-            moderated.outcome.contentHash,
-          );
-          caption = moderated.normalizedText;
-        } catch (error) {
-          if (
-            error instanceof ContentModerationError &&
-            error.code === 'SOCIAL_CONTENT_MODERATION_IDEMPOTENCY_KEY_REUSE'
-          ) {
-            throw new SocialStoryServiceError(
-              'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE',
-            );
-          }
-          throw error;
-        }
+      if (caption) {
+        caption = await moderateStoryText(
+          userId,
+          'story_caption',
+          `caption:${input.idempotencyKey}`,
+          caption,
+        );
+      }
+      if (overlayText) {
+        overlayText = await moderateStoryText(
+          userId,
+          'story_overlay_text',
+          `overlay:${input.idempotencyKey}`,
+          overlayText,
+        );
       }
 
+      const identity = {
+        mediaAssetId: input.image.assetId,
+        caption,
+        overlayText,
+        overlayPlacement: overlay.placement,
+      };
       const replay = await repositories.socialStories.getByIdempotencyKey(
         userId,
         input.idempotencyKey,
       );
       if (replay) {
-        if (
-          replay.mediaAssetId !== input.image.assetId ||
-          replay.caption !== caption
-        ) {
+        if (!matchesCreateIdentity(replay, identity)) {
           throw new SocialStoryServiceError(
             'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE',
           );
@@ -268,10 +361,7 @@ export const createSocialStoryService = (
           input.idempotencyKey,
         );
         if (concurrent) {
-          if (
-            concurrent.mediaAssetId !== input.image.assetId ||
-            concurrent.caption !== caption
-          ) {
+          if (!matchesCreateIdentity(concurrent, identity)) {
             throw new SocialStoryServiceError(
               'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE',
             );
@@ -288,6 +378,8 @@ export const createSocialStoryService = (
           mediaAssetId: media.id,
           idempotencyKey: input.idempotencyKey,
           caption,
+          overlayText,
+          overlayPlacement: overlay.placement,
           createdAt: currentTime,
           expiresAt: new Date(currentTime.getTime() + SOCIAL_STORY_LIFETIME_MS),
         });
@@ -323,6 +415,16 @@ export const createSocialStoryService = (
       );
       if (!row) throw new SocialStoryServiceError('SOCIAL_STORY_NOT_FOUND');
       return toCaptionDto(row);
+    },
+
+    async getOverlay(viewerUserId, storyId) {
+      const row = await repositories.socialStories.getActiveForViewer(
+        viewerUserId,
+        storyId,
+        now(),
+      );
+      if (!row) throw new SocialStoryServiceError('SOCIAL_STORY_NOT_FOUND');
+      return toOverlayDto(row);
     },
 
     async listHome(viewerUserId, input) {
