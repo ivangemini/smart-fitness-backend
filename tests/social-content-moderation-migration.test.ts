@@ -48,7 +48,7 @@ runTests('social content moderation migration', () => {
     await adminPool?.end();
   });
 
-  it('creates the bounded table, indexes, Story caption surface, and account cascade', async () => {
+  it('creates the bounded table, indexes, Story text surfaces, and account cascade', async () => {
     const columns = await pool.query<{
       column_name: string;
       is_nullable: string;
@@ -103,28 +103,23 @@ runTests('social content moderation migration', () => {
        values ($1, $2, 'hash', 'Moderation Owner');`,
       [userId, `moderation-${randomUUID()}@example.com`],
     );
-    await pool.query(
-      `insert into social_content_moderation_runs
-       (user_id, surface, submission_key, content_hash, schema_version,
-        policy_version, provider_identifier, model_identifier,
-        category_results, decision, reason_codes, attempts, latency_ms,
-        terminal_state)
-       values ($1, 'workout_caption', 'caption:test', $2, 1,
-        'social-text-v1', 'fixture', 'fixture-model', '[]'::jsonb,
-        'allow', '[]'::jsonb, 1, 4, 'completed');`,
-      [userId, 'a'.repeat(64)],
-    );
-    await pool.query(
-      `insert into social_content_moderation_runs
-       (user_id, surface, submission_key, content_hash, schema_version,
-        policy_version, provider_identifier, model_identifier,
-        category_results, decision, reason_codes, attempts, latency_ms,
-        terminal_state)
-       values ($1, 'story_caption', 'story-caption:test', $2, 1,
-        'social-text-v1', 'fixture', 'fixture-model', '[]'::jsonb,
-        'allow', '[]'::jsonb, 1, 4, 'completed');`,
-      [userId, 'c'.repeat(64)],
-    );
+    for (const [surface, submissionKey, hashCharacter] of [
+      ['workout_caption', 'caption:test', 'a'],
+      ['story_caption', 'story-caption:test', 'c'],
+      ['story_overlay_text', 'story-overlay:test', 'e'],
+    ] as const) {
+      await pool.query(
+        `insert into social_content_moderation_runs
+         (user_id, surface, submission_key, content_hash, schema_version,
+          policy_version, provider_identifier, model_identifier,
+          category_results, decision, reason_codes, attempts, latency_ms,
+          terminal_state)
+         values ($1, $2, $3, $4, 1, 'social-text-v1', 'fixture',
+          'fixture-model', '[]'::jsonb, 'allow', '[]'::jsonb, 1, 4,
+          'completed');`,
+        [userId, surface, submissionKey, hashCharacter.repeat(64)],
+      );
+    }
 
     await expect(
       pool.query(
