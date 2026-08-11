@@ -309,6 +309,13 @@
       "when": 1786465800000,
       "tag": "0043_story_caption_moderation_surface",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1786467600000,
+      "tag": "0044_story_text_overlay",
+      "breakpoints": true
     }
   ]
 }
