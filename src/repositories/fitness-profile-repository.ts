@@ -97,7 +97,12 @@ export class FitnessProfileRepository extends BaseRepository {
       const [updated] = await this.db
         .update(fitnessProfiles)
         .set(values)
-        .where(and(eq(fitnessProfiles.id, input.id), eq(fitnessProfiles.userId, input.userId)))
+        .where(
+          and(
+            eq(fitnessProfiles.id, input.id),
+            eq(fitnessProfiles.userId, input.userId),
+          ),
+        )
         .returning();
       if (!updated) {
         throw new Error('Fitness profile update returned no row');
@@ -106,7 +111,9 @@ export class FitnessProfileRepository extends BaseRepository {
     }, 'Failed to upsert fitness profile');
   }
 
-  async softDelete(input: DeleteFitnessProfileInput): Promise<FitnessProfileRow | null> {
+  async softDelete(
+    input: DeleteFitnessProfileInput,
+  ): Promise<FitnessProfileRow | null> {
     return this.execute(async () => {
       const [updated] = await this.db
         .update(fitnessProfiles)
@@ -117,7 +124,12 @@ export class FitnessProfileRepository extends BaseRepository {
           deviceId: input.deviceId ?? null,
           revision: BigInt(input.revision),
         })
-        .where(and(eq(fitnessProfiles.id, input.id), eq(fitnessProfiles.userId, input.userId)))
+        .where(
+          and(
+            eq(fitnessProfiles.id, input.id),
+            eq(fitnessProfiles.userId, input.userId),
+          ),
+        )
         .returning();
       return updated ?? null;
     }, 'Failed to delete fitness profile');
