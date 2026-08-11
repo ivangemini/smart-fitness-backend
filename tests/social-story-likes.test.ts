@@ -321,7 +321,9 @@ runTests('private Story Likes', () => {
       expect(
         (await putLike(viewer.accessToken, cascadeStory.storyId)).statusCode,
       ).toBe(200);
-      await fixture.pool.query('delete from users where id = $1;', [viewer.user.id]);
+      await fixture.pool.query('delete from users where id = $1;', [
+        viewer.user.id,
+      ]);
 
       const counts = await fixture.pool.query<{ count: string }>(
         'select count(*)::text as count from social_story_likes;',
@@ -341,9 +343,8 @@ runTests('private Story Likes', () => {
       expect(
         (await putLike(viewer.accessToken, story.storyId)).statusCode,
       ).toBe(200);
-      const records = await new DataAccessExportSocialCompleteRepository(
-        fixture.db.db,
-      ).loadForUser(viewer.user.id);
+      const repository = new DataAccessExportSocialCompleteRepository(fixture.db);
+      const records = await repository.loadForUser(viewer.user.id);
       expect(records).not.toBeNull();
       if (!records) return;
       expect(records.authoredStoryLikes).toHaveLength(1);
