@@ -19,6 +19,7 @@ export type DataAccessExportSocialPostRecord = {
 };
 
 export type DataAccessExportSocialStoryRecord = {
+  caption: string | null;
   createdAt: Date;
   expiresAt: Date;
 };
