@@ -68,10 +68,7 @@ export type SocialGraphService = {
     viewerUserId: string,
     requesterUsername: string,
   ): Promise<SocialRelationshipDto>;
-  block(
-    viewerUserId: string,
-    username: string,
-  ): Promise<SocialRelationshipDto>;
+  block(viewerUserId: string, username: string): Promise<SocialRelationshipDto>;
   unblock(
     viewerUserId: string,
     username: string,
