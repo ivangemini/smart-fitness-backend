@@ -87,6 +87,7 @@ jobs:
         run: >-
           npx vitest run
           tests/migration.test.ts
+          tests/fitness-profile-active-training-program-postgres.test.ts
           tests/sync-idempotency-scope-migration.test.ts
           tests/social-content-moderation-migration.test.ts
           tests/social-media-assets-migration.test.ts
