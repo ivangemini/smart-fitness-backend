@@ -33,9 +33,7 @@ runDbTests('fitness profile active training program PostgreSQL contract', () => 
          and column_name = 'active_training_program_id';`,
     );
 
-    expect(column.rows).toEqual([
-      { data_type: 'uuid', is_nullable: 'YES' },
-    ]);
+    expect(column.rows).toEqual([{ data_type: 'uuid', is_nullable: 'YES' }]);
 
     const foreignKeys = await pool.query<{ constraint_name: string }>(
       `select tc.constraint_name
@@ -70,7 +68,9 @@ runDbTests('fitness profile active training program PostgreSQL contract', () => 
       [profileId, userId, activeTrainingProgramId],
     );
 
-    const selected = await pool.query<{ active_training_program_id: string | null }>(
+    const selected = await pool.query<{
+      active_training_program_id: string | null;
+    }>(
       `select active_training_program_id
        from fitness_profiles
        where id = $1 and user_id = $2;`,
@@ -86,7 +86,9 @@ runDbTests('fitness profile active training program PostgreSQL contract', () => 
        where id = $1 and user_id = $2;`,
       [profileId, userId],
     );
-    const cleared = await pool.query<{ active_training_program_id: string | null }>(
+    const cleared = await pool.query<{
+      active_training_program_id: string | null;
+    }>(
       `select active_training_program_id
        from fitness_profiles
        where id = $1 and user_id = $2;`,
