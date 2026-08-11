@@ -137,6 +137,7 @@ runTests('Social Stories', () => {
     accessToken: string,
     media: { assetId: string; stateVersion: number },
     idempotencyKey = `story-${randomUUID()}`,
+    caption?: string | null,
   ) =>
     app.inject({
       method: 'POST',
@@ -145,6 +146,7 @@ runTests('Social Stories', () => {
       payload: {
         schemaVersion: 1,
         idempotencyKey,
+        ...(caption !== undefined ? { caption } : {}),
         image: {
           schemaVersion: 1,
           assetId: media.assetId,
@@ -153,7 +155,7 @@ runTests('Social Stories', () => {
       },
     });
 
-  it('publishes for Following only, records viewed state idempotently, and honors blocks', async () => {
+  it('publishes for Following only, exposes captions safely, records viewed state idempotently, and honors blocks', async () => {
     const app = application();
     const owner = await fixture.register('story_owner');
     const follower = await fixture.register('story_follower');
@@ -169,12 +171,14 @@ runTests('Social Stories', () => {
       owner.accessToken,
       media,
       idempotencyKey,
+      'Leg day complete',
     );
     const replay = await createStory(
       app,
       owner.accessToken,
       media,
       idempotencyKey,
+      'Leg day complete',
     );
     expect(first.statusCode).toBe(200);
     expect(replay.statusCode).toBe(200);
@@ -183,10 +187,23 @@ runTests('Social Stories', () => {
     expect(replayBody.story.id).toBe(firstBody.story.id);
     expect(firstBody.story.image).toEqual(media.descriptor);
     expect(firstBody.story.viewed).toBe(false);
+    expect(firstBody.story).not.toHaveProperty('caption');
     expect(
       new Date(firstBody.story.expiresAt).getTime() -
         new Date(firstBody.story.createdAt).getTime(),
     ).toBe(24 * 60 * 60 * 1000);
+
+    const ownerCaption = await app.inject({
+      method: 'GET',
+      url: `/v1/social/stories/${firstBody.story.id}/caption`,
+      headers: fixture.auth(owner.accessToken),
+    });
+    expect(ownerCaption.statusCode).toBe(200);
+    expect(ownerCaption.json()).toEqual({
+      schemaVersion: 1,
+      storyId: firstBody.story.id,
+      caption: 'Leg day complete',
+    });
 
     const outsiderRead = await app.inject({
       method: 'GET',
@@ -194,6 +211,12 @@ runTests('Social Stories', () => {
       headers: fixture.auth(outsider.accessToken),
     });
     expect(outsiderRead.statusCode).toBe(404);
+    const outsiderCaption = await app.inject({
+      method: 'GET',
+      url: `/v1/social/stories/${firstBody.story.id}/caption`,
+      headers: fixture.auth(outsider.accessToken),
+    });
+    expect(outsiderCaption.statusCode).toBe(404);
 
     const follow = await app.inject({
       method: 'POST',
@@ -201,6 +224,14 @@ runTests('Social Stories', () => {
       headers: fixture.auth(follower.accessToken),
     });
     expect(follow.statusCode).toBe(200);
+
+    const followerCaption = await app.inject({
+      method: 'GET',
+      url: `/v1/social/stories/${firstBody.story.id}/caption`,
+      headers: fixture.auth(follower.accessToken),
+    });
+    expect(followerCaption.statusCode).toBe(200);
+    expect(followerCaption.json()).toMatchObject({ caption: 'Leg day complete' });
 
     const beforeView = await app.inject({
       method: 'GET',
@@ -250,6 +281,12 @@ runTests('Social Stories', () => {
       headers: fixture.auth(follower.accessToken),
     });
     expect(blockedRead.statusCode).toBe(404);
+    const blockedCaption = await app.inject({
+      method: 'GET',
+      url: `/v1/social/stories/${firstBody.story.id}/caption`,
+      headers: fixture.auth(follower.accessToken),
+    });
+    expect(blockedCaption.statusCode).toBe(404);
     const blockedList = await app.inject({
       method: 'GET',
       url: '/v1/social/stories',
@@ -317,6 +354,12 @@ runTests('Social Stories', () => {
       headers: fixture.auth(owner.accessToken),
     });
     expect(expiredRead.statusCode).toBe(404);
+    const expiredCaption = await app.inject({
+      method: 'GET',
+      url: `/v1/social/stories/${storyId}/caption`,
+      headers: fixture.auth(owner.accessToken),
+    });
+    expect(expiredCaption.statusCode).toBe(404);
     const expiredView = await app.inject({
       method: 'POST',
       url: `/v1/social/stories/${storyId}/view`,
@@ -325,7 +368,7 @@ runTests('Social Stories', () => {
     expect(expiredView.statusCode).toBe(404);
   });
 
-  it('deletes an owned Story and rejects idempotency-key reuse for another image', async () => {
+  it('deletes an owned Story and rejects idempotency-key reuse for another image or caption', async () => {
     const app = application();
     const owner = await fixture.register('story_delete_owner');
     await createProfile(app, owner.accessToken, 'story_delete_owner');
@@ -337,6 +380,7 @@ runTests('Social Stories', () => {
       owner.accessToken,
       firstMedia,
       idempotencyKey,
+      'Original caption',
     );
     expect(created.statusCode).toBe(200);
     const storyId = (created.json() as StoryResponse).story.id;
@@ -346,9 +390,22 @@ runTests('Social Stories', () => {
       owner.accessToken,
       secondMedia,
       idempotencyKey,
+      'Original caption',
     );
     expect(reusedKey.statusCode).toBe(409);
     expect(reusedKey.json()).toMatchObject({
+      error: { code: 'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE' },
+    });
+
+    const reusedCaption = await createStory(
+      app,
+      owner.accessToken,
+      firstMedia,
+      idempotencyKey,
+      'Changed caption',
+    );
+    expect(reusedCaption.statusCode).toBe(409);
+    expect(reusedCaption.json()).toMatchObject({
       error: { code: 'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE' },
     });
 
