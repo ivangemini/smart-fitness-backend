@@ -1,7 +1,11 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import type {
+  SocialMediaPublicDescriptor,
+  SocialMediaVariantName,
+} from '../src/modules/social-media/contracts.js';
 import { projectDataAccessExportSocial } from '../src/privacy/data-access-export-social-complete-projection.js';
 import { DataAccessExportSocialCompleteRepository } from '../src/repositories/data-access-export-social-complete-repository.js';
 import { createSocialStoryService } from '../src/services/social-story/index.js';
@@ -20,6 +24,42 @@ const databaseUrl = process.env.DATABASE_URL;
 const runTests = databaseUrl ? describe : describe.skip;
 
 type StoryFixture = { storyId: string; assetId: string };
+
+const buildVariant = (
+  assetId: string,
+  name: SocialMediaVariantName,
+  width: number,
+  height: number,
+) => {
+  const contentHash = createHash('sha256')
+    .update(`${assetId}:${name}`)
+    .digest('hex');
+  return {
+    width,
+    height,
+    mimeType: 'image/jpeg' as const,
+    contentHash,
+    url: `https://media.test.invalid/public/social-media/v1/${assetId}/${name}/${contentHash}.jpg`,
+  };
+};
+
+const buildStoryDescriptor = (
+  assetId: string,
+): SocialMediaPublicDescriptor => ({
+  schemaVersion: 1,
+  assetId,
+  assetType: 'story_image',
+  width: 1080,
+  height: 1920,
+  aspectRatio: 1080 / 1920,
+  placeholder: { type: 'average_color', value: '#345678' },
+  variants: {
+    post_320: buildVariant(assetId, 'post_320', 180, 320),
+    post_640: buildVariant(assetId, 'post_640', 360, 640),
+    post_1080: buildVariant(assetId, 'post_1080', 608, 1080),
+    post_1440: buildVariant(assetId, 'post_1440', 810, 1440),
+  },
+});
 
 runTests('private Story Likes', () => {
   const fixture = new SocialMediaUploadFixture(
@@ -67,6 +107,10 @@ runTests('private Story Likes', () => {
   ): Promise<StoryFixture> => {
     const assetId = randomUUID();
     const storyId = randomUUID();
+    const descriptor = buildStoryDescriptor(assetId);
+    const normalizedHash = createHash('sha256')
+      .update(`master:${assetId}`)
+      .digest('hex');
     const now = new Date();
     const createdAt = input.expired
       ? new Date(now.getTime() - 25 * 60 * 60 * 1000)
@@ -78,13 +122,29 @@ runTests('private Story Likes', () => {
     await fixture.pool.query(
       `insert into social_media_assets
        (id, user_id, asset_type, state, state_version, idempotency_key,
-        request_hash, public_descriptor, approved_at)
-       values ($1, $2, 'story_image', 'approved', 6, $3, $4, '{}'::jsonb, now());`,
+        request_hash, normalization_version, normalized_master_object_key,
+        normalized_media_type, normalized_byte_size, normalized_width,
+        normalized_height, normalized_pixel_count, normalized_sha256,
+        normalized_at, media_moderation_schema_version,
+        media_moderation_policy_version, media_classifier_parser_version,
+        media_ocr_parser_version, media_moderation_decision,
+        media_moderation_attempts, media_moderation_latency_ms, moderated_at,
+        delivery_version, delivery_started_at, delivery_generated_at,
+        public_descriptor, approved_at)
+       values ($1, $2, 'story_image', 'approved', 6, $3, $4, 1, $5,
+        'image/jpeg', 2048, 1080, 1920, 2073600, $6,
+        now() - interval '3 minutes', 1, 'social-image-v1', 1, 1,
+        'allow', 1, 10, now() - interval '2 minutes', 1,
+        now() - interval '90 seconds', now() - interval '60 seconds',
+        $7::jsonb, now());`,
       [
         assetId,
         ownerUserId,
         `story-like-media-${randomUUID()}`,
-        'a'.repeat(64),
+        createHash('sha256').update(assetId).digest('hex'),
+        `private/moderation/v1/${ownerUserId}/${assetId}/${normalizedHash}.jpg`,
+        normalizedHash,
+        JSON.stringify(descriptor),
       ],
     );
     await fixture.pool.query(
@@ -161,9 +221,15 @@ runTests('private Story Likes', () => {
       storyId: story.storyId,
       likeCount: 1,
     });
-    expect((await getSummary(viewer.accessToken, story.storyId)).statusCode).toBe(404);
-    expect((await getLike(outsider.accessToken, story.storyId)).statusCode).toBe(404);
-    expect((await putLike(outsider.accessToken, story.storyId)).statusCode).toBe(404);
+    expect((await getSummary(viewer.accessToken, story.storyId)).statusCode).toBe(
+      404,
+    );
+    expect((await getLike(outsider.accessToken, story.storyId)).statusCode).toBe(
+      404,
+    );
+    expect((await putLike(outsider.accessToken, story.storyId)).statusCode).toBe(
+      404,
+    );
 
     const removed = await deleteLike(viewer.accessToken, story.storyId);
     const removedReplay = await deleteLike(viewer.accessToken, story.storyId);
@@ -171,11 +237,12 @@ runTests('private Story Likes', () => {
     expect(removedReplay.statusCode).toBe(200);
     expect(removedReplay.json()).toMatchObject({ liked: false });
 
-    const counts = await fixture.pool.query<{ likes: string; notifications: string }>(
-      `select
-        (select count(*) from social_story_likes)::text as likes,
-        (select count(*) from social_notifications)::text as notifications;`,
-    );
+    const counts = await fixture.pool.query<{
+      likes: string;
+      notifications: string;
+    }>(`select
+      (select count(*) from social_story_likes)::text as likes,
+      (select count(*) from social_notifications)::text as notifications;`);
     expect(counts.rows[0]).toEqual({ likes: '0', notifications: '0' });
   });
 
@@ -193,7 +260,9 @@ runTests('private Story Likes', () => {
       });
     }
 
-    expect((await putLike(viewer.accessToken, story.storyId)).statusCode).toBe(200);
+    expect((await putLike(viewer.accessToken, story.storyId)).statusCode).toBe(
+      200,
+    );
     const block = await app().inject({
       method: 'POST',
       url: '/v1/social/profiles/story_like_block_viewer/block',
@@ -206,10 +275,12 @@ runTests('private Story Likes', () => {
       [story.storyId],
     );
     expect(rows.rows[0]?.count).toBe('0');
-    expect((await getLike(viewer.accessToken, story.storyId)).statusCode).toBe(404);
-    expect((await getSummary(owner.accessToken, story.storyId)).json()).toMatchObject({
-      likeCount: 0,
-    });
+    expect((await getLike(viewer.accessToken, story.storyId)).statusCode).toBe(
+      404,
+    );
+    expect(
+      (await getSummary(owner.accessToken, story.storyId)).json(),
+    ).toMatchObject({ likeCount: 0 });
   });
 
   it('clears Likes on owner deletion, expiry cleanup and account cascade', async () => {
@@ -218,7 +289,9 @@ runTests('private Story Likes', () => {
     await follow(viewer.accessToken, 'story_like_lifecycle_owner');
 
     const deletedStory = await insertStory(owner.user.id);
-    expect((await putLike(viewer.accessToken, deletedStory.storyId)).statusCode).toBe(200);
+    expect((await putLike(viewer.accessToken, deletedStory.storyId)).statusCode).toBe(
+      200,
+    );
     const deleted = await app().inject({
       method: 'DELETE',
       url: `/v1/social/stories/${deletedStory.storyId}`,
@@ -232,10 +305,14 @@ runTests('private Story Likes', () => {
        values ($1, $2, $3);`,
       [randomUUID(), expiredStory.storyId, viewer.user.id],
     );
-    expect(await createSocialStoryService(fixture.db).expireDue()).toBeGreaterThan(0);
+    expect(
+      await createSocialStoryService(fixture.db).expireDue(),
+    ).toBeGreaterThan(0);
 
     const cascadeStory = await insertStory(owner.user.id);
-    expect((await putLike(viewer.accessToken, cascadeStory.storyId)).statusCode).toBe(200);
+    expect((await putLike(viewer.accessToken, cascadeStory.storyId)).statusCode).toBe(
+      200,
+    );
     await fixture.pool.query('delete from users where id = $1;', [viewer.user.id]);
 
     const counts = await fixture.pool.query<{ count: string }>(
@@ -250,7 +327,9 @@ runTests('private Story Likes', () => {
     await follow(viewer.accessToken, 'story_like_export_owner');
     const story = await insertStory(owner.user.id);
 
-    expect((await putLike(viewer.accessToken, story.storyId)).statusCode).toBe(200);
+    expect((await putLike(viewer.accessToken, story.storyId)).statusCode).toBe(
+      200,
+    );
     const records = await new DataAccessExportSocialCompleteRepository(
       fixture.db.db,
     ).loadForUser(viewer.user.id);
@@ -260,7 +339,12 @@ runTests('private Story Likes', () => {
 
     const serialized = JSON.stringify(projectDataAccessExportSocial(records));
     expect(serialized).toContain('authoredStoryLikes');
-    for (const forbidden of [viewer.user.id, owner.user.id, story.storyId, story.assetId]) {
+    for (const forbidden of [
+      viewer.user.id,
+      owner.user.id,
+      story.storyId,
+      story.assetId,
+    ]) {
       expect(serialized).not.toContain(forbidden);
     }
   });
