@@ -65,6 +65,7 @@ import {
 } from '../src/privacy/data-access-export-social-notification-source-plan.js';
 import { SOCIAL_POST_DELETED_HISTORY_DECISION_ID } from '../src/privacy/data-access-export-social-post-disposition.js';
 import { SOCIAL_RELATIONSHIP_SOURCE_PLAN_DECISION_ID } from '../src/privacy/data-access-export-social-relationship-source-plan.js';
+import { DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_LIKES } from '../src/repositories/data-access-export-social-complete-records.js';
 import { SOCIAL_NOTIFICATION_TYPES } from '../src/schema/social-notifications.js';
 
 const socialCandidatePolicies = (): readonly DataAccessExportTablePolicy[] =>
@@ -196,6 +197,31 @@ describe('data access export Social audit contract', () => {
         'incoming_block_relationship',
         'counterpart_identity',
         'counterpart_private_profile_fields',
+      ]),
+    );
+  });
+
+  it('bounds requester Story Likes without target or liker identity', () => {
+    const likeRule = SOCIAL_EXPORT_AUDIT_RULES.find(
+      (rule) => rule.table === 'social_story_likes',
+    );
+
+    expect(DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_LIKES).toBe(5_000);
+    expect(likeRule).toMatchObject({
+      rowSelection: 'owner_is_actor_only',
+      readiness: 'bounded_projection_ready',
+      allowedDataClasses: ['created_at'],
+      unresolvedDecisions: [],
+    });
+    expect(likeRule?.excludedDataClasses).toEqual(
+      expect.arrayContaining([
+        'account_ownership_id',
+        'target_story_internal_id',
+        'target_story_representation',
+        'target_author_representation',
+        'target_author_private_profile_fields',
+        'likes_by_other_users',
+        'activity_on_deleted_expired_blocked_or_inaccessible_target',
       ]),
     );
   });
