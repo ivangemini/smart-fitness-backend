@@ -102,6 +102,7 @@ export class DataAccessExportSocialCompleteRepository extends DataAccessExportRe
 
           const storyRows = await transaction
             .select({
+              caption: socialStories.caption,
               createdAt: socialStories.createdAt,
               expiresAt: socialStories.expiresAt,
             })

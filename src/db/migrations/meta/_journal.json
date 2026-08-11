@@ -295,6 +295,13 @@
       "when": 1786286400000,
       "tag": "0041_social_stories",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1786464000000,
+      "tag": "0042_social_story_captions",
+      "breakpoints": true
     }
   ]
 }

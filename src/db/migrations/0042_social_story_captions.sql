@@ -1,0 +1,2 @@
+ALTER TABLE "social_stories" ADD COLUMN "caption" varchar(1000);--> statement-breakpoint
+ALTER TABLE "social_stories" ADD CONSTRAINT "social_stories_caption_check" CHECK ("social_stories"."caption" is null or char_length("social_stories"."caption") between 1 and 1000);

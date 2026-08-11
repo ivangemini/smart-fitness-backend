@@ -28,7 +28,7 @@ describe('complete Social data-access export projection', () => {
           createdAt,
         },
       ],
-      authoredStories: [{ createdAt, expiresAt }],
+      authoredStories: [{ caption: 'story caption', createdAt, expiresAt }],
       storyViews: [{ viewedAt }],
       outgoingFollows: [{ createdAt }],
       outgoingFollowRequests: [{ createdAt, updatedAt }],
@@ -57,6 +57,7 @@ describe('complete Social data-access export projection', () => {
       ],
       authoredStories: [
         {
+          caption: 'story caption',
           createdAt: createdAt.toISOString(),
           expiresAt: expiresAt.toISOString(),
         },

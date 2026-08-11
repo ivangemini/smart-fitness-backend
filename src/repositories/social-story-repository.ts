@@ -32,6 +32,7 @@ export type CreateSocialStoryRowInput = {
   userId: string;
   mediaAssetId: string;
   idempotencyKey: string;
+  caption: string | null;
   createdAt: Date;
   expiresAt: Date;
 };

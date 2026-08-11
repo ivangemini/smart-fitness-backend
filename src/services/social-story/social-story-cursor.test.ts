@@ -11,6 +11,7 @@ const row = {
   userId: '00000000-0000-4000-8000-000000000002',
   mediaAssetId: '00000000-0000-4000-8000-000000000003',
   idempotencyKey: 'story-key-00000001',
+  caption: null,
   createdAt: new Date('2026-08-09T12:00:00.000Z'),
   expiresAt: new Date('2026-08-10T12:00:00.000Z'),
   deletedAt: null,

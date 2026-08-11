@@ -4,6 +4,7 @@ export const createSocialStoryBodySchema = z
   .object({
     schemaVersion: z.literal(1),
     idempotencyKey: z.string().trim().min(16).max(128),
+    caption: z.string().trim().min(1).max(1000).nullable().optional(),
     image: z
       .object({
         schemaVersion: z.literal(1),
