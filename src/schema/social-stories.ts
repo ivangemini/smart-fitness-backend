@@ -35,7 +35,9 @@ export const socialStories = pgTable(
     idempotencyKey: varchar('idempotency_key', { length: 128 }).notNull(),
     caption: varchar('caption', { length: 1000 }),
     overlayText: varchar('overlay_text', { length: 280 }),
-    overlayPlacement: varchar('overlay_placement', { length: 16 }).$type<SocialStoryOverlayPlacement>(),
+    overlayPlacement: varchar('overlay_placement', {
+      length: 16,
+    }).$type<SocialStoryOverlayPlacement>(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),
