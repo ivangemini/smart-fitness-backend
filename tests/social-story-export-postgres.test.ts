@@ -154,6 +154,7 @@ runTests('Story data-access export PostgreSQL source', () => {
     if (!records) return;
     expect(records.authoredStories).toEqual([
       {
+        caption: null,
         createdAt: activeCreatedAt,
         expiresAt: new Date('2026-08-09T01:00:00.000Z'),
       },
