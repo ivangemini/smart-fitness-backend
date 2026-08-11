@@ -103,6 +103,8 @@ export class DataAccessExportSocialCompleteRepository extends DataAccessExportRe
           const storyRows = await transaction
             .select({
               caption: socialStories.caption,
+              overlayText: socialStories.overlayText,
+              overlayPlacement: socialStories.overlayPlacement,
               createdAt: socialStories.createdAt,
               expiresAt: socialStories.expiresAt,
             })
@@ -298,7 +300,18 @@ export class DataAccessExportSocialCompleteRepository extends DataAccessExportRe
                 createdAt: post.createdAt,
               };
             }),
-            authoredStories: storyRows,
+            authoredStories: storyRows.map((story) => ({
+              caption: story.caption,
+              overlay:
+                story.overlayText && story.overlayPlacement
+                  ? {
+                      text: story.overlayText,
+                      placement: story.overlayPlacement,
+                    }
+                  : null,
+              createdAt: story.createdAt,
+              expiresAt: story.expiresAt,
+            })),
             storyViews: storyViewRows,
             outgoingFollows: followRows,
             outgoingFollowRequests: followRequestRows,
