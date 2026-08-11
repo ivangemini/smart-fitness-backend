@@ -96,7 +96,10 @@ const fitnessProfilePayloadSchema = z
   .object({
     schemaVersion: z.literal(1),
     id: z.string().uuid().optional(),
-    dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+    dateOfBirth: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .nullable(),
     calculationSex: z.enum(['male', 'female']).nullable(),
     heightCm: nullableNumber(50, 300),
     goal: z
@@ -191,7 +194,10 @@ const parseWorkoutTemplatePayload = (operation: SyncOperationInput) => {
     parseDateTime(exercise.createdAt, 'exercises.createdAt');
   }
   if (payload.coachMetadata) {
-    parseDateTime(payload.coachMetadata.confirmedAt, 'coachMetadata.confirmedAt');
+    parseDateTime(
+      payload.coachMetadata.confirmedAt,
+      'coachMetadata.confirmedAt',
+    );
   }
 
   const exerciseIds = new Set<string>();
