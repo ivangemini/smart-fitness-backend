@@ -14,6 +14,14 @@ import { createUuid } from './common.js';
 import { socialMediaAssets } from './social-media-assets.js';
 import { users } from './users.js';
 
+export const SOCIAL_STORY_OVERLAY_PLACEMENTS = [
+  'top',
+  'center',
+  'bottom',
+] as const;
+export type SocialStoryOverlayPlacement =
+  (typeof SOCIAL_STORY_OVERLAY_PLACEMENTS)[number];
+
 export const socialStories = pgTable(
   'social_stories',
   {
@@ -26,6 +34,8 @@ export const socialStories = pgTable(
       .references(() => socialMediaAssets.id, { onDelete: 'cascade' }),
     idempotencyKey: varchar('idempotency_key', { length: 128 }).notNull(),
     caption: varchar('caption', { length: 1000 }),
+    overlayText: varchar('overlay_text', { length: 280 }),
+    overlayPlacement: varchar('overlay_placement', { length: 16 }).$type<SocialStoryOverlayPlacement>(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),
@@ -58,6 +68,18 @@ export const socialStories = pgTable(
     check(
       'social_stories_caption_check',
       sql`${table.caption} is null or char_length(${table.caption}) between 1 and 1000`,
+    ),
+    check(
+      'social_stories_overlay_pair_check',
+      sql`(${table.overlayText} is null and ${table.overlayPlacement} is null) or (${table.overlayText} is not null and ${table.overlayPlacement} is not null)`,
+    ),
+    check(
+      'social_stories_overlay_text_check',
+      sql`${table.overlayText} is null or char_length(${table.overlayText}) between 1 and 280`,
+    ),
+    check(
+      'social_stories_overlay_placement_check',
+      sql`${table.overlayPlacement} is null or ${table.overlayPlacement} in ('top', 'center', 'bottom')`,
     ),
     check(
       'social_stories_expiry_check',
