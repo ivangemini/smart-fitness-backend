@@ -191,161 +191,173 @@ runTests('private Story Likes', () => {
       headers: fixture.auth(accessToken),
     });
 
-  it('keeps Like/Unlike idempotent and exposes only viewer state or owner aggregate', async () => {
-    const owner = await registerProfile('story_like_owner');
-    const viewer = await registerProfile('story_like_viewer');
-    const outsider = await registerProfile('story_like_outsider');
-    await follow(viewer.accessToken, 'story_like_owner');
-    const story = await insertStory(owner.user.id);
+  it(
+    'keeps Like/Unlike idempotent and exposes only viewer state or owner aggregate',
+    async () => {
+      const owner = await registerProfile('story_like_owner');
+      const viewer = await registerProfile('story_like_viewer');
+      const outsider = await registerProfile('story_like_outsider');
+      await follow(viewer.accessToken, 'story_like_owner');
+      const story = await insertStory(owner.user.id);
 
-    expect((await getLike(viewer.accessToken, story.storyId)).json()).toEqual({
-      schemaVersion: 1,
-      storyId: story.storyId,
-      liked: false,
-    });
-
-    const first = await putLike(viewer.accessToken, story.storyId);
-    const replay = await putLike(viewer.accessToken, story.storyId);
-    expect(first.statusCode).toBe(200);
-    expect(replay.statusCode).toBe(200);
-    expect(replay.json()).toEqual({
-      schemaVersion: 1,
-      storyId: story.storyId,
-      liked: true,
-    });
-
-    const summary = await getSummary(owner.accessToken, story.storyId);
-    expect(summary.statusCode).toBe(200);
-    expect(summary.json()).toEqual({
-      schemaVersion: 1,
-      storyId: story.storyId,
-      likeCount: 1,
-    });
-    expect((await getSummary(viewer.accessToken, story.storyId)).statusCode).toBe(
-      404,
-    );
-    expect((await getLike(outsider.accessToken, story.storyId)).statusCode).toBe(
-      404,
-    );
-    expect((await putLike(outsider.accessToken, story.storyId)).statusCode).toBe(
-      404,
-    );
-
-    const removed = await deleteLike(viewer.accessToken, story.storyId);
-    const removedReplay = await deleteLike(viewer.accessToken, story.storyId);
-    expect(removed.statusCode).toBe(200);
-    expect(removedReplay.statusCode).toBe(200);
-    expect(removedReplay.json()).toMatchObject({ liked: false });
-
-    const counts = await fixture.pool.query<{
-      likes: string;
-      notifications: string;
-    }>(`select
-      (select count(*) from social_story_likes)::text as likes,
-      (select count(*) from social_notifications)::text as notifications;`);
-    expect(counts.rows[0]).toEqual({ likes: '0', notifications: '0' });
-  });
-
-  it('rejects self-like mutations and clears Likes when users block each other', async () => {
-    const owner = await registerProfile('story_like_block_owner');
-    const viewer = await registerProfile('story_like_block_viewer');
-    await follow(viewer.accessToken, 'story_like_block_owner');
-    const story = await insertStory(owner.user.id);
-
-    for (const mutate of [putLike, deleteLike]) {
-      const response = await mutate(owner.accessToken, story.storyId);
-      expect(response.statusCode).toBe(400);
-      expect(response.json()).toMatchObject({
-        error: { code: 'SOCIAL_STORY_SELF_LIKE_NOT_ALLOWED' },
+      expect((await getLike(viewer.accessToken, story.storyId)).json()).toEqual({
+        schemaVersion: 1,
+        storyId: story.storyId,
+        liked: false,
       });
-    }
 
-    expect((await putLike(viewer.accessToken, story.storyId)).statusCode).toBe(
-      200,
-    );
-    const block = await app().inject({
-      method: 'POST',
-      url: '/v1/social/profiles/story_like_block_viewer/block',
-      headers: fixture.auth(owner.accessToken),
-    });
-    expect(block.statusCode).toBe(200);
+      const first = await putLike(viewer.accessToken, story.storyId);
+      const replay = await putLike(viewer.accessToken, story.storyId);
+      expect(first.statusCode).toBe(200);
+      expect(replay.statusCode).toBe(200);
+      expect(replay.json()).toEqual({
+        schemaVersion: 1,
+        storyId: story.storyId,
+        liked: true,
+      });
 
-    const rows = await fixture.pool.query<{ count: string }>(
-      'select count(*)::text as count from social_story_likes where story_id = $1;',
-      [story.storyId],
-    );
-    expect(rows.rows[0]?.count).toBe('0');
-    expect((await getLike(viewer.accessToken, story.storyId)).statusCode).toBe(
-      404,
-    );
-    expect(
-      (await getSummary(owner.accessToken, story.storyId)).json(),
-    ).toMatchObject({ likeCount: 0 });
-  });
+      const summary = await getSummary(owner.accessToken, story.storyId);
+      expect(summary.statusCode).toBe(200);
+      expect(summary.json()).toEqual({
+        schemaVersion: 1,
+        storyId: story.storyId,
+        likeCount: 1,
+      });
+      expect(
+        (await getSummary(viewer.accessToken, story.storyId)).statusCode,
+      ).toBe(404);
+      expect(
+        (await getLike(outsider.accessToken, story.storyId)).statusCode,
+      ).toBe(404);
+      expect(
+        (await putLike(outsider.accessToken, story.storyId)).statusCode,
+      ).toBe(404);
 
-  it('clears Likes on owner deletion, expiry cleanup and account cascade', async () => {
-    const owner = await registerProfile('story_like_lifecycle_owner');
-    const viewer = await registerProfile('story_like_lifecycle_viewer');
-    await follow(viewer.accessToken, 'story_like_lifecycle_owner');
+      const removed = await deleteLike(viewer.accessToken, story.storyId);
+      const removedReplay = await deleteLike(viewer.accessToken, story.storyId);
+      expect(removed.statusCode).toBe(200);
+      expect(removedReplay.statusCode).toBe(200);
+      expect(removedReplay.json()).toMatchObject({ liked: false });
 
-    const deletedStory = await insertStory(owner.user.id);
-    expect((await putLike(viewer.accessToken, deletedStory.storyId)).statusCode).toBe(
-      200,
-    );
-    const deleted = await app().inject({
-      method: 'DELETE',
-      url: `/v1/social/stories/${deletedStory.storyId}`,
-      headers: fixture.auth(owner.accessToken),
-    });
-    expect(deleted.statusCode).toBe(200);
+      const counts = await fixture.pool.query<{
+        likes: string;
+        notifications: string;
+      }>(`select
+        (select count(*) from social_story_likes)::text as likes,
+        (select count(*) from social_notifications)::text as notifications;`);
+      expect(counts.rows[0]).toEqual({ likes: '0', notifications: '0' });
+    },
+  );
 
-    const expiredStory = await insertStory(owner.user.id, { expired: true });
-    await fixture.pool.query(
-      `insert into social_story_likes (id, story_id, user_id)
-       values ($1, $2, $3);`,
-      [randomUUID(), expiredStory.storyId, viewer.user.id],
-    );
-    expect(
-      await createSocialStoryService(fixture.db).expireDue(),
-    ).toBeGreaterThan(0);
+  it(
+    'rejects self-like mutations and clears Likes when users block each other',
+    async () => {
+      const owner = await registerProfile('story_like_block_owner');
+      const viewer = await registerProfile('story_like_block_viewer');
+      await follow(viewer.accessToken, 'story_like_block_owner');
+      const story = await insertStory(owner.user.id);
 
-    const cascadeStory = await insertStory(owner.user.id);
-    expect((await putLike(viewer.accessToken, cascadeStory.storyId)).statusCode).toBe(
-      200,
-    );
-    await fixture.pool.query('delete from users where id = $1;', [viewer.user.id]);
+      for (const mutate of [putLike, deleteLike]) {
+        const response = await mutate(owner.accessToken, story.storyId);
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toMatchObject({
+          error: { code: 'SOCIAL_STORY_SELF_LIKE_NOT_ALLOWED' },
+        });
+      }
 
-    const counts = await fixture.pool.query<{ count: string }>(
-      'select count(*)::text as count from social_story_likes;',
-    );
-    expect(counts.rows[0]?.count).toBe('0');
-  });
+      expect(
+        (await putLike(viewer.accessToken, story.storyId)).statusCode,
+      ).toBe(200);
+      const block = await app().inject({
+        method: 'POST',
+        url: '/v1/social/profiles/story_like_block_viewer/block',
+        headers: fixture.auth(owner.accessToken),
+      });
+      expect(block.statusCode).toBe(200);
 
-  it('exports only the requester own readable Like timestamp without target identities', async () => {
-    const owner = await registerProfile('story_like_export_owner');
-    const viewer = await registerProfile('story_like_export_viewer');
-    await follow(viewer.accessToken, 'story_like_export_owner');
-    const story = await insertStory(owner.user.id);
+      const rows = await fixture.pool.query<{ count: string }>(
+        'select count(*)::text as count from social_story_likes where story_id = $1;',
+        [story.storyId],
+      );
+      expect(rows.rows[0]?.count).toBe('0');
+      expect(
+        (await getLike(viewer.accessToken, story.storyId)).statusCode,
+      ).toBe(404);
+      expect(
+        (await getSummary(owner.accessToken, story.storyId)).json(),
+      ).toMatchObject({ likeCount: 0 });
+    },
+  );
 
-    expect((await putLike(viewer.accessToken, story.storyId)).statusCode).toBe(
-      200,
-    );
-    const records = await new DataAccessExportSocialCompleteRepository(
-      fixture.db.db,
-    ).loadForUser(viewer.user.id);
-    expect(records).not.toBeNull();
-    if (!records) return;
-    expect(records.authoredStoryLikes).toHaveLength(1);
+  it(
+    'clears Likes on owner deletion, expiry cleanup and account cascade',
+    async () => {
+      const owner = await registerProfile('story_like_lifecycle_owner');
+      const viewer = await registerProfile('story_like_lifecycle_viewer');
+      await follow(viewer.accessToken, 'story_like_lifecycle_owner');
 
-    const serialized = JSON.stringify(projectDataAccessExportSocial(records));
-    expect(serialized).toContain('authoredStoryLikes');
-    for (const forbidden of [
-      viewer.user.id,
-      owner.user.id,
-      story.storyId,
-      story.assetId,
-    ]) {
-      expect(serialized).not.toContain(forbidden);
-    }
-  });
+      const deletedStory = await insertStory(owner.user.id);
+      expect(
+        (await putLike(viewer.accessToken, deletedStory.storyId)).statusCode,
+      ).toBe(200);
+      const deleted = await app().inject({
+        method: 'DELETE',
+        url: `/v1/social/stories/${deletedStory.storyId}`,
+        headers: fixture.auth(owner.accessToken),
+      });
+      expect(deleted.statusCode).toBe(200);
+
+      const expiredStory = await insertStory(owner.user.id, { expired: true });
+      await fixture.pool.query(
+        `insert into social_story_likes (id, story_id, user_id)
+         values ($1, $2, $3);`,
+        [randomUUID(), expiredStory.storyId, viewer.user.id],
+      );
+      expect(
+        await createSocialStoryService(fixture.db).expireDue(),
+      ).toBeGreaterThan(0);
+
+      const cascadeStory = await insertStory(owner.user.id);
+      expect(
+        (await putLike(viewer.accessToken, cascadeStory.storyId)).statusCode,
+      ).toBe(200);
+      await fixture.pool.query('delete from users where id = $1;', [viewer.user.id]);
+
+      const counts = await fixture.pool.query<{ count: string }>(
+        'select count(*)::text as count from social_story_likes;',
+      );
+      expect(counts.rows[0]?.count).toBe('0');
+    },
+  );
+
+  it(
+    'exports only the requester own readable Like timestamp without target identities',
+    async () => {
+      const owner = await registerProfile('story_like_export_owner');
+      const viewer = await registerProfile('story_like_export_viewer');
+      await follow(viewer.accessToken, 'story_like_export_owner');
+      const story = await insertStory(owner.user.id);
+
+      expect(
+        (await putLike(viewer.accessToken, story.storyId)).statusCode,
+      ).toBe(200);
+      const records = await new DataAccessExportSocialCompleteRepository(
+        fixture.db.db,
+      ).loadForUser(viewer.user.id);
+      expect(records).not.toBeNull();
+      if (!records) return;
+      expect(records.authoredStoryLikes).toHaveLength(1);
+
+      const serialized = JSON.stringify(projectDataAccessExportSocial(records));
+      expect(serialized).toContain('authoredStoryLikes');
+      for (const forbidden of [
+        viewer.user.id,
+        owner.user.id,
+        story.storyId,
+        story.assetId,
+      ]) {
+        expect(serialized).not.toContain(forbidden);
+      }
+    },
+  );
 });
