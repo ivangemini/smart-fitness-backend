@@ -116,6 +116,7 @@ jobs:
           tests/social-stories.test.ts
           tests/social-story-caption-moderation.test.ts
           tests/social-story-overlay.test.ts
+          tests/social-story-likes.test.ts
           tests/social-story-export-postgres.test.ts
           tests/social-workout-posts.test.ts
           tests/social-following-feed.test.ts
