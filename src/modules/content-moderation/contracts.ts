@@ -85,6 +85,7 @@ export type ModerationTerminalState =
 export const TEXT_MODERATION_SURFACES = [
   'workout_caption',
   'workout_comment',
+  'story_caption',
   'profile_username',
   'profile_display_name',
   'profile_bio',
