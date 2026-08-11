@@ -52,14 +52,8 @@ export type SocialGraphService = {
     viewerUserId: string,
     input: SocialGraphListInput,
   ): Promise<SocialProfileListPageDto>;
-  follow(
-    viewerUserId: string,
-    username: string,
-  ): Promise<SocialRelationshipDto>;
-  unfollow(
-    viewerUserId: string,
-    username: string,
-  ): Promise<SocialRelationshipDto>;
+  follow(viewerUserId: string, username: string): Promise<SocialRelationshipDto>;
+  unfollow(viewerUserId: string, username: string): Promise<SocialRelationshipDto>;
   approveFollowRequest(
     viewerUserId: string,
     requesterUsername: string,
@@ -69,10 +63,7 @@ export type SocialGraphService = {
     requesterUsername: string,
   ): Promise<SocialRelationshipDto>;
   block(viewerUserId: string, username: string): Promise<SocialRelationshipDto>;
-  unblock(
-    viewerUserId: string,
-    username: string,
-  ): Promise<SocialRelationshipDto>;
+  unblock(viewerUserId: string, username: string): Promise<SocialRelationshipDto>;
 };
 
 const loadTargetProfile = async (
