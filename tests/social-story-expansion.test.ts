@@ -146,276 +146,270 @@ runTests('Stories S10 expansion API', () => {
     return response.json() as StoryResponse;
   };
 
-  it(
-    'enforces Close Friends visibility and owner-only viewer/reply activity',
-    async () => {
-      const owner = await fixture.register('s10_owner');
-      const friend = await fixture.register('s10_friend');
-      const outsider = await fixture.register('s10_outsider');
-      await createProfile(owner.accessToken, 's10_owner');
-      await createProfile(friend.accessToken, 's10_friend');
-      await createProfile(outsider.accessToken, 's10_outsider');
+  it('enforces Close Friends visibility and owner-only viewer/reply activity', async () => {
+    const owner = await fixture.register('s10_owner');
+    const friend = await fixture.register('s10_friend');
+    const outsider = await fixture.register('s10_outsider');
+    await createProfile(owner.accessToken, 's10_owner');
+    await createProfile(friend.accessToken, 's10_friend');
+    await createProfile(outsider.accessToken, 's10_outsider');
 
-      const follow = await app().inject({
-        method: 'POST',
-        url: '/v1/social/profiles/s10_owner/follow',
-        headers: fixture.auth(friend.accessToken),
-      });
-      expect(follow.statusCode).toBe(200);
+    const follow = await app().inject({
+      method: 'POST',
+      url: '/v1/social/profiles/s10_owner/follow',
+      headers: fixture.auth(friend.accessToken),
+    });
+    expect(follow.statusCode).toBe(200);
 
-      const closeFriend = await app().inject({
-        method: 'PUT',
-        url: '/v1/social/stories/close-friends/s10_friend',
-        headers: fixture.auth(owner.accessToken),
-      });
-      expect(closeFriend.statusCode).toBe(200);
+    const closeFriend = await app().inject({
+      method: 'PUT',
+      url: '/v1/social/stories/close-friends/s10_friend',
+      headers: fixture.auth(owner.accessToken),
+    });
+    expect(closeFriend.statusCode).toBe(200);
 
-      const closeFriends = await app().inject({
-        method: 'GET',
-        url: '/v1/social/stories/close-friends?limit=10',
-        headers: fixture.auth(owner.accessToken),
-      });
-      expect(closeFriends.statusCode).toBe(200);
-      expect(closeFriends.json()).toMatchObject({
-        items: [{ profile: { username: 's10_friend' } }],
-        nextCursor: null,
-      });
+    const closeFriends = await app().inject({
+      method: 'GET',
+      url: '/v1/social/stories/close-friends?limit=10',
+      headers: fixture.auth(owner.accessToken),
+    });
+    expect(closeFriends.statusCode).toBe(200);
+    expect(closeFriends.json()).toMatchObject({
+      items: [{ profile: { username: 's10_friend' } }],
+      nextCursor: null,
+    });
 
-      const created = await createStory(
-        owner.accessToken,
-        owner.user.id,
-        'close_friends',
-      );
-      const storyId = created.story.id;
+    const created = await createStory(
+      owner.accessToken,
+      owner.user.id,
+      'close_friends',
+    );
+    const storyId = created.story.id;
 
-      const audience = await app().inject({
-        method: 'GET',
-        url: `/v1/social/stories/${storyId}/audience`,
-        headers: fixture.auth(owner.accessToken),
-      });
-      expect(audience.statusCode).toBe(200);
-      expect(audience.json()).toMatchObject({
-        storyId,
-        audience: 'close_friends',
-      });
+    const audience = await app().inject({
+      method: 'GET',
+      url: `/v1/social/stories/${storyId}/audience`,
+      headers: fixture.auth(owner.accessToken),
+    });
+    expect(audience.statusCode).toBe(200);
+    expect(audience.json()).toMatchObject({
+      storyId,
+      audience: 'close_friends',
+    });
 
-      const friendRead = await app().inject({
-        method: 'GET',
-        url: `/v1/social/stories/${storyId}`,
-        headers: fixture.auth(friend.accessToken),
-      });
-      const outsiderRead = await app().inject({
-        method: 'GET',
-        url: `/v1/social/stories/${storyId}`,
-        headers: fixture.auth(outsider.accessToken),
-      });
-      expect(friendRead.statusCode).toBe(200);
-      expect(outsiderRead.statusCode).toBe(404);
+    const friendRead = await app().inject({
+      method: 'GET',
+      url: `/v1/social/stories/${storyId}`,
+      headers: fixture.auth(friend.accessToken),
+    });
+    const outsiderRead = await app().inject({
+      method: 'GET',
+      url: `/v1/social/stories/${storyId}`,
+      headers: fixture.auth(outsider.accessToken),
+    });
+    expect(friendRead.statusCode).toBe(200);
+    expect(outsiderRead.statusCode).toBe(404);
 
-      const view = await app().inject({
-        method: 'POST',
-        url: `/v1/social/stories/${storyId}/view`,
-        headers: fixture.auth(friend.accessToken),
-      });
-      expect(view.statusCode).toBe(200);
+    const view = await app().inject({
+      method: 'POST',
+      url: `/v1/social/stories/${storyId}/view`,
+      headers: fixture.auth(friend.accessToken),
+    });
+    expect(view.statusCode).toBe(200);
 
-      const viewers = await app().inject({
-        method: 'GET',
-        url: `/v1/social/stories/${storyId}/viewers?limit=10`,
-        headers: fixture.auth(owner.accessToken),
-      });
-      expect(viewers.statusCode).toBe(200);
-      expect(viewers.json()).toMatchObject({
-        items: [{ profile: { username: 's10_friend' } }],
-        nextCursor: null,
-      });
+    const viewers = await app().inject({
+      method: 'GET',
+      url: `/v1/social/stories/${storyId}/viewers?limit=10`,
+      headers: fixture.auth(owner.accessToken),
+    });
+    expect(viewers.statusCode).toBe(200);
+    expect(viewers.json()).toMatchObject({
+      items: [{ profile: { username: 's10_friend' } }],
+      nextCursor: null,
+    });
 
-      const nonOwnerViewers = await app().inject({
-        method: 'GET',
-        url: `/v1/social/stories/${storyId}/viewers`,
-        headers: fixture.auth(friend.accessToken),
-      });
-      expect(nonOwnerViewers.statusCode).toBe(404);
+    const nonOwnerViewers = await app().inject({
+      method: 'GET',
+      url: `/v1/social/stories/${storyId}/viewers`,
+      headers: fixture.auth(friend.accessToken),
+    });
+    expect(nonOwnerViewers.statusCode).toBe(404);
 
-      const idempotencyKey = `story-reply-${randomUUID()}`;
-      const firstReply = await app().inject({
-        method: 'POST',
-        url: `/v1/social/stories/${storyId}/replies`,
-        headers: fixture.auth(friend.accessToken),
-        payload: { schemaVersion: 1, idempotencyKey, body: 'Strong set' },
-      });
-      const replayReply = await app().inject({
-        method: 'POST',
-        url: `/v1/social/stories/${storyId}/replies`,
-        headers: fixture.auth(friend.accessToken),
-        payload: { schemaVersion: 1, idempotencyKey, body: 'Strong set' },
-      });
-      expect(firstReply.statusCode).toBe(200);
-      expect(replayReply.statusCode).toBe(200);
-      expect(replayReply.json()).toMatchObject({
-        id: (firstReply.json() as { id: string }).id,
-        storyId,
-        body: 'Strong set',
-      });
+    const idempotencyKey = `story-reply-${randomUUID()}`;
+    const firstReply = await app().inject({
+      method: 'POST',
+      url: `/v1/social/stories/${storyId}/replies`,
+      headers: fixture.auth(friend.accessToken),
+      payload: { schemaVersion: 1, idempotencyKey, body: 'Strong set' },
+    });
+    const replayReply = await app().inject({
+      method: 'POST',
+      url: `/v1/social/stories/${storyId}/replies`,
+      headers: fixture.auth(friend.accessToken),
+      payload: { schemaVersion: 1, idempotencyKey, body: 'Strong set' },
+    });
+    expect(firstReply.statusCode).toBe(200);
+    expect(replayReply.statusCode).toBe(200);
+    expect(replayReply.json()).toMatchObject({
+      id: (firstReply.json() as { id: string }).id,
+      storyId,
+      body: 'Strong set',
+    });
 
-      const changedReplay = await app().inject({
-        method: 'POST',
-        url: `/v1/social/stories/${storyId}/replies`,
-        headers: fixture.auth(friend.accessToken),
-        payload: { schemaVersion: 1, idempotencyKey, body: 'Different reply' },
-      });
-      expect(changedReplay.statusCode).toBe(409);
+    const changedReplay = await app().inject({
+      method: 'POST',
+      url: `/v1/social/stories/${storyId}/replies`,
+      headers: fixture.auth(friend.accessToken),
+      payload: { schemaVersion: 1, idempotencyKey, body: 'Different reply' },
+    });
+    expect(changedReplay.statusCode).toBe(409);
 
-      const replies = await app().inject({
-        method: 'GET',
-        url: `/v1/social/stories/${storyId}/replies?limit=10`,
-        headers: fixture.auth(owner.accessToken),
-      });
-      expect(replies.statusCode).toBe(200);
-      expect(replies.json()).toMatchObject({
-        items: [{ author: { username: 's10_friend' }, body: 'Strong set' }],
-        nextCursor: null,
-      });
+    const replies = await app().inject({
+      method: 'GET',
+      url: `/v1/social/stories/${storyId}/replies?limit=10`,
+      headers: fixture.auth(owner.accessToken),
+    });
+    expect(replies.statusCode).toBe(200);
+    expect(replies.json()).toMatchObject({
+      items: [{ author: { username: 's10_friend' }, body: 'Strong set' }],
+      nextCursor: null,
+    });
 
-      const selfReply = await app().inject({
-        method: 'POST',
-        url: `/v1/social/stories/${storyId}/replies`,
-        headers: fixture.auth(owner.accessToken),
-        payload: {
-          schemaVersion: 1,
-          idempotencyKey: `story-reply-${randomUUID()}`,
-          body: 'self',
-        },
-      });
-      expect(selfReply.statusCode).toBe(403);
+    const selfReply = await app().inject({
+      method: 'POST',
+      url: `/v1/social/stories/${storyId}/replies`,
+      headers: fixture.auth(owner.accessToken),
+      payload: {
+        schemaVersion: 1,
+        idempotencyKey: `story-reply-${randomUUID()}`,
+        body: 'self',
+      },
+    });
+    expect(selfReply.statusCode).toBe(403);
 
-      const { rows } = await fixture.pool.query<{ count: string }>(
-        `select count(*)::text as count
+    const { rows } = await fixture.pool.query<{ count: string }>(
+      `select count(*)::text as count
        from social_story_replies where story_id = $1;`,
-        [storyId],
-      );
-      expect(Number(rows[0]?.count)).toBe(1);
-    },
-  );
+      [storyId],
+    );
+    expect(Number(rows[0]?.count)).toBe(1);
+  });
 
-  it(
-    'archives Stories, keeps Highlight PUT idempotent, and keeps push delivery disabled',
-    async () => {
-      const owner = await fixture.register('s10_archive_owner');
-      const outsider = await fixture.register('s10_archive_outsider');
-      await createProfile(owner.accessToken, 's10_archive_owner');
-      await createProfile(outsider.accessToken, 's10_archive_outsider');
+  it('archives Stories, keeps Highlight PUT idempotent, and keeps push delivery disabled', async () => {
+    const owner = await fixture.register('s10_archive_owner');
+    const outsider = await fixture.register('s10_archive_outsider');
+    await createProfile(owner.accessToken, 's10_archive_owner');
+    await createProfile(outsider.accessToken, 's10_archive_outsider');
 
-      const created = await createStory(
-        owner.accessToken,
-        owner.user.id,
-        'following',
-      );
-      const storyId = created.story.id;
-      await fixture.pool.query(
-        `update social_stories
+    const created = await createStory(
+      owner.accessToken,
+      owner.user.id,
+      'following',
+    );
+    const storyId = created.story.id;
+    await fixture.pool.query(
+      `update social_stories
        set created_at = now() - interval '25 hours',
            expires_at = now() - interval '1 hour'
        where id = $1;`,
-        [storyId],
-      );
+      [storyId],
+    );
 
-      const activeList = await app().inject({
-        method: 'GET',
-        url: '/v1/social/stories',
-        headers: fixture.auth(owner.accessToken),
-      });
-      expect(activeList.statusCode).toBe(200);
-      expect(activeList.json()).toMatchObject({ items: [] });
+    const activeList = await app().inject({
+      method: 'GET',
+      url: '/v1/social/stories',
+      headers: fixture.auth(owner.accessToken),
+    });
+    expect(activeList.statusCode).toBe(200);
+    expect(activeList.json()).toMatchObject({ items: [] });
 
-      const archive = await app().inject({
-        method: 'GET',
-        url: '/v1/social/stories/archive?limit=10',
-        headers: fixture.auth(owner.accessToken),
-      });
-      expect(archive.statusCode).toBe(200);
-      expect(archive.json()).toMatchObject({
-        items: [{ id: storyId, audience: 'following' }],
-        nextCursor: null,
-      });
+    const archive = await app().inject({
+      method: 'GET',
+      url: '/v1/social/stories/archive?limit=10',
+      headers: fixture.auth(owner.accessToken),
+    });
+    expect(archive.statusCode).toBe(200);
+    expect(archive.json()).toMatchObject({
+      items: [{ id: storyId, audience: 'following' }],
+      nextCursor: null,
+    });
 
-      const createHighlight = await app().inject({
-        method: 'POST',
-        url: '/v1/social/stories/highlights',
-        headers: fixture.auth(owner.accessToken),
-        payload: { schemaVersion: 1, title: 'Leg days' },
-      });
-      expect(createHighlight.statusCode).toBe(200);
-      const highlight = createHighlight.json() as HighlightResponse;
+    const createHighlight = await app().inject({
+      method: 'POST',
+      url: '/v1/social/stories/highlights',
+      headers: fixture.auth(owner.accessToken),
+      payload: { schemaVersion: 1, title: 'Leg days' },
+    });
+    expect(createHighlight.statusCode).toBe(200);
+    const highlight = createHighlight.json() as HighlightResponse;
 
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        const addItem = await app().inject({
-          method: 'PUT',
-          url: `/v1/social/stories/highlights/${highlight.id}/items/${storyId}`,
-          headers: fixture.auth(owner.accessToken),
-          payload: { schemaVersion: 1, position: 0 },
-        });
-        expect(addItem.statusCode).toBe(200);
-      }
-
-      const highlightDetail = await app().inject({
-        method: 'GET',
-        url: `/v1/social/stories/highlights/${highlight.id}`,
-        headers: fixture.auth(owner.accessToken),
-      });
-      expect(highlightDetail.statusCode).toBe(200);
-      expect(highlightDetail.json()).toMatchObject({
-        highlight: { id: highlight.id, title: 'Leg days' },
-        items: [{ position: 0, story: { id: storyId } }],
-      });
-
-      const outsiderHighlight = await app().inject({
-        method: 'GET',
-        url: `/v1/social/stories/highlights/${highlight.id}`,
-        headers: fixture.auth(outsider.accessToken),
-      });
-      expect(outsiderHighlight.statusCode).toBe(404);
-
-      const initialPreference = await app().inject({
-        method: 'GET',
-        url: '/v1/social/stories/push-preference',
-        headers: fixture.auth(owner.accessToken),
-      });
-      expect(initialPreference.statusCode).toBe(200);
-      expect(initialPreference.json()).toMatchObject({
-        requestedEnabled: false,
-        deliveryProviderAvailable: false,
-        effectiveEnabled: false,
-        updatedAt: null,
-      });
-
-      const requestedPreference = await app().inject({
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const addItem = await app().inject({
         method: 'PUT',
-        url: '/v1/social/stories/push-preference',
+        url: `/v1/social/stories/highlights/${highlight.id}/items/${storyId}`,
         headers: fixture.auth(owner.accessToken),
-        payload: { schemaVersion: 1, requestedEnabled: true },
+        payload: { schemaVersion: 1, position: 0 },
       });
-      expect(requestedPreference.statusCode).toBe(200);
-      expect(requestedPreference.json()).toMatchObject({
-        requestedEnabled: true,
-        deliveryProviderAvailable: false,
-        effectiveEnabled: false,
-      });
+      expect(addItem.statusCode).toBe(200);
+    }
 
-      const deleteStory = await app().inject({
-        method: 'DELETE',
-        url: `/v1/social/stories/${storyId}`,
-        headers: fixture.auth(owner.accessToken),
-      });
-      expect(deleteStory.statusCode).toBe(200);
+    const highlightDetail = await app().inject({
+      method: 'GET',
+      url: `/v1/social/stories/highlights/${highlight.id}`,
+      headers: fixture.auth(owner.accessToken),
+    });
+    expect(highlightDetail.statusCode).toBe(200);
+    expect(highlightDetail.json()).toMatchObject({
+      highlight: { id: highlight.id, title: 'Leg days' },
+      items: [{ position: 0, story: { id: storyId } }],
+    });
 
-      const afterDelete = await app().inject({
-        method: 'GET',
-        url: `/v1/social/stories/highlights/${highlight.id}`,
-        headers: fixture.auth(owner.accessToken),
-      });
-      expect(afterDelete.statusCode).toBe(200);
-      expect(afterDelete.json()).toMatchObject({ items: [] });
-    },
-  );
+    const outsiderHighlight = await app().inject({
+      method: 'GET',
+      url: `/v1/social/stories/highlights/${highlight.id}`,
+      headers: fixture.auth(outsider.accessToken),
+    });
+    expect(outsiderHighlight.statusCode).toBe(404);
+
+    const initialPreference = await app().inject({
+      method: 'GET',
+      url: '/v1/social/stories/push-preference',
+      headers: fixture.auth(owner.accessToken),
+    });
+    expect(initialPreference.statusCode).toBe(200);
+    expect(initialPreference.json()).toMatchObject({
+      requestedEnabled: false,
+      deliveryProviderAvailable: false,
+      effectiveEnabled: false,
+      updatedAt: null,
+    });
+
+    const requestedPreference = await app().inject({
+      method: 'PUT',
+      url: '/v1/social/stories/push-preference',
+      headers: fixture.auth(owner.accessToken),
+      payload: { schemaVersion: 1, requestedEnabled: true },
+    });
+    expect(requestedPreference.statusCode).toBe(200);
+    expect(requestedPreference.json()).toMatchObject({
+      requestedEnabled: true,
+      deliveryProviderAvailable: false,
+      effectiveEnabled: false,
+    });
+
+    const deleteStory = await app().inject({
+      method: 'DELETE',
+      url: `/v1/social/stories/${storyId}`,
+      headers: fixture.auth(owner.accessToken),
+    });
+    expect(deleteStory.statusCode).toBe(200);
+
+    const afterDelete = await app().inject({
+      method: 'GET',
+      url: `/v1/social/stories/highlights/${highlight.id}`,
+      headers: fixture.auth(owner.accessToken),
+    });
+    expect(afterDelete.statusCode).toBe(200);
+    expect(afterDelete.json()).toMatchObject({ items: [] });
+  });
 });
