@@ -10,6 +10,7 @@ export * from './password-reset-tokens.js';
 export * from './social-profiles.js';
 export * from './social-graph.js';
 export * from './social-stories.js';
+export * from './social-story-expansion.js';
 export * from './social-story-likes.js';
 export * from './social-story-reactions.js';
 export * from './social-workout-posts.js';
@@ -82,6 +83,13 @@ import {
 import { socialNotifications } from './social-notifications.js';
 import { socialProfiles } from './social-profiles.js';
 import { socialReports } from './social-reports.js';
+import {
+  socialStoryCloseFriends,
+  socialStoryHighlightItems,
+  socialStoryHighlights,
+  socialStoryPushPreferences,
+  socialStoryReplies,
+} from './social-story-expansion.js';
 import { socialStoryLikes } from './social-story-likes.js';
 import { socialStoryReactions } from './social-story-reactions.js';
 import { socialStories, socialStoryViews } from './social-stories.js';
@@ -113,6 +121,11 @@ export const schema = {
   socialBlocks,
   socialStories,
   socialStoryViews,
+  socialStoryCloseFriends,
+  socialStoryReplies,
+  socialStoryHighlights,
+  socialStoryHighlightItems,
+  socialStoryPushPreferences,
   socialStoryLikes,
   socialStoryReactions,
   socialWorkoutPosts,
