@@ -4,6 +4,10 @@ import {
   type RepositoryLayer,
 } from '../../repositories/index.js';
 import type { SocialStoryReactionType } from '../../schema/social-story-reactions.js';
+import {
+  createStoryReactionNotification,
+  removeStoryReactionNotification,
+} from '../social-notification/index.js';
 
 export const SOCIAL_STORY_REACTION_SCHEMA_VERSION = 1 as const;
 
@@ -103,6 +107,12 @@ export const createSocialStoryReactionService = (
           viewerUserId,
           reaction,
         );
+        await createStoryReactionNotification(
+          transaction,
+          viewerUserId,
+          storyId,
+          row.story.userId,
+        );
         return {
           schemaVersion: SOCIAL_STORY_REACTION_SCHEMA_VERSION,
           storyId,
@@ -120,6 +130,12 @@ export const createSocialStoryReactionService = (
         const row = await loadReadableStory(transaction, viewerUserId, storyId);
         assertNotSelf(viewerUserId, row.story.userId);
         await transaction.socialStoryReactions.clear(storyId, viewerUserId);
+        await removeStoryReactionNotification(
+          transaction,
+          viewerUserId,
+          storyId,
+          row.story.userId,
+        );
         return {
           schemaVersion: SOCIAL_STORY_REACTION_SCHEMA_VERSION,
           storyId,
