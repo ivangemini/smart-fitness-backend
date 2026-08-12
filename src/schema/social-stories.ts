@@ -22,6 +22,9 @@ export const SOCIAL_STORY_OVERLAY_PLACEMENTS = [
 export type SocialStoryOverlayPlacement =
   (typeof SOCIAL_STORY_OVERLAY_PLACEMENTS)[number];
 
+export const SOCIAL_STORY_AUDIENCES = ['following', 'close_friends'] as const;
+export type SocialStoryAudience = (typeof SOCIAL_STORY_AUDIENCES)[number];
+
 export const socialStories = pgTable(
   'social_stories',
   {
@@ -38,6 +41,10 @@ export const socialStories = pgTable(
     overlayPlacement: varchar('overlay_placement', {
       length: 16,
     }).$type<SocialStoryOverlayPlacement>(),
+    audience: varchar('audience', { length: 24 })
+      .$type<SocialStoryAudience>()
+      .notNull()
+      .default('following'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),
@@ -45,6 +52,7 @@ export const socialStories = pgTable(
       withTimezone: true,
       mode: 'date',
     }).notNull(),
+    archivedAt: timestamp('archived_at', { withTimezone: true, mode: 'date' }),
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),
   },
   (table) => [
@@ -61,6 +69,11 @@ export const socialStories = pgTable(
     index('social_stories_active_expiry_idx').on(
       table.expiresAt,
       table.createdAt,
+      table.id,
+    ),
+    index('social_stories_owner_archive_idx').on(
+      table.userId,
+      table.archivedAt,
       table.id,
     ),
     check(
@@ -84,8 +97,16 @@ export const socialStories = pgTable(
       sql`${table.overlayPlacement} is null or ${table.overlayPlacement} in ('top', 'center', 'bottom')`,
     ),
     check(
+      'social_stories_audience_check',
+      sql`${table.audience} in ('following', 'close_friends')`,
+    ),
+    check(
       'social_stories_expiry_check',
       sql`${table.expiresAt} > ${table.createdAt}`,
+    ),
+    check(
+      'social_stories_archive_check',
+      sql`${table.archivedAt} is null or ${table.archivedAt} >= ${table.expiresAt}`,
     ),
   ],
 );
