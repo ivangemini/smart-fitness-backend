@@ -20,13 +20,16 @@ CREATE TABLE "social_story_replies" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "story_id" uuid NOT NULL,
   "author_user_id" uuid NOT NULL,
+  "idempotency_key" varchar(128) NOT NULL,
   "body" varchar(1000) NOT NULL,
   "created_at" timestamp with time zone DEFAULT now() NOT NULL,
   "deleted_at" timestamp with time zone,
+  CONSTRAINT "social_story_replies_idempotency_check" CHECK (char_length("idempotency_key") between 16 and 128),
   CONSTRAINT "social_story_replies_body_check" CHECK (char_length("body") between 1 and 1000)
 );
 ALTER TABLE "social_story_replies" ADD CONSTRAINT "social_story_replies_story_id_social_stories_id_fk" FOREIGN KEY ("story_id") REFERENCES "public"."social_stories"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "social_story_replies" ADD CONSTRAINT "social_story_replies_author_user_id_users_id_fk" FOREIGN KEY ("author_user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+CREATE UNIQUE INDEX "social_story_replies_author_story_idempotency_unique" ON "social_story_replies" USING btree ("author_user_id", "story_id", "idempotency_key");
 CREATE INDEX "social_story_replies_story_created_idx" ON "social_story_replies" USING btree ("story_id", "created_at", "id");
 CREATE INDEX "social_story_replies_author_created_idx" ON "social_story_replies" USING btree ("author_user_id", "created_at", "id");
 
