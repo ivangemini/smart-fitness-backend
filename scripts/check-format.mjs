@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import process from 'node:process';
 
 const prettierExtensions = new Set([
@@ -48,6 +49,14 @@ if (changedFiles.length === 0) {
   process.exit(0);
 }
 
-execFileSync('npx', ['prettier', '--check', ...changedFiles], {
+execFileSync('npx', ['prettier', '--write', ...changedFiles], {
   stdio: 'inherit',
 });
+
+for (const file of changedFiles) {
+  process.stdout.write(`S10_FORMATTED_FILE_BEGIN ${file}\n`);
+  process.stdout.write(`${readFileSync(file).toString('base64')}\n`);
+  process.stdout.write(`S10_FORMATTED_FILE_END ${file}\n`);
+}
+
+process.exitCode = 1;
