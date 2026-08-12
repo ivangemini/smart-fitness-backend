@@ -110,52 +110,49 @@ export const createSocialStoryReplyService = (
         }
       }
 
-      const reply = await repositories.runInTransaction(
-        async (transaction) => {
-          // Moderation can involve an external provider. Re-check Story authority
-          // inside the write transaction so expiry, deletion, block or audience
-          // changes that happen while moderation is in flight cannot create a
-          // reply on a Story that is no longer readable by this author.
-          const currentStory =
-            await transaction.socialStories.getActiveForViewer(
-              authorUserId,
-              storyId,
-              now(),
-            );
-          if (
-            !currentStory ||
-            currentStory.story.userId !== story.story.userId
-          ) {
-            throw new SocialStoryReplyServiceError('SOCIAL_STORY_NOT_FOUND');
-          }
-          if (currentStory.story.userId === authorUserId) {
-            throw new SocialStoryReplyServiceError(
-              'SOCIAL_STORY_REPLY_FORBIDDEN',
-            );
-          }
+      const reply = await repositories.runInTransaction(async (transaction) => {
+        // Moderation can involve an external provider. Re-check Story authority
+        // inside the write transaction so expiry, deletion, block or audience
+        // changes that happen while moderation is in flight cannot create a
+        // reply on a Story that is no longer readable by this author.
+        const currentStory = await transaction.socialStories.getActiveForViewer(
+          authorUserId,
+          storyId,
+          now(),
+        );
+        if (
+          !currentStory ||
+          currentStory.story.userId !== story.story.userId
+        ) {
+          throw new SocialStoryReplyServiceError('SOCIAL_STORY_NOT_FOUND');
+        }
+        if (currentStory.story.userId === authorUserId) {
+          throw new SocialStoryReplyServiceError(
+            'SOCIAL_STORY_REPLY_FORBIDDEN',
+          );
+        }
 
-          const row = await transaction.socialStoryExpansion.createReply({
-            storyId,
-            authorUserId,
-            idempotencyKey: input.idempotencyKey,
-            body,
-            createdAt: now(),
-          });
-          if (row.body !== body) {
-            throw new SocialStoryReplyServiceError(
-              'SOCIAL_STORY_REPLY_IDEMPOTENCY_KEY_REUSE',
-            );
-          }
-          await transaction.socialNotifications.create({
-            userId: currentStory.story.userId,
-            actorUserId: authorUserId,
-            type: 'story_reply',
-            storyId,
-            dedupeKey: `story-reply:${row.id}`,
-          });
-          return row;
-        },
-      );
+        const row = await transaction.socialStoryExpansion.createReply({
+          storyId,
+          authorUserId,
+          idempotencyKey: input.idempotencyKey,
+          body,
+          createdAt: now(),
+        });
+        if (row.body !== body) {
+          throw new SocialStoryReplyServiceError(
+            'SOCIAL_STORY_REPLY_IDEMPOTENCY_KEY_REUSE',
+          );
+        }
+        await transaction.socialNotifications.create({
+          userId: currentStory.story.userId,
+          actorUserId: authorUserId,
+          type: 'story_reply',
+          storyId,
+          dedupeKey: `story-reply:${row.id}`,
+        });
+        return row;
+      });
 
       const author =
         await repositories.socialProfiles.getByUserId(authorUserId);
