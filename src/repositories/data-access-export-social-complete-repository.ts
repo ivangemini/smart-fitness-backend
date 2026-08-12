@@ -4,6 +4,7 @@ import { DataAccessExportRepositoryBase } from './data-access-export-repository-
 import {
   DATA_ACCESS_EXPORT_MAX_SOCIAL_STORIES,
   DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_LIKES,
+  DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_REACTIONS,
   DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_VIEWS,
   type DataAccessExportSocialCompleteRecords,
 } from './data-access-export-social-complete-records.js';
@@ -34,6 +35,7 @@ import {
 } from '../schema/social-graph.js';
 import { socialProfiles } from '../schema/social-profiles.js';
 import { socialStoryLikes } from '../schema/social-story-likes.js';
+import { socialStoryReactions } from '../schema/social-story-reactions.js';
 import { socialStories, socialStoryViews } from '../schema/social-stories.js';
 import { socialWorkoutComments } from '../schema/social-workout-comments.js';
 import { socialWorkoutPosts } from '../schema/social-workout-posts.js';
@@ -202,6 +204,34 @@ export class DataAccessExportSocialCompleteRepository extends DataAccessExportRe
             storyLikeRows.length,
             DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_LIKES,
             'maxAuthoredStoryLikes',
+          );
+
+          const storyReactionRows = await transaction
+            .select({
+              reaction: socialStoryReactions.reaction,
+              createdAt: socialStoryReactions.createdAt,
+              updatedAt: socialStoryReactions.updatedAt,
+            })
+            .from(socialStoryReactions)
+            .innerJoin(
+              socialStories,
+              eq(socialStoryReactions.storyId, socialStories.id),
+            )
+            .where(
+              and(
+                eq(socialStoryReactions.userId, ownerUserId),
+                readableStoryTarget,
+              ),
+            )
+            .orderBy(
+              asc(socialStoryReactions.createdAt),
+              asc(socialStoryReactions.id),
+            )
+            .limit(DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_REACTIONS + 1);
+          assertSocialExportBound(
+            storyReactionRows.length,
+            DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_REACTIONS,
+            'maxAuthoredStoryReactions',
           );
 
           const followRows = await transaction
@@ -380,6 +410,7 @@ export class DataAccessExportSocialCompleteRepository extends DataAccessExportRe
             })),
             storyViews: storyViewRows,
             authoredStoryLikes: storyLikeRows,
+            authoredStoryReactions: storyReactionRows,
             outgoingFollows: followRows,
             outgoingFollowRequests: followRequestRows,
             outgoingBlocks: blockRows,
