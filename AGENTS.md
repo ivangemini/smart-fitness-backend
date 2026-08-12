@@ -2,7 +2,7 @@
 
 ## Repository role
 
-This repository is the production backend for `hon4olo/smart-fitness-app`.
+This repository is the production backend for `ivangemini/smart-fitness-app`.
 
 Production stack:
 
