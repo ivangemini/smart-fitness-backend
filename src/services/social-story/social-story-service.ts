@@ -287,6 +287,7 @@ export const createSocialStoryService = (
           }
           await transaction.socialStoryLikes.clearForStory(story.id);
           await transaction.socialStoryReactions.clearForStory(story.id);
+          await transaction.socialNotifications.clearForStory(story.id);
           await deleteAttachedStoryMedia(
             transaction,
             story,
@@ -474,6 +475,7 @@ export const createSocialStoryService = (
           if (!story) return false;
           await transaction.socialStoryLikes.clearForStory(story.id);
           await transaction.socialStoryReactions.clearForStory(story.id);
+          await transaction.socialNotifications.clearForStory(story.id);
           await deleteAttachedStoryMedia(
             transaction,
             story,
