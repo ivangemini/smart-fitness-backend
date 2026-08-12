@@ -57,6 +57,7 @@ export const socialStoryReplies = pgTable(
     authorUserId: uuid('author_user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    idempotencyKey: varchar('idempotency_key', { length: 128 }).notNull(),
     body: varchar('body', { length: 1000 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
@@ -64,6 +65,11 @@ export const socialStoryReplies = pgTable(
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),
   },
   (table) => [
+    uniqueIndex('social_story_replies_author_story_idempotency_unique').on(
+      table.authorUserId,
+      table.storyId,
+      table.idempotencyKey,
+    ),
     index('social_story_replies_story_created_idx').on(
       table.storyId,
       table.createdAt,
@@ -73,6 +79,10 @@ export const socialStoryReplies = pgTable(
       table.authorUserId,
       table.createdAt,
       table.id,
+    ),
+    check(
+      'social_story_replies_idempotency_check',
+      sql`char_length(${table.idempotencyKey}) between 16 and 128`,
     ),
     check(
       'social_story_replies_body_check',
@@ -133,7 +143,10 @@ export const socialStoryHighlightItems = pgTable(
       table.position,
     ),
     index('social_story_highlight_items_story_idx').on(table.storyId),
-    check('social_story_highlight_items_position_check', sql`${table.position} >= 0`),
+    check(
+      'social_story_highlight_items_position_check',
+      sql`${table.position} >= 0`,
+    ),
   ],
 );
 
@@ -152,7 +165,8 @@ export const socialStoryPushPreferences = pgTable(
   },
 );
 
-export type SocialStoryCloseFriendRow = typeof socialStoryCloseFriends.$inferSelect;
+export type SocialStoryCloseFriendRow =
+  typeof socialStoryCloseFriends.$inferSelect;
 export type SocialStoryReplyRow = typeof socialStoryReplies.$inferSelect;
 export type SocialStoryHighlightRow = typeof socialStoryHighlights.$inferSelect;
 export type SocialStoryHighlightItemRow =
