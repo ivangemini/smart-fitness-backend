@@ -120,10 +120,7 @@ export const createSocialStoryReplyService = (
           storyId,
           now(),
         );
-        if (
-          !currentStory ||
-          currentStory.story.userId !== story.story.userId
-        ) {
+        if (!currentStory || currentStory.story.userId !== story.story.userId) {
           throw new SocialStoryReplyServiceError('SOCIAL_STORY_NOT_FOUND');
         }
         if (currentStory.story.userId === authorUserId) {
