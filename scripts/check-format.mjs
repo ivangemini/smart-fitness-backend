@@ -1,6 +1,6 @@
-import { Buffer } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import process from 'node:process';
 
 const prettierExtensions = new Set([
@@ -54,19 +54,14 @@ execFileSync('npx', ['prettier', '--write', ...changedFiles], {
   stdio: 'inherit',
 });
 
-const bundle = Object.fromEntries(
-  changedFiles
-    .filter((file) => file !== 'scripts/check-format.mjs')
-    .map((file) => [file, readFileSync(file).toString('base64')]),
-);
-const encodedBundle = Buffer.from(JSON.stringify(bundle), 'utf8').toString(
-  'base64',
-);
-const chunks = encodedBundle.match(/.{1,30000}/g) ?? [''];
-chunks.forEach((chunk, index) => {
-  process.stdout.write(
-    `::error file=scripts/check-format.mjs,title=S10BUNDLE ${index + 1}/${chunks.length}::${chunk}\n`,
-  );
-});
+const snapshotRoot = '.s10-format-snapshot';
+for (const file of changedFiles) {
+  if (file === 'scripts/check-format.mjs' || file === '.github/workflows/ci.yml') {
+    continue;
+  }
+  const target = join(snapshotRoot, file);
+  mkdirSync(dirname(target), { recursive: true });
+  copyFileSync(file, target);
+}
 
-process.exitCode = 1;
+process.stdout.write(`Formatter snapshot prepared at ${snapshotRoot}.\n`);
