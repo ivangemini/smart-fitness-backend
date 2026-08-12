@@ -41,8 +41,8 @@ Do not create duplicate broad architecture files when focused canonical document
 
 This is a permanent cross-repository execution rule, not a temporary optimization note.
 
-- Routine **Backend CI**, **Backend PostgreSQL CI**, and **Account Deletion Receipt CI** must use the dedicated Hermes self-hosted runner class `[self-hosted, linux, x64, hermes-mobile-ci]` once the current backend runner-routing change is merged.
-- Routine authoritative **Mobile CI** uses the same Hermes self-hosted runner class.
+- Routine **Backend CI**, **Backend PostgreSQL CI**, and **Account Deletion Receipt CI** use the backend repository-scoped Hermes runner class `[self-hosted, linux, x64, hermes-backend-ci]`.
+- Routine authoritative **Mobile CI** uses its own repository-scoped Hermes runner class `[self-hosted, linux, x64, hermes-mobile-ci]`; sharing the same physical Hermes host does not make the two GitHub runner registrations or custom labels interchangeable.
 - Do **not** move routine validation to `ubuntu-latest` or another GitHub-hosted runner for convenience, diagnostics, or ordinary PR work. A hosted fallback requires an explicit demonstrated Hermes outage or incompatibility and must be bounded to the affected validation.
 - Do not run hosted and Hermes copies of the same authoritative gate in parallel.
 - Preserve `concurrency.cancel-in-progress: true`, path filters, and existing merge-push deduplication.
