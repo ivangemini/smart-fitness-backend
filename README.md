@@ -28,6 +28,7 @@ Start with:
 - [Latest handoff](docs/handoffs/latest.md)
 - [Architecture index](docs/architecture/README.md)
 - [Deployment](docs/deployment.md)
+- [Disaster recovery](docs/operations/disaster-recovery.md)
 
 The canonical cross-repository execution plan is maintained in the mobile repository at `docs/implementation-plan.md`.
 
