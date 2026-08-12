@@ -193,7 +193,7 @@ runTests('bounded Story Reactions', () => {
       headers: fixture.auth(accessToken),
     });
 
-  it('sets, replaces and clears one strict reaction without notifications or Like coupling', async () => {
+  it('sets, replaces and clears one strict reaction with bounded notifications and without Like coupling', async () => {
     const owner = await registerProfile('story_reaction_owner');
     const viewer = await registerProfile('story_reaction_viewer');
     await follow(viewer.accessToken, 'story_reaction_owner');
@@ -247,7 +247,7 @@ runTests('bounded Story Reactions', () => {
     expect(counts.rows[0]).toEqual({
       reactions: '1',
       likes: '1',
-      notifications: '0',
+      notifications: '2',
     });
 
     expect(
