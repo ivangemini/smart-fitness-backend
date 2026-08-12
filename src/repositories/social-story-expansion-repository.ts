@@ -8,6 +8,7 @@ import {
   ne,
   notExists,
   or,
+  type SQLWrapper,
 } from 'drizzle-orm';
 
 import { socialBlocks, socialFollows } from '../schema/social-graph.js';
@@ -57,7 +58,10 @@ export type SocialStoryReplyDeleteTarget = {
 };
 
 export class SocialStoryExpansionRepository extends BaseRepository {
-  private notBlocked(firstUserId: string, secondUserId: string) {
+  private notBlocked(
+    firstUserId: string | SQLWrapper,
+    secondUserId: string | SQLWrapper,
+  ) {
     return notExists(
       this.db
         .select({ id: socialBlocks.id })
@@ -134,12 +138,14 @@ export class SocialStoryExpansionRepository extends BaseRepository {
     memberUserId: string,
   ): Promise<void> {
     await this.execute(async () => {
-      await this.db.delete(socialStoryCloseFriends).where(
-        and(
-          eq(socialStoryCloseFriends.ownerUserId, ownerUserId),
-          eq(socialStoryCloseFriends.memberUserId, memberUserId),
-        ),
-      );
+      await this.db
+        .delete(socialStoryCloseFriends)
+        .where(
+          and(
+            eq(socialStoryCloseFriends.ownerUserId, ownerUserId),
+            eq(socialStoryCloseFriends.memberUserId, memberUserId),
+          ),
+        );
     }, 'Failed to remove close friend');
   }
 
@@ -148,18 +154,20 @@ export class SocialStoryExpansionRepository extends BaseRepository {
     secondUserId: string,
   ): Promise<void> {
     await this.execute(async () => {
-      await this.db.delete(socialStoryCloseFriends).where(
-        or(
-          and(
-            eq(socialStoryCloseFriends.ownerUserId, firstUserId),
-            eq(socialStoryCloseFriends.memberUserId, secondUserId),
+      await this.db
+        .delete(socialStoryCloseFriends)
+        .where(
+          or(
+            and(
+              eq(socialStoryCloseFriends.ownerUserId, firstUserId),
+              eq(socialStoryCloseFriends.memberUserId, secondUserId),
+            ),
+            and(
+              eq(socialStoryCloseFriends.ownerUserId, secondUserId),
+              eq(socialStoryCloseFriends.memberUserId, firstUserId),
+            ),
           ),
-          and(
-            eq(socialStoryCloseFriends.ownerUserId, secondUserId),
-            eq(socialStoryCloseFriends.memberUserId, firstUserId),
-          ),
-        ),
-      );
+        );
     }, 'Failed to clear close friend membership');
   }
 
@@ -204,7 +212,10 @@ export class SocialStoryExpansionRepository extends BaseRepository {
         );
       }
       return this.db
-        .select({ membership: socialStoryCloseFriends, profile: socialProfiles })
+        .select({
+          membership: socialStoryCloseFriends,
+          profile: socialProfiles,
+        })
         .from(socialStoryCloseFriends)
         .innerJoin(
           socialProfiles,
@@ -316,9 +327,15 @@ export class SocialStoryExpansionRepository extends BaseRepository {
   ): Promise<SocialStoryReplyDeleteTarget | null> {
     return this.execute(async () => {
       const [row] = await this.db
-        .select({ reply: socialStoryReplies, storyOwnerUserId: socialStories.userId })
+        .select({
+          reply: socialStoryReplies,
+          storyOwnerUserId: socialStories.userId,
+        })
         .from(socialStoryReplies)
-        .innerJoin(socialStories, eq(socialStories.id, socialStoryReplies.storyId))
+        .innerJoin(
+          socialStories,
+          eq(socialStories.id, socialStoryReplies.storyId),
+        )
         .where(
           and(
             eq(socialStoryReplies.id, replyId),

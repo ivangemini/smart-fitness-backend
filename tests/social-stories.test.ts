@@ -298,7 +298,7 @@ runTests('Social Stories', () => {
     expect(blockedList.json()).toMatchObject({ items: [] });
   });
 
-  it('expires a Story and sends its managed image into retention cleanup', async () => {
+  it('archives an expired Story and retains its managed image', async () => {
     const app = application();
     const owner = await fixture.register('story_expiry_owner');
     await createProfile(app, owner.accessToken, 'story_expiry_owner');
@@ -324,9 +324,14 @@ runTests('Social Stories', () => {
     expect(list.json()).toMatchObject({ items: [] });
 
     const { rows: storyRows } = await fixture.pool.query<{
+      archived_at: Date | null;
       deleted_at: Date | null;
-    }>('select deleted_at from social_stories where id = $1;', [storyId]);
-    expect(storyRows[0]?.deleted_at).not.toBeNull();
+    }>(
+      'select archived_at, deleted_at from social_stories where id = $1;',
+      [storyId],
+    );
+    expect(storyRows[0]?.archived_at).not.toBeNull();
+    expect(storyRows[0]?.deleted_at).toBeNull();
 
     const { rows: mediaRows } = await fixture.pool.query<{
       state: string;
@@ -338,9 +343,9 @@ runTests('Social Stories', () => {
       [media.assetId],
     );
     expect(mediaRows[0]).toMatchObject({
-      state: 'deleted',
-      state_reason_code: 'retention_expired',
-      public_descriptor: null,
+      state: 'approved',
+      state_reason_code: null,
+      public_descriptor: media.descriptor,
     });
 
     const { rows: cleanupRows } = await fixture.pool.query<{ count: string }>(
@@ -348,7 +353,7 @@ runTests('Social Stories', () => {
        from social_media_cleanup_operations where asset_id = $1;`,
       [media.assetId],
     );
-    expect(Number(cleanupRows[0]?.count)).toBeGreaterThan(0);
+    expect(Number(cleanupRows[0]?.count)).toBe(0);
 
     const expiredRead = await app.inject({
       method: 'GET',
