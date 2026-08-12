@@ -290,7 +290,8 @@ runTests('Story reply moderation', () => {
     const provider = new FixtureModerationProvider(async () => {
       await fixture.pool.query(
         `update social_stories
-         set expires_at = now() - interval '1 minute'
+         set created_at = now() - interval '25 hours',
+             expires_at = now() - interval '1 hour'
          where id = $1;`,
         [storyId],
       );
