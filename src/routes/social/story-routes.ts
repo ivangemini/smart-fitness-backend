@@ -15,6 +15,7 @@ import {
   buildContentModerationOptions,
   mapContentModerationError,
 } from './content-moderation.js';
+import { registerSocialStoryExpansionRoutes } from './story-expansion-routes.js';
 import { registerSocialStoryLikeRoutes } from './story-like-routes.js';
 import { registerSocialStoryReactionRoutes } from './story-reaction-routes.js';
 import {
@@ -101,6 +102,7 @@ export const registerSocialStoryRoutes = (
           idempotencyKey: body.idempotencyKey,
           caption: body.caption ?? null,
           overlay: body.overlay ?? null,
+          ...(body.audience !== undefined ? { audience: body.audience } : {}),
           image: body.image,
         });
         return { story };
@@ -182,6 +184,23 @@ export const registerSocialStoryRoutes = (
     },
   );
 
+  app.get(
+    '/v1/social/stories/:storyId/audience',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      const params = socialStoryParamsSchema.parse(request.params);
+      try {
+        return await createSocialStoryService(getDb(request.server)).getAudience(
+          userId,
+          params.storyId,
+        );
+      } catch (error) {
+        return rethrowStoryError(error);
+      }
+    },
+  );
+
   app.post(
     '/v1/social/stories/:storyId/view',
     { preHandler: requireAuth },
@@ -218,6 +237,7 @@ export const registerSocialStoryRoutes = (
     },
   );
 
+  registerSocialStoryExpansionRoutes(app, options);
   registerSocialStoryLikeRoutes(app);
   registerSocialStoryReactionRoutes(app);
 };
