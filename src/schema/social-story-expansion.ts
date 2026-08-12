@@ -39,7 +39,10 @@ export const socialStoryCloseFriends = pgTable(
     foreignKey({
       name: 'social_story_close_friends_follow_fk',
       columns: [table.memberUserId, table.ownerUserId],
-      foreignColumns: [socialFollows.followerUserId, socialFollows.followedUserId],
+      foreignColumns: [
+        socialFollows.followerUserId,
+        socialFollows.followedUserId,
+      ],
     }).onDelete('cascade'),
     index('social_story_close_friends_owner_created_idx').on(
       table.ownerUserId,
