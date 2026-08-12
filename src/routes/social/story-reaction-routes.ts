@@ -80,11 +80,9 @@ export const registerSocialStoryReactionRoutes = (
       const params = socialStoryParamsSchema.parse(request.params);
       const body = storyReactionBodySchema.parse(request.body);
       try {
-        return await createSocialStoryReactionService(getDb(request.server)).set(
-          userId,
-          params.storyId,
-          body.reaction,
-        );
+        return await createSocialStoryReactionService(
+          getDb(request.server),
+        ).set(userId, params.storyId, body.reaction);
       } catch (error) {
         return rethrowStoryReactionError(error);
       }

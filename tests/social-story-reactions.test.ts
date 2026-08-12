@@ -199,17 +199,22 @@ runTests('bounded Story Reactions', () => {
     await follow(viewer.accessToken, 'story_reaction_owner');
     const story = await insertStory(owner.user.id);
 
-    expect((await getReaction(viewer.accessToken, story.storyId)).json()).toEqual({
+    expect(
+      (await getReaction(viewer.accessToken, story.storyId)).json(),
+    ).toEqual({
       schemaVersion: 1,
       storyId: story.storyId,
       reaction: null,
     });
-    expect((await putReaction(viewer.accessToken, story.storyId, 'love')).json())
-      .toMatchObject({ reaction: 'love' });
-    expect((await putReaction(viewer.accessToken, story.storyId, 'love')).json())
-      .toMatchObject({ reaction: 'love' });
-    expect((await putReaction(viewer.accessToken, story.storyId, 'fire')).json())
-      .toMatchObject({ reaction: 'fire' });
+    expect(
+      (await putReaction(viewer.accessToken, story.storyId, 'love')).json(),
+    ).toMatchObject({ reaction: 'love' });
+    expect(
+      (await putReaction(viewer.accessToken, story.storyId, 'love')).json(),
+    ).toMatchObject({ reaction: 'love' });
+    expect(
+      (await putReaction(viewer.accessToken, story.storyId, 'fire')).json(),
+    ).toMatchObject({ reaction: 'fire' });
 
     const like = await app().inject({
       method: 'PUT',
@@ -218,14 +223,17 @@ runTests('bounded Story Reactions', () => {
     });
     expect(like.statusCode).toBe(200);
 
-    expect((await getSummary(owner.accessToken, story.storyId)).json()).toEqual({
-      schemaVersion: 1,
-      storyId: story.storyId,
-      counts: { love: 0, fire: 1, strong: 0, clap: 0 },
-      totalCount: 1,
-    });
+    expect((await getSummary(owner.accessToken, story.storyId)).json()).toEqual(
+      {
+        schemaVersion: 1,
+        storyId: story.storyId,
+        counts: { love: 0, fire: 1, strong: 0, clap: 0 },
+        totalCount: 1,
+      },
+    );
     expect(
-      (await putReaction(viewer.accessToken, story.storyId, 'unknown')).statusCode,
+      (await putReaction(viewer.accessToken, story.storyId, 'unknown'))
+        .statusCode,
     ).toBe(400);
 
     const counts = await fixture.pool.query<{
@@ -242,10 +250,12 @@ runTests('bounded Story Reactions', () => {
       notifications: '0',
     });
 
-    expect((await clearReaction(viewer.accessToken, story.storyId)).json())
-      .toMatchObject({ reaction: null });
-    expect((await clearReaction(viewer.accessToken, story.storyId)).json())
-      .toMatchObject({ reaction: null });
+    expect(
+      (await clearReaction(viewer.accessToken, story.storyId)).json(),
+    ).toMatchObject({ reaction: null });
+    expect(
+      (await clearReaction(viewer.accessToken, story.storyId)).json(),
+    ).toMatchObject({ reaction: null });
   });
 
   it('preserves Story visibility and owner privacy boundaries', async () => {
@@ -260,13 +270,16 @@ runTests('bounded Story Reactions', () => {
     expect(self.json()).toMatchObject({
       error: { code: 'SOCIAL_STORY_SELF_REACTION_NOT_ALLOWED' },
     });
-    expect((await getReaction(outsider.accessToken, story.storyId)).statusCode)
-      .toBe(404);
     expect(
-      (await putReaction(outsider.accessToken, story.storyId, 'love')).statusCode,
+      (await getReaction(outsider.accessToken, story.storyId)).statusCode,
     ).toBe(404);
-    expect((await getSummary(viewer.accessToken, story.storyId)).statusCode)
-      .toBe(404);
+    expect(
+      (await putReaction(outsider.accessToken, story.storyId, 'love'))
+        .statusCode,
+    ).toBe(404);
+    expect(
+      (await getSummary(viewer.accessToken, story.storyId)).statusCode,
+    ).toBe(404);
   });
 
   it('clears reactions on block, Story deletion, expiry and account cascade', async () => {
@@ -316,11 +329,15 @@ runTests('bounded Story Reactions', () => {
        (id, story_id, user_id, reaction) values ($1, $2, $3, 'fire');`,
       [randomUUID(), expiredStory.storyId, viewer.user.id],
     );
-    expect(await createSocialStoryService(fixture.db).expireDue()).toBeGreaterThan(0);
+    expect(
+      await createSocialStoryService(fixture.db).expireDue(),
+    ).toBeGreaterThan(0);
 
     const cascadeStory = await insertStory(owner.user.id);
     await putReaction(viewer.accessToken, cascadeStory.storyId, 'clap');
-    await fixture.pool.query('delete from users where id = $1;', [viewer.user.id]);
+    await fixture.pool.query('delete from users where id = $1;', [
+      viewer.user.id,
+    ]);
 
     const remaining = await fixture.pool.query<{ count: string }>(
       'select count(*)::text as count from social_story_reactions;',

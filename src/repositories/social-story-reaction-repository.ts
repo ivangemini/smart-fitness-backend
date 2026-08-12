@@ -38,7 +38,9 @@ export class SocialStoryReactionRepository extends BaseRepository {
     }, 'Failed to load Story reaction state');
   }
 
-  async countVisibleByType(storyId: string): Promise<SocialStoryReactionCounts> {
+  async countVisibleByType(
+    storyId: string,
+  ): Promise<SocialStoryReactionCounts> {
     return this.execute(async () => {
       const rows = await this.db
         .select({

@@ -136,14 +136,16 @@ export const createSocialStoryReactionService = (
       if (row.story.userId !== ownerUserId) {
         throw new SocialStoryReactionServiceError('SOCIAL_STORY_NOT_FOUND');
       }
-      const counts = await repositories.socialStoryReactions.countVisibleByType(
-        storyId,
-      );
+      const counts =
+        await repositories.socialStoryReactions.countVisibleByType(storyId);
       return {
         schemaVersion: SOCIAL_STORY_REACTION_SCHEMA_VERSION,
         storyId,
         counts,
-        totalCount: Object.values(counts).reduce((sum, value) => sum + value, 0),
+        totalCount: Object.values(counts).reduce(
+          (sum, value) => sum + value,
+          0,
+        ),
       };
     },
   };
