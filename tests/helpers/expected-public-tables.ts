@@ -41,6 +41,7 @@ export const EXPECTED_PUBLIC_TABLES = [
   'social_reports',
   'social_stories',
   'social_story_likes',
+  'social_story_reactions',
   'social_story_views',
   'social_workout_comments',
   'social_workout_posts',

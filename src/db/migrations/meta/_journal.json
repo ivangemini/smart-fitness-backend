@@ -330,6 +330,13 @@
       "when": 1786487400000,
       "tag": "0046_fitness_profile_active_training_program",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1786525200000,
+      "tag": "0047_social_story_reactions",
+      "breakpoints": true
     }
   ]
 }

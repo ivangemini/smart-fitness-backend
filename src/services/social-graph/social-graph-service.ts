@@ -333,6 +333,10 @@ export const createSocialGraphService = (db: Database): SocialGraphService => {
           viewerUserId,
           profile.userId,
         );
+        await tx.socialStoryReactions.clearBetweenUsers(
+          viewerUserId,
+          profile.userId,
+        );
         await tx.socialWorkoutReactions.clearBetweenUsers(
           viewerUserId,
           profile.userId,

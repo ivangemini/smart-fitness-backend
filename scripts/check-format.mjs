@@ -48,9 +48,6 @@ if (changedFiles.length === 0) {
   process.exit(0);
 }
 
-process.stdout.write(
-  `Checking formatting for ${changedFiles.length} changed files.\n`,
-);
 execFileSync('npx', ['prettier', '--check', ...changedFiles], {
   stdio: 'inherit',
 });
