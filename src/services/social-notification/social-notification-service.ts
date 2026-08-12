@@ -34,8 +34,7 @@ export type SocialNotificationPageDto = {
 };
 
 export type SocialNotificationServiceErrorCode =
-  | 'SOCIAL_NOTIFICATION_INVALID_CURSOR'
-  | 'SOCIAL_NOTIFICATION_NOT_FOUND';
+  'SOCIAL_NOTIFICATION_INVALID_CURSOR' | 'SOCIAL_NOTIFICATION_NOT_FOUND';
 
 export class SocialNotificationServiceError extends Error {
   constructor(readonly code: SocialNotificationServiceErrorCode) {
