@@ -25,40 +25,37 @@ const createRepositories = () => {
 };
 
 describe('Story interaction notification events', () => {
-  it(
-    'creates bounded Story Like and Reaction targets with stable dedupe keys',
-    async () => {
-      const { repositories, create } = createRepositories();
+  it('creates bounded Story Like and Reaction targets with stable dedupe keys', async () => {
+    const { repositories, create } = createRepositories();
 
-      await createStoryLikeNotification(
-        repositories,
-        ACTOR_ID,
-        STORY_ID,
-        OWNER_ID,
-      );
-      await createStoryReactionNotification(
-        repositories,
-        ACTOR_ID,
-        STORY_ID,
-        OWNER_ID,
-      );
+    await createStoryLikeNotification(
+      repositories,
+      ACTOR_ID,
+      STORY_ID,
+      OWNER_ID,
+    );
+    await createStoryReactionNotification(
+      repositories,
+      ACTOR_ID,
+      STORY_ID,
+      OWNER_ID,
+    );
 
-      expect(create).toHaveBeenNthCalledWith(1, {
-        userId: OWNER_ID,
-        actorUserId: ACTOR_ID,
-        type: 'story_like',
-        storyId: STORY_ID,
-        dedupeKey: `story_like:${STORY_ID}:${ACTOR_ID}`,
-      });
-      expect(create).toHaveBeenNthCalledWith(2, {
-        userId: OWNER_ID,
-        actorUserId: ACTOR_ID,
-        type: 'story_reaction',
-        storyId: STORY_ID,
-        dedupeKey: `story_reaction:${STORY_ID}:${ACTOR_ID}`,
-      });
-    },
-  );
+    expect(create).toHaveBeenNthCalledWith(1, {
+      userId: OWNER_ID,
+      actorUserId: ACTOR_ID,
+      type: 'story_like',
+      storyId: STORY_ID,
+      dedupeKey: `story_like:${STORY_ID}:${ACTOR_ID}`,
+    });
+    expect(create).toHaveBeenNthCalledWith(2, {
+      userId: OWNER_ID,
+      actorUserId: ACTOR_ID,
+      type: 'story_reaction',
+      storyId: STORY_ID,
+      dedupeKey: `story_reaction:${STORY_ID}:${ACTOR_ID}`,
+    });
+  });
 
   it('suppresses self notifications', async () => {
     const { repositories, create } = createRepositories();
@@ -79,34 +76,31 @@ describe('Story interaction notification events', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it(
-    'removes Like and Reaction notifications using the same dedupe identity',
-    async () => {
-      const { repositories, deleteByDedupeKey } = createRepositories();
+  it('removes Like and Reaction notifications using the same dedupe identity', async () => {
+    const { repositories, deleteByDedupeKey } = createRepositories();
 
-      await removeStoryLikeNotification(
-        repositories,
-        ACTOR_ID,
-        STORY_ID,
-        OWNER_ID,
-      );
-      await removeStoryReactionNotification(
-        repositories,
-        ACTOR_ID,
-        STORY_ID,
-        OWNER_ID,
-      );
+    await removeStoryLikeNotification(
+      repositories,
+      ACTOR_ID,
+      STORY_ID,
+      OWNER_ID,
+    );
+    await removeStoryReactionNotification(
+      repositories,
+      ACTOR_ID,
+      STORY_ID,
+      OWNER_ID,
+    );
 
-      expect(deleteByDedupeKey).toHaveBeenNthCalledWith(
-        1,
-        OWNER_ID,
-        `story_like:${STORY_ID}:${ACTOR_ID}`,
-      );
-      expect(deleteByDedupeKey).toHaveBeenNthCalledWith(
-        2,
-        OWNER_ID,
-        `story_reaction:${STORY_ID}:${ACTOR_ID}`,
-      );
-    },
-  );
+    expect(deleteByDedupeKey).toHaveBeenNthCalledWith(
+      1,
+      OWNER_ID,
+      `story_like:${STORY_ID}:${ACTOR_ID}`,
+    );
+    expect(deleteByDedupeKey).toHaveBeenNthCalledWith(
+      2,
+      OWNER_ID,
+      `story_reaction:${STORY_ID}:${ACTOR_ID}`,
+    );
+  });
 });
