@@ -32,6 +32,7 @@ export type CreateSocialNotificationInput = {
   type: SocialNotificationType;
   postId?: string | null;
   commentId?: string | null;
+  storyId?: string | null;
   dedupeKey: string;
 };
 
@@ -56,6 +57,7 @@ export class SocialNotificationRepository extends BaseRepository {
           type: input.type,
           postId: input.postId ?? null,
           commentId: input.commentId ?? null,
+          storyId: input.storyId ?? null,
           dedupeKey: input.dedupeKey,
         })
         .onConflictDoNothing({
@@ -209,6 +211,14 @@ export class SocialNotificationRepository extends BaseRepository {
           ),
         );
     }, 'Failed to delete social notification');
+  }
+
+  async clearForStory(storyId: string): Promise<void> {
+    return this.execute(async () => {
+      await this.db
+        .delete(socialNotifications)
+        .where(eq(socialNotifications.storyId, storyId));
+    }, 'Failed to clear social story notifications');
   }
 
   async clearBetweenUsers(
