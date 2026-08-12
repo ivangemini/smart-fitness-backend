@@ -23,7 +23,7 @@ import { SocialNotificationRepository } from './social-notification-repository.j
 import { SocialProfileRepository } from './social-profile-repository.js';
 import { SocialReportRepository } from './social-report-repository.js';
 import { SocialStoryArchiveRepository } from './social-story-archive-repository.js';
-import { SocialStoryExpansionRepository } from './social-story-expansion-repository.js';
+import { SocialStoryExpansionFacadeRepository } from './social-story-expansion-facade-repository.js';
 import { SocialStoryLikeRepository } from './social-story-like-repository.js';
 import { SocialStoryReactionRepository } from './social-story-reaction-repository.js';
 import { SocialStoryRepository } from './social-story-repository.js';
@@ -56,7 +56,7 @@ export class RepositoryLayer {
   readonly socialReports: SocialReportRepository;
   readonly socialStories: SocialStoryRepository;
   readonly socialStoryArchive: SocialStoryArchiveRepository;
-  readonly socialStoryExpansion: SocialStoryExpansionRepository;
+  readonly socialStoryExpansion: SocialStoryExpansionFacadeRepository;
   readonly socialStoryLikes: SocialStoryLikeRepository;
   readonly socialStoryReactions: SocialStoryReactionRepository;
   readonly socialWorkoutPosts: SocialWorkoutPostRepository;
@@ -100,7 +100,7 @@ export class RepositoryLayer {
     this.socialReports = new SocialReportRepository(db);
     this.socialStories = new SocialStoryRepository(db);
     this.socialStoryArchive = new SocialStoryArchiveRepository(db);
-    this.socialStoryExpansion = new SocialStoryExpansionRepository(db);
+    this.socialStoryExpansion = new SocialStoryExpansionFacadeRepository(db);
     this.socialStoryLikes = new SocialStoryLikeRepository(db);
     this.socialStoryReactions = new SocialStoryReactionRepository(db);
     this.socialWorkoutPosts = new SocialWorkoutPostRepository(db);
