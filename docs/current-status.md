@@ -5,7 +5,7 @@ Updated: 2026-08-12
 ## Verified repository baseline
 
 - Backend repo: `ivangemini/smart-fitness-backend`.
-- Latest backend runtime/CI merge: `dd3764a751f76a2ed2fa8566c5b839c442329b3a` from PR #215 `Route routine backend CI to Hermes`.
+- Latest backend runtime/CI merge before the active S9-E package: `dd3764a751f76a2ed2fa8566c5b839c442329b3a` from PR #215 `Route routine backend CI to Hermes`.
 - Subsequent docs-only source-of-truth merges #223 (`8c404de0e0007ab23f44d62616b114aff7db5d12`) and #224 (`32998d5601306fdd52f9653ac07d9229e8e47157`) do not alter runtime/CI behavior. Read exact current `main` from Git rather than treating a self-referential docs SHA as permanent.
 - PR #215 exact validated head: `2718ca74ad2b2131573e4c7c655be31149af5695`.
 - PR #215 changed only the three routine CI workflows plus `docs/operations/ci-runner-policy.md`; it made no API, schema, migration, runtime, deployment, provider, credential, DNS, or production-data change.
@@ -30,6 +30,23 @@ PR #222 is merged and establishes the reviewed backend half of Home active-progr
 
 The coordinated mobile implementation is also merged and issue #618 is closed; backend semantics must remain compatible with that reviewed contract.
 
+## Story reactions authority — S9-E
+
+PR #226 implements the reviewed backend authority for bounded Story Reactions. The package is mergeable only after its exact final head passes Backend CI, Backend PostgreSQL CI and Account Deletion Receipt CI.
+
+- Reactions use a dedicated `social_story_reactions` relation rather than changing the base Story row or the existing S9-D private Like relation.
+- Wire reaction values are strictly bounded to `love`, `fire`, `strong`, and `clap`.
+- PostgreSQL enforces one reaction row per `(story_id, user_id)` while the API supports idempotent set, replace, and clear operations.
+- Viewer state and owner aggregate counts are separate Story subresources; owner summaries contain counts only and never reactor identities.
+- S9-D Like remains independent and may coexist with one S9-E reaction.
+- Reaction writes create no notifications and do not alter Story lifetime, ranking, analytics, or the base Story DTO.
+- Existing Story readability, self, Following/privacy, block, restriction, expiry, and not-found privacy boundaries are reused.
+- Reactions are cleared by block handling, Story deletion/expiry, and account cascade.
+- Data-access export may include only the requester's own readable reaction type and timestamps; target Story, owner, and reactor-list identities are not exported.
+- Migration `0047` and permanent PostgreSQL coverage include the new relation, lifecycle/privacy behavior, Like coexistence, and requester-only export behavior.
+
+This backend authority does not by itself make S9-E cross-repository complete. The coordinated mobile contracts/parsers/API/viewer/owner-summary integration remains the next source step after backend authority is merged and must receive its own exact-head Mobile CI validation.
+
 ## CI runner contract
 
 Backend and mobile share the physical Hermes host but use separate repository-scoped GitHub runner registrations and distinct custom labels.
@@ -48,7 +65,7 @@ The backend has broad source-complete foundations for authenticated ownership, d
 
 ### Stories
 
-The reviewed Stories source chain through S9-D private Story Like is source/CI-complete. Remaining physical-device, deployed migration/storage/CDN/moderation/provider, privacy/legal/accessibility, and release evidence stays separately authorization-gated. Do not start deferred richer Stories product expansion without a reviewed contract.
+The reviewed Stories source chain through S9-D private Story Like remains complete, and S9-E bounded Story Reactions is the currently coordinated reviewed expansion package. Backend PR #226 establishes its server authority; mobile integration is required before S9-E can be described as cross-repository source/CI-complete. Remaining physical-device, deployed migration/storage/CDN/moderation/provider, privacy/legal/accessibility, and release evidence stays separately authorization-gated. Do not start any richer Stories expansion without a separately reviewed contract.
 
 ### Data-access export
 
@@ -66,17 +83,18 @@ Product analytics, crash collection, performance telemetry, attribution, adverti
 
 ## Remaining roadmap / authorization gates
 
-There is no currently approved autonomous backend source package merely to continue changing code. Continue source work only for a newly reviewed product contract or a demonstrated bounded regression.
+The reviewed S9-E mobile integration is the next coordinated source step after backend PR #226 is merged. Beyond that reviewed package, there is no autonomous backend source package merely to continue changing code. Continue source work only for a newly reviewed product contract or a demonstrated bounded regression.
 
 Remaining work is gated or deferred:
 
-1. physical/standalone/device and real second-device offline/reconnect evidence;
-2. deployed migration/provider/storage/moderation/export/release evidence only when explicitly authorized;
-3. future Stories expansion only after separate product/privacy/media prioritization;
-4. native health/activity Steps work only after a reviewed provider/dependency/permission contract and explicit runtime authorization;
-5. feed ranking/retention only after a separate product contract; preserve chronological Following semantics now;
-6. Coach product/material expansion remains deferred until explicitly reprioritized;
-7. future demonstrated regressions may receive bounded fixes without reopening a broad migration/refactor phase.
+1. complete the coordinated S9-E mobile surface after compatible backend authority is merged;
+2. physical/standalone/device and real second-device offline/reconnect evidence;
+3. deployed migration/provider/storage/moderation/export/release evidence only when explicitly authorized;
+4. future Stories expansion beyond S9-E only after separate product/privacy/media prioritization;
+5. native health/activity Steps work only after a reviewed provider/dependency/permission contract and explicit runtime authorization;
+6. feed ranking/retention only after a separate product contract; preserve chronological Following semantics now;
+7. Coach product/material expansion remains deferred until explicitly reprioritized;
+8. future demonstrated regressions may receive bounded fixes without reopening a broad migration/refactor phase.
 
 ## Safety / activation boundary
 
