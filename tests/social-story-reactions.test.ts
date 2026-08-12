@@ -261,7 +261,7 @@ runTests('bounded Story Reactions', () => {
   it('preserves Story visibility and owner privacy boundaries', async () => {
     const owner = await registerProfile('story_reaction_private_owner');
     const viewer = await registerProfile('story_reaction_private_viewer');
-    const outsider = await registerProfile('story_reaction_private_outsider');
+    const outsider = await registerProfile('story_reaction_private_out');
     await follow(viewer.accessToken, 'story_reaction_private_owner');
     const story = await insertStory(owner.user.id);
 
@@ -284,7 +284,7 @@ runTests('bounded Story Reactions', () => {
 
   it('clears reactions on block, Story deletion, expiry and account cascade', async () => {
     const owner = await registerProfile('story_reaction_lifecycle_owner');
-    const viewer = await registerProfile('story_reaction_lifecycle_viewer');
+    const viewer = await registerProfile('story_reaction_lifecycle_view');
     await follow(viewer.accessToken, 'story_reaction_lifecycle_owner');
 
     const blockedStory = await insertStory(owner.user.id);
@@ -294,7 +294,7 @@ runTests('bounded Story Reactions', () => {
     ).toBe(200);
     const block = await app().inject({
       method: 'POST',
-      url: '/v1/social/profiles/story_reaction_lifecycle_viewer/block',
+      url: '/v1/social/profiles/story_reaction_lifecycle_view/block',
       headers: fixture.auth(owner.accessToken),
     });
     expect(block.statusCode).toBe(200);
@@ -306,7 +306,7 @@ runTests('bounded Story Reactions', () => {
 
     await app().inject({
       method: 'DELETE',
-      url: '/v1/social/profiles/story_reaction_lifecycle_viewer/block',
+      url: '/v1/social/profiles/story_reaction_lifecycle_view/block',
       headers: fixture.auth(owner.accessToken),
     });
     await follow(viewer.accessToken, 'story_reaction_lifecycle_owner');
