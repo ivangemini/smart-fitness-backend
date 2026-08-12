@@ -63,8 +63,11 @@ runGraphTests('social follow graph', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
-    await pool.query('drop schema if exists public cascade; create schema public;');
+    if (!rows[0]?.exists)
+      await adminPool.query(`create database ${databaseName};`);
+    await pool.query(
+      'drop schema if exists public cascade; create schema public;',
+    );
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: testDatabaseUrl.toString() },
@@ -153,7 +156,9 @@ runGraphTests('social follow graph', () => {
       headers: auth(bob.accessToken),
     });
     expect(bobView.statusCode).toBe(200);
-    expect(relationshipFrom(bobView.json())).toMatchObject({ followedBy: true });
+    expect(relationshipFrom(bobView.json())).toMatchObject({
+      followedBy: true,
+    });
 
     const { rows } = await pool!.query<{ count: string }>(
       'select count(*)::text as count from social_follows;',

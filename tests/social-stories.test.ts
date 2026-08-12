@@ -334,10 +334,9 @@ runTests('Social Stories', () => {
     const { rows: storyRows } = await fixture.pool.query<{
       archived_at: Date | null;
       deleted_at: Date | null;
-    }>(
-      'select archived_at, deleted_at from social_stories where id = $1;',
-      [storyId],
-    );
+    }>('select archived_at, deleted_at from social_stories where id = $1;', [
+      storyId,
+    ]);
     expect(storyRows[0]?.archived_at).not.toBeNull();
     expect(storyRows[0]?.deleted_at).toBeNull();
 
