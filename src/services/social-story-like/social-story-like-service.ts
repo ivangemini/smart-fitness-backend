@@ -3,6 +3,10 @@ import {
   createRepositoryLayer,
   type RepositoryLayer,
 } from '../../repositories/index.js';
+import {
+  createStoryLikeNotification,
+  removeStoryLikeNotification,
+} from '../social-notification/index.js';
 
 export const SOCIAL_STORY_LIKE_SCHEMA_VERSION = 1 as const;
 
@@ -96,6 +100,12 @@ export const createSocialStoryLikeService = (
         const row = await loadReadableStory(transaction, viewerUserId, storyId);
         assertNotSelf(viewerUserId, row.story.userId);
         await transaction.socialStoryLikes.add(storyId, viewerUserId);
+        await createStoryLikeNotification(
+          transaction,
+          viewerUserId,
+          storyId,
+          row.story.userId,
+        );
         return {
           schemaVersion: SOCIAL_STORY_LIKE_SCHEMA_VERSION,
           storyId,
@@ -113,6 +123,12 @@ export const createSocialStoryLikeService = (
         const row = await loadReadableStory(transaction, viewerUserId, storyId);
         assertNotSelf(viewerUserId, row.story.userId);
         await transaction.socialStoryLikes.remove(storyId, viewerUserId);
+        await removeStoryLikeNotification(
+          transaction,
+          viewerUserId,
+          storyId,
+          row.story.userId,
+        );
         return {
           schemaVersion: SOCIAL_STORY_LIKE_SCHEMA_VERSION,
           storyId,
