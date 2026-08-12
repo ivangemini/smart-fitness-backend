@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  foreignKey,
   index,
   integer,
   pgTable,
@@ -13,6 +14,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { createUuid } from './common.js';
+import { socialFollows } from './social-graph.js';
 import { socialStories } from './social-stories.js';
 import { users } from './users.js';
 
@@ -34,6 +36,11 @@ export const socialStoryCloseFriends = pgTable(
       name: 'social_story_close_friends_pk',
       columns: [table.ownerUserId, table.memberUserId],
     }),
+    foreignKey({
+      name: 'social_story_close_friends_follow_fk',
+      columns: [table.memberUserId, table.ownerUserId],
+      foreignColumns: [socialFollows.followerUserId, socialFollows.followedUserId],
+    }).onDelete('cascade'),
     index('social_story_close_friends_owner_created_idx').on(
       table.ownerUserId,
       table.createdAt,

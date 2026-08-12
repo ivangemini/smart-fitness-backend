@@ -76,16 +76,15 @@ export const createSocialStoryAudienceService = (db: Database) => {
           'SOCIAL_STORY_CLOSE_FRIEND_INVALID',
         );
       }
-      const addedAt = new Date();
-      await repositories.socialStoryExpansion.addCloseFriend(
+      const membership = await repositories.socialStoryExpansion.addCloseFriend(
         ownerUserId,
         member.userId,
-        addedAt,
+        new Date(),
       );
       return {
         schemaVersion: SOCIAL_STORY_CLOSE_FRIEND_SCHEMA_VERSION,
         profile: toSocialProfileDto(member),
-        addedAt: addedAt.toISOString(),
+        addedAt: membership.createdAt.toISOString(),
       } satisfies SocialStoryCloseFriendDto;
     },
 

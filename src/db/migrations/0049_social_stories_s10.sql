@@ -13,6 +13,7 @@ CREATE TABLE "social_story_close_friends" (
 );
 ALTER TABLE "social_story_close_friends" ADD CONSTRAINT "social_story_close_friends_owner_user_id_users_id_fk" FOREIGN KEY ("owner_user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "social_story_close_friends" ADD CONSTRAINT "social_story_close_friends_member_user_id_users_id_fk" FOREIGN KEY ("member_user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "social_story_close_friends" ADD CONSTRAINT "social_story_close_friends_follow_fk" FOREIGN KEY ("member_user_id", "owner_user_id") REFERENCES "public"."social_follows"("follower_user_id", "followed_user_id") ON DELETE cascade ON UPDATE no action;
 CREATE INDEX "social_story_close_friends_owner_created_idx" ON "social_story_close_friends" USING btree ("owner_user_id", "created_at", "member_user_id");
 CREATE INDEX "social_story_close_friends_member_idx" ON "social_story_close_friends" USING btree ("member_user_id");
 
