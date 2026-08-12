@@ -5,10 +5,11 @@ Updated: 2026-08-12
 ## Checkpoint
 
 - Backend repo: `ivangemini/smart-fitness-backend`.
-- Current backend `main`: `dd3764a751f76a2ed2fa8566c5b839c442329b3a` after PR #215 `Route routine backend CI to Hermes`.
+- Latest backend runtime/CI merge: `dd3764a751f76a2ed2fa8566c5b839c442329b3a` from PR #215 `Route routine backend CI to Hermes`.
+- Subsequent docs-only source-of-truth merges #223 (`8c404de0e0007ab23f44d62616b114aff7db5d12`) and #224 (`32998d5601306fdd52f9653ac07d9229e8e47157`) do not alter runtime/CI behavior. Read exact current `main` from Git rather than treating a docs checkpoint SHA as permanent.
 - PR #215 exact validated head: `2718ca74ad2b2131573e4c7c655be31149af5695`.
 - Exact-head validation passed before merge: Backend CI #1614 / run `31571974048`, Backend PostgreSQL CI #221 / run `31571974074`, Account Deletion Receipt CI #303 / run `31571974080`.
-- Routine backend validation is now permanently routed to the existing repo-scoped `hermes-backend-ci-01` through `[self-hosted, linux, x64, hermes-backend-ci]`.
+- Routine backend validation is permanently routed to the existing repo-scoped `hermes-backend-ci-01` through `[self-hosted, linux, x64, hermes-backend-ci]`.
 - Issue #217 is closed. The prior blocker was the erroneous mobile-only `hermes-mobile-ci` label, not missing backend runner registration.
 - PR #222 active-training-program fitness-profile authority is merged as `e199c6e537264b16976e489a03d754ee72c6f4a0` and its PostgreSQL contract remains in the permanent suite.
 - The coordinated mobile active-program implementation is merged and mobile issue #618 is closed.
