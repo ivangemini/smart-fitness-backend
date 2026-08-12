@@ -5,7 +5,8 @@ Updated: 2026-08-12
 ## Verified repository baseline
 
 - Backend repo: `ivangemini/smart-fitness-backend`.
-- Current backend `main`: `dd3764a751f76a2ed2fa8566c5b839c442329b3a` after PR #215 `Route routine backend CI to Hermes`.
+- Latest backend runtime/CI merge: `dd3764a751f76a2ed2fa8566c5b839c442329b3a` from PR #215 `Route routine backend CI to Hermes`.
+- Subsequent docs-only source-of-truth merges #223 (`8c404de0e0007ab23f44d62616b114aff7db5d12`) and #224 (`32998d5601306fdd52f9653ac07d9229e8e47157`) do not alter runtime/CI behavior. Read exact current `main` from Git rather than treating a self-referential docs SHA as permanent.
 - PR #215 exact validated head: `2718ca74ad2b2131573e4c7c655be31149af5695`.
 - PR #215 changed only the three routine CI workflows plus `docs/operations/ci-runner-policy.md`; it made no API, schema, migration, runtime, deployment, provider, credential, DNS, or production-data change.
 - Backend CI #1614 / run `31571974048`, Backend PostgreSQL CI #221 / run `31571974074`, and Account Deletion Receipt CI #303 / run `31571974080` all passed on that exact head before merge.
