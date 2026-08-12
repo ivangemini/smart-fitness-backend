@@ -2,6 +2,7 @@ import type { Database } from '../../db/client.js';
 import {
   assertModerationAllowed,
   assertModerationHash,
+  ContentModerationError,
   ContentModerationOrchestrator,
   type ContentModerationOrchestratorOptions,
 } from '../../modules/content-moderation/index.js';
@@ -82,22 +83,55 @@ export const createSocialStoryReplyService = (
 
       let body = input.body.trim();
       if (moderation) {
-        const moderated = await moderation.moderateText({
-          userId: authorUserId,
-          surface: 'story_reply',
-          submissionKey: `reply:${storyId}:${input.idempotencyKey}`,
-          text: body,
-        });
-        assertModerationAllowed(moderated.outcome);
-        assertModerationHash(
-          'story_reply',
-          moderated.normalizedText,
-          moderated.outcome.contentHash,
-        );
-        body = moderated.normalizedText;
+        try {
+          const moderated = await moderation.moderateText({
+            userId: authorUserId,
+            surface: 'story_reply',
+            submissionKey: `reply:${storyId}:${input.idempotencyKey}`,
+            text: body,
+          });
+          assertModerationAllowed(moderated.outcome);
+          assertModerationHash(
+            'story_reply',
+            moderated.normalizedText,
+            moderated.outcome.contentHash,
+          );
+          body = moderated.normalizedText;
+        } catch (error) {
+          if (
+            error instanceof ContentModerationError &&
+            error.code === 'SOCIAL_CONTENT_MODERATION_IDEMPOTENCY_KEY_REUSE'
+          ) {
+            throw new SocialStoryReplyServiceError(
+              'SOCIAL_STORY_REPLY_IDEMPOTENCY_KEY_REUSE',
+            );
+          }
+          throw error;
+        }
       }
 
       const reply = await repositories.runInTransaction(async (transaction) => {
+        // Moderation can involve an external provider. Re-check Story authority
+        // inside the write transaction so expiry, deletion, block or audience
+        // changes that happen while moderation is in flight cannot create a
+        // reply on a Story that is no longer readable by this author.
+        const currentStory = await transaction.socialStories.getActiveForViewer(
+          authorUserId,
+          storyId,
+          now(),
+        );
+        if (
+          !currentStory ||
+          currentStory.story.userId !== story.story.userId
+        ) {
+          throw new SocialStoryReplyServiceError('SOCIAL_STORY_NOT_FOUND');
+        }
+        if (currentStory.story.userId === authorUserId) {
+          throw new SocialStoryReplyServiceError(
+            'SOCIAL_STORY_REPLY_FORBIDDEN',
+          );
+        }
+
         const row = await transaction.socialStoryExpansion.createReply({
           storyId,
           authorUserId,
@@ -111,7 +145,7 @@ export const createSocialStoryReplyService = (
           );
         }
         await transaction.socialNotifications.create({
-          userId: story.story.userId,
+          userId: currentStory.story.userId,
           actorUserId: authorUserId,
           type: 'story_reply',
           storyId,

@@ -117,6 +117,7 @@ jobs:
           tests/social-stories.test.ts
           tests/social-story-expansion.test.ts
           tests/social-story-caption-moderation.test.ts
+          tests/social-story-reply-moderation.test.ts
           tests/social-story-overlay.test.ts
           tests/social-story-likes.test.ts
           tests/social-story-reactions.test.ts
