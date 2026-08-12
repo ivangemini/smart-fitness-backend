@@ -16,6 +16,7 @@ import {
   mapContentModerationError,
 } from './content-moderation.js';
 import { registerSocialStoryLikeRoutes } from './story-like-routes.js';
+import { registerSocialStoryReactionRoutes } from './story-reaction-routes.js';
 import {
   createSocialStoryBodySchema,
   socialStoryListQuerySchema,
@@ -218,4 +219,5 @@ export const registerSocialStoryRoutes = (
   );
 
   registerSocialStoryLikeRoutes(app);
+  registerSocialStoryReactionRoutes(app);
 };
