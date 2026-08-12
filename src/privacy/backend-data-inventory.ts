@@ -210,6 +210,11 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
       'social_story_views',
       'social_story_likes',
       'social_story_reactions',
+      'social_story_close_friends',
+      'social_story_replies',
+      'social_story_highlights',
+      'social_story_highlight_items',
+      'social_story_push_preferences',
       'social_workout_posts',
       'social_workout_reactions',
       'social_workout_comments',
@@ -218,21 +223,21 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
     ],
     category: 'social_content_and_activity',
     contains:
-      'Expiring image Story metadata, viewed state, private binary Like edges and bounded typed Story reactions, workout-post content, comments, reactions, notification metadata and bounded write-rate state. Story image bytes remain in managed object storage rather than PostgreSQL.',
+      'Story metadata and audience, owner archive state, viewed state, private Like/reaction edges, Close Friends membership, bounded reply bodies, Highlights and item ordering, fail-closed Story push preferences, workout-post content, comments, reactions, notification metadata and bounded write-rate state. Story image bytes remain in managed object storage rather than PostgreSQL.',
     purpose:
-      'Social Stories and workout publishing, bounded engagement, notifications, anti-abuse throttling and feed delivery.',
+      'Social Stories and workout publishing, audience enforcement, owner viewer/archive/Highlight surfaces, bounded engagement and replies, in-app notifications, a disabled-by-default external-push preference seam, anti-abuse throttling and feed delivery.',
     ownership: 'account_owned',
     retention:
-      'Stories are server-expired after 24 hours; Story Likes and Story reactions are tied to that active Story lifecycle and are cleared on Story expiry/deletion or blocking between the two users. Other content/action data remains until supported deletion, notification cleanup or account deletion.',
+      'Stories leave the active surface after 24 hours and are retained in the owner archive until explicit Story/account deletion so approved media can back Archive and Highlights. Likes, reactions, replies and interaction notifications are ephemeral to the active Story lifecycle and are cleared on Story expiry/deletion or relevant blocking. Close Friends membership, Highlights and push preferences persist until their supported removal/change or account deletion.',
     deletion:
-      'Story expiry/owner deletion clears Story Likes and Story reactions before soft deletion; block removes those interactions between the two users; table foreign keys cascade on account deletion. Managed Story media uses the existing object-cleanup pipeline.',
+      'Story expiry archives the Story while clearing ephemeral interactions without deleting retained approved media. Explicit Story deletion removes the Story lifecycle and uses the managed-media cleanup pipeline. Unfollow removes the now-invalid directional Close Friends membership; block removes Close Friends membership and interactions in both directions. Account deletion cascades owner-scoped rows after required managed-object cleanup.',
     transmission: [
       'authenticated_api',
       'public_social_api',
       'provider_boundary',
     ],
     userControls:
-      'Create/delete supported Stories and posts, Like/Unlike readable non-owned Stories, set/replace/clear one bounded reaction on readable non-owned Stories, view only own Story Like/reaction state, view only aggregate Like/reaction counts for owned Stories, manage workout reactions/relationships, report content and delete the account.',
+      'Create/delete Stories and posts; select Followers or Close Friends Story audience; add/remove Close Friends; view owned Story viewers; Like/react/reply where authorized; manage Archive and Highlights; store a fail-closed interaction-push preference without activating an external provider; manage workout reactions/relationships; report content; and delete the account.',
   },
   {
     id: 'social_safety_and_moderation',

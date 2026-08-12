@@ -65,6 +65,11 @@ const createProjectionSources = (): DataAccessExportProjectionSources => ({
       storyViews: [],
       authoredStoryLikes: [],
       authoredStoryReactions: [],
+      storyCloseFriends: [],
+      authoredStoryReplies: [],
+      storyHighlights: [],
+      storyHighlightItems: [],
+      storyPushPreference: null,
       outgoingFollows: [],
       outgoingFollowRequests: [],
       outgoingBlocks: [],
@@ -103,7 +108,9 @@ describe('data-access export generation runtime composition', () => {
       expect(loader).toBeDefined();
       const projection = await loader?.({ userId: 'owner-123' });
       expect(projection?.surfaceId).toBe(surfaceId);
-      expect(projection?.schemaVersion).toBe(1);
+      expect(projection?.schemaVersion).toBe(
+        surfaceId === 'social_relationships_and_account_activity' ? 2 : 1,
+      );
     }
 
     for (const source of Object.values(sources)) {

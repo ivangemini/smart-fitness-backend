@@ -35,8 +35,10 @@ describe('complete Social data-access export projection', () => {
         {
           caption: 'story caption',
           overlay: { text: 'New PR', placement: 'center' },
+          audience: 'close_friends',
           createdAt,
           expiresAt,
+          archivedAt: updatedAt,
         },
       ],
       storyViews: [{ viewedAt }],
@@ -48,6 +50,16 @@ describe('complete Social data-access export projection', () => {
           updatedAt: reactionUpdatedAt,
         },
       ],
+      storyCloseFriends: [{ createdAt }],
+      authoredStoryReplies: [{ body: 'Nice work', createdAt }],
+      storyHighlights: [
+        { title: 'Leg days', createdAt, updatedAt: reactionUpdatedAt },
+      ],
+      storyHighlightItems: [{ position: 0, addedAt: updatedAt }],
+      storyPushPreference: {
+        interactionPushEnabled: true,
+        updatedAt: reactionUpdatedAt,
+      },
       outgoingFollows: [{ createdAt }],
       outgoingFollowRequests: [{ createdAt, updatedAt }],
       outgoingBlocks: [{ createdAt }],
@@ -77,8 +89,10 @@ describe('complete Social data-access export projection', () => {
         {
           caption: 'story caption',
           overlay: { text: 'New PR', placement: 'center' },
+          audience: 'close_friends',
           createdAt: createdAt.toISOString(),
           expiresAt: expiresAt.toISOString(),
+          archivedAt: updatedAt.toISOString(),
         },
       ],
       storyViews: [{ viewedAt: viewedAt.toISOString() }],
@@ -90,6 +104,23 @@ describe('complete Social data-access export projection', () => {
           updatedAt: reactionUpdatedAt.toISOString(),
         },
       ],
+      storyCloseFriends: [{ createdAt: createdAt.toISOString() }],
+      authoredStoryReplies: [
+        { body: 'Nice work', createdAt: createdAt.toISOString() },
+      ],
+      storyHighlights: [
+        {
+          title: 'Leg days',
+          createdAt: createdAt.toISOString(),
+          updatedAt: reactionUpdatedAt.toISOString(),
+        },
+      ],
+      storyHighlightItems: [{ position: 0, addedAt: updatedAt.toISOString() }],
+      storyPushPreference: {
+        interactionPushEnabled: true,
+        effectiveEnabled: false,
+        updatedAt: reactionUpdatedAt.toISOString(),
+      },
       outgoingFollows: [
         { direction: 'outgoing', createdAt: createdAt.toISOString() },
       ],
