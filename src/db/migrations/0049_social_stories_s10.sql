@@ -16,6 +16,18 @@ ALTER TABLE "social_story_close_friends" ADD CONSTRAINT "social_story_close_frie
 CREATE INDEX "social_story_close_friends_owner_created_idx" ON "social_story_close_friends" USING btree ("owner_user_id", "created_at", "member_user_id");
 CREATE INDEX "social_story_close_friends_member_idx" ON "social_story_close_friends" USING btree ("member_user_id");
 
+CREATE OR REPLACE FUNCTION "social_story_close_friends_follow_cleanup"() RETURNS trigger AS $$
+BEGIN
+  DELETE FROM "social_story_close_friends"
+  WHERE "owner_user_id" = OLD."followed_user_id"
+    AND "member_user_id" = OLD."follower_user_id";
+  RETURN OLD;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER "social_story_close_friends_follow_delete_trigger"
+AFTER DELETE ON "social_follows"
+FOR EACH ROW EXECUTE FUNCTION "social_story_close_friends_follow_cleanup"();
+
 CREATE TABLE "social_story_replies" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "story_id" uuid NOT NULL,
