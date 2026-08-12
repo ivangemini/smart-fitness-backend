@@ -1,8 +1,10 @@
+import type { SocialStoryReactionType } from '../schema/social-story-reactions.js';
 import type { ParsedSocialWorkoutSnapshot } from './data-access-export-social-snapshot-parser.js';
 
 export const DATA_ACCESS_EXPORT_MAX_SOCIAL_STORIES = 1_000 as const;
 export const DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_VIEWS = 5_000 as const;
 export const DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_LIKES = 5_000 as const;
+export const DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_REACTIONS = 5_000 as const;
 
 export type DataAccessExportSocialProfileRecord = {
   username: string;
@@ -37,6 +39,12 @@ export type DataAccessExportSocialStoryLikeRecord = {
   createdAt: Date;
 };
 
+export type DataAccessExportSocialStoryReactionRecord = {
+  reaction: SocialStoryReactionType;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
 export type DataAccessExportSocialFollowRecord = {
   createdAt: Date;
 };
@@ -65,6 +73,7 @@ export type DataAccessExportSocialCompleteRecords = {
   authoredStories: readonly DataAccessExportSocialStoryRecord[];
   storyViews: readonly DataAccessExportSocialStoryViewRecord[];
   authoredStoryLikes: readonly DataAccessExportSocialStoryLikeRecord[];
+  authoredStoryReactions: readonly DataAccessExportSocialStoryReactionRecord[];
   outgoingFollows: readonly DataAccessExportSocialFollowRecord[];
   outgoingFollowRequests: readonly DataAccessExportSocialFollowRequestRecord[];
   outgoingBlocks: readonly DataAccessExportSocialBlockRecord[];
