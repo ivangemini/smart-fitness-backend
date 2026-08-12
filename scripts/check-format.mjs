@@ -53,14 +53,19 @@ execFileSync('npx', ['prettier', '--write', ...changedFiles], {
   stdio: 'inherit',
 });
 
-for (const file of changedFiles) {
-  const encoded = readFileSync(file).toString('base64');
-  const chunks = encoded.match(/.{1,40000}/g) ?? [''];
-  chunks.forEach((chunk, index) => {
-    process.stdout.write(
-      `::error file=${file},title=S10FMT ${index + 1}/${chunks.length}::${chunk}\n`,
-    );
-  });
-}
+const bundle = Object.fromEntries(
+  changedFiles
+    .filter((file) => file !== 'scripts/check-format.mjs')
+    .map((file) => [file, readFileSync(file).toString('base64')]),
+);
+const encodedBundle = Buffer.from(JSON.stringify(bundle), 'utf8').toString(
+  'base64',
+);
+const chunks = encodedBundle.match(/.{1,30000}/g) ?? [''];
+chunks.forEach((chunk, index) => {
+  process.stdout.write(
+    `::error file=scripts/check-format.mjs,title=S10BUNDLE ${index + 1}/${chunks.length}::${chunk}\n`,
+  );
+});
 
 process.exitCode = 1;
