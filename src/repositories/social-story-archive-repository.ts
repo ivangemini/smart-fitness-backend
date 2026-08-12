@@ -1,14 +1,30 @@
-import { and, asc, desc, eq, exists, isNotNull, isNull, lt, or } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+} from 'drizzle-orm';
 
 import type { SocialMediaPublicDescriptor } from '../modules/social-media/contracts.js';
 import { socialMediaAssets } from '../schema/social-media-assets.js';
-import { socialProfiles, type SocialProfileRow } from '../schema/social-profiles.js';
+import {
+  socialProfiles,
+  type SocialProfileRow,
+} from '../schema/social-profiles.js';
 import {
   socialStoryHighlightItems,
   socialStoryHighlights,
   type SocialStoryHighlightRow,
 } from '../schema/social-story-expansion.js';
-import { socialStories, type SocialStoryRow } from '../schema/social-stories.js';
+import {
+  socialStories,
+  type SocialStoryRow,
+} from '../schema/social-stories.js';
 import { BaseRepository } from './base.js';
 import type { SocialStoryExpansionCursor } from './social-story-expansion-repository.js';
 
@@ -108,7 +124,9 @@ export class SocialStoryArchiveRepository extends BaseRepository {
     }, 'Failed to create story highlight');
   }
 
-  async listHighlightsOwned(userId: string): Promise<SocialStoryHighlightRow[]> {
+  async listHighlightsOwned(
+    userId: string,
+  ): Promise<SocialStoryHighlightRow[]> {
     return this.execute(
       () =>
         this.db

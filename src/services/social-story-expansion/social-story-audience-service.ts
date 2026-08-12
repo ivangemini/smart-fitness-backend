@@ -1,6 +1,9 @@
 import type { Database } from '../../db/client.js';
 import { createRepositoryLayer } from '../../repositories/index.js';
-import { toSocialProfileDto, type SocialProfileDto } from '../social-profile/social-profile-service.js';
+import {
+  toSocialProfileDto,
+  type SocialProfileDto,
+} from '../social-profile/social-profile-service.js';
 import {
   decodeSocialStoryExpansionCursor,
   encodeSocialStoryExpansionCursor,
@@ -86,7 +89,10 @@ export const createSocialStoryAudienceService = (db: Database) => {
       } satisfies SocialStoryCloseFriendDto;
     },
 
-    async removeCloseFriend(ownerUserId: string, username: string): Promise<void> {
+    async removeCloseFriend(
+      ownerUserId: string,
+      username: string,
+    ): Promise<void> {
       const member = await repositories.socialProfiles.getByUsername(username);
       if (!member) return;
       await repositories.socialStoryExpansion.removeCloseFriend(

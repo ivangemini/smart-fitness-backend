@@ -9,7 +9,8 @@ export const DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_REACTIONS = 5_000 as const;
 export const DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_CLOSE_FRIENDS = 5_000 as const;
 export const DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_REPLIES = 5_000 as const;
 export const DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_HIGHLIGHTS = 1_000 as const;
-export const DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_HIGHLIGHT_ITEMS = 5_000 as const;
+export const DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_HIGHLIGHT_ITEMS =
+  5_000 as const;
 
 export type DataAccessExportSocialProfileRecord = {
   username: string;

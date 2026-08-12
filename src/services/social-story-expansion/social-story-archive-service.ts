@@ -163,9 +163,8 @@ export const createSocialStoryArchiveService = (
     },
 
     async listHighlights(userId: string): Promise<SocialStoryHighlightDto[]> {
-      const rows = await repositories.socialStoryArchive.listHighlightsOwned(
-        userId,
-      );
+      const rows =
+        await repositories.socialStoryArchive.listHighlightsOwned(userId);
       return rows.map(toHighlightDto);
     },
 
@@ -173,19 +172,19 @@ export const createSocialStoryArchiveService = (
       userId: string,
       highlightId: string,
     ): Promise<SocialStoryHighlightItemsDto> {
-      const highlights = await repositories.socialStoryArchive.listHighlightsOwned(
-        userId,
-      );
+      const highlights =
+        await repositories.socialStoryArchive.listHighlightsOwned(userId);
       const highlight = highlights.find((item) => item.id === highlightId);
       if (!highlight) {
         throw new SocialStoryArchiveServiceError(
           'SOCIAL_STORY_HIGHLIGHT_NOT_FOUND',
         );
       }
-      const rows = await repositories.socialStoryArchive.listHighlightItemsOwned(
-        userId,
-        highlightId,
-      );
+      const rows =
+        await repositories.socialStoryArchive.listHighlightItemsOwned(
+          userId,
+          highlightId,
+        );
       if (!rows) {
         throw new SocialStoryArchiveServiceError(
           'SOCIAL_STORY_HIGHLIGHT_NOT_FOUND',
@@ -202,10 +201,11 @@ export const createSocialStoryArchiveService = (
     },
 
     async deleteHighlight(userId: string, highlightId: string): Promise<void> {
-      const deleted = await repositories.socialStoryArchive.deleteHighlightOwned(
-        userId,
-        highlightId,
-      );
+      const deleted =
+        await repositories.socialStoryArchive.deleteHighlightOwned(
+          userId,
+          highlightId,
+        );
       if (!deleted) {
         throw new SocialStoryArchiveServiceError(
           'SOCIAL_STORY_HIGHLIGHT_NOT_FOUND',
@@ -219,13 +219,14 @@ export const createSocialStoryArchiveService = (
       storyId: string,
       position: number,
     ): Promise<void> {
-      const added = await repositories.socialStoryArchive.addArchivedStoryToHighlight(
-        userId,
-        highlightId,
-        storyId,
-        position,
-        now(),
-      );
+      const added =
+        await repositories.socialStoryArchive.addArchivedStoryToHighlight(
+          userId,
+          highlightId,
+          storyId,
+          position,
+          now(),
+        );
       if (!added) {
         throw new SocialStoryArchiveServiceError(
           'SOCIAL_STORY_HIGHLIGHT_ITEM_INVALID',
@@ -238,12 +239,13 @@ export const createSocialStoryArchiveService = (
       highlightId: string,
       storyId: string,
     ): Promise<void> {
-      const removed = await repositories.socialStoryArchive.removeStoryFromHighlight(
-        userId,
-        highlightId,
-        storyId,
-        now(),
-      );
+      const removed =
+        await repositories.socialStoryArchive.removeStoryFromHighlight(
+          userId,
+          highlightId,
+          storyId,
+          now(),
+        );
       if (!removed) {
         throw new SocialStoryArchiveServiceError(
           'SOCIAL_STORY_HIGHLIGHT_ITEM_INVALID',
@@ -254,7 +256,8 @@ export const createSocialStoryArchiveService = (
     async getPushPreference(
       userId: string,
     ): Promise<SocialStoryPushPreferenceDto> {
-      const row = await repositories.socialStoryExpansion.getPushPreference(userId);
+      const row =
+        await repositories.socialStoryExpansion.getPushPreference(userId);
       return {
         schemaVersion: SOCIAL_STORY_PUSH_PREFERENCE_SCHEMA_VERSION,
         requestedEnabled: row?.interactionPushEnabled ?? false,

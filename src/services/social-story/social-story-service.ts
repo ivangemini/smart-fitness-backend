@@ -114,11 +114,23 @@ export type SocialStoryServiceOptions = {
 };
 
 export type SocialStoryService = {
-  create(userId: string, input: CreateSocialStoryInput): Promise<SocialStoryDto>;
+  create(
+    userId: string,
+    input: CreateSocialStoryInput,
+  ): Promise<SocialStoryDto>;
   get(viewerUserId: string, storyId: string): Promise<SocialStoryDto>;
-  getCaption(viewerUserId: string, storyId: string): Promise<SocialStoryCaptionDto>;
-  getOverlay(viewerUserId: string, storyId: string): Promise<SocialStoryOverlayDto>;
-  getAudience(ownerUserId: string, storyId: string): Promise<SocialStoryAudienceDto>;
+  getCaption(
+    viewerUserId: string,
+    storyId: string,
+  ): Promise<SocialStoryCaptionDto>;
+  getOverlay(
+    viewerUserId: string,
+    storyId: string,
+  ): Promise<SocialStoryOverlayDto>;
+  getAudience(
+    ownerUserId: string,
+    storyId: string,
+  ): Promise<SocialStoryAudienceDto>;
   listHome(
     viewerUserId: string,
     input: { limit: number; cursor?: string },
@@ -276,28 +288,30 @@ export const createSocialStoryService = (
     );
     let expiredCount = 0;
     for (const candidate of candidates) {
-      const archived = await repositories.runInTransaction(async (transaction) => {
-        const story = await transaction.socialStories.getOwnedById(
-          candidate.id,
-          candidate.userId,
-        );
-        if (
-          !story ||
-          story.archivedAt !== null ||
-          story.expiresAt.getTime() > archivedAt.getTime()
-        ) {
-          return false;
-        }
-        await transaction.socialStoryLikes.clearForStory(story.id);
-        await transaction.socialStoryReactions.clearForStory(story.id);
-        await transaction.socialStoryExpansion.clearRepliesForStory(story.id);
-        await transaction.socialNotifications.clearForStory(story.id);
-        return transaction.socialStoryExpansion.archiveExpiredOwned(
-          story.id,
-          story.userId,
-          archivedAt,
-        );
-      });
+      const archived = await repositories.runInTransaction(
+        async (transaction) => {
+          const story = await transaction.socialStories.getOwnedById(
+            candidate.id,
+            candidate.userId,
+          );
+          if (
+            !story ||
+            story.archivedAt !== null ||
+            story.expiresAt.getTime() > archivedAt.getTime()
+          ) {
+            return false;
+          }
+          await transaction.socialStoryLikes.clearForStory(story.id);
+          await transaction.socialStoryReactions.clearForStory(story.id);
+          await transaction.socialStoryExpansion.clearRepliesForStory(story.id);
+          await transaction.socialNotifications.clearForStory(story.id);
+          return transaction.socialStoryExpansion.archiveExpiredOwned(
+            story.id,
+            story.userId,
+            archivedAt,
+          );
+        },
+      );
       if (archived) expiredCount += 1;
     }
     return expiredCount;
@@ -342,14 +356,17 @@ export const createSocialStoryService = (
       );
       if (replay) {
         if (!matchesCreateIdentity(replay, identity)) {
-          throw new SocialStoryServiceError('SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE');
+          throw new SocialStoryServiceError(
+            'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE',
+          );
         }
         const visible = await repositories.socialStories.getActiveForViewer(
           userId,
           replay.id,
           currentTime,
         );
-        if (!visible) throw new SocialStoryServiceError('SOCIAL_STORY_NOT_FOUND');
+        if (!visible)
+          throw new SocialStoryServiceError('SOCIAL_STORY_NOT_FOUND');
         return toDto(visible);
       }
 
@@ -360,7 +377,9 @@ export const createSocialStoryService = (
         );
         if (concurrent) {
           if (!matchesCreateIdentity(concurrent, identity)) {
-            throw new SocialStoryServiceError('SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE');
+            throw new SocialStoryServiceError(
+              'SOCIAL_STORY_IDEMPOTENCY_KEY_REUSE',
+            );
           }
           return concurrent;
         }
@@ -387,7 +406,9 @@ export const createSocialStoryService = (
         currentTime,
       );
       if (!visible) {
-        throw new SocialStoryServiceError('SOCIAL_STORY_MEDIA_INVALID_DESCRIPTOR');
+        throw new SocialStoryServiceError(
+          'SOCIAL_STORY_MEDIA_INVALID_DESCRIPTOR',
+        );
       }
       return toDto(visible);
     },
@@ -462,27 +483,42 @@ export const createSocialStoryService = (
         viewedAt,
       );
       if (!row) throw new SocialStoryServiceError('SOCIAL_STORY_NOT_FOUND');
-      await repositories.socialStories.markViewed(storyId, viewerUserId, viewedAt);
+      await repositories.socialStories.markViewed(
+        storyId,
+        viewerUserId,
+        viewedAt,
+      );
     },
 
     async deleteOwn(userId, storyId) {
       const deletedAt = now();
-      const deleted = await repositories.runInTransaction(async (transaction) => {
-        const story = await transaction.socialStories.getOwnedById(storyId, userId);
-        if (!story) return false;
-        await transaction.socialStoryLikes.clearForStory(story.id);
-        await transaction.socialStoryReactions.clearForStory(story.id);
-        await transaction.socialStoryExpansion.clearRepliesForStory(story.id);
-        await transaction.socialStoryExpansion.clearHighlightItemsForStory(story.id);
-        await transaction.socialNotifications.clearForStory(story.id);
-        await deleteAttachedStoryMedia(
-          transaction,
-          story,
-          deletedAt,
-          'user_deleted',
-        );
-        return transaction.socialStories.softDeleteOwned(storyId, userId, deletedAt);
-      });
+      const deleted = await repositories.runInTransaction(
+        async (transaction) => {
+          const story = await transaction.socialStories.getOwnedById(
+            storyId,
+            userId,
+          );
+          if (!story) return false;
+          await transaction.socialStoryLikes.clearForStory(story.id);
+          await transaction.socialStoryReactions.clearForStory(story.id);
+          await transaction.socialStoryExpansion.clearRepliesForStory(story.id);
+          await transaction.socialStoryExpansion.clearHighlightItemsForStory(
+            story.id,
+          );
+          await transaction.socialNotifications.clearForStory(story.id);
+          await deleteAttachedStoryMedia(
+            transaction,
+            story,
+            deletedAt,
+            'user_deleted',
+          );
+          return transaction.socialStories.softDeleteOwned(
+            storyId,
+            userId,
+            deletedAt,
+          );
+        },
+      );
       if (!deleted) throw new SocialStoryServiceError('SOCIAL_STORY_NOT_FOUND');
     },
 

@@ -6,7 +6,10 @@ import {
   type ContentModerationOrchestratorOptions,
 } from '../../modules/content-moderation/index.js';
 import { createRepositoryLayer } from '../../repositories/index.js';
-import { toSocialProfileDto, type SocialProfileDto } from '../social-profile/social-profile-service.js';
+import {
+  toSocialProfileDto,
+  type SocialProfileDto,
+} from '../social-profile/social-profile-service.js';
 import {
   decodeSocialStoryExpansionCursor,
   encodeSocialStoryExpansionCursor,
@@ -48,7 +51,10 @@ const requireCursor = (value: string | undefined) => {
 
 export const createSocialStoryReplyService = (
   db: Database,
-  options: { now?: () => Date; contentModeration?: ContentModerationOrchestratorOptions } = {},
+  options: {
+    now?: () => Date;
+    contentModeration?: ContentModerationOrchestratorOptions;
+  } = {},
 ) => {
   const repositories = createRepositoryLayer(db);
   const now = options.now ?? (() => new Date());
@@ -114,7 +120,8 @@ export const createSocialStoryReplyService = (
         return row;
       });
 
-      const author = await repositories.socialProfiles.getByUserId(authorUserId);
+      const author =
+        await repositories.socialProfiles.getByUserId(authorUserId);
       if (!author) {
         throw new SocialStoryReplyServiceError('SOCIAL_STORY_REPLY_NOT_FOUND');
       }
@@ -170,7 +177,9 @@ export const createSocialStoryReplyService = (
           authorUserId,
         );
         if (!target) {
-          throw new SocialStoryReplyServiceError('SOCIAL_STORY_REPLY_NOT_FOUND');
+          throw new SocialStoryReplyServiceError(
+            'SOCIAL_STORY_REPLY_NOT_FOUND',
+          );
         }
         const deleted = await transaction.socialStoryExpansion.deleteReplyOwn(
           replyId,
@@ -178,7 +187,9 @@ export const createSocialStoryReplyService = (
           now(),
         );
         if (!deleted) {
-          throw new SocialStoryReplyServiceError('SOCIAL_STORY_REPLY_NOT_FOUND');
+          throw new SocialStoryReplyServiceError(
+            'SOCIAL_STORY_REPLY_NOT_FOUND',
+          );
         }
         await transaction.socialNotifications.deleteByDedupeKey(
           target.storyOwnerUserId,

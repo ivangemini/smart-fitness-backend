@@ -50,14 +50,6 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
-      - name: Upload formatter snapshot
-        uses: actions/upload-artifact@v4
-        with:
-          name: s10-format-snapshot
-          path: .s10-format-snapshot
-          include-hidden-files: true
-          if-no-files-found: error
-
       - name: Build
         run: npm run build
 

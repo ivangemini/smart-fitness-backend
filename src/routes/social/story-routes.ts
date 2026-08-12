@@ -191,10 +191,9 @@ export const registerSocialStoryRoutes = (
       const userId = requireUserId(request);
       const params = socialStoryParamsSchema.parse(request.params);
       try {
-        return await createSocialStoryService(getDb(request.server)).getAudience(
-          userId,
-          params.storyId,
-        );
+        return await createSocialStoryService(
+          getDb(request.server),
+        ).getAudience(userId, params.storyId);
       } catch (error) {
         return rethrowStoryError(error);
       }

@@ -1,6 +1,4 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
 import process from 'node:process';
 
 const prettierExtensions = new Set([
@@ -50,18 +48,6 @@ if (changedFiles.length === 0) {
   process.exit(0);
 }
 
-execFileSync('npx', ['prettier', '--write', ...changedFiles], {
+execFileSync('npx', ['prettier', '--check', ...changedFiles], {
   stdio: 'inherit',
 });
-
-const snapshotRoot = '.s10-format-snapshot';
-for (const file of changedFiles) {
-  if (file === 'scripts/check-format.mjs' || file === '.github/workflows/ci.yml') {
-    continue;
-  }
-  const target = join(snapshotRoot, file);
-  mkdirSync(dirname(target), { recursive: true });
-  copyFileSync(file, target);
-}
-
-process.stdout.write(`Formatter snapshot prepared at ${snapshotRoot}.\n`);

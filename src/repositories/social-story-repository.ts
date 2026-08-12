@@ -319,10 +319,7 @@ export class SocialStoryRepository extends BaseRepository {
                       socialStoryCloseFriends.ownerUserId,
                       socialStories.userId,
                     ),
-                    eq(
-                      socialStoryCloseFriends.memberUserId,
-                      viewerUserId,
-                    ),
+                    eq(socialStoryCloseFriends.memberUserId, viewerUserId),
                   ),
                 ),
             ),
