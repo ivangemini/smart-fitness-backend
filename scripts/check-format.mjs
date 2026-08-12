@@ -48,6 +48,17 @@ if (changedFiles.length === 0) {
   process.exit(0);
 }
 
-execFileSync('npx', ['prettier', '--check', ...changedFiles], {
+execFileSync('npx', ['prettier', '--write', ...changedFiles], {
   stdio: 'inherit',
 });
+execFileSync(
+  'git',
+  [
+    'diff',
+    '--',
+    'tests/social-follow-graph.test.ts',
+    'tests/social-stories.test.ts',
+  ],
+  { stdio: 'inherit' },
+);
+process.exit(1);
