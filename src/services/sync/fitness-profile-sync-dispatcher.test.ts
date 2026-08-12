@@ -10,6 +10,7 @@ import {
 const userId = '11111111-1111-4111-8111-111111111111';
 const deviceId = '22222222-2222-4222-8222-222222222222';
 const profileId = '33333333-3333-4333-8333-333333333333';
+const activeTrainingProgramId = '55555555-5555-4555-8555-555555555555';
 const appliedAt = new Date('2026-07-23T12:00:00.000Z');
 
 const makeOperation = (
@@ -32,6 +33,7 @@ const makeOperation = (
     trainingDaysPerWeek: 4,
     targetWeightKg: 68,
     targetWeeklyWeightChangeKg: -0.4,
+    activeTrainingProgramId,
     createdAt: '2026-07-23T10:00:00.000Z',
     updatedAt: '2026-07-23T11:00:00.000Z',
   },
@@ -80,6 +82,7 @@ describe('fitness profile sync dispatcher', () => {
       trainingDaysPerWeek: 4,
       targetWeightKg: 68,
       targetWeeklyWeightChangeKg: -0.4,
+      activeTrainingProgramId,
       deviceId,
       revision: 12,
       createdAt: new Date('2026-07-23T10:00:00.000Z'),
@@ -87,7 +90,51 @@ describe('fitness profile sync dispatcher', () => {
     });
   });
 
-  it('requires every nullable profile field in an upsert snapshot', () => {
+  it('materializes an explicit default-program selection as null', async () => {
+    const { repositories, upsert } = makeRepositories();
+    const operation = makeOperation();
+
+    await applyDispatchedSyncEntityOperation(
+      repositories,
+      userId,
+      deviceId,
+      13,
+      {
+        ...operation,
+        payload: {
+          ...(operation.payload ?? {}),
+          activeTrainingProgramId: null,
+        },
+      },
+      appliedAt,
+    );
+
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ activeTrainingProgramId: null }),
+    );
+  });
+
+  it('treats a legacy snapshot without the selector as default during rollout', async () => {
+    const { repositories, upsert } = makeRepositories();
+    const operation = makeOperation();
+    const payload = { ...(operation.payload ?? {}) };
+    delete payload.activeTrainingProgramId;
+
+    await applyDispatchedSyncEntityOperation(
+      repositories,
+      userId,
+      deviceId,
+      14,
+      { ...operation, payload },
+      appliedAt,
+    );
+
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ activeTrainingProgramId: null }),
+    );
+  });
+
+  it('requires every pre-existing nullable profile field in an upsert snapshot', () => {
     const operation = makeOperation();
     const payload = { ...(operation.payload ?? {}) };
     delete payload.calculationSex;
@@ -97,11 +144,28 @@ describe('fitness profile sync dispatcher', () => {
     ).toThrow();
   });
 
+  it('rejects an invalid active training program selector', () => {
+    const operation = makeOperation();
+
+    expect(() =>
+      validateDispatchedSyncEntityOperation({
+        ...operation,
+        payload: {
+          ...(operation.payload ?? {}),
+          activeTrainingProgramId: 'default-program',
+        },
+      }),
+    ).toThrow();
+  });
+
   it('rejects invalid dates, enums and ranges', () => {
     expect(() =>
       validateDispatchedSyncEntityOperation(
         makeOperation({
-          payload: { ...(makeOperation().payload ?? {}), dateOfBirth: '2000-02-30' },
+          payload: {
+            ...(makeOperation().payload ?? {}),
+            dateOfBirth: '2000-02-30',
+          },
         }),
       ),
     ).toThrow('Invalid dateOfBirth');
@@ -109,7 +173,10 @@ describe('fitness profile sync dispatcher', () => {
     expect(() =>
       validateDispatchedSyncEntityOperation(
         makeOperation({
-          payload: { ...(makeOperation().payload ?? {}), goal: 'extreme_cut' },
+          payload: {
+            ...(makeOperation().payload ?? {}),
+            goal: 'extreme_cut',
+          },
         }),
       ),
     ).toThrow();
@@ -117,7 +184,10 @@ describe('fitness profile sync dispatcher', () => {
     expect(() =>
       validateDispatchedSyncEntityOperation(
         makeOperation({
-          payload: { ...(makeOperation().payload ?? {}), trainingDaysPerWeek: 8 },
+          payload: {
+            ...(makeOperation().payload ?? {}),
+            trainingDaysPerWeek: 8,
+          },
         }),
       ),
     ).toThrow();
@@ -132,7 +202,7 @@ describe('fitness profile sync dispatcher', () => {
       repositories,
       userId,
       deviceId,
-      13,
+      15,
       operation,
       appliedAt,
     );
@@ -141,7 +211,7 @@ describe('fitness profile sync dispatcher', () => {
       id: profileId,
       userId,
       deviceId,
-      revision: 13,
+      revision: 15,
       deletedAt: appliedAt,
     });
     expect(upsert).not.toHaveBeenCalled();
@@ -159,7 +229,7 @@ describe('fitness profile sync dispatcher', () => {
         repositories,
         userId,
         deviceId,
-        14,
+        16,
         makeOperation(),
         appliedAt,
       ),
@@ -178,7 +248,7 @@ describe('fitness profile sync dispatcher', () => {
         repositories,
         userId,
         deviceId,
-        15,
+        17,
         makeOperation(),
         appliedAt,
       ),

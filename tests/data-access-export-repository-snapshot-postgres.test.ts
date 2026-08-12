@@ -75,5 +75,33 @@ runTests(
         expect(nestedTransaction).not.toHaveBeenCalled();
       });
     });
+
+    it('does not expose the internal active training program selector', async () => {
+      const userId = randomUUID();
+      const profileId = randomUUID();
+      const activeTrainingProgramId = randomUUID();
+      await pool.query(
+        `insert into users (id, email, password_hash, display_name)
+         values ($1, $2, 'hash', 'Private Selector Owner');`,
+        [userId, `selector-${randomUUID()}@example.com`],
+      );
+      await pool.query(
+        `insert into fitness_profiles
+         (id, user_id, active_training_program_id)
+         values ($1, $2, $3);`,
+        [profileId, userId, activeTrainingProgramId],
+      );
+
+      const repository = new DataAccessExportProfileRepository(db);
+      const records = await repository.loadForUser(userId);
+
+      expect(records?.fitnessProfile).not.toBeNull();
+      expect(records?.fitnessProfile).not.toHaveProperty(
+        'activeTrainingProgramId',
+      );
+      expect(JSON.stringify(records?.fitnessProfile)).not.toContain(
+        activeTrainingProgramId,
+      );
+    });
   },
 );
