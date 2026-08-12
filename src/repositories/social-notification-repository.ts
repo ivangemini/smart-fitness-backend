@@ -1,13 +1,4 @@
-import {
-  and,
-  desc,
-  eq,
-  isNull,
-  lt,
-  notExists,
-  or,
-  sql,
-} from 'drizzle-orm';
+import { and, desc, eq, isNull, lt, notExists, or, sql } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
 import {
@@ -32,6 +23,7 @@ export type CreateSocialNotificationInput = {
   type: SocialNotificationType;
   postId?: string | null;
   commentId?: string | null;
+  storyId?: string | null;
   dedupeKey: string;
 };
 
@@ -56,6 +48,7 @@ export class SocialNotificationRepository extends BaseRepository {
           type: input.type,
           postId: input.postId ?? null,
           commentId: input.commentId ?? null,
+          storyId: input.storyId ?? null,
           dedupeKey: input.dedupeKey,
         })
         .onConflictDoNothing({
@@ -78,10 +71,7 @@ export class SocialNotificationRepository extends BaseRepository {
         ),
         or(
           isNull(socialNotifications.postId),
-          postIsNotModerationRestricted(
-            this.db,
-            socialNotifications.postId,
-          ),
+          postIsNotModerationRestricted(this.db, socialNotifications.postId),
         )!,
         or(
           isNull(socialNotifications.commentId),
@@ -98,10 +88,16 @@ export class SocialNotificationRepository extends BaseRepository {
               or(
                 and(
                   eq(socialBlocks.blockerUserId, userId),
-                  eq(socialBlocks.blockedUserId, socialNotifications.actorUserId),
+                  eq(
+                    socialBlocks.blockedUserId,
+                    socialNotifications.actorUserId,
+                  ),
                 ),
                 and(
-                  eq(socialBlocks.blockerUserId, socialNotifications.actorUserId),
+                  eq(
+                    socialBlocks.blockerUserId,
+                    socialNotifications.actorUserId,
+                  ),
                   eq(socialBlocks.blockedUserId, userId),
                 ),
               ),
@@ -195,10 +191,7 @@ export class SocialNotificationRepository extends BaseRepository {
     }, 'Failed to mark social notification read');
   }
 
-  async deleteByDedupeKey(
-    userId: string,
-    dedupeKey: string,
-  ): Promise<void> {
+  async deleteByDedupeKey(userId: string, dedupeKey: string): Promise<void> {
     return this.execute(async () => {
       await this.db
         .delete(socialNotifications)
@@ -209,6 +202,14 @@ export class SocialNotificationRepository extends BaseRepository {
           ),
         );
     }, 'Failed to delete social notification');
+  }
+
+  async clearForStory(storyId: string): Promise<void> {
+    return this.execute(async () => {
+      await this.db
+        .delete(socialNotifications)
+        .where(eq(socialNotifications.storyId, storyId));
+    }, 'Failed to clear social story notifications');
   }
 
   async clearBetweenUsers(

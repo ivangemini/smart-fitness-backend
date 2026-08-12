@@ -261,6 +261,7 @@ export const SOCIAL_EXPORT_AUDIT_RULES: readonly SocialExportAuditRule[] = [
       'actor_account_id',
       'post_internal_id',
       'comment_internal_id',
+      'story_internal_id',
       'dedupe_key',
       'actor_private_profile_fields',
       'actor_display_representation',

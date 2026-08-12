@@ -16,10 +16,13 @@ export type SocialNotificationDto = {
     | 'follow_request'
     | 'follow_accepted'
     | 'workout_reaction'
-    | 'workout_comment';
+    | 'workout_comment'
+    | 'story_like'
+    | 'story_reaction';
   actor: SocialProfileDto;
   postId: string | null;
   commentId: string | null;
+  storyId: string | null;
   readAt: string | null;
   createdAt: string;
 };
@@ -31,8 +34,7 @@ export type SocialNotificationPageDto = {
 };
 
 export type SocialNotificationServiceErrorCode =
-  | 'SOCIAL_NOTIFICATION_INVALID_CURSOR'
-  | 'SOCIAL_NOTIFICATION_NOT_FOUND';
+  'SOCIAL_NOTIFICATION_INVALID_CURSOR' | 'SOCIAL_NOTIFICATION_NOT_FOUND';
 
 export class SocialNotificationServiceError extends Error {
   constructor(readonly code: SocialNotificationServiceErrorCode) {
@@ -85,6 +87,7 @@ const toDto = ({
   actor: toSocialProfileDto(actor),
   postId: notification.postId,
   commentId: notification.commentId,
+  storyId: notification.storyId,
   readAt: notification.readAt?.toISOString() ?? null,
   createdAt: notification.createdAt.toISOString(),
 });

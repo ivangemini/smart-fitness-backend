@@ -8,6 +8,10 @@ const workoutReactionKey = (postId: string, actorUserId: string): string =>
   `workout_reaction:${postId}:${actorUserId}`;
 const workoutCommentKey = (commentId: string): string =>
   `workout_comment:${commentId}`;
+const storyLikeKey = (storyId: string, actorUserId: string): string =>
+  `story_like:${storyId}:${actorUserId}`;
+const storyReactionKey = (storyId: string, actorUserId: string): string =>
+  `story_reaction:${storyId}:${actorUserId}`;
 
 const createForOtherUser = async (
   repositories: RepositoryLayer,
@@ -18,10 +22,13 @@ const createForOtherUser = async (
       | 'follow_request'
       | 'follow_accepted'
       | 'workout_reaction'
-      | 'workout_comment';
+      | 'workout_comment'
+      | 'story_like'
+      | 'story_reaction';
     dedupeKey: string;
     postId?: string;
     commentId?: string;
+    storyId?: string;
   },
 ): Promise<void> => {
   if (input.userId === input.actorUserId) return;
@@ -112,3 +119,53 @@ export const createWorkoutCommentNotification = (
     commentId,
     dedupeKey: workoutCommentKey(commentId),
   });
+
+export const createStoryLikeNotification = (
+  repositories: RepositoryLayer,
+  actorUserId: string,
+  storyId: string,
+  storyOwnerUserId: string,
+): Promise<void> =>
+  createForOtherUser(repositories, {
+    userId: storyOwnerUserId,
+    actorUserId,
+    type: 'story_like',
+    storyId,
+    dedupeKey: storyLikeKey(storyId, actorUserId),
+  });
+
+export const removeStoryLikeNotification = (
+  repositories: RepositoryLayer,
+  actorUserId: string,
+  storyId: string,
+  storyOwnerUserId: string,
+): Promise<void> =>
+  repositories.socialNotifications.deleteByDedupeKey(
+    storyOwnerUserId,
+    storyLikeKey(storyId, actorUserId),
+  );
+
+export const createStoryReactionNotification = (
+  repositories: RepositoryLayer,
+  actorUserId: string,
+  storyId: string,
+  storyOwnerUserId: string,
+): Promise<void> =>
+  createForOtherUser(repositories, {
+    userId: storyOwnerUserId,
+    actorUserId,
+    type: 'story_reaction',
+    storyId,
+    dedupeKey: storyReactionKey(storyId, actorUserId),
+  });
+
+export const removeStoryReactionNotification = (
+  repositories: RepositoryLayer,
+  actorUserId: string,
+  storyId: string,
+  storyOwnerUserId: string,
+): Promise<void> =>
+  repositories.socialNotifications.deleteByDedupeKey(
+    storyOwnerUserId,
+    storyReactionKey(storyId, actorUserId),
+  );

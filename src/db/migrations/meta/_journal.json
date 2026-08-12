@@ -337,6 +337,13 @@
       "when": 1786525200000,
       "tag": "0047_social_story_reactions",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1786537440000,
+      "tag": "0048_story_interaction_notifications",
+      "breakpoints": true
     }
   ]
 }
