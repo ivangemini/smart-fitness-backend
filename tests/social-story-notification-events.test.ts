@@ -28,7 +28,12 @@ describe('Story interaction notification events', () => {
   it('creates bounded Story Like and Reaction targets with stable dedupe keys', async () => {
     const { repositories, create } = createRepositories();
 
-    await createStoryLikeNotification(repositories, ACTOR_ID, STORY_ID, OWNER_ID);
+    await createStoryLikeNotification(
+      repositories,
+      ACTOR_ID,
+      STORY_ID,
+      OWNER_ID,
+    );
     await createStoryReactionNotification(
       repositories,
       ACTOR_ID,
@@ -55,7 +60,12 @@ describe('Story interaction notification events', () => {
   it('suppresses self notifications', async () => {
     const { repositories, create } = createRepositories();
 
-    await createStoryLikeNotification(repositories, OWNER_ID, STORY_ID, OWNER_ID);
+    await createStoryLikeNotification(
+      repositories,
+      OWNER_ID,
+      STORY_ID,
+      OWNER_ID,
+    );
     await createStoryReactionNotification(
       repositories,
       OWNER_ID,
@@ -69,7 +79,12 @@ describe('Story interaction notification events', () => {
   it('removes Like and Reaction notifications using the same dedupe identity', async () => {
     const { repositories, deleteByDedupeKey } = createRepositories();
 
-    await removeStoryLikeNotification(repositories, ACTOR_ID, STORY_ID, OWNER_ID);
+    await removeStoryLikeNotification(
+      repositories,
+      ACTOR_ID,
+      STORY_ID,
+      OWNER_ID,
+    );
     await removeStoryReactionNotification(
       repositories,
       ACTOR_ID,
