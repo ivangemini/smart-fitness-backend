@@ -307,10 +307,7 @@ runTests('Social Stories', () => {
     expect(created.statusCode).toBe(200);
     const storyId = (created.json() as StoryResponse).story.id;
 
-    const { rows: cleanupBefore } = await fixture.pool.query<{
-      target: string;
-      expected_state_version: number;
-    }>(
+    const cleanupBefore = await fixture.pool.query(
       `select target, expected_state_version
        from social_media_cleanup_operations
        where asset_id = $1
@@ -359,17 +356,14 @@ runTests('Social Stories', () => {
       public_descriptor: media.descriptor,
     });
 
-    const { rows: cleanupAfter } = await fixture.pool.query<{
-      target: string;
-      expected_state_version: number;
-    }>(
+    const cleanupAfter = await fixture.pool.query(
       `select target, expected_state_version
        from social_media_cleanup_operations
        where asset_id = $1
        order by target, expected_state_version;`,
       [media.assetId],
     );
-    expect(cleanupAfter).toEqual(cleanupBefore);
+    expect(cleanupAfter.rows).toEqual(cleanupBefore.rows);
 
     const expiredRead = await app.inject({
       method: 'GET',

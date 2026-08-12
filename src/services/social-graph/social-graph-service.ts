@@ -254,6 +254,10 @@ export const createSocialGraphService = (db: Database): SocialGraphService => {
         assertSocialTargetIsNotSelf(viewerUserId, profile.userId);
         await tx.socialGraph.deleteFollow(viewerUserId, profile.userId);
         await tx.socialGraph.deleteFollowRequest(viewerUserId, profile.userId);
+        await tx.socialStoryExpansion.removeCloseFriend(
+          profile.userId,
+          viewerUserId,
+        );
         await removeFollowRequestNotification(tx, viewerUserId, profile.userId);
         await removeFollowAcceptedNotification(
           tx,
@@ -326,6 +330,10 @@ export const createSocialGraphService = (db: Database): SocialGraphService => {
         assertSocialTargetIsNotSelf(viewerUserId, profile.userId);
         await tx.socialGraph.createBlock(viewerUserId, profile.userId);
         await tx.socialGraph.clearConnectionsBetween(
+          viewerUserId,
+          profile.userId,
+        );
+        await tx.socialStoryExpansion.clearCloseFriendMembershipBetween(
           viewerUserId,
           profile.userId,
         );

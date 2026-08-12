@@ -161,6 +161,65 @@ runGraphTests('social follow graph', () => {
     expect(Number(rows[0]?.count)).toBe(1);
   });
 
+  it('removes only the invalid Close Friends edge on unfollow', async () => {
+    const alice = await createUser('alice_close_owner');
+    const bob = await createUser('bob_close_member');
+
+    for (const [username, accessToken] of [
+      ['alice_close_owner', bob.accessToken],
+      ['bob_close_member', alice.accessToken],
+    ] as const) {
+      const follow = await app().inject({
+        method: 'POST',
+        url: `/v1/social/profiles/${username}/follow`,
+        headers: auth(accessToken),
+      });
+      expect(follow.statusCode).toBe(200);
+    }
+
+    const aliceAddsBob = await app().inject({
+      method: 'PUT',
+      url: '/v1/social/stories/close-friends/bob_close_member',
+      headers: auth(alice.accessToken),
+    });
+    const bobAddsAlice = await app().inject({
+      method: 'PUT',
+      url: '/v1/social/stories/close-friends/alice_close_owner',
+      headers: auth(bob.accessToken),
+    });
+    expect(aliceAddsBob.statusCode).toBe(200);
+    expect(bobAddsAlice.statusCode).toBe(200);
+
+    const unfollow = await app().inject({
+      method: 'DELETE',
+      url: '/v1/social/profiles/alice_close_owner/follow',
+      headers: auth(bob.accessToken),
+    });
+    expect(unfollow.statusCode).toBe(200);
+
+    const refollow = await app().inject({
+      method: 'POST',
+      url: '/v1/social/profiles/alice_close_owner/follow',
+      headers: auth(bob.accessToken),
+    });
+    expect(refollow.statusCode).toBe(200);
+
+    const { rows } = await pool!.query<{
+      owner_user_id: string;
+      member_user_id: string;
+    }>(
+      `select owner_user_id, member_user_id
+       from social_story_close_friends
+       order by owner_user_id, member_user_id;`,
+    );
+    expect(rows).toEqual([
+      {
+        owner_user_id: bob.user.id,
+        member_user_id: alice.user.id,
+      },
+    ]);
+  });
+
   it('requires approval before a private profile becomes visible', async () => {
     const alice = await createUser('alice_requester');
     const bob = await createUser('bob_private', 'private');
@@ -249,6 +308,19 @@ runGraphTests('social follow graph', () => {
       headers: auth(bob.accessToken),
     });
 
+    const aliceAddsBob = await app().inject({
+      method: 'PUT',
+      url: '/v1/social/stories/close-friends/bob_block',
+      headers: auth(alice.accessToken),
+    });
+    const bobAddsAlice = await app().inject({
+      method: 'PUT',
+      url: '/v1/social/stories/close-friends/alice_block',
+      headers: auth(bob.accessToken),
+    });
+    expect(aliceAddsBob.statusCode).toBe(200);
+    expect(bobAddsAlice.statusCode).toBe(200);
+
     const blocked = await app().inject({
       method: 'POST',
       url: '/v1/social/profiles/bob_block/block',
@@ -283,13 +355,16 @@ runGraphTests('social follow graph', () => {
     const { rows } = await pool!.query<{
       follows: string;
       requests: string;
+      close_friends: string;
     }>(
       `select
          (select count(*)::text from social_follows) as follows,
-         (select count(*)::text from social_follow_requests) as requests;`,
+         (select count(*)::text from social_follow_requests) as requests,
+         (select count(*)::text from social_story_close_friends) as close_friends;`,
     );
     expect(Number(rows[0]?.follows)).toBe(0);
     expect(Number(rows[0]?.requests)).toBe(0);
+    expect(Number(rows[0]?.close_friends)).toBe(0);
 
     const unblocked = await app().inject({
       method: 'DELETE',
