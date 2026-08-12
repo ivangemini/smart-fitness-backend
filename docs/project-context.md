@@ -1,6 +1,6 @@
 # Smart Fitness Backend Project Context
 
-Updated: 2026-08-05
+Updated: 2026-08-12
 
 ## Purpose
 
@@ -8,8 +8,8 @@ This repository provides the production server authority for Smart Fitness.
 
 Repositories:
 
-- backend: `hon4olo/smart-fitness-backend`;
-- mobile: `hon4olo/smart-fitness-app`;
+- backend: `ivangemini/smart-fitness-backend`;
+- mobile: `ivangemini/smart-fitness-app`;
 - production API: `https://api.peptonio.com`.
 
 This file is stable orientation context. Mutable execution state belongs in `docs/current-status.md`. The canonical cross-repository roadmap is mobile `docs/implementation-plan.md`.
