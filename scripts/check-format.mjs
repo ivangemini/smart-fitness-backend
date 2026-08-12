@@ -54,9 +54,13 @@ execFileSync('npx', ['prettier', '--write', ...changedFiles], {
 });
 
 for (const file of changedFiles) {
-  process.stdout.write(`S10_FORMATTED_FILE_BEGIN ${file}\n`);
-  process.stdout.write(`${readFileSync(file).toString('base64')}\n`);
-  process.stdout.write(`S10_FORMATTED_FILE_END ${file}\n`);
+  const encoded = readFileSync(file).toString('base64');
+  const chunks = encoded.match(/.{1,40000}/g) ?? [''];
+  chunks.forEach((chunk, index) => {
+    process.stdout.write(
+      `::error file=${file},title=S10FMT ${index + 1}/${chunks.length}::${chunk}\n`,
+    );
+  });
 }
 
 process.exitCode = 1;
