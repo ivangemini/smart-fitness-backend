@@ -209,6 +209,7 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
       'social_stories',
       'social_story_views',
       'social_story_likes',
+      'social_story_reactions',
       'social_workout_posts',
       'social_workout_reactions',
       'social_workout_comments',
@@ -217,21 +218,21 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
     ],
     category: 'social_content_and_activity',
     contains:
-      'Expiring image Story metadata, viewed state and private binary Like edges, workout-post content, comments, reactions, notification metadata and bounded write-rate state. Story image bytes remain in managed object storage rather than PostgreSQL.',
+      'Expiring image Story metadata, viewed state, private binary Like edges and bounded typed Story reactions, workout-post content, comments, reactions, notification metadata and bounded write-rate state. Story image bytes remain in managed object storage rather than PostgreSQL.',
     purpose:
       'Social Stories and workout publishing, bounded engagement, notifications, anti-abuse throttling and feed delivery.',
     ownership: 'account_owned',
     retention:
-      'Stories are server-expired after 24 hours; Story Likes are tied to that active Story lifecycle and are cleared on Story expiry/deletion or blocking between the two users. Other content/action data remains until supported deletion, notification cleanup or account deletion.',
+      'Stories are server-expired after 24 hours; Story Likes and Story reactions are tied to that active Story lifecycle and are cleared on Story expiry/deletion or blocking between the two users. Other content/action data remains until supported deletion, notification cleanup or account deletion.',
     deletion:
-      'Story expiry/owner deletion clears Story Likes before soft deletion; block removes Likes between the two users; table foreign keys cascade on account deletion. Managed Story media uses the existing object-cleanup pipeline.',
+      'Story expiry/owner deletion clears Story Likes and Story reactions before soft deletion; block removes those interactions between the two users; table foreign keys cascade on account deletion. Managed Story media uses the existing object-cleanup pipeline.',
     transmission: [
       'authenticated_api',
       'public_social_api',
       'provider_boundary',
     ],
     userControls:
-      'Create/delete supported Stories and posts, Like/Unlike readable non-owned Stories, view only own Story Like state, view only aggregate Like count for owned Stories, manage workout reactions/relationships, report content and delete the account.',
+      'Create/delete supported Stories and posts, Like/Unlike readable non-owned Stories, set/replace/clear one bounded reaction on readable non-owned Stories, view only own Story Like/reaction state, view only aggregate Like/reaction counts for owned Stories, manage workout reactions/relationships, report content and delete the account.',
   },
   {
     id: 'social_safety_and_moderation',
