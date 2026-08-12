@@ -22,6 +22,7 @@ export const SOCIAL_NOTIFICATION_TYPES = [
   'workout_comment',
   'story_like',
   'story_reaction',
+  'story_reply',
 ] as const;
 
 export type SocialNotificationType = (typeof SOCIAL_NOTIFICATION_TYPES)[number];
@@ -73,7 +74,7 @@ export const socialNotifications = pgTable(
     ),
     check(
       'social_notifications_type_check',
-      sql`${table.type} in ('follow_request', 'follow_accepted', 'workout_reaction', 'workout_comment', 'story_like', 'story_reaction')`,
+      sql`${table.type} in ('follow_request', 'follow_accepted', 'workout_reaction', 'workout_comment', 'story_like', 'story_reaction', 'story_reply')`,
     ),
     check(
       'social_notifications_target_shape_check',
@@ -81,7 +82,7 @@ export const socialNotifications = pgTable(
         (${table.type} in ('follow_request', 'follow_accepted') and ${table.postId} is null and ${table.commentId} is null and ${table.storyId} is null)
         or (${table.type} = 'workout_reaction' and ${table.postId} is not null and ${table.commentId} is null and ${table.storyId} is null)
         or (${table.type} = 'workout_comment' and ${table.postId} is not null and ${table.commentId} is not null and ${table.storyId} is null)
-        or (${table.type} in ('story_like', 'story_reaction') and ${table.postId} is null and ${table.commentId} is null and ${table.storyId} is not null)
+        or (${table.type} in ('story_like', 'story_reaction', 'story_reply') and ${table.postId} is null and ${table.commentId} is null and ${table.storyId} is not null)
       )`,
     ),
   ],
