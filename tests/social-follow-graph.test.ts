@@ -166,7 +166,7 @@ runGraphTests('social follow graph', () => {
     expect(Number(rows[0]?.count)).toBe(1);
   });
 
-  it('removes only the invalid Close Friends edge on unfollow', async () => {
+  it('keeps Close Friends replay metadata stable and removes only the invalid edge on unfollow', async () => {
     const alice = await createUser('alice_close_owner');
     const bob = await createUser('bob_close_member');
 
@@ -195,12 +195,38 @@ runGraphTests('social follow graph', () => {
     expect(aliceAddsBob.statusCode).toBe(200);
     expect(bobAddsAlice.statusCode).toBe(200);
 
+    const storedCreatedAt = new Date('2026-01-01T00:00:00.000Z');
+    await pool!.query(
+      `update social_story_close_friends
+       set created_at = $3
+       where owner_user_id = $1 and member_user_id = $2;`,
+      [alice.user.id, bob.user.id, storedCreatedAt],
+    );
+    const replay = await app().inject({
+      method: 'PUT',
+      url: '/v1/social/stories/close-friends/bob_close_member',
+      headers: auth(alice.accessToken),
+    });
+    expect(replay.statusCode).toBe(200);
+    expect(replay.json()).toMatchObject({
+      addedAt: storedCreatedAt.toISOString(),
+    });
+
     const unfollow = await app().inject({
       method: 'DELETE',
       url: '/v1/social/profiles/alice_close_owner/follow',
       headers: auth(bob.accessToken),
     });
     expect(unfollow.statusCode).toBe(200);
+
+    await expect(
+      pool!.query(
+        `insert into social_story_close_friends
+         (owner_user_id, member_user_id)
+         values ($1, $2);`,
+        [alice.user.id, bob.user.id],
+      ),
+    ).rejects.toMatchObject({ code: '23503' });
 
     const refollow = await app().inject({
       method: 'POST',
