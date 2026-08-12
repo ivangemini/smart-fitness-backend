@@ -1,11 +1,13 @@
 import {
   and,
+  asc,
   desc,
   eq,
   exists,
   isNotNull,
   isNull,
   lt,
+  ne,
   notExists,
   or,
 } from 'drizzle-orm';
@@ -37,30 +39,26 @@ import {
 import { BaseRepository } from './base.js';
 import { profileIsNotModerationRestricted } from './social-moderation-visibility.js';
 
-export type SocialStoryExpansionCursor = {
-  createdAt: Date;
-  id: string;
-};
-
+export type SocialStoryExpansionCursor = { createdAt: Date; id: string };
 export type SocialStoryCloseFriendListRow = {
   membership: SocialStoryCloseFriendRow;
   profile: SocialProfileRow;
 };
-
 export type SocialStoryViewerListRow = {
   view: SocialStoryViewRow;
   profile: SocialProfileRow;
 };
-
 export type SocialStoryReplyListRow = {
   reply: SocialStoryReplyRow;
   author: SocialProfileRow;
 };
-
 export type SocialStoryArchiveListRow = {
   story: SocialStoryRow;
   author: SocialProfileRow;
   image: SocialMediaPublicDescriptor | null;
+};
+export type SocialStoryHighlightItemListRow = SocialStoryArchiveListRow & {
+  position: number;
 };
 
 export class SocialStoryExpansionRepository extends BaseRepository {
@@ -101,35 +99,28 @@ export class SocialStoryExpansionRepository extends BaseRepository {
     }, 'Failed to validate close friend membership');
   }
 
-  async addCloseFriend(
-    ownerUserId: string,
-    memberUserId: string,
-    createdAt: Date,
-  ): Promise<void> {
+  async addCloseFriend(ownerUserId: string, memberUserId: string, createdAt: Date): Promise<void> {
     await this.execute(async () => {
       await this.db
         .insert(socialStoryCloseFriends)
         .values({ ownerUserId, memberUserId, createdAt })
         .onConflictDoNothing({
-          target: [
-            socialStoryCloseFriends.ownerUserId,
-            socialStoryCloseFriends.memberUserId,
-          ],
+          target: [socialStoryCloseFriends.ownerUserId, socialStoryCloseFriends.memberUserId],
         });
     }, 'Failed to add close friend');
   }
 
   async removeCloseFriend(ownerUserId: string, memberUserId: string): Promise<void> {
-    await this.execute(async () => {
-      await this.db
-        .delete(socialStoryCloseFriends)
-        .where(
+    await this.execute(
+      () =>
+        this.db.delete(socialStoryCloseFriends).where(
           and(
             eq(socialStoryCloseFriends.ownerUserId, ownerUserId),
             eq(socialStoryCloseFriends.memberUserId, memberUserId),
           ),
-        );
-    }, 'Failed to remove close friend');
+        ),
+      'Failed to remove close friend',
+    );
   }
 
   async listCloseFriends(
@@ -140,10 +131,7 @@ export class SocialStoryExpansionRepository extends BaseRepository {
     return this.execute(async () => {
       const conditions = [
         eq(socialStoryCloseFriends.ownerUserId, ownerUserId),
-        profileIsNotModerationRestricted(
-          this.db,
-          socialStoryCloseFriends.memberUserId,
-        ),
+        profileIsNotModerationRestricted(this.db, socialStoryCloseFriends.memberUserId),
         this.notBlocked(ownerUserId, socialStoryCloseFriends.memberUserId),
       ];
       if (cursor) {
@@ -160,15 +148,9 @@ export class SocialStoryExpansionRepository extends BaseRepository {
       return this.db
         .select({ membership: socialStoryCloseFriends, profile: socialProfiles })
         .from(socialStoryCloseFriends)
-        .innerJoin(
-          socialProfiles,
-          eq(socialProfiles.userId, socialStoryCloseFriends.memberUserId),
-        )
+        .innerJoin(socialProfiles, eq(socialProfiles.userId, socialStoryCloseFriends.memberUserId))
         .where(and(...conditions))
-        .orderBy(
-          desc(socialStoryCloseFriends.createdAt),
-          desc(socialStoryCloseFriends.memberUserId),
-        )
+        .orderBy(desc(socialStoryCloseFriends.createdAt), desc(socialStoryCloseFriends.memberUserId))
         .limit(limit);
     }, 'Failed to list close friends');
   }
@@ -194,6 +176,7 @@ export class SocialStoryExpansionRepository extends BaseRepository {
       if (!owned) return null;
       const conditions = [
         eq(socialStoryViews.storyId, storyId),
+        ne(socialStoryViews.viewerUserId, ownerUserId),
         profileIsNotModerationRestricted(this.db, socialStoryViews.viewerUserId),
         this.notBlocked(ownerUserId, socialStoryViews.viewerUserId),
       ];
@@ -211,10 +194,7 @@ export class SocialStoryExpansionRepository extends BaseRepository {
       return this.db
         .select({ view: socialStoryViews, profile: socialProfiles })
         .from(socialStoryViews)
-        .innerJoin(
-          socialProfiles,
-          eq(socialProfiles.userId, socialStoryViews.viewerUserId),
-        )
+        .innerJoin(socialProfiles, eq(socialProfiles.userId, socialStoryViews.viewerUserId))
         .where(and(...conditions))
         .orderBy(desc(socialStoryViews.viewedAt), desc(socialStoryViews.viewerUserId))
         .limit(limit);
@@ -324,11 +304,7 @@ export class SocialStoryExpansionRepository extends BaseRepository {
         );
       }
       return this.db
-        .select({
-          story: socialStories,
-          author: socialProfiles,
-          image: socialMediaAssets.publicDescriptor,
-        })
+        .select({ story: socialStories, author: socialProfiles, image: socialMediaAssets.publicDescriptor })
         .from(socialStories)
         .innerJoin(socialProfiles, eq(socialProfiles.userId, socialStories.userId))
         .innerJoin(
@@ -388,6 +364,53 @@ export class SocialStoryExpansionRepository extends BaseRepository {
     );
   }
 
+  async listHighlightItemsOwned(
+    userId: string,
+    highlightId: string,
+  ): Promise<SocialStoryHighlightItemListRow[] | null> {
+    return this.execute(async () => {
+      const [owned] = await this.db
+        .select({ id: socialStoryHighlights.id })
+        .from(socialStoryHighlights)
+        .where(
+          and(
+            eq(socialStoryHighlights.id, highlightId),
+            eq(socialStoryHighlights.userId, userId),
+          ),
+        )
+        .limit(1);
+      if (!owned) return null;
+      return this.db
+        .select({
+          story: socialStories,
+          author: socialProfiles,
+          image: socialMediaAssets.publicDescriptor,
+          position: socialStoryHighlightItems.position,
+        })
+        .from(socialStoryHighlightItems)
+        .innerJoin(socialStories, eq(socialStories.id, socialStoryHighlightItems.storyId))
+        .innerJoin(socialProfiles, eq(socialProfiles.userId, socialStories.userId))
+        .innerJoin(
+          socialMediaAssets,
+          and(
+            eq(socialMediaAssets.id, socialStories.mediaAssetId),
+            eq(socialMediaAssets.assetType, 'story_image'),
+            eq(socialMediaAssets.state, 'approved'),
+            isNotNull(socialMediaAssets.publicDescriptor),
+          ),
+        )
+        .where(
+          and(
+            eq(socialStoryHighlightItems.highlightId, highlightId),
+            isNull(socialStories.deletedAt),
+            isNotNull(socialStories.archivedAt),
+          ),
+        )
+        .orderBy(asc(socialStoryHighlightItems.position), asc(socialStoryHighlightItems.storyId))
+        .limit(100);
+    }, 'Failed to list story highlight items');
+  }
+
   async deleteHighlightOwned(userId: string, highlightId: string): Promise<boolean> {
     return this.execute(async () => {
       const rows = await this.db
@@ -411,49 +434,40 @@ export class SocialStoryExpansionRepository extends BaseRepository {
     now: Date,
   ): Promise<boolean> {
     return this.execute(async () => {
-      const eligible = and(
-        exists(
-          this.db
-            .select({ id: socialStoryHighlights.id })
-            .from(socialStoryHighlights)
-            .where(
-              and(
-                eq(socialStoryHighlights.id, highlightId),
-                eq(socialStoryHighlights.userId, userId),
-              ),
-            ),
-        ),
-        exists(
-          this.db
-            .select({ id: socialStories.id })
-            .from(socialStories)
-            .where(
-              and(
-                eq(socialStories.id, storyId),
-                eq(socialStories.userId, userId),
-                isNull(socialStories.deletedAt),
-                isNotNull(socialStories.archivedAt),
-              ),
-            ),
-        ),
-      );
+      const [highlight] = await this.db
+        .select({ id: socialStoryHighlights.id })
+        .from(socialStoryHighlights)
+        .where(
+          and(
+            eq(socialStoryHighlights.id, highlightId),
+            eq(socialStoryHighlights.userId, userId),
+          ),
+        )
+        .limit(1);
+      const [story] = await this.db
+        .select({ id: socialStories.id })
+        .from(socialStories)
+        .where(
+          and(
+            eq(socialStories.id, storyId),
+            eq(socialStories.userId, userId),
+            isNull(socialStories.deletedAt),
+            isNotNull(socialStories.archivedAt),
+          ),
+        )
+        .limit(1);
+      if (!highlight || !story) return false;
       const rows = await this.db
         .insert(socialStoryHighlightItems)
-        .select(
-          this.db
-            .select({
-              highlightId: socialStoryHighlights.id,
-              storyId: socialStories.id,
-              position: socialStoryHighlights.id.mapWith(() => position),
-              addedAt: socialStoryHighlights.createdAt.mapWith(() => now),
-            })
-            .from(socialStoryHighlights)
-            .innerJoin(socialStories, eq(socialStories.id, storyId))
-            .where(eligible)
-            .limit(1),
-        )
+        .values({ highlightId, storyId, position, addedAt: now })
         .onConflictDoNothing()
         .returning({ storyId: socialStoryHighlightItems.storyId });
+      if (rows.length > 0) {
+        await this.db
+          .update(socialStoryHighlights)
+          .set({ updatedAt: now })
+          .where(eq(socialStoryHighlights.id, highlightId));
+      }
       return rows.length > 0;
     }, 'Failed to add archived story to highlight');
   }
@@ -462,6 +476,7 @@ export class SocialStoryExpansionRepository extends BaseRepository {
     userId: string,
     highlightId: string,
     storyId: string,
+    now: Date,
   ): Promise<boolean> {
     return this.execute(async () => {
       const ownedHighlight = this.db
@@ -483,8 +498,24 @@ export class SocialStoryExpansionRepository extends BaseRepository {
           ),
         )
         .returning({ storyId: socialStoryHighlightItems.storyId });
+      if (rows.length > 0) {
+        await this.db
+          .update(socialStoryHighlights)
+          .set({ updatedAt: now })
+          .where(eq(socialStoryHighlights.id, highlightId));
+      }
       return rows.length > 0;
     }, 'Failed to remove story from highlight');
+  }
+
+  async clearHighlightItemsForStory(storyId: string): Promise<void> {
+    await this.execute(
+      () =>
+        this.db
+          .delete(socialStoryHighlightItems)
+          .where(eq(socialStoryHighlightItems.storyId, storyId)),
+      'Failed to clear story highlight items',
+    );
   }
 
   async getPushPreference(userId: string): Promise<SocialStoryPushPreferenceRow | null> {
