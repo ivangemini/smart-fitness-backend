@@ -227,11 +227,23 @@ export const createSocialStoryArchiveService = (
           position,
           now(),
         );
-      if (!added) {
-        throw new SocialStoryArchiveServiceError(
-          'SOCIAL_STORY_HIGHLIGHT_ITEM_INVALID',
+      if (added) return;
+
+      const existing =
+        await repositories.socialStoryArchive.listHighlightItemsOwned(
+          userId,
+          highlightId,
         );
+      if (
+        existing?.some(
+          (item) => item.story.id === storyId && item.position === position,
+        )
+      ) {
+        return;
       }
+      throw new SocialStoryArchiveServiceError(
+        'SOCIAL_STORY_HIGHLIGHT_ITEM_INVALID',
+      );
     },
 
     async removeHighlightItem(

@@ -115,6 +115,7 @@ jobs:
           tests/social-profile-relationship-visibility.test.ts
           tests/social-relationship-lists.test.ts
           tests/social-stories.test.ts
+          tests/social-story-expansion.test.ts
           tests/social-story-caption-moderation.test.ts
           tests/social-story-overlay.test.ts
           tests/social-story-likes.test.ts
