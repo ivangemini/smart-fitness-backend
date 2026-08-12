@@ -1,10 +1,14 @@
 export {
   createFollowAcceptedNotification,
   createFollowRequestNotification,
+  createStoryLikeNotification,
+  createStoryReactionNotification,
   createWorkoutCommentNotification,
   createWorkoutReactionNotification,
   removeFollowAcceptedNotification,
   removeFollowRequestNotification,
+  removeStoryLikeNotification,
+  removeStoryReactionNotification,
   removeWorkoutReactionNotification,
 } from './social-notification-events.js';
 export {
