@@ -4,8 +4,11 @@ import {
   type SocialMediaPublicDescriptor,
 } from '../../modules/social-media/contracts.js';
 import { createRepositoryLayer } from '../../repositories/index.js';
-import type { SocialStoryArchiveListRow } from '../../repositories/social-story-expansion-repository.js';
-import { toSocialProfileDto, type SocialProfileDto } from '../social-profile/social-profile-service.js';
+import type { SocialStoryArchiveListRow } from '../../repositories/social-story-archive-repository.js';
+import {
+  toSocialProfileDto,
+  type SocialProfileDto,
+} from '../social-profile/social-profile-service.js';
 import {
   decodeSocialStoryExpansionCursor,
   encodeSocialStoryExpansionCursor,
@@ -131,7 +134,7 @@ export const createSocialStoryArchiveService = (
       userId: string,
       input: { limit: number; cursor?: string },
     ): Promise<SocialStoryExpansionPage<SocialStoryArchiveItemDto>> {
-      const rows = await repositories.socialStoryExpansion.listArchiveOwned(
+      const rows = await repositories.socialStoryArchive.listArchiveOwned(
         userId,
         input.limit + 1,
         requireCursor(input.cursor),
@@ -151,7 +154,7 @@ export const createSocialStoryArchiveService = (
     },
 
     async createHighlight(userId: string, title: string) {
-      const row = await repositories.socialStoryExpansion.createHighlight(
+      const row = await repositories.socialStoryArchive.createHighlight(
         userId,
         title.trim(),
         now(),
@@ -160,7 +163,7 @@ export const createSocialStoryArchiveService = (
     },
 
     async listHighlights(userId: string): Promise<SocialStoryHighlightDto[]> {
-      const rows = await repositories.socialStoryExpansion.listHighlightsOwned(
+      const rows = await repositories.socialStoryArchive.listHighlightsOwned(
         userId,
       );
       return rows.map(toHighlightDto);
@@ -170,7 +173,7 @@ export const createSocialStoryArchiveService = (
       userId: string,
       highlightId: string,
     ): Promise<SocialStoryHighlightItemsDto> {
-      const highlights = await repositories.socialStoryExpansion.listHighlightsOwned(
+      const highlights = await repositories.socialStoryArchive.listHighlightsOwned(
         userId,
       );
       const highlight = highlights.find((item) => item.id === highlightId);
@@ -179,7 +182,7 @@ export const createSocialStoryArchiveService = (
           'SOCIAL_STORY_HIGHLIGHT_NOT_FOUND',
         );
       }
-      const rows = await repositories.socialStoryExpansion.listHighlightItemsOwned(
+      const rows = await repositories.socialStoryArchive.listHighlightItemsOwned(
         userId,
         highlightId,
       );
@@ -199,7 +202,7 @@ export const createSocialStoryArchiveService = (
     },
 
     async deleteHighlight(userId: string, highlightId: string): Promise<void> {
-      const deleted = await repositories.socialStoryExpansion.deleteHighlightOwned(
+      const deleted = await repositories.socialStoryArchive.deleteHighlightOwned(
         userId,
         highlightId,
       );
@@ -216,7 +219,7 @@ export const createSocialStoryArchiveService = (
       storyId: string,
       position: number,
     ): Promise<void> {
-      const added = await repositories.socialStoryExpansion.addArchivedStoryToHighlight(
+      const added = await repositories.socialStoryArchive.addArchivedStoryToHighlight(
         userId,
         highlightId,
         storyId,
@@ -235,7 +238,7 @@ export const createSocialStoryArchiveService = (
       highlightId: string,
       storyId: string,
     ): Promise<void> {
-      const removed = await repositories.socialStoryExpansion.removeStoryFromHighlight(
+      const removed = await repositories.socialStoryArchive.removeStoryFromHighlight(
         userId,
         highlightId,
         storyId,
@@ -248,7 +251,9 @@ export const createSocialStoryArchiveService = (
       }
     },
 
-    async getPushPreference(userId: string): Promise<SocialStoryPushPreferenceDto> {
+    async getPushPreference(
+      userId: string,
+    ): Promise<SocialStoryPushPreferenceDto> {
       const row = await repositories.socialStoryExpansion.getPushPreference(userId);
       return {
         schemaVersion: SOCIAL_STORY_PUSH_PREFERENCE_SCHEMA_VERSION,
