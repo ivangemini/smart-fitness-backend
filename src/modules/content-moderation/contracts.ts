@@ -87,6 +87,7 @@ export const TEXT_MODERATION_SURFACES = [
   'workout_comment',
   'story_caption',
   'story_overlay_text',
+  'story_reply',
   'profile_username',
   'profile_display_name',
   'profile_bio',
