@@ -147,6 +147,28 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
       'Edit/delete diary, template, target and library data through supported flows or delete the account.',
   },
   {
+    id: 'private_laboratory_data',
+    tables: [
+      'lab_documents',
+      'lab_result_drafts',
+      'lab_results',
+      'lab_processing_jobs',
+    ],
+    category: 'private_laboratory_documents_and_results',
+    contains:
+      'Private Lab document metadata, extracted source values and laboratory reference intervals, per-field extraction confidence, user review state, normalized confirmed biomarker results and bounded processing-job state. Raw document bytes remain in the dedicated private Labs object-storage namespace rather than PostgreSQL.',
+    purpose:
+      'Private document ingestion, explicit review before confirmation, longitudinal biomarker history, reference-classification trends and bounded asynchronous extraction.',
+    ownership: 'account_owned',
+    retention:
+      'Account lifetime unless a shorter Labs document/history policy is introduced. Raw private objects follow the owned Lab document lifecycle and must not outlive account deletion.',
+    deletion:
+      'Before account-row deletion, dedicated Labs cleanup enumerates owner-scoped private object keys and deletes the raw objects fail-closed; database rows then cascade from the user/document ownership graph.',
+    transmission: ['authenticated_api', 'internal_only', 'provider_boundary'],
+    userControls:
+      'Upload supported documents when the gated ingestion runtime is available, review/correct/exclude extracted rows before confirmation, inspect confirmed history and delete the account. Provider activation remains separately gated.',
+  },
+  {
     id: 'synchronization_control',
     tables: ['sync_operations', 'conflicts'],
     category: 'synchronization_metadata_and_payloads',
