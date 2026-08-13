@@ -36,6 +36,12 @@ export {
   resolveBiomarkerDefinition,
 } from './normalization.js';
 export {
+  compareConfirmedLabPanels,
+  type LabPanelComparisonItem,
+  type LabPanelComparisonState,
+  type LabPanelResultSnapshot,
+} from './panel-comparison.js';
+export {
   assertLabDocumentTransition,
   canTransitionLabDocument,
   InvalidLabDocumentTransitionError,
