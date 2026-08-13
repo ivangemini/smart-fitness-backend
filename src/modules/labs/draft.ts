@@ -88,13 +88,17 @@ export function buildLabResultDraft(
   extraction: LabExtractedResultDraft,
   classificationPolicy?: LabDeviationPolicy,
 ): LabResultDraft {
-  const semanticState = canClassifySourceInterval(extraction)
-    ? classifyLabResult({
-        value: extraction.sourceValue,
-        interval: extraction.referenceInterval,
-        policy: classificationPolicy,
-      })
-    : 'unknown';
+  const referenceInterval = extraction.referenceInterval;
+  const semanticState =
+    referenceInterval && canClassifySourceInterval(extraction)
+      ? classifyLabResult({
+          value: extraction.sourceValue,
+          interval: referenceInterval,
+          ...(classificationPolicy === undefined
+            ? {}
+            : { policy: classificationPolicy }),
+        })
+      : 'unknown';
 
   return {
     extraction,
