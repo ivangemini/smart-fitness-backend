@@ -39,6 +39,7 @@ export const OPERATIONAL_RETENTION_SURFACE_IDS = [
   'database_backups',
   'private_media_quarantine',
   'private_media_normalized_masters',
+  'private_laboratory_documents',
   'media_delivery_derivatives',
   'data_access_export_artifacts',
   'email_delivery_metadata',
@@ -212,6 +213,40 @@ export const OPERATIONAL_RETENTION_REGISTRY: readonly OperationalRetentionSurfac
       activationBlocked: true,
       blocker:
         'Provider lifecycle configuration and deployed cleanup-worker evidence are authorization-gated.',
+    },
+    {
+      id: 'private_laboratory_documents',
+      owner: 'application',
+      purpose:
+        'Retain owner-scoped private laboratory source documents long enough to support review, provenance and explicitly authorized reprocessing.',
+      allowedDataClasses: [
+        'private_laboratory_source_object',
+        'owner_scoped_object_key',
+        'declared_media_type',
+        'declared_byte_size',
+      ],
+      forbiddenDataClasses: [
+        'public_acl',
+        'public_object_url',
+        'routine_log_content',
+        'unrelated_account_data',
+      ],
+      accessBoundary:
+        'Labs upload/processing and account-cleanup services through the private object-storage boundary only.',
+      retention: { kind: 'unset_blocker' },
+      deletionMechanism:
+        'Account deletion enumerates owner Labs document keys and deletes every private object before database cascade. Any future standalone document-retention expiry requires a separately reviewed bounded policy.',
+      failureEvidence:
+        'Owner cleanup fails closed when object inventory is unknown, required storage is unavailable, or deletion fails; database account deletion remains blocked.',
+      accountDeletion: 'account_scoped_cleanup_required',
+      sourceEvidence: [
+        'src/schema/labs.ts',
+        'src/services/labs/lab-account-cleanup-service.ts',
+        'src/routes/auth/index.ts',
+      ],
+      activationBlocked: true,
+      blocker:
+        'Production Labs object storage and an independent maximum source-document retention period are not authorized or configured.',
     },
     {
       id: 'media_delivery_derivatives',
