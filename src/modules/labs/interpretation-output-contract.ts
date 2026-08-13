@@ -23,19 +23,70 @@ export class LabInterpretationOutputContractError extends Error {
   }
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const stringArray = (value: unknown): string[] | null =>
+  Array.isArray(value) && value.every((entry) => typeof entry === 'string')
+    ? value
+    : null;
+
 const unique = (values: readonly string[]) => new Set(values).size === values.length;
 
+const parseFinding = (value: unknown): LabInterpretationOutputFinding => {
+  if (!isRecord(value)) {
+    throw new LabInterpretationOutputContractError('Finding shape is invalid');
+  }
+  const markerIds = stringArray(value.markerIds);
+  const sourceDocumentIds = stringArray(value.sourceDocumentIds);
+  const sourceMarkerIds = stringArray(value.sourceMarkerIds);
+  if (
+    (value.kind !== 'reference_context' &&
+      value.kind !== 'trend_context' &&
+      value.kind !== 'data_quality_context') ||
+    markerIds === null ||
+    sourceDocumentIds === null ||
+    sourceMarkerIds === null ||
+    typeof value.summary !== 'string' ||
+    typeof value.confidence !== 'number'
+  ) {
+    throw new LabInterpretationOutputContractError('Finding shape is invalid');
+  }
+  return {
+    kind: value.kind,
+    markerIds,
+    summary: value.summary,
+    confidence: value.confidence,
+    sourceDocumentIds,
+    sourceMarkerIds,
+  };
+};
+
 export const validateLabInterpretationOutput = (
-  output: LabInterpretationOutput,
+  value: unknown,
   context: LabInterpretationContext,
 ): LabInterpretationOutput => {
-  if (output.version !== 1 || !output.provider.trim() || !output.model.trim()) {
+  if (
+    !isRecord(value) ||
+    value.version !== 1 ||
+    typeof value.provider !== 'string' ||
+    !value.provider.trim() ||
+    typeof value.model !== 'string' ||
+    !value.model.trim() ||
+    !Array.isArray(value.findings)
+  ) {
     throw new LabInterpretationOutputContractError('Output envelope is invalid');
   }
-  if (output.findings.length > 12) {
+  if (value.findings.length > 12) {
     throw new LabInterpretationOutputContractError('Too many output findings');
   }
 
+  const output: LabInterpretationOutput = {
+    version: 1,
+    provider: value.provider,
+    model: value.model,
+    findings: value.findings.map(parseFinding),
+  };
   const documentIds = new Set([
     context.current.documentId,
     ...(context.previous ? [context.previous.documentId] : []),
