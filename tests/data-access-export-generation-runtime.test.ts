@@ -59,6 +59,7 @@ const createProjectionSources = (): DataAccessExportProjectionSources => ({
       documents: [],
       drafts: [],
       results: [],
+      interpretationRuns: [],
     })),
   },
   coach: {
