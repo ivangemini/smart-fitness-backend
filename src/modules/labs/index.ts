@@ -31,6 +31,12 @@ export {
   type LabReviewReason,
 } from './draft.js';
 export {
+  LAB_INTERPRETATION_CONTEXT_VERSION,
+  type LabInterpretationComparisonFact,
+  type LabInterpretationContext,
+  type LabInterpretationResultFact,
+} from './interpretation-context.js';
+export {
   normalizeExtractedLabResult,
   normalizeLabUnit,
   resolveBiomarkerDefinition,
