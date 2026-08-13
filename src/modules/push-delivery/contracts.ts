@@ -25,7 +25,10 @@ export type PushDeliveryResult =
 
 export interface PushDeliveryTransport {
   readonly provider: PushProvider;
-  send(token: string, message: PushDeliveryMessage): Promise<PushDeliveryResult>;
+  send(
+    token: string,
+    message: PushDeliveryMessage,
+  ): Promise<PushDeliveryResult>;
 }
 
 export function validatePushDeviceRegistration(
