@@ -1,6 +1,5 @@
 import {
   buildLabResultDraft,
-  isValidLabFieldConfidence,
   type LabExtractedResultDraft,
 } from '../../modules/labs/index.js';
 import type { LabRepository } from '../../repositories/lab-repository.js';
@@ -38,6 +37,8 @@ export type LabReviewBundle = {
   document: LabDocumentRow;
   drafts: LabResultDraftRow[];
 };
+
+export type LabManualCorrection = Omit<LabExtractedResultDraft, 'confidence'>;
 
 export class LabReviewService {
   constructor(
@@ -84,17 +85,22 @@ export class LabReviewService {
     userId: string,
     documentId: string,
     draftId: string,
-    correction: LabExtractedResultDraft,
+    correction: LabManualCorrection,
   ): Promise<LabResultDraftRow> {
     await this.requireReviewDocument(userId, documentId);
-    await this.requireOwnedDraft(userId, documentId, draftId);
-    if (!isValidLabFieldConfidence(correction.confidence)) {
-      throw new LabReviewServiceError(
-        'LAB_REVIEW_INVALID_CORRECTION',
-        'Corrected Lab result confidence is invalid',
-      );
-    }
-    const normalized = buildLabResultDraft(correction);
+    const existing = await this.requireOwnedDraft(userId, documentId, draftId);
+    const extraction: LabExtractedResultDraft = {
+      ...correction,
+      confidence: {
+        marker: existing.markerConfidence,
+        value: existing.valueConfidence,
+        unit: existing.unitConfidence,
+        ...(existing.referenceIntervalConfidence === null
+          ? {}
+          : { referenceInterval: existing.referenceIntervalConfidence }),
+      },
+    };
+    const normalized = buildLabResultDraft(extraction);
     if (!normalized.normalized) {
       throw new LabReviewServiceError(
         'LAB_REVIEW_INVALID_CORRECTION',
