@@ -30,6 +30,7 @@ import { registerCapabilityRoutes } from '../routes/capabilities.js';
 import { registerCoachRoutes } from '../routes/coach/index.js';
 import { registerFoodRoutes } from '../routes/foods/index.js';
 import { registerHealthRoutes } from '../routes/health.js';
+import { registerLabRoutes } from '../routes/labs/index.js';
 import {
   registerDataAccessExportDeliveryRoutes,
   type DataAccessExportDeliveryRuntimeApi,
@@ -50,6 +51,7 @@ export type CreateAppOptions = {
   modelClient?: StructuredModelClient;
   contentModerationProvider?: ContentModerationProvider;
   objectStorageProvider?: PrivateObjectStorageProvider;
+  labObjectStorageProvider?: PrivateObjectStorageProvider;
   mediaDeliveryProvider?: ManagedMediaDeliveryProvider;
   mediaClassifierProvider?: MediaClassifierProvider;
   mediaOcrProvider?: MediaOcrProvider;
@@ -150,6 +152,12 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   }
   registerCoachRoutes(app, modelClient ? { modelClient } : {});
   registerFoodRoutes(app);
+  registerLabRoutes(
+    app,
+    options.labObjectStorageProvider
+      ? { objectStorageProvider: options.labObjectStorageProvider }
+      : {},
+  );
   registerSocialRoutes(app, {
     ...(contentModerationProvider ? { contentModerationProvider } : {}),
     ...(providerRuntime.objectStorageProvider
