@@ -44,17 +44,25 @@ describe('confirmed Lab panel comparison', () => {
   });
 
   it('marks new and non-comparable markers explicitly', () => {
+    const changedReference = result('reference_changed', 'in_range', 5);
+    changedReference.referenceHigh = 12;
     const comparison = compareConfirmedLabPanels({
-      previous: [result('unit_changed', 'in_range', 5, 'mg/dL'), result('unknown', 'unknown', 5)],
+      previous: [
+        result('unit_changed', 'in_range', 5, 'mg/dL'),
+        result('unknown', 'unknown', 5),
+        result('reference_changed', 'out_of_range', 11),
+      ],
       current: [
         result('new_marker', 'in_range', 4),
         result('unit_changed', 'in_range', 5, 'mmol/L'),
         result('unknown', 'in_range', 5),
+        changedReference,
       ],
     });
 
     expect(comparison.map(({ markerId, state }) => ({ markerId, state }))).toEqual([
       { markerId: 'new_marker', state: 'new' },
+      { markerId: 'reference_changed', state: 'not_comparable' },
       { markerId: 'unit_changed', state: 'not_comparable' },
       { markerId: 'unknown', state: 'not_comparable' },
     ]);
