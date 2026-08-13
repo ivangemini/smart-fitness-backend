@@ -29,7 +29,11 @@ describe('push delivery planner', () => {
     };
     const transports = new Map([['apns' as const, transport]]);
 
-    const result = await deliverPushMessage([registration], transports, message);
+    const result = await deliverPushMessage(
+      [registration],
+      transports,
+      message,
+    );
 
     expect(result.delivered).toBe(1);
     expect(result.attempts).toHaveLength(1);
