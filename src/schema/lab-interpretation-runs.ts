@@ -36,7 +36,7 @@ export const labInterpretationRuns = pgTable(
       name: 'lab_interpretation_runs_previous_document_owner_fk',
       columns: [table.previousDocumentId, table.userId],
       foreignColumns: [labDocuments.id, labDocuments.userId],
-    }).onDelete('set null'),
+    }),
     index('lab_interpretation_runs_owner_document_created_idx').on(
       table.userId,
       table.documentId,
