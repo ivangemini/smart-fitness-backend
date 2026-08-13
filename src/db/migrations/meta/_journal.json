@@ -351,6 +351,13 @@
       "when": 1786554000000,
       "tag": "0049_social_stories_s10",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1786581000000,
+      "tag": "0050_labs_foundation",
+      "breakpoints": true
     }
   ]
 }
