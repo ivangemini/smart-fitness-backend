@@ -13,7 +13,9 @@ export type PushDeviceRegistrationStore = {
   invalidate(userId: string, deviceId: string): Promise<boolean>;
 };
 
-const toDomain = (row: typeof pushDeviceRegistrations.$inferSelect): PushDeviceRegistration => ({
+const toDomain = (
+  row: typeof pushDeviceRegistrations.$inferSelect,
+): PushDeviceRegistration => ({
   userId: row.userId,
   deviceId: row.deviceId,
   platform: row.platform as PushDeviceRegistration['platform'],
