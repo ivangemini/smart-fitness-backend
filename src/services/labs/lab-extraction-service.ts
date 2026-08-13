@@ -81,6 +81,9 @@ export class LabExtractionService {
           semanticState: draft.semanticState,
         };
       });
+      if (drafts.length === 0) {
+        throw new Error('Lab extraction provider returned no result rows');
+      }
 
       const persisted = await this.store.replaceDraftsAndRequireReview({
         userId,
