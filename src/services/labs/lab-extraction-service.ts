@@ -77,17 +77,36 @@ export class LabExtractionService {
             sourceLabel: result.sourceLabel,
             sourceValue: result.sourceValue,
             sourceUnit: result.sourceUnit,
-            sourceReferenceText: result.sourceReferenceText,
-            referenceLow: result.referenceInterval?.low,
-            referenceHigh: result.referenceInterval?.high,
-            referenceUnit: result.referenceInterval?.unit,
+            ...(result.sourceReferenceText === undefined
+              ? {}
+              : { sourceReferenceText: result.sourceReferenceText }),
+            ...(result.referenceInterval?.low === undefined
+              ? {}
+              : { referenceLow: result.referenceInterval.low }),
+            ...(result.referenceInterval?.high === undefined
+              ? {}
+              : { referenceHigh: result.referenceInterval.high }),
+            ...(result.referenceInterval?.unit === undefined
+              ? {}
+              : { referenceUnit: result.referenceInterval.unit }),
             markerConfidence: result.confidence.marker,
             valueConfidence: result.confidence.value,
             unitConfidence: result.confidence.unit,
-            referenceIntervalConfidence: result.confidence.referenceInterval,
-            normalizedMarkerId: draft.normalized?.markerId,
-            normalizedValue: draft.normalized?.value,
-            normalizedUnit: draft.normalized?.unit,
+            ...(result.confidence.referenceInterval === undefined
+              ? {}
+              : {
+                  referenceIntervalConfidence:
+                    result.confidence.referenceInterval,
+                }),
+            ...(draft.normalized?.markerId === undefined
+              ? {}
+              : { normalizedMarkerId: draft.normalized.markerId }),
+            ...(draft.normalized?.value === undefined
+              ? {}
+              : { normalizedValue: draft.normalized.value }),
+            ...(draft.normalized?.unit === undefined
+              ? {}
+              : { normalizedUnit: draft.normalized.unit }),
             semanticState: draft.semanticState,
           };
         },
@@ -100,7 +119,9 @@ export class LabExtractionService {
         userId,
         documentId,
         expectedStatus: 'processing',
-        pageCount: extracted.pageCount,
+        ...(extracted.pageCount === undefined
+          ? {}
+          : { pageCount: extracted.pageCount }),
         drafts,
         now: this.now(),
       });
