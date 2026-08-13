@@ -1,4 +1,4 @@
-import type { LabInterpretationExecutionProvider } from '../../services/labs/interpretation-orchestrator.js';
+import type { LabInterpretationExecutionProvider } from '../../services/labs/lab-interpretation-orchestrator.js';
 
 export type LabInterpretationCapability = {
   available: boolean;
