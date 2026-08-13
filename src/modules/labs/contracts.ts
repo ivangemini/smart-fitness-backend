@@ -48,10 +48,16 @@ export type LabResultDraft = {
   semanticState: LabResultSemanticState;
 };
 
+export type LabDocumentMediaType =
+  | 'application/pdf'
+  | 'image/jpeg'
+  | 'image/png'
+  | 'image/heic';
+
 export type LabDocumentExtractionRequest = {
   documentId: string;
-  objectKey: string;
-  mediaType: 'application/pdf' | 'image/jpeg' | 'image/png' | 'image/heic';
+  mediaType: LabDocumentMediaType;
+  bytes: Buffer;
 };
 
 export type LabDocumentExtractionResponse = {
