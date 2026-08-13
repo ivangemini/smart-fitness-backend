@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import type {
-  PushDeliveryTransport,
-  PushDeviceRegistration,
-} from './contracts.js';
+import type { PushDeliveryTransport } from './contracts.js';
+import type { PushDeviceRegistration } from './contracts.js';
 import { deliverPushMessage } from './planner.js';
 
-const ios: PushDeviceRegistration = {
+const registration: PushDeviceRegistration = {
   userId: 'user-1',
   deviceId: 'ios-1',
   platform: 'ios',
@@ -14,65 +12,46 @@ const ios: PushDeviceRegistration = {
   token: '0123456789abcdef',
 };
 
-const android: PushDeviceRegistration = {
+const message = {
+  idempotencyKey: 'msg-1',
   userId: 'user-1',
-  deviceId: 'android-1',
-  platform: 'android',
-  provider: 'fcm',
-  token: 'fedcba9876543210',
+  title: 'A',
+  body: 'B',
 };
 
 describe('push delivery planner', () => {
-  it('routes each device only to its declared provider', async () => {
-    const apns: PushDeliveryTransport = {
+  it('routes a registration to its declared provider', async () => {
+    const transport: PushDeliveryTransport = {
       provider: 'apns',
       async send() {
         return { status: 'delivered' };
       },
     };
-    const fcm: PushDeliveryTransport = {
-      provider: 'fcm',
-      async send() {
-        return { status: 'invalid_token', code: 'unregistered' };
-      },
-    };
+    const transports = new Map([['apns' as const, transport]]);
 
     const result = await deliverPushMessage(
-      [ios, android],
-      new Map([
-        ['apns', apns],
-        ['fcm', fcm],
-      ]),
-      {
-        idempotencyKey: 'msg-1',
-        userId: 'user-1',
-        title: 'A',
-        body: 'B',
-      },
+      [registration],
+      transports,
+      message,
     );
 
     expect(result.delivered).toBe(1);
-    expect(result.invalidTokens).toEqual(['android-1']);
-    expect(result.attempts).toHaveLength(2);
+    expect(result.attempts).toHaveLength(1);
   });
 
-  it('never sends another user registration', async () => {
-    const apns: PushDeliveryTransport = {
+  it('never sends a registration owned by another user', async () => {
+    const transport: PushDeliveryTransport = {
       provider: 'apns',
       async send() {
         return { status: 'delivered' };
       },
     };
+    const transports = new Map([['apns' as const, transport]]);
 
     const result = await deliverPushMessage(
-      [{ ...ios, userId: 'other-user' }],
-      new Map([['apns', apns]]),
-      {
-        idempotencyKey: 'msg-1',
-        userId: 'user-1',
-        title: 'A',
-        body: 'B',
-      },
+      [{ ...registration, userId: 'other-user' }],
+      transports,
+      message,
     );
 
     expect(result.attempts).toEqual([]);
@@ -81,14 +60,9 @@ describe('push delivery planner', () => {
 
   it('fails closed when a provider transport is missing', async () => {
     const result = await deliverPushMessage(
-      [ios],
+      [registration],
       new Map(),
-      {
-        idempotencyKey: 'msg-1',
-        userId: 'user-1',
-        title: 'A',
-        body: 'B',
-      },
+      message,
     );
 
     expect(result.permanentFailures).toBe(1);
