@@ -52,6 +52,7 @@ export type CreateAppOptions = {
   contentModerationProvider?: ContentModerationProvider;
   objectStorageProvider?: PrivateObjectStorageProvider;
   labObjectStorageProvider?: PrivateObjectStorageProvider;
+  labProcessingAvailable?: boolean;
   mediaDeliveryProvider?: ManagedMediaDeliveryProvider;
   mediaClassifierProvider?: MediaClassifierProvider;
   mediaOcrProvider?: MediaOcrProvider;
@@ -152,12 +153,12 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   }
   registerCoachRoutes(app, modelClient ? { modelClient } : {});
   registerFoodRoutes(app);
-  registerLabRoutes(
-    app,
-    options.labObjectStorageProvider
+  registerLabRoutes(app, {
+    ...(options.labObjectStorageProvider
       ? { objectStorageProvider: options.labObjectStorageProvider }
-      : {},
-  );
+      : {}),
+    processingAvailable: options.labProcessingAvailable === true,
+  });
   registerSocialRoutes(app, {
     ...(contentModerationProvider ? { contentModerationProvider } : {}),
     ...(providerRuntime.objectStorageProvider
