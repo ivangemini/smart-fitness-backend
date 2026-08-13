@@ -24,6 +24,7 @@ describe('database schema foundation', () => {
       'foodCatalog',
       'foodEntries',
       'labDocuments',
+      'labInterpretationRuns',
       'labProcessingJobs',
       'labResultDrafts',
       'labResults',
