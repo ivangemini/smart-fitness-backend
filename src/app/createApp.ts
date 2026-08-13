@@ -42,6 +42,7 @@ import {
   registerDataAccessExportRoutes,
   type DataAccessExportRouteOptions,
 } from '../routes/privacy/data-access-export-routes.js';
+import { registerPushRoutes } from '../routes/push/index.js';
 import { registerSocialRoutes } from '../routes/social/index.js';
 import { registerSocialReportRoutes } from '../routes/social/report-routes.js';
 import { registerSyncRoutes } from '../routes/sync/index.js';
@@ -177,6 +178,7 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
       ? { provider: options.labInterpretationProvider }
       : {}),
   });
+  registerPushRoutes(app);
   registerSocialRoutes(app, {
     ...(contentModerationProvider ? { contentModerationProvider } : {}),
     ...(providerRuntime.objectStorageProvider
