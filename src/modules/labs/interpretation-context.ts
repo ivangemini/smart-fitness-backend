@@ -25,10 +25,12 @@ export type LabInterpretationContext = {
   version: typeof LAB_INTERPRETATION_CONTEXT_VERSION;
   scope: 'confirmed_structured_facts_only';
   current: {
+    documentId: string;
     collectedAt: string;
     results: LabInterpretationResultFact[];
   };
   previous: {
+    documentId: string;
     collectedAt: string;
     results: LabInterpretationResultFact[];
   } | null;
