@@ -167,6 +167,12 @@ export class LabReviewService {
         'Every extracted Lab result must be reviewed before confirmation',
       );
     }
+    if (drafts.every((draft) => draft.reviewState === 'excluded')) {
+      throw new LabReviewServiceError(
+        'LAB_REVIEW_INCOMPLETE',
+        'At least one reviewed Lab result must be included before confirmation',
+      );
+    }
 
     const confirmed = await this.store.confirmOwnedDocument({
       userId,
