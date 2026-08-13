@@ -19,7 +19,6 @@ export class LabReadRepository extends BaseRepository {
         .from(labResults)
         .where(eq(labResults.userId, userId))
         .orderBy(
-          asc(labResults.markerId),
           desc(labResults.collectedAt),
           desc(labResults.createdAt),
           desc(labResults.id),
