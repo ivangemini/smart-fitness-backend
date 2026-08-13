@@ -45,9 +45,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Format S10 export audit test
-        run: npx prettier --write tests/data-access-export-stories-s10-audit.test.ts
-
       - name: Lint
         run: npm run lint
 
