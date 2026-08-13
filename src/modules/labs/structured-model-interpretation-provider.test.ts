@@ -32,27 +32,30 @@ const context: LabInterpretationContext = {
 
 describe('StructuredModelLabInterpretationProvider', () => {
   it('uses transport provider/model metadata rather than generated provenance fields', async () => {
-    const generateStructured = vi.fn(async () => ({
-      provider: 'transport-provider',
-      model: 'transport-model',
-      latencyMs: 18,
-      usage: { inputTokens: 80, outputTokens: 15 },
-      output: {
-        version: 1,
-        provider: 'invented-provider',
-        model: 'invented-model',
-        findings: [
-          {
-            kind: 'reference_context',
-            markerIds: ['marker-a'],
-            summary: 'Bounded finding.',
-            confidence: 0.8,
-            sourceDocumentIds: ['current'],
-            sourceMarkerIds: ['marker-a'],
-          },
-        ],
-      },
-    }));
+    const generateStructured = vi.fn(async (input: unknown) => {
+      void input;
+      return {
+        provider: 'transport-provider',
+        model: 'transport-model',
+        latencyMs: 18,
+        usage: { inputTokens: 80, outputTokens: 15 },
+        output: {
+          version: 1,
+          provider: 'invented-provider',
+          model: 'invented-model',
+          findings: [
+            {
+              kind: 'reference_context',
+              markerIds: ['marker-a'],
+              summary: 'Bounded finding.',
+              confidence: 0.8,
+              sourceDocumentIds: ['current'],
+              sourceMarkerIds: ['marker-a'],
+            },
+          ],
+        },
+      };
+    });
     const provider = new StructuredModelLabInterpretationProvider({
       generateStructured,
     } as never);
