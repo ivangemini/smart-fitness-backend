@@ -39,7 +39,10 @@ export class LabProcessingJobRepository extends BaseRepository {
     );
   }
 
-  async claimQueuedJob(jobId: string, now: Date): Promise<LabProcessingJobRow | null> {
+  async claimQueuedJob(
+    jobId: string,
+    now: Date,
+  ): Promise<LabProcessingJobRow | null> {
     return this.execute(async () => {
       const [claimed] = await this.db
         .update(labProcessingJobs)
@@ -62,7 +65,10 @@ export class LabProcessingJobRepository extends BaseRepository {
     }, 'Failed to claim Lab processing job');
   }
 
-  async completeJob(jobId: string, now: Date): Promise<LabProcessingJobRow | null> {
+  async completeJob(
+    jobId: string,
+    now: Date,
+  ): Promise<LabProcessingJobRow | null> {
     return this.execute(async () => {
       const [completed] = await this.db
         .update(labProcessingJobs)

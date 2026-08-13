@@ -15,7 +15,9 @@ export type LabInterpretationExecution = {
 };
 
 export interface LabInterpretationExecutionProvider {
-  generate(context: LabInterpretationContext): Promise<LabInterpretationExecution>;
+  generate(
+    context: LabInterpretationContext,
+  ): Promise<LabInterpretationExecution>;
 }
 
 export class LabInterpretationOrchestrator {
@@ -57,7 +59,8 @@ export class LabInterpretationOrchestrator {
       });
       return { runId: run.id, contextVersion: context.version, output };
     } catch (error) {
-      const code = error instanceof Error ? error.name.slice(0, 80) : 'UNKNOWN_ERROR';
+      const code =
+        error instanceof Error ? error.name.slice(0, 80) : 'UNKNOWN_ERROR';
       await this.dependencies.audit.fail({
         runId: run.id,
         userId: input.userId,

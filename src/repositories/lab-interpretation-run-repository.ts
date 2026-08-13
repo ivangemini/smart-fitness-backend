@@ -76,7 +76,11 @@ export class LabInterpretationRunRepository extends BaseRepository {
     return this.execute(async () => {
       const [row] = await this.db
         .update(labInterpretationRuns)
-        .set({ status: 'failed', errorCode: input.errorCode, completedAt: input.now })
+        .set({
+          status: 'failed',
+          errorCode: input.errorCode,
+          completedAt: input.now,
+        })
         .where(
           and(
             eq(labInterpretationRuns.id, input.runId),

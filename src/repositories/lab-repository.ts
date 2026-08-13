@@ -104,7 +104,10 @@ export class LabRepository extends BaseRepository {
     }, 'Failed to load owned Lab document');
   }
 
-  async listOwnedDocuments(userId: string, limit = 50): Promise<LabDocumentRow[]> {
+  async listOwnedDocuments(
+    userId: string,
+    limit = 50,
+  ): Promise<LabDocumentRow[]> {
     return this.execute(
       () =>
         this.db
@@ -146,7 +149,11 @@ export class LabRepository extends BaseRepository {
         this.inTransaction(async (db) => {
           const [updated] = await db
             .update(labDocuments)
-            .set({ status: 'uploaded', uploadedAt: input.now, updatedAt: input.now })
+            .set({
+              status: 'uploaded',
+              uploadedAt: input.now,
+              updatedAt: input.now,
+            })
             .where(
               and(
                 eq(labDocuments.id, input.documentId),
@@ -377,7 +384,9 @@ export class LabRepository extends BaseRepository {
             throw new Error('Lab document still contains unreviewed results');
           }
 
-          const included = drafts.filter((draft) => draft.reviewState !== 'excluded');
+          const included = drafts.filter(
+            (draft) => draft.reviewState !== 'excluded',
+          );
           if (
             included.some(
               (draft) =>
@@ -386,7 +395,9 @@ export class LabRepository extends BaseRepository {
                 draft.normalizedUnit === null,
             )
           ) {
-            throw new Error('Reviewed Lab result has no canonical normalized value');
+            throw new Error(
+              'Reviewed Lab result has no canonical normalized value',
+            );
           }
 
           if (included.length > 0) {

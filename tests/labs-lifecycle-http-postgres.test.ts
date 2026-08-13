@@ -17,8 +17,10 @@ const adminDatabaseUrl = baseDatabaseUrl ? new URL(baseDatabaseUrl) : null;
 if (databaseUrl) databaseUrl.pathname = `/${databaseName}`;
 if (adminDatabaseUrl) adminDatabaseUrl.pathname = '/postgres';
 
-process.env.AUTH_ACCESS_TOKEN_SECRET = 'labs-retry-access-secret-00000000000000000000000000001';
-process.env.AUTH_REFRESH_TOKEN_SECRET = 'labs-retry-refresh-secret-0000000000000000000000000002';
+process.env.AUTH_ACCESS_TOKEN_SECRET =
+  'labs-retry-access-secret-00000000000000000000000000001';
+process.env.AUTH_REFRESH_TOKEN_SECRET =
+  'labs-retry-refresh-secret-0000000000000000000000000002';
 process.env.AUTH_ACCESS_TOKEN_TTL_SECONDS = '900';
 process.env.AUTH_REFRESH_TOKEN_TTL_SECONDS = '3600';
 process.env.AUTH_ISSUER = 'smart-fitness-backend';
@@ -36,7 +38,9 @@ const config = {
 type Identity = { userId: string; accessToken: string };
 
 runTests('Labs retry HTTP lifecycle against PostgreSQL', () => {
-  const adminPool = adminDatabaseUrl ? new Pool({ connectionString: adminDatabaseUrl.toString() }) : null;
+  const adminPool = adminDatabaseUrl
+    ? new Pool({ connectionString: adminDatabaseUrl.toString() })
+    : null;
   let database: Database | null = null;
   let disabledApp: ReturnType<typeof createApp> | null = null;
   let enabledApp: ReturnType<typeof createApp> | null = null;
@@ -50,8 +54,16 @@ runTests('Labs retry HTTP lifecycle against PostgreSQL', () => {
       stdio: 'inherit',
     });
     database = createDatabase(databaseUrl.toString());
-    disabledApp = createApp({ config, db: database, labProcessingAvailable: false });
-    enabledApp = createApp({ config, db: database, labProcessingAvailable: true });
+    disabledApp = createApp({
+      config,
+      db: database,
+      labProcessingAvailable: false,
+    });
+    enabledApp = createApp({
+      config,
+      db: database,
+      labProcessingAvailable: true,
+    });
     await disabledApp.ready();
     await enabledApp.ready();
   }, 120_000);
@@ -82,7 +94,10 @@ runTests('Labs retry HTTP lifecycle against PostgreSQL', () => {
       },
     });
     expect(response.statusCode).toBe(200);
-    const body = response.json() as { user: { id: string }; accessToken: string };
+    const body = response.json() as {
+      user: { id: string };
+      accessToken: string;
+    };
     return { userId: body.user.id, accessToken: body.accessToken };
   };
 
@@ -111,7 +126,9 @@ runTests('Labs retry HTTP lifecycle against PostgreSQL', () => {
       headers: { authorization: `Bearer ${alice.accessToken}` },
     });
     expect(response.statusCode).toBe(503);
-    expect(response.json()).toMatchObject({ code: 'LAB_PROCESSING_UNAVAILABLE' });
+    expect(response.json()).toMatchObject({
+      code: 'LAB_PROCESSING_UNAVAILABLE',
+    });
 
     const persisted = await database!.pool.query<{ status: string }>(
       'select status from lab_documents where id = $1;',
@@ -141,7 +158,9 @@ runTests('Labs retry HTTP lifecycle against PostgreSQL', () => {
       headers,
     });
     expect(own.statusCode).toBe(200);
-    expect(own.json()).toMatchObject({ document: { id: aliceDocumentId, status: 'uploaded' } });
+    expect(own.json()).toMatchObject({
+      document: { id: aliceDocumentId, status: 'uploaded' },
+    });
 
     const replay = await enabledApp!.inject({
       method: 'POST',

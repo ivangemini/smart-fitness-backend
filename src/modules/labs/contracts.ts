@@ -49,10 +49,7 @@ export type LabResultDraft = {
 };
 
 export type LabDocumentMediaType =
-  | 'application/pdf'
-  | 'image/jpeg'
-  | 'image/png'
-  | 'image/heic';
+  'application/pdf' | 'image/jpeg' | 'image/png' | 'image/heic';
 
 export type LabDocumentExtractionRequest = {
   documentId: string;
@@ -100,5 +97,7 @@ export type LabInterpretationResponse = {
 };
 
 export interface LabInterpretationProvider {
-  interpret(request: LabInterpretationRequest): Promise<LabInterpretationResponse>;
+  interpret(
+    request: LabInterpretationRequest,
+  ): Promise<LabInterpretationResponse>;
 }

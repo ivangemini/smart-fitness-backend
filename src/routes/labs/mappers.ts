@@ -4,7 +4,8 @@ import type {
   LabResultRow,
 } from '../../schema/labs.js';
 
-const toIso = (value: Date | null): string | null => value?.toISOString() ?? null;
+const toIso = (value: Date | null): string | null =>
+  value?.toISOString() ?? null;
 
 export const toLabDocumentDto = (row: LabDocumentRow) => ({
   id: row.id,
@@ -30,7 +31,8 @@ export const toLabDraftDto = (row: LabResultDraftRow) => ({
   sourceUnit: row.sourceUnit,
   sourceReferenceText: row.sourceReferenceText,
   referenceInterval:
-    row.referenceUnit && (row.referenceLow !== null || row.referenceHigh !== null)
+    row.referenceUnit &&
+    (row.referenceLow !== null || row.referenceHigh !== null)
       ? {
           low: row.referenceLow,
           high: row.referenceHigh,
@@ -66,7 +68,8 @@ export const toLabResultDto = (row: LabResultRow) => ({
   sourceValue: row.sourceValue,
   sourceUnit: row.sourceUnit,
   referenceInterval:
-    row.referenceUnit && (row.referenceLow !== null || row.referenceHigh !== null)
+    row.referenceUnit &&
+    (row.referenceLow !== null || row.referenceHigh !== null)
       ? {
           low: row.referenceLow,
           high: row.referenceHigh,

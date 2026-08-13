@@ -169,7 +169,9 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
     processingAvailable: labProcessingAvailable,
   });
   registerLabComparisonRoutes(app);
-  registerLabLifecycleRoutes(app, { processingAvailable: labProcessingAvailable });
+  registerLabLifecycleRoutes(app, {
+    processingAvailable: labProcessingAvailable,
+  });
   registerLabInterpretationRoutes(app, {
     ...(options.labInterpretationProvider
       ? { provider: options.labInterpretationProvider }

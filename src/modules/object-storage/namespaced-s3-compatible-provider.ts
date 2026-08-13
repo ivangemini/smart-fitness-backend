@@ -45,7 +45,9 @@ export class NamespacedS3CompatiblePrivateObjectStorageProvider extends S3Compat
     const uploadScope = getPrivateSignedUploadScope(input.objectKey);
     assertHeaderValue(input.contentType, 'Signed upload content type');
     if (!Number.isSafeInteger(input.contentLength) || input.contentLength < 1) {
-      throw new Error('Signed upload content length must be a positive integer');
+      throw new Error(
+        'Signed upload content length must be a positive integer',
+      );
     }
 
     const signed = createS3PresignedRequest({

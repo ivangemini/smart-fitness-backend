@@ -31,9 +31,11 @@ export type RegisterLabRoutesOptions = {
 type RequestWithDb = { db: Database };
 
 const getDb = (server: unknown): Database =>
-  ((server as unknown) as RequestWithDb).db;
+  (server as unknown as RequestWithDb).db;
 
-const requireUserId = (request: { auth?: { user: { id: string } } }): string => {
+const requireUserId = (request: {
+  auth?: { user: { id: string } };
+}): string => {
   if (!request.auth) {
     throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
   }
@@ -80,33 +82,44 @@ export const registerLabRoutes = (
   const processingAvailable = options.processingAvailable === true;
   const importAvailable = uploadConfigured && processingAvailable;
 
-  app.get('/v1/labs/capabilities', { preHandler: requireAuth }, async (request) => {
-    requireUserId(request);
-    return {
-      uploadConfigured,
-      processingAvailable,
-      importAvailable,
-      reviewRequired: true,
-    };
-  });
+  app.get(
+    '/v1/labs/capabilities',
+    { preHandler: requireAuth },
+    async (request) => {
+      requireUserId(request);
+      return {
+        uploadConfigured,
+        processingAvailable,
+        importAvailable,
+        reviewRequired: true,
+      };
+    },
+  );
 
-  app.get('/v1/labs/documents', { preHandler: requireAuth }, async (request) => {
-    const userId = requireUserId(request);
-    const repositories = createRepositoryLayer(getDb(request.server));
-    try {
-      const rows = await repositories.labs.listOwnedDocuments(userId);
-      return { documents: rows.map(toLabDocumentDto) };
-    } catch (error) {
-      return rethrowLabError(error);
-    }
-  });
+  app.get(
+    '/v1/labs/documents',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      const repositories = createRepositoryLayer(getDb(request.server));
+      try {
+        const rows = await repositories.labs.listOwnedDocuments(userId);
+        return { documents: rows.map(toLabDocumentDto) };
+      } catch (error) {
+        return rethrowLabError(error);
+      }
+    },
+  );
 
   app.get('/v1/labs/markers', { preHandler: requireAuth }, async (request) => {
     const userId = requireUserId(request);
     const { limit } = labMarkerHistoryQuerySchema.parse(request.query);
     const repositories = createRepositoryLayer(getDb(request.server));
     try {
-      const results = await repositories.labReads.listLatestMarkers(userId, limit);
+      const results = await repositories.labReads.listLatestMarkers(
+        userId,
+        limit,
+      );
       return { markers: results.map(toLabResultDto) };
     } catch (error) {
       return rethrowLabError(error);
@@ -217,7 +230,9 @@ export const registerLabRoutes = (
     { preHandler: requireAuth },
     async (request) => {
       const userId = requireUserId(request);
-      const { documentId, draftId } = labDraftParamsSchema.parse(request.params);
+      const { documentId, draftId } = labDraftParamsSchema.parse(
+        request.params,
+      );
       const body = reviewLabDraftBodySchema.parse(request.body);
       const repositories = createRepositoryLayer(getDb(request.server));
       const service = new LabReviewService(repositories.labs);

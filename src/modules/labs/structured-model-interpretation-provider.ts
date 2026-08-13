@@ -14,7 +14,11 @@ const attachTransportProvenance = (
   provider: string,
   model: string,
 ): LabInterpretationOutput => {
-  if (!isRecord(value) || value.version !== 1 || !Array.isArray(value.findings)) {
+  if (
+    !isRecord(value) ||
+    value.version !== 1 ||
+    !Array.isArray(value.findings)
+  ) {
     throw new Error('LAB_INTERPRETATION_OUTPUT_INVALID');
   }
   return {
@@ -26,12 +30,12 @@ const attachTransportProvenance = (
   } as unknown as LabInterpretationOutput;
 };
 
-export class StructuredModelLabInterpretationProvider
-  implements LabInterpretationExecutionProvider
-{
+export class StructuredModelLabInterpretationProvider implements LabInterpretationExecutionProvider {
   constructor(private readonly client: StructuredModelClient) {}
 
-  async generate(context: LabInterpretationContext): Promise<LabInterpretationExecution> {
+  async generate(
+    context: LabInterpretationContext,
+  ): Promise<LabInterpretationExecution> {
     const response = await this.client.generateStructured({
       agentName: 'labs_interpretation',
       schemaVersion: 'labs-interpretation-output-v1',

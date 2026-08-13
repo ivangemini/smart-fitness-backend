@@ -1,4 +1,7 @@
-import type { LabReferenceInterval, LabResultSemanticState } from './contracts.js';
+import type {
+  LabReferenceInterval,
+  LabResultSemanticState,
+} from './contracts.js';
 
 export type LabDeviationPolicy = {
   borderlineMax?: {
@@ -27,11 +30,17 @@ function resolveDistanceFromRange(
   interval: LabReferenceInterval,
 ): DistanceFromRange | null {
   if (interval.low !== undefined && value < interval.low) {
-    return { distance: interval.low - value, boundaryMagnitude: Math.abs(interval.low) };
+    return {
+      distance: interval.low - value,
+      boundaryMagnitude: Math.abs(interval.low),
+    };
   }
 
   if (interval.high !== undefined && value > interval.high) {
-    return { distance: value - interval.high, boundaryMagnitude: Math.abs(interval.high) };
+    return {
+      distance: value - interval.high,
+      boundaryMagnitude: Math.abs(interval.high),
+    };
   }
 
   return null;
@@ -47,7 +56,11 @@ function resolveThreshold(
   if (threshold.absolute !== undefined && threshold.absolute >= 0) {
     candidates.push(threshold.absolute);
   }
-  if (threshold.ratio !== undefined && threshold.ratio >= 0 && boundaryMagnitude > 0) {
+  if (
+    threshold.ratio !== undefined &&
+    threshold.ratio >= 0 &&
+    boundaryMagnitude > 0
+  ) {
     candidates.push(boundaryMagnitude * threshold.ratio);
   }
 
@@ -62,8 +75,10 @@ export function classifyLabResult({
 }: ClassifyLabResultInput): LabResultSemanticState {
   if (!Number.isFinite(value) || !interval) return 'unknown';
 
-  const hasLowerBound = interval.low !== undefined && Number.isFinite(interval.low);
-  const hasUpperBound = interval.high !== undefined && Number.isFinite(interval.high);
+  const hasLowerBound =
+    interval.low !== undefined && Number.isFinite(interval.low);
+  const hasUpperBound =
+    interval.high !== undefined && Number.isFinite(interval.high);
   if (!hasLowerBound && !hasUpperBound) return 'unknown';
 
   const deviation = resolveDistanceFromRange(value, interval);
@@ -77,7 +92,10 @@ export function classifyLabResult({
     return 'significantly_out_of_range';
   }
 
-  const borderlineMax = resolveThreshold(deviation.boundaryMagnitude, policy?.borderlineMax);
+  const borderlineMax = resolveThreshold(
+    deviation.boundaryMagnitude,
+    policy?.borderlineMax,
+  );
   if (borderlineMax !== null && deviation.distance <= borderlineMax) {
     return 'borderline';
   }

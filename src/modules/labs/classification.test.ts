@@ -36,8 +36,12 @@ describe('classifyLabResult', () => {
       significantMin: { ratio: 0.5 },
     };
 
-    expect(classifyLabResult({ value: 42, interval, policy })).toBe('borderline');
-    expect(classifyLabResult({ value: 50, interval, policy })).toBe('out_of_range');
+    expect(classifyLabResult({ value: 42, interval, policy })).toBe(
+      'borderline',
+    );
+    expect(classifyLabResult({ value: 50, interval, policy })).toBe(
+      'out_of_range',
+    );
     expect(classifyLabResult({ value: 60, interval, policy })).toBe(
       'significantly_out_of_range',
     );

@@ -31,7 +31,8 @@ const stringArray = (value: unknown): string[] | null =>
     ? value
     : null;
 
-const unique = (values: readonly string[]) => new Set(values).size === values.length;
+const unique = (values: readonly string[]) =>
+  new Set(values).size === values.length;
 
 const parseFinding = (value: unknown): LabInterpretationOutputFinding => {
   if (!isRecord(value)) {
@@ -75,7 +76,9 @@ export const validateLabInterpretationOutput = (
     !value.model.trim() ||
     !Array.isArray(value.findings)
   ) {
-    throw new LabInterpretationOutputContractError('Output envelope is invalid');
+    throw new LabInterpretationOutputContractError(
+      'Output envelope is invalid',
+    );
   }
   if (value.findings.length > 12) {
     throw new LabInterpretationOutputContractError('Too many output findings');
@@ -105,26 +108,46 @@ export const validateLabInterpretationOutput = (
       finding.sourceMarkerIds.length === 0 ||
       finding.sourceMarkerIds.length > 8
     ) {
-      throw new LabInterpretationOutputContractError('Finding bounds are invalid');
+      throw new LabInterpretationOutputContractError(
+        'Finding bounds are invalid',
+      );
     }
-    if (!unique(finding.markerIds) || !unique(finding.sourceDocumentIds) || !unique(finding.sourceMarkerIds)) {
-      throw new LabInterpretationOutputContractError('Finding references must be unique');
+    if (
+      !unique(finding.markerIds) ||
+      !unique(finding.sourceDocumentIds) ||
+      !unique(finding.sourceMarkerIds)
+    ) {
+      throw new LabInterpretationOutputContractError(
+        'Finding references must be unique',
+      );
     }
-    if (!Number.isFinite(finding.confidence) || finding.confidence < 0 || finding.confidence > 1) {
-      throw new LabInterpretationOutputContractError('Finding confidence is invalid');
+    if (
+      !Number.isFinite(finding.confidence) ||
+      finding.confidence < 0 ||
+      finding.confidence > 1
+    ) {
+      throw new LabInterpretationOutputContractError(
+        'Finding confidence is invalid',
+      );
     }
     if (!finding.summary.trim() || finding.summary.length > 600) {
-      throw new LabInterpretationOutputContractError('Finding summary is invalid');
+      throw new LabInterpretationOutputContractError(
+        'Finding summary is invalid',
+      );
     }
     if (
       finding.sourceDocumentIds.some((id) => !documentIds.has(id)) ||
       finding.sourceMarkerIds.some((id) => !markerIds.has(id)) ||
       finding.markerIds.some((id) => !markerIds.has(id))
     ) {
-      throw new LabInterpretationOutputContractError('Finding references are outside the input context');
+      throw new LabInterpretationOutputContractError(
+        'Finding references are outside the input context',
+      );
     }
     if (finding.markerIds.some((id) => !finding.sourceMarkerIds.includes(id))) {
-      throw new LabInterpretationOutputContractError('Finding is missing marker provenance');
+      throw new LabInterpretationOutputContractError(
+        'Finding is missing marker provenance',
+      );
     }
   }
 

@@ -1,4 +1,7 @@
-import { classifyLabResult, type LabDeviationPolicy } from './classification.js';
+import {
+  classifyLabResult,
+  type LabDeviationPolicy,
+} from './classification.js';
 import type {
   LabExtractedResultDraft,
   LabFieldConfidence,
@@ -71,7 +74,9 @@ export function getLabResultReviewReasons(
   return reasons;
 }
 
-function canClassifySourceInterval(extraction: LabExtractedResultDraft): boolean {
+function canClassifySourceInterval(
+  extraction: LabExtractedResultDraft,
+): boolean {
   if (!extraction.referenceInterval) return false;
 
   const sourceUnit = normalizeLabUnit(extraction.sourceUnit);

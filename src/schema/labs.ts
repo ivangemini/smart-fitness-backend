@@ -23,7 +23,9 @@ export const labDocuments = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    status: varchar('status', { length: 32 }).notNull().default('pending_upload'),
+    status: varchar('status', { length: 32 })
+      .notNull()
+      .default('pending_upload'),
     originalFileName: varchar('original_file_name', { length: 255 }).notNull(),
     mediaType: varchar('media_type', { length: 64 }).notNull(),
     declaredByteSize: integer('declared_byte_size').notNull(),
@@ -33,7 +35,10 @@ export const labDocuments = pgTable(
       mode: 'date',
     }),
     uploadedAt: timestamp('uploaded_at', { withTimezone: true, mode: 'date' }),
-    collectedAt: timestamp('collected_at', { withTimezone: true, mode: 'date' }),
+    collectedAt: timestamp('collected_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
     pageCount: integer('page_count'),
     failureCode: varchar('failure_code', { length: 80 }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
@@ -42,7 +47,10 @@ export const labDocuments = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),
-    confirmedAt: timestamp('confirmed_at', { withTimezone: true, mode: 'date' }),
+    confirmedAt: timestamp('confirmed_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
   },
   (table) => [
     uniqueIndex('lab_documents_object_key_unique').on(table.objectKey),
@@ -52,7 +60,11 @@ export const labDocuments = pgTable(
       table.createdAt,
       table.id,
     ),
-    index('lab_documents_owner_status_idx').on(table.userId, table.status, table.id),
+    index('lab_documents_owner_status_idx').on(
+      table.userId,
+      table.status,
+      table.id,
+    ),
     check(
       'lab_documents_status_check',
       sql`${table.status} in ('pending_upload', 'uploaded', 'processing', 'review_required', 'confirmed', 'failed')`,
@@ -102,8 +114,12 @@ export const labResultDrafts = pgTable(
     normalizedMarkerId: varchar('normalized_marker_id', { length: 128 }),
     normalizedValue: doublePrecision('normalized_value'),
     normalizedUnit: varchar('normalized_unit', { length: 64 }),
-    semanticState: varchar('semantic_state', { length: 40 }).notNull().default('unknown'),
-    reviewState: varchar('review_state', { length: 24 }).notNull().default('unreviewed'),
+    semanticState: varchar('semantic_state', { length: 40 })
+      .notNull()
+      .default('unknown'),
+    reviewState: varchar('review_state', { length: 24 })
+      .notNull()
+      .default('unreviewed'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),
@@ -116,13 +132,19 @@ export const labResultDrafts = pgTable(
       table.documentId,
       table.sourceIndex,
     ),
-    uniqueIndex('lab_result_drafts_id_document_unique').on(table.id, table.documentId),
+    uniqueIndex('lab_result_drafts_id_document_unique').on(
+      table.id,
+      table.documentId,
+    ),
     index('lab_result_drafts_document_review_idx').on(
       table.documentId,
       table.reviewState,
       table.sourceIndex,
     ),
-    check('lab_result_drafts_source_index_check', sql`${table.sourceIndex} >= 0`),
+    check(
+      'lab_result_drafts_source_index_check',
+      sql`${table.sourceIndex} >= 0`,
+    ),
     check(
       'lab_result_drafts_semantic_state_check',
       sql`${table.semanticState} in ('unknown', 'in_range', 'borderline', 'out_of_range', 'significantly_out_of_range')`,
@@ -164,7 +186,10 @@ export const labResults = pgTable(
     referenceHigh: doublePrecision('reference_high'),
     referenceUnit: varchar('reference_unit', { length: 64 }),
     semanticState: varchar('semantic_state', { length: 40 }).notNull(),
-    collectedAt: timestamp('collected_at', { withTimezone: true, mode: 'date' }).notNull(),
+    collectedAt: timestamp('collected_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),
@@ -187,7 +212,11 @@ export const labResults = pgTable(
       table.collectedAt,
       table.id,
     ),
-    index('lab_results_document_idx').on(table.documentId, table.markerId, table.id),
+    index('lab_results_document_idx').on(
+      table.documentId,
+      table.markerId,
+      table.id,
+    ),
     check(
       'lab_results_semantic_state_check',
       sql`${table.semanticState} in ('unknown', 'in_range', 'borderline', 'out_of_range', 'significantly_out_of_range')`,
@@ -213,7 +242,10 @@ export const labProcessingJobs = pgTable(
       .notNull()
       .defaultNow(),
     lockedAt: timestamp('locked_at', { withTimezone: true, mode: 'date' }),
-    completedAt: timestamp('completed_at', { withTimezone: true, mode: 'date' }),
+    completedAt: timestamp('completed_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
     errorCode: varchar('error_code', { length: 80 }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
@@ -229,8 +261,15 @@ export const labProcessingJobs = pgTable(
       table.createdAt,
       table.id,
     ),
-    index('lab_processing_jobs_document_idx').on(table.documentId, table.createdAt, table.id),
-    check('lab_processing_jobs_kind_check', sql`${table.kind} in ('extract', 'interpret')`),
+    index('lab_processing_jobs_document_idx').on(
+      table.documentId,
+      table.createdAt,
+      table.id,
+    ),
+    check(
+      'lab_processing_jobs_kind_check',
+      sql`${table.kind} in ('extract', 'interpret')`,
+    ),
     check(
       'lab_processing_jobs_status_check',
       sql`${table.status} in ('queued', 'running', 'succeeded', 'failed')`,

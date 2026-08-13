@@ -11,7 +11,9 @@ describe('LabAccountCleanupService', () => {
       listOwnedObjectKeys: vi.fn(async () => []),
     });
 
-    await expect(service.prepareAccountDeletion('user-1')).resolves.toBeUndefined();
+    await expect(
+      service.prepareAccountDeletion('user-1'),
+    ).resolves.toBeUndefined();
   });
 
   it('fails closed when Lab objects exist but storage is unavailable', async () => {
@@ -21,14 +23,18 @@ describe('LabAccountCleanupService', () => {
       ]),
     });
 
-    await expect(service.prepareAccountDeletion('user-1')).rejects.toMatchObject({
+    await expect(
+      service.prepareAccountDeletion('user-1'),
+    ).rejects.toMatchObject({
       code: 'LAB_CLEANUP_STORAGE_UNAVAILABLE',
     });
   });
 
   it('deletes every private Labs object before account row deletion can continue', async () => {
     const deletePrivateObject = vi.fn(async () => undefined);
-    const storage = { deletePrivateObject } as unknown as PrivateObjectStorageProvider;
+    const storage = {
+      deletePrivateObject,
+    } as unknown as PrivateObjectStorageProvider;
     const service = new LabAccountCleanupService(
       {
         listOwnedObjectKeys: vi.fn(async () => [

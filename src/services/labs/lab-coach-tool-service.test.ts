@@ -63,7 +63,11 @@ describe('LabCoachToolService', () => {
 
     const output = await service.getAbnormalBiomarkers({ userId: 'owner' });
 
-    expect(output.results.map((entry) => entry.markerId)).toEqual(['c', 'd', 'e']);
+    expect(output.results.map((entry) => entry.markerId)).toEqual([
+      'c',
+      'd',
+      'e',
+    ]);
   });
 
   it('keeps biomarker history owner scoped and bounded', async () => {
@@ -120,7 +124,10 @@ describe('LabCoachToolService', () => {
       ],
     }));
     const service = new LabCoachToolService({
-      reads: { listLatestMarkers: vi.fn(), listMarkerHistory: vi.fn() } as never,
+      reads: {
+        listLatestMarkers: vi.fn(),
+        listMarkerHistory: vi.fn(),
+      } as never,
       comparison: { compare } as never,
     });
 

@@ -96,7 +96,9 @@ export type DataAccessExportLabsRecords = {
 };
 
 export class DataAccessExportLabsRepository extends DataAccessExportRepositoryBase {
-  async loadForUser(userId: string): Promise<DataAccessExportLabsRecords | null> {
+  async loadForUser(
+    userId: string,
+  ): Promise<DataAccessExportLabsRecords | null> {
     const ownerUserId = assertNonEmptyString(userId, 'userId');
 
     return this.execute(
@@ -129,9 +131,12 @@ export class DataAccessExportLabsRepository extends DataAccessExportRepositoryBa
             .orderBy(asc(labDocuments.createdAt), asc(labDocuments.id))
             .limit(DATA_ACCESS_EXPORT_MAX_LAB_DOCUMENTS + 1);
           if (documents.length > DATA_ACCESS_EXPORT_MAX_LAB_DOCUMENTS) {
-            throw new ValidationRepositoryError('Data export Lab document limit exceeded', {
-              maxLabDocuments: DATA_ACCESS_EXPORT_MAX_LAB_DOCUMENTS,
-            });
+            throw new ValidationRepositoryError(
+              'Data export Lab document limit exceeded',
+              {
+                maxLabDocuments: DATA_ACCESS_EXPORT_MAX_LAB_DOCUMENTS,
+              },
+            );
           }
 
           const drafts = await transaction
@@ -149,7 +154,8 @@ export class DataAccessExportLabsRepository extends DataAccessExportRepositoryBa
               markerConfidence: labResultDrafts.markerConfidence,
               valueConfidence: labResultDrafts.valueConfidence,
               unitConfidence: labResultDrafts.unitConfidence,
-              referenceIntervalConfidence: labResultDrafts.referenceIntervalConfidence,
+              referenceIntervalConfidence:
+                labResultDrafts.referenceIntervalConfidence,
               normalizedMarkerId: labResultDrafts.normalizedMarkerId,
               normalizedValue: labResultDrafts.normalizedValue,
               normalizedUnit: labResultDrafts.normalizedUnit,
@@ -159,7 +165,10 @@ export class DataAccessExportLabsRepository extends DataAccessExportRepositoryBa
               updatedAt: labResultDrafts.updatedAt,
             })
             .from(labResultDrafts)
-            .innerJoin(labDocuments, eq(labResultDrafts.documentId, labDocuments.id))
+            .innerJoin(
+              labDocuments,
+              eq(labResultDrafts.documentId, labDocuments.id),
+            )
             .where(eq(labDocuments.userId, ownerUserId))
             .orderBy(
               asc(labResultDrafts.documentId),
@@ -168,9 +177,12 @@ export class DataAccessExportLabsRepository extends DataAccessExportRepositoryBa
             )
             .limit(DATA_ACCESS_EXPORT_MAX_LAB_DRAFTS + 1);
           if (drafts.length > DATA_ACCESS_EXPORT_MAX_LAB_DRAFTS) {
-            throw new ValidationRepositoryError('Data export Lab draft limit exceeded', {
-              maxLabDrafts: DATA_ACCESS_EXPORT_MAX_LAB_DRAFTS,
-            });
+            throw new ValidationRepositoryError(
+              'Data export Lab draft limit exceeded',
+              {
+                maxLabDrafts: DATA_ACCESS_EXPORT_MAX_LAB_DRAFTS,
+              },
+            );
           }
 
           const results = await transaction
@@ -191,12 +203,19 @@ export class DataAccessExportLabsRepository extends DataAccessExportRepositoryBa
             })
             .from(labResults)
             .where(eq(labResults.userId, ownerUserId))
-            .orderBy(asc(labResults.collectedAt), asc(labResults.markerId), asc(labResults.id))
+            .orderBy(
+              asc(labResults.collectedAt),
+              asc(labResults.markerId),
+              asc(labResults.id),
+            )
             .limit(DATA_ACCESS_EXPORT_MAX_LAB_RESULTS + 1);
           if (results.length > DATA_ACCESS_EXPORT_MAX_LAB_RESULTS) {
-            throw new ValidationRepositoryError('Data export Lab result limit exceeded', {
-              maxLabResults: DATA_ACCESS_EXPORT_MAX_LAB_RESULTS,
-            });
+            throw new ValidationRepositoryError(
+              'Data export Lab result limit exceeded',
+              {
+                maxLabResults: DATA_ACCESS_EXPORT_MAX_LAB_RESULTS,
+              },
+            );
           }
 
           const interpretationRuns = await transaction
@@ -220,12 +239,22 @@ export class DataAccessExportLabsRepository extends DataAccessExportRepositoryBa
             })
             .from(labInterpretationRuns)
             .where(eq(labInterpretationRuns.userId, ownerUserId))
-            .orderBy(asc(labInterpretationRuns.createdAt), asc(labInterpretationRuns.id))
+            .orderBy(
+              asc(labInterpretationRuns.createdAt),
+              asc(labInterpretationRuns.id),
+            )
             .limit(DATA_ACCESS_EXPORT_MAX_LAB_INTERPRETATION_RUNS + 1);
-          if (interpretationRuns.length > DATA_ACCESS_EXPORT_MAX_LAB_INTERPRETATION_RUNS) {
-            throw new ValidationRepositoryError('Data export Lab interpretation run limit exceeded', {
-              maxLabInterpretationRuns: DATA_ACCESS_EXPORT_MAX_LAB_INTERPRETATION_RUNS,
-            });
+          if (
+            interpretationRuns.length >
+            DATA_ACCESS_EXPORT_MAX_LAB_INTERPRETATION_RUNS
+          ) {
+            throw new ValidationRepositoryError(
+              'Data export Lab interpretation run limit exceeded',
+              {
+                maxLabInterpretationRuns:
+                  DATA_ACCESS_EXPORT_MAX_LAB_INTERPRETATION_RUNS,
+              },
+            );
           }
 
           return { documents, drafts, results, interpretationRuns };

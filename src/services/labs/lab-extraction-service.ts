@@ -14,7 +14,9 @@ const MAX_LAB_DOCUMENT_BYTES = 25 * 1024 * 1024;
 
 export type LabExtractionStore = Pick<
   LabRepository,
-  'getOwnedDocument' | 'replaceDraftsAndRequireReview' | 'transitionOwnedDocument'
+  | 'getOwnedDocument'
+  | 'replaceDraftsAndRequireReview'
+  | 'transitionOwnedDocument'
 >;
 
 export class LabExtractionService {
@@ -25,7 +27,10 @@ export class LabExtractionService {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async processUploadedDocument(userId: string, documentId: string): Promise<void> {
+  async processUploadedDocument(
+    userId: string,
+    documentId: string,
+  ): Promise<void> {
     const document = await this.store.getOwnedDocument(userId, documentId);
     if (!document || document.status !== 'uploaded') return;
 
@@ -49,7 +54,9 @@ export class LabExtractionService {
         source.metadata.contentType !== document.mediaType ||
         source.metadata.contentLength !== document.declaredByteSize
       ) {
-        throw new Error('Lab document source metadata changed after upload completion');
+        throw new Error(
+          'Lab document source metadata changed after upload completion',
+        );
       }
 
       const extracted = await this.provider.extract({
@@ -57,30 +64,34 @@ export class LabExtractionService {
         mediaType: document.mediaType as LabDocumentMediaType,
         bytes: source.body,
       });
-      const drafts: PersistLabDraftInput[] = extracted.results.map((result, sourceIndex) => {
-        if (!isValidLabFieldConfidence(result.confidence)) {
-          throw new Error('Lab extraction provider returned invalid confidence');
-        }
-        const draft = buildLabResultDraft(result);
-        return {
-          sourceIndex,
-          sourceLabel: result.sourceLabel,
-          sourceValue: result.sourceValue,
-          sourceUnit: result.sourceUnit,
-          sourceReferenceText: result.sourceReferenceText,
-          referenceLow: result.referenceInterval?.low,
-          referenceHigh: result.referenceInterval?.high,
-          referenceUnit: result.referenceInterval?.unit,
-          markerConfidence: result.confidence.marker,
-          valueConfidence: result.confidence.value,
-          unitConfidence: result.confidence.unit,
-          referenceIntervalConfidence: result.confidence.referenceInterval,
-          normalizedMarkerId: draft.normalized?.markerId,
-          normalizedValue: draft.normalized?.value,
-          normalizedUnit: draft.normalized?.unit,
-          semanticState: draft.semanticState,
-        };
-      });
+      const drafts: PersistLabDraftInput[] = extracted.results.map(
+        (result, sourceIndex) => {
+          if (!isValidLabFieldConfidence(result.confidence)) {
+            throw new Error(
+              'Lab extraction provider returned invalid confidence',
+            );
+          }
+          const draft = buildLabResultDraft(result);
+          return {
+            sourceIndex,
+            sourceLabel: result.sourceLabel,
+            sourceValue: result.sourceValue,
+            sourceUnit: result.sourceUnit,
+            sourceReferenceText: result.sourceReferenceText,
+            referenceLow: result.referenceInterval?.low,
+            referenceHigh: result.referenceInterval?.high,
+            referenceUnit: result.referenceInterval?.unit,
+            markerConfidence: result.confidence.marker,
+            valueConfidence: result.confidence.value,
+            unitConfidence: result.confidence.unit,
+            referenceIntervalConfidence: result.confidence.referenceInterval,
+            normalizedMarkerId: draft.normalized?.markerId,
+            normalizedValue: draft.normalized?.value,
+            normalizedUnit: draft.normalized?.unit,
+            semanticState: draft.semanticState,
+          };
+        },
+      );
       if (drafts.length === 0) {
         throw new Error('Lab extraction provider returned no result rows');
       }
@@ -94,7 +105,9 @@ export class LabExtractionService {
         now: this.now(),
       });
       if (!persisted) {
-        throw new Error('Lab document state changed while extraction was running');
+        throw new Error(
+          'Lab document state changed while extraction was running',
+        );
       }
     } catch (error) {
       await this.store

@@ -61,6 +61,8 @@ describe('Labs draft helpers', () => {
 
   it('rejects confidence values outside the provider-neutral 0..1 contract', () => {
     expect(isValidLabFieldConfidence(extraction.confidence)).toBe(true);
-    expect(isValidLabFieldConfidence({ ...extraction.confidence, marker: 1.2 })).toBe(false);
+    expect(
+      isValidLabFieldConfidence({ ...extraction.confidence, marker: 1.2 }),
+    ).toBe(false);
   });
 });

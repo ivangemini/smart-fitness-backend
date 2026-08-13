@@ -6,8 +6,7 @@ export const PRIVATE_DATA_ACCESS_EXPORT_KEY_PREFIX =
 export const PRIVATE_LAB_DOCUMENT_KEY_PREFIX = 'private/labs/v1/' as const;
 
 export type PrivateSignedUploadScope =
-  | 'private-quarantine-v1'
-  | 'private-labs-v1';
+  'private-quarantine-v1' | 'private-labs-v1';
 
 export type PrivateObjectMetadata = {
   objectKey: string;

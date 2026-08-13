@@ -95,12 +95,15 @@ export class RepositoryLayer {
     this.sessions = new SessionRepository(db);
     this.socialProfiles = new SocialProfileRepository(db);
     this.socialGraph = new SocialGraphRepository(db);
-    this.socialContentModerationRuns = new SocialContentModerationRunRepository(db);
+    this.socialContentModerationRuns = new SocialContentModerationRunRepository(
+      db,
+    );
     this.socialMediaAppeals = new SocialMediaAppealRepository(db);
     this.socialMediaAssets = new SocialMediaAssetRepository(db);
     this.socialMediaReviews = new SocialMediaReviewRepository(db);
     this.socialModeration = new SocialModerationRepository(db);
-    this.socialModerationRestrictions = new SocialModerationRestrictionRepository(db);
+    this.socialModerationRestrictions =
+      new SocialModerationRestrictionRepository(db);
     this.socialNotifications = new SocialNotificationRepository(db);
     this.socialReports = new SocialReportRepository(db);
     this.socialStories = new SocialStoryRepository(db);
@@ -135,8 +138,12 @@ export class RepositoryLayer {
     this.nutritionContext = new NutritionContextRepository(db);
   }
 
-  async runInTransaction<T>(operation: (repositories: RepositoryLayer) => Promise<T>): Promise<T> {
-    return this.db.transaction(async (tx: RepositoryDb) => operation(new RepositoryLayer(tx)));
+  async runInTransaction<T>(
+    operation: (repositories: RepositoryLayer) => Promise<T>,
+  ): Promise<T> {
+    return this.db.transaction(async (tx: RepositoryDb) =>
+      operation(new RepositoryLayer(tx)),
+    );
   }
 }
 

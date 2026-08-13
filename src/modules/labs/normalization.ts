@@ -1,4 +1,7 @@
-import type { LabExtractedResultDraft, LabNormalizedValue } from './contracts.js';
+import type {
+  LabExtractedResultDraft,
+  LabNormalizedValue,
+} from './contracts.js';
 
 type BiomarkerDefinition = {
   markerId: string;
@@ -104,12 +107,16 @@ for (const biomarker of BIOMARKERS) {
   }
 }
 
-export function resolveBiomarkerDefinition(sourceLabel: string): BiomarkerDefinition | null {
+export function resolveBiomarkerDefinition(
+  sourceLabel: string,
+): BiomarkerDefinition | null {
   return BIOMARKER_BY_ALIAS.get(normalizeLookupKey(sourceLabel)) ?? null;
 }
 
 export function normalizeLabUnit(sourceUnit: string): string | null {
-  return UNIT_ALIASES.get(normalizeLookupKey(sourceUnit).replace(/\s/g, '')) ?? null;
+  return (
+    UNIT_ALIASES.get(normalizeLookupKey(sourceUnit).replace(/\s/g, '')) ?? null
+  );
 }
 
 export function normalizeExtractedLabResult(
@@ -117,7 +124,11 @@ export function normalizeExtractedLabResult(
 ): LabNormalizedValue | null {
   const biomarker = resolveBiomarkerDefinition(extraction.sourceLabel);
   const normalizedUnit = normalizeLabUnit(extraction.sourceUnit);
-  if (!biomarker || !normalizedUnit || normalizedUnit !== biomarker.canonicalUnit) {
+  if (
+    !biomarker ||
+    !normalizedUnit ||
+    normalizedUnit !== biomarker.canonicalUnit
+  ) {
     return null;
   }
 

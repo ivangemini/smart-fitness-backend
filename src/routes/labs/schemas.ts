@@ -16,7 +16,11 @@ export const createLabDocumentUploadBodySchema = z.object({
     'image/png',
     'image/heic',
   ]),
-  byteSize: z.number().int().min(1).max(25 * 1024 * 1024),
+  byteSize: z
+    .number()
+    .int()
+    .min(1)
+    .max(25 * 1024 * 1024),
 });
 
 const labReferenceIntervalSchema = z

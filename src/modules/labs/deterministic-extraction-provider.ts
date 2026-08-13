@@ -12,9 +12,7 @@ export type DeterministicLabExtractionResolver = (
  * Explicit test/development seam. It never inspects storage, credentials, or network state.
  * Production composition must inject a real provider separately.
  */
-export class DeterministicLabDocumentExtractionProvider
-  implements LabDocumentExtractionProvider
-{
+export class DeterministicLabDocumentExtractionProvider implements LabDocumentExtractionProvider {
   constructor(private readonly resolve: DeterministicLabExtractionResolver) {}
 
   async extract(

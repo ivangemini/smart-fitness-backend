@@ -38,9 +38,15 @@ describe('LabInterpretationContextService', () => {
     const current = document('current', '2026-08-01T12:00:00.000Z');
     const previous = document('previous', '2026-07-01T12:00:00.000Z');
     const older = document('older', '2026-05-01T12:00:00.000Z');
-    const listDocumentResults = vi.fn(async ({ documentId }: { documentId: string }) => [
-      result(documentId, 'glucose', `${documentId === 'current' ? '2026-08-01' : '2026-07-01'}T12:00:00.000Z`),
-    ]);
+    const listDocumentResults = vi.fn(
+      async ({ documentId }: { documentId: string }) => [
+        result(
+          documentId,
+          'glucose',
+          `${documentId === 'current' ? '2026-08-01' : '2026-07-01'}T12:00:00.000Z`,
+        ),
+      ],
+    );
     const compare = vi.fn(async () => ({
       previousDocumentId: 'previous',
       currentDocumentId: 'current',
@@ -57,13 +63,18 @@ describe('LabInterpretationContextService', () => {
       comparison: { compare } as never,
     });
 
-    const context = await service.build({ userId: 'owner', documentId: 'current' });
+    const context = await service.build({
+      userId: 'owner',
+      documentId: 'current',
+    });
 
     expect(context.scope).toBe('confirmed_structured_facts_only');
     expect(context.current.documentId).toBe('current');
     expect(context.previous?.documentId).toBe('previous');
     expect(context.previous?.collectedAt).toBe('2026-07-01T12:00:00.000Z');
-    expect(context.comparison).toEqual([{ markerId: 'glucose', state: 'stable' }]);
+    expect(context.comparison).toEqual([
+      { markerId: 'glucose', state: 'stable' },
+    ]);
     expect(context.guardrails).toEqual({
       classificationIsNotDiagnosis: true,
       comparisonIsNotHealthOutcome: true,
@@ -99,7 +110,10 @@ describe('LabInterpretationContextService', () => {
       comparison: { compare: vi.fn() } as never,
     });
 
-    const context = await service.build({ userId: 'owner', documentId: 'current' });
+    const context = await service.build({
+      userId: 'owner',
+      documentId: 'current',
+    });
 
     expect(context.previous).toBeNull();
     expect(context.comparison).toEqual([]);

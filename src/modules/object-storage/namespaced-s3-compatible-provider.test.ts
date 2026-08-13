@@ -16,7 +16,9 @@ const options = {
 
 describe('NamespacedS3CompatiblePrivateObjectStorageProvider', () => {
   it('preserves the existing quarantine upload scope', async () => {
-    const provider = new NamespacedS3CompatiblePrivateObjectStorageProvider(options);
+    const provider = new NamespacedS3CompatiblePrivateObjectStorageProvider(
+      options,
+    );
     const signed = await provider.createSignedPrivateUpload({
       objectKey: 'private/quarantine/v1/user/asset/source.jpg',
       contentType: 'image/jpeg',
@@ -30,7 +32,9 @@ describe('NamespacedS3CompatiblePrivateObjectStorageProvider', () => {
   });
 
   it('signs Lab documents with a distinct private scope', async () => {
-    const provider = new NamespacedS3CompatiblePrivateObjectStorageProvider(options);
+    const provider = new NamespacedS3CompatiblePrivateObjectStorageProvider(
+      options,
+    );
     const signed = await provider.createSignedPrivateUpload({
       objectKey:
         'private/labs/v1/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/source.pdf',
@@ -45,7 +49,9 @@ describe('NamespacedS3CompatiblePrivateObjectStorageProvider', () => {
   });
 
   it('does not sign arbitrary managed private namespaces', async () => {
-    const provider = new NamespacedS3CompatiblePrivateObjectStorageProvider(options);
+    const provider = new NamespacedS3CompatiblePrivateObjectStorageProvider(
+      options,
+    );
 
     await expect(
       provider.createSignedPrivateUpload({

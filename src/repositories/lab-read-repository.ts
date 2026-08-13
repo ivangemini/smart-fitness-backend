@@ -1,9 +1,6 @@
 import { and, asc, desc, eq } from 'drizzle-orm';
 
-import {
-  labResults,
-  type LabResultRow,
-} from '../schema/labs.js';
+import { labResults, type LabResultRow } from '../schema/labs.js';
 import { BaseRepository } from './base.js';
 
 const LATEST_SCAN_LIMIT = 2_000;

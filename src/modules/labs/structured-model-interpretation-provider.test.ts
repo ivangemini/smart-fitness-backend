@@ -53,7 +53,9 @@ describe('StructuredModelLabInterpretationProvider', () => {
         ],
       },
     }));
-    const provider = new StructuredModelLabInterpretationProvider({ generateStructured } as never);
+    const provider = new StructuredModelLabInterpretationProvider({
+      generateStructured,
+    } as never);
 
     await expect(provider.generate(context)).resolves.toMatchObject({
       provider: 'transport-provider',
@@ -72,7 +74,9 @@ describe('StructuredModelLabInterpretationProvider', () => {
         input: { context },
       }),
     );
-    expect(JSON.stringify(generateStructured.mock.calls[0]?.[0])).not.toContain('objectKey');
+    expect(JSON.stringify(generateStructured.mock.calls[0]?.[0])).not.toContain(
+      'objectKey',
+    );
   });
 
   it('fails closed when the model output is not a structured envelope', async () => {
@@ -85,6 +89,8 @@ describe('StructuredModelLabInterpretationProvider', () => {
       })),
     } as never);
 
-    await expect(provider.generate(context)).rejects.toThrow('LAB_INTERPRETATION_OUTPUT_INVALID');
+    await expect(provider.generate(context)).rejects.toThrow(
+      'LAB_INTERPRETATION_OUTPUT_INVALID',
+    );
   });
 });

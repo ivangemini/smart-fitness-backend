@@ -26,7 +26,9 @@ describe('Labs processing runtime', () => {
 
     expect(withoutStorage.available).toBe(false);
     expect(withoutExtraction.available).toBe(false);
-    await expect(withoutStorage.runOnce()).resolves.toEqual({ processed: false });
+    await expect(withoutStorage.runOnce()).resolves.toEqual({
+      processed: false,
+    });
   });
 
   it('becomes available only when both processing dependencies are supplied', () => {

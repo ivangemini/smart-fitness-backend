@@ -64,13 +64,15 @@ const validOutput = () => ({
 
 describe('interpretation output contract', () => {
   it('accepts bounded findings that reference only input context', () => {
-    expect(validateLabInterpretationOutput(validOutput(), context)).toEqual(validOutput());
+    expect(validateLabInterpretationOutput(validOutput(), context)).toEqual(
+      validOutput(),
+    );
   });
 
   it('rejects malformed runtime output without leaking TypeError', () => {
-    expect(() => validateLabInterpretationOutput({ version: 1, provider: 'x' }, context)).toThrow(
-      LabInterpretationOutputContractError,
-    );
+    expect(() =>
+      validateLabInterpretationOutput({ version: 1, provider: 'x' }, context),
+    ).toThrow(LabInterpretationOutputContractError);
     expect(() =>
       validateLabInterpretationOutput(
         {
@@ -104,15 +106,15 @@ describe('interpretation output contract', () => {
   it('rejects missing provenance, invalid confidence and unbounded summaries', () => {
     const missingSource = validOutput();
     missingSource.findings[0]!.sourceMarkerIds = [];
-    expect(() => validateLabInterpretationOutput(missingSource, context)).toThrow(
-      LabInterpretationOutputContractError,
-    );
+    expect(() =>
+      validateLabInterpretationOutput(missingSource, context),
+    ).toThrow(LabInterpretationOutputContractError);
 
     const badConfidence = validOutput();
     badConfidence.findings[0]!.confidence = 2;
-    expect(() => validateLabInterpretationOutput(badConfidence, context)).toThrow(
-      LabInterpretationOutputContractError,
-    );
+    expect(() =>
+      validateLabInterpretationOutput(badConfidence, context),
+    ).toThrow(LabInterpretationOutputContractError);
 
     const longSummary = validOutput();
     longSummary.findings[0]!.summary = 'x'.repeat(601);

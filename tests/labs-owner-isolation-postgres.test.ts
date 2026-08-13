@@ -7,7 +7,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createDatabase } from '../src/db/client.js';
 import { LabReadRepository } from '../src/repositories/lab-read-repository.js';
 import { LabRepository } from '../src/repositories/lab-repository.js';
-import { labDocuments, labResultDrafts, labResults } from '../src/schema/labs.js';
+import {
+  labDocuments,
+  labResultDrafts,
+  labResults,
+} from '../src/schema/labs.js';
 import { users } from '../src/schema/users.js';
 
 const baseDatabaseUrl = process.env.DATABASE_URL;
@@ -167,7 +171,9 @@ runTests('Labs owner isolation against PostgreSQL', () => {
     const documents = new LabRepository(database!.db);
     const reads = new LabReadRepository(database!.db);
 
-    await expect(documents.getOwnedDocument(ownerA, documentB)).resolves.toBeNull();
+    await expect(
+      documents.getOwnedDocument(ownerA, documentB),
+    ).resolves.toBeNull();
     await expect(
       reads.listDocumentResults({ userId: ownerA, documentId: documentB }),
     ).resolves.toEqual([]);

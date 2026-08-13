@@ -11,7 +11,7 @@ import { toLabDocumentDto } from './mappers.js';
 type RequestWithDb = { db: Database };
 
 const getDb = (server: unknown): Database =>
-  ((server as unknown) as RequestWithDb).db;
+  (server as unknown as RequestWithDb).db;
 
 export const registerLabLifecycleRoutes = (
   app: FastifyInstance,

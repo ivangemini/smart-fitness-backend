@@ -27,7 +27,11 @@ export class LabProcessingWorker {
 
       try {
         if (claimed.kind !== 'extract') {
-          await this.jobs.failJob(claimed.id, 'unsupported_job_kind', this.now());
+          await this.jobs.failJob(
+            claimed.id,
+            'unsupported_job_kind',
+            this.now(),
+          );
           return { processed: true, jobId: claimed.id, status: 'failed' };
         }
 
@@ -47,7 +51,9 @@ export class LabProcessingWorker {
         await this.jobs.completeJob(claimed.id, this.now());
         return { processed: true, jobId: claimed.id, status: 'succeeded' };
       } catch {
-        await this.jobs.failJob(claimed.id, 'extraction_failed', this.now()).catch(() => null);
+        await this.jobs
+          .failJob(claimed.id, 'extraction_failed', this.now())
+          .catch(() => null);
         return { processed: true, jobId: claimed.id, status: 'failed' };
       }
     }

@@ -77,7 +77,9 @@ export const compareLabPanelsToolOutputSchema = z.object({
     .max(500),
 });
 
-export type GetLabResultsToolOutput = z.infer<typeof getLabResultsToolOutputSchema>;
+export type GetLabResultsToolOutput = z.infer<
+  typeof getLabResultsToolOutputSchema
+>;
 export type GetBiomarkerHistoryToolOutput = z.infer<
   typeof getBiomarkerHistoryToolOutputSchema
 >;

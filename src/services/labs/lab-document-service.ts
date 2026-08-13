@@ -130,7 +130,9 @@ export class LabDocumentService {
       });
       return { document, upload };
     } catch (error) {
-      await this.store.deletePendingDocument(userId, documentId).catch(() => null);
+      await this.store
+        .deletePendingDocument(userId, documentId)
+        .catch(() => null);
       throw new LabDocumentServiceError(
         'LAB_DOCUMENT_STORAGE_UNAVAILABLE',
         error instanceof Error
@@ -140,7 +142,10 @@ export class LabDocumentService {
     }
   }
 
-  async completeUpload(userId: string, documentId: string): Promise<LabDocumentRow> {
+  async completeUpload(
+    userId: string,
+    documentId: string,
+  ): Promise<LabDocumentRow> {
     const document = await this.store.getOwnedDocument(userId, documentId);
     if (!document) {
       throw new LabDocumentServiceError(
@@ -157,8 +162,12 @@ export class LabDocumentService {
 
     const now = this.now();
     if (!document.uploadExpiresAt || document.uploadExpiresAt <= now) {
-      await this.storage.deletePrivateObject(document.objectKey).catch(() => undefined);
-      await this.store.deletePendingDocument(userId, documentId).catch(() => null);
+      await this.storage
+        .deletePrivateObject(document.objectKey)
+        .catch(() => undefined);
+      await this.store
+        .deletePendingDocument(userId, documentId)
+        .catch(() => null);
       throw new LabDocumentServiceError(
         'LAB_DOCUMENT_UPLOAD_EXPIRED',
         'Lab document upload has expired',

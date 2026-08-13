@@ -79,26 +79,32 @@ describe('LabInterpretationOrchestrator', () => {
       now: () => new Date('2026-08-13T12:00:00.000Z'),
     });
 
-    await expect(orchestrator.run({ userId: 'owner', documentId: 'current-doc' })).resolves.toMatchObject({
+    await expect(
+      orchestrator.run({ userId: 'owner', documentId: 'current-doc' }),
+    ).resolves.toMatchObject({
       runId: 'run-1',
       contextVersion: 1,
       output,
     });
-    expect(start).toHaveBeenCalledWith(expect.objectContaining({
-      userId: 'owner',
-      documentId: 'current-doc',
-      previousDocumentId: 'previous-doc',
-      inputMarkerCount: 1,
-    }));
-    expect(succeed).toHaveBeenCalledWith(expect.objectContaining({
-      runId: 'run-1',
-      provider: 'test',
-      model: 'test-model',
-      findingCount: 1,
-      latencyMs: 42,
-      inputTokens: 100,
-      outputTokens: 20,
-    }));
+    expect(start).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'owner',
+        documentId: 'current-doc',
+        previousDocumentId: 'previous-doc',
+        inputMarkerCount: 1,
+      }),
+    );
+    expect(succeed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        runId: 'run-1',
+        provider: 'test',
+        model: 'test-model',
+        findingCount: 1,
+        latencyMs: 42,
+        inputTokens: 100,
+        outputTokens: 20,
+      }),
+    );
     expect(fail).not.toHaveBeenCalled();
   });
 
@@ -117,15 +123,21 @@ describe('LabInterpretationOrchestrator', () => {
           model: 'test-model',
           output: {
             ...output,
-            findings: [{ ...output.findings[0]!, sourceMarkerIds: ['foreign-marker'] }],
+            findings: [
+              { ...output.findings[0]!, sourceMarkerIds: ['foreign-marker'] },
+            ],
           },
           latencyMs: 10,
         })),
       },
     });
 
-    await expect(orchestrator.run({ userId: 'owner', documentId: 'current-doc' })).rejects.toThrow();
-    expect(fail).toHaveBeenCalledWith(expect.objectContaining({ runId: 'run-2', userId: 'owner' }));
+    await expect(
+      orchestrator.run({ userId: 'owner', documentId: 'current-doc' }),
+    ).rejects.toThrow();
+    expect(fail).toHaveBeenCalledWith(
+      expect.objectContaining({ runId: 'run-2', userId: 'owner' }),
+    );
   });
 
   it('records failed audit state when provider execution throws', async () => {
@@ -137,10 +149,18 @@ describe('LabInterpretationOrchestrator', () => {
         succeed: vi.fn(),
         fail,
       } as never,
-      provider: { generate: vi.fn(async () => { throw new Error('provider unavailable'); }) },
+      provider: {
+        generate: vi.fn(async () => {
+          throw new Error('provider unavailable');
+        }),
+      },
     });
 
-    await expect(orchestrator.run({ userId: 'owner', documentId: 'current-doc' })).rejects.toThrow('provider unavailable');
-    expect(fail).toHaveBeenCalledWith(expect.objectContaining({ runId: 'run-3', userId: 'owner' }));
+    await expect(
+      orchestrator.run({ userId: 'owner', documentId: 'current-doc' }),
+    ).rejects.toThrow('provider unavailable');
+    expect(fail).toHaveBeenCalledWith(
+      expect.objectContaining({ runId: 'run-3', userId: 'owner' }),
+    );
   });
 });

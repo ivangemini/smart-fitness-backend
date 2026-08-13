@@ -46,7 +46,10 @@ export class LabReviewService {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async getReview(userId: string, documentId: string): Promise<LabReviewBundle> {
+  async getReview(
+    userId: string,
+    documentId: string,
+  ): Promise<LabReviewBundle> {
     const document = await this.requireReviewDocument(userId, documentId);
     const drafts = await this.store.listOwnedDrafts(userId, documentId);
     return { document, drafts };

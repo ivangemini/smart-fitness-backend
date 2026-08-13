@@ -6,7 +6,8 @@ import type { LabCleanupRepository } from '../../repositories/lab-cleanup-reposi
 
 export class LabAccountCleanupError extends Error {
   constructor(
-    readonly code: 'LAB_CLEANUP_STORAGE_UNAVAILABLE' | 'LAB_CLEANUP_OBJECT_DELETE_FAILED',
+    readonly code:
+      'LAB_CLEANUP_STORAGE_UNAVAILABLE' | 'LAB_CLEANUP_OBJECT_DELETE_FAILED',
     message: string,
   ) {
     super(message);
@@ -16,7 +17,10 @@ export class LabAccountCleanupError extends Error {
 
 export class LabAccountCleanupService {
   constructor(
-    private readonly repository: Pick<LabCleanupRepository, 'listOwnedObjectKeys'>,
+    private readonly repository: Pick<
+      LabCleanupRepository,
+      'listOwnedObjectKeys'
+    >,
     private readonly storage?: PrivateObjectStorageProvider,
   ) {}
 

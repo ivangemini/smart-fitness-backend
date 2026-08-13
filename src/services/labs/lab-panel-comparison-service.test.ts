@@ -35,10 +35,11 @@ const result = (
 
 describe('LabPanelComparisonService', () => {
   it('compares only confirmed owner-scoped panels in chronological order', async () => {
-    const getOwnedDocument = vi.fn(async (_userId: string, documentId: string) =>
-      documentId === 'previous'
-        ? confirmedDocument('previous', '2026-07-01T12:00:00.000Z')
-        : confirmedDocument('current', '2026-08-01T12:00:00.000Z'),
+    const getOwnedDocument = vi.fn(
+      async (_userId: string, documentId: string) =>
+        documentId === 'previous'
+          ? confirmedDocument('previous', '2026-07-01T12:00:00.000Z')
+          : confirmedDocument('current', '2026-08-01T12:00:00.000Z'),
     );
     const listDocumentResults = vi.fn(
       async ({ documentId }: { documentId: string }) =>

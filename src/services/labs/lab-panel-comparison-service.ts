@@ -58,8 +58,14 @@ export class LabPanelComparisonService {
     }
 
     const [previousDocument, currentDocument] = await Promise.all([
-      this.store.documents.getOwnedDocument(input.userId, input.previousDocumentId),
-      this.store.documents.getOwnedDocument(input.userId, input.currentDocumentId),
+      this.store.documents.getOwnedDocument(
+        input.userId,
+        input.previousDocumentId,
+      ),
+      this.store.documents.getOwnedDocument(
+        input.userId,
+        input.currentDocumentId,
+      ),
     ]);
     if (
       !previousDocument ||
@@ -74,7 +80,10 @@ export class LabPanelComparisonService {
         'Confirmed Lab panel comparison is unavailable',
       );
     }
-    if (previousDocument.collectedAt.getTime() >= currentDocument.collectedAt.getTime()) {
+    if (
+      previousDocument.collectedAt.getTime() >=
+      currentDocument.collectedAt.getTime()
+    ) {
       throw new LabPanelComparisonServiceError(
         'LAB_PANEL_ORDER_INVALID',
         'Previous Lab panel must have an earlier collection time',

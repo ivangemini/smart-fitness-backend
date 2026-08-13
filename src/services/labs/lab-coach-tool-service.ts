@@ -15,7 +15,11 @@ import type { LabReadRepository } from '../../repositories/lab-read-repository.j
 import type { LabResultRow } from '../../schema/labs.js';
 import type { LabPanelComparisonService } from './lab-panel-comparison-service.js';
 
-const clampLimit = (value: number | undefined, fallback: number, max: number): number => {
+const clampLimit = (
+  value: number | undefined,
+  fallback: number,
+  max: number,
+): number => {
   if (value === undefined || !Number.isInteger(value)) return fallback;
   return Math.min(max, Math.max(1, value));
 };
@@ -39,10 +43,7 @@ const toFact = (row: LabResultRow): CoachLabResultFact => ({
 export class LabCoachToolService {
   constructor(
     private readonly dependencies: {
-      reads: Pick<
-        LabReadRepository,
-        'listLatestMarkers' | 'listMarkerHistory'
-      >;
+      reads: Pick<LabReadRepository, 'listLatestMarkers' | 'listMarkerHistory'>;
       comparison: Pick<LabPanelComparisonService, 'compare'>;
     },
   ) {}
@@ -52,7 +53,10 @@ export class LabCoachToolService {
     limit?: number;
   }): Promise<GetLabResultsToolOutput> {
     const limit = clampLimit(input.limit, 50, 100);
-    const rows = await this.dependencies.reads.listLatestMarkers(input.userId, limit);
+    const rows = await this.dependencies.reads.listLatestMarkers(
+      input.userId,
+      limit,
+    );
     return getLabResultsToolOutputSchema.parse({
       version: COACH_LAB_TOOL_CONTRACT_VERSION,
       results: rows.map(toFact),
@@ -82,7 +86,10 @@ export class LabCoachToolService {
     limit?: number;
   }): Promise<GetAbnormalBiomarkersToolOutput> {
     const limit = clampLimit(input.limit, 50, 100);
-    const rows = await this.dependencies.reads.listLatestMarkers(input.userId, 100);
+    const rows = await this.dependencies.reads.listLatestMarkers(
+      input.userId,
+      100,
+    );
     const abnormal = rows
       .filter(
         (row) =>

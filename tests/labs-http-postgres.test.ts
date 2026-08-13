@@ -6,7 +6,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createApp } from '../src/app/createApp.js';
 import type { Database } from '../src/db/client.js';
-import { labDocuments, labResultDrafts, labResults } from '../src/schema/labs.js';
+import {
+  labDocuments,
+  labResultDrafts,
+  labResults,
+} from '../src/schema/labs.js';
 
 const baseDatabaseUrl = process.env.DATABASE_URL;
 const runTests = baseDatabaseUrl ? describe : describe.skip;
@@ -193,7 +197,9 @@ runTests('Labs HTTP boundary against PostgreSQL', () => {
       },
     });
     expect(upload.statusCode).toBe(503);
-    expect(upload.json()).toMatchObject({ code: 'LAB_DOCUMENT_IMPORT_UNAVAILABLE' });
+    expect(upload.json()).toMatchObject({
+      code: 'LAB_DOCUMENT_IMPORT_UNAVAILABLE',
+    });
   });
 
   it('does not expose another owner through documents, results, markers, history or comparison', async () => {
@@ -222,11 +228,15 @@ runTests('Labs HTTP boundary against PostgreSQL', () => {
     });
 
     const headers = { authorization: `Bearer ${alice.accessToken}` };
-    const documents = await app!.inject({ method: 'GET', url: '/v1/labs/documents', headers });
+    const documents = await app!.inject({
+      method: 'GET',
+      url: '/v1/labs/documents',
+      headers,
+    });
     expect(documents.statusCode).toBe(200);
-    const documentIds = (documents.json() as { documents: Array<{ id: string }> }).documents.map(
-      ({ id }) => id,
-    );
+    const documentIds = (
+      documents.json() as { documents: Array<{ id: string }> }
+    ).documents.map(({ id }) => id);
     expect(documentIds).toContain(alicePrevious.documentId);
     expect(documentIds).toContain(aliceCurrent.documentId);
     expect(documentIds).not.toContain(bobPanel.documentId);
@@ -239,7 +249,11 @@ runTests('Labs HTTP boundary against PostgreSQL', () => {
     expect(foreignResults.statusCode).toBe(200);
     expect(foreignResults.json()).toEqual({ results: [] });
 
-    const markers = await app!.inject({ method: 'GET', url: '/v1/labs/markers?limit=20', headers });
+    const markers = await app!.inject({
+      method: 'GET',
+      url: '/v1/labs/markers?limit=20',
+      headers,
+    });
     expect(markers.statusCode).toBe(200);
     expect(
       (markers.json() as { markers: Array<{ id: string }> }).markers.some(
@@ -253,7 +267,9 @@ runTests('Labs HTTP boundary against PostgreSQL', () => {
       headers,
     });
     expect(history.statusCode).toBe(200);
-    const historyIds = (history.json() as { results: Array<{ id: string }> }).results.map(({ id }) => id);
+    const historyIds = (
+      history.json() as { results: Array<{ id: string }> }
+    ).results.map(({ id }) => id);
     expect(historyIds).toContain(alicePrevious.resultId);
     expect(historyIds).toContain(aliceCurrent.resultId);
     expect(historyIds).not.toContain(bobPanel.resultId);
@@ -278,7 +294,9 @@ runTests('Labs HTTP boundary against PostgreSQL', () => {
       headers,
     });
     expect(foreignComparison.statusCode).toBe(404);
-    expect(foreignComparison.json()).toMatchObject({ code: 'LAB_PANEL_NOT_AVAILABLE' });
+    expect(foreignComparison.json()).toMatchObject({
+      code: 'LAB_PANEL_NOT_AVAILABLE',
+    });
   });
 
   it('rejects malformed and unbounded HTTP query input', async () => {

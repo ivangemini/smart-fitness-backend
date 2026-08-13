@@ -83,18 +83,19 @@ export class LabInterpretationContextService {
       input.userId,
       100,
     );
-    const previous = ownedDocuments
-      .filter(
-        (candidate) =>
-          candidate.id !== current.id &&
-          candidate.status === 'confirmed' &&
-          candidate.collectedAt !== null &&
-          candidate.collectedAt.getTime() < current.collectedAt!.getTime(),
-      )
-      .sort(
-        (left, right) =>
-          right.collectedAt!.getTime() - left.collectedAt!.getTime(),
-      )[0] ?? null;
+    const previous =
+      ownedDocuments
+        .filter(
+          (candidate) =>
+            candidate.id !== current.id &&
+            candidate.status === 'confirmed' &&
+            candidate.collectedAt !== null &&
+            candidate.collectedAt.getTime() < current.collectedAt!.getTime(),
+        )
+        .sort(
+          (left, right) =>
+            right.collectedAt!.getTime() - left.collectedAt!.getTime(),
+        )[0] ?? null;
 
     const currentResults = requireBoundedResults(
       await this.dependencies.reads.listDocumentResults({

@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import type { LabDocumentExtractionProvider } from '../../modules/labs/index.js';
 import type { PrivateObjectStorageProvider } from '../../modules/object-storage/index.js';
 import type { LabDocumentRow } from '../../schema/labs.js';
-import { LabExtractionService, type LabExtractionStore } from './lab-extraction-service.js';
+import {
+  LabExtractionService,
+  type LabExtractionStore,
+} from './lab-extraction-service.js';
 
 const document = {
   id: '22222222-2222-4222-8222-222222222222',
@@ -23,7 +26,10 @@ describe('LabExtractionService', () => {
     })) as LabExtractionStore['replaceDraftsAndRequireReview'];
     const store: LabExtractionStore = {
       getOwnedDocument: vi.fn(async () => document),
-      transitionOwnedDocument: vi.fn(async () => ({ ...document, status: 'processing' })),
+      transitionOwnedDocument: vi.fn(async () => ({
+        ...document,
+        status: 'processing',
+      })),
       replaceDraftsAndRequireReview,
     };
     const storage = {
@@ -52,7 +58,12 @@ describe('LabExtractionService', () => {
             unit: 'U/L',
             source: 'laboratory_report' as const,
           },
-          confidence: { marker: 0.99, value: 0.98, unit: 0.99, referenceInterval: 0.97 },
+          confidence: {
+            marker: 0.99,
+            value: 0.98,
+            unit: 0.99,
+            referenceInterval: 0.97,
+          },
         },
       ],
     }));

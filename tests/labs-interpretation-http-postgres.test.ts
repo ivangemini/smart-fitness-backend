@@ -3,13 +3,25 @@ import { randomUUID } from 'node:crypto';
 
 import { eq } from 'drizzle-orm';
 import { Pool } from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 import { createApp } from '../src/app/createApp.js';
 import type { Database } from '../src/db/client.js';
 import type { LabInterpretationExecutionProvider } from '../src/services/labs/index.js';
 import { labInterpretationRuns } from '../src/schema/lab-interpretation-runs.js';
-import { labDocuments, labResultDrafts, labResults } from '../src/schema/labs.js';
+import {
+  labDocuments,
+  labResultDrafts,
+  labResults,
+} from '../src/schema/labs.js';
 
 const baseDatabaseUrl = process.env.DATABASE_URL;
 const runTests = baseDatabaseUrl ? describe : describe.skip;
@@ -181,7 +193,8 @@ runTests('Labs interpretation HTTP boundary against PostgreSQL', () => {
           {
             kind: 'reference_context',
             markerIds: ['glucose'],
-            summary: 'Glucose is represented using the confirmed panel reference context.',
+            summary:
+              'Glucose is represented using the confirmed panel reference context.',
             confidence: 0.9,
             sourceDocumentIds: [documentId],
             sourceMarkerIds: ['glucose'],

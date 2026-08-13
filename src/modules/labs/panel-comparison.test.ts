@@ -36,7 +36,9 @@ describe('confirmed Lab panel comparison', () => {
       ],
     });
 
-    expect(comparison.map(({ markerId, state }) => ({ markerId, state }))).toEqual([
+    expect(
+      comparison.map(({ markerId, state }) => ({ markerId, state })),
+    ).toEqual([
       { markerId: 'a', state: 'classification_improved' },
       { markerId: 'b', state: 'classification_worsened' },
       { markerId: 'c', state: 'stable' },
@@ -60,7 +62,9 @@ describe('confirmed Lab panel comparison', () => {
       ],
     });
 
-    expect(comparison.map(({ markerId, state }) => ({ markerId, state }))).toEqual([
+    expect(
+      comparison.map(({ markerId, state }) => ({ markerId, state })),
+    ).toEqual([
       { markerId: 'new_marker', state: 'new' },
       { markerId: 'reference_changed', state: 'not_comparable' },
       { markerId: 'unit_changed', state: 'not_comparable' },

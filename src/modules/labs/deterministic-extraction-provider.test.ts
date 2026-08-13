@@ -10,13 +10,15 @@ describe('DeterministicLabDocumentExtractionProvider', () => {
       sourceUnit: 'mmol/L',
       confidence: { marker: 0.99, value: 0.98, unit: 0.97 },
     };
-    const provider = new DeterministicLabDocumentExtractionProvider((request) => {
-      expect(request.bytes.toString('utf8')).toBe('fixture');
-      return {
-        provider: 'deterministic-test',
-        results: [sourceResult],
-      };
-    });
+    const provider = new DeterministicLabDocumentExtractionProvider(
+      (request) => {
+        expect(request.bytes.toString('utf8')).toBe('fixture');
+        return {
+          provider: 'deterministic-test',
+          results: [sourceResult],
+        };
+      },
+    );
 
     const response = await provider.extract({
       documentId: 'document-1',
