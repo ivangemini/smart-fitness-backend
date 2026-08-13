@@ -153,20 +153,21 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
       'lab_result_drafts',
       'lab_results',
       'lab_processing_jobs',
+      'lab_interpretation_runs',
     ],
     category: 'private_laboratory_documents_and_results',
     contains:
-      'Private Lab document metadata, extracted source values and laboratory reference intervals, per-field extraction confidence, user review state, normalized confirmed biomarker results and bounded processing-job state. Raw document bytes remain in the dedicated private Labs object-storage namespace rather than PostgreSQL.',
+      'Private Lab document metadata, extracted source values and laboratory reference intervals, per-field extraction confidence, user review state, normalized confirmed biomarker results, bounded processing-job state and bounded interpretation-run audit metadata such as provider/model identifiers, versions, counts, latency, token usage and terminal error code. Raw document bytes, raw provider payloads and generated finding text are not stored in the audit table.',
     purpose:
-      'Private document ingestion, explicit review before confirmation, longitudinal biomarker history, reference-classification trends and bounded asynchronous extraction.',
+      'Private document ingestion, explicit review before confirmation, longitudinal biomarker history, reference-classification trends, bounded asynchronous extraction and reproducible minimum-metadata interpretation audit.',
     ownership: 'account_owned',
     retention:
       'Account lifetime unless a shorter Labs document/history policy is introduced. Raw private objects follow the owned Lab document lifecycle and must not outlive account deletion.',
     deletion:
-      'Before account-row deletion, dedicated Labs cleanup enumerates owner-scoped private object keys and deletes the raw objects fail-closed; database rows then cascade from the user/document ownership graph.',
+      'Before account-row deletion, dedicated Labs cleanup enumerates owner-scoped private object keys and deletes the raw objects fail-closed; database rows, including interpretation audit metadata, then cascade from the user/document ownership graph.',
     transmission: ['authenticated_api', 'internal_only', 'provider_boundary'],
     userControls:
-      'Upload supported documents when the gated ingestion runtime is available, review/correct/exclude extracted rows before confirmation, inspect confirmed history and delete the account. Provider activation remains separately gated.',
+      'Upload supported documents when the gated ingestion runtime is available, review/correct/exclude extracted rows before confirmation, inspect confirmed history, receive bounded interpretation only when separately enabled, export account-owned metadata and delete the account. Provider activation remains separately gated.',
   },
   {
     id: 'synchronization_control',
