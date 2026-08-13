@@ -1,11 +1,12 @@
-import type { LabPanelComparisonItem } from '../../modules/labs/panel-comparison.js';
+import type { LabResultSemanticState } from '../../modules/labs/contracts.js';
 import {
   LAB_INTERPRETATION_CONTEXT_VERSION,
   type LabInterpretationContext,
   type LabInterpretationResultFact,
 } from '../../modules/labs/interpretation-context.js';
-import type { LabRepository } from '../../repositories/lab-repository.js';
+import type { LabPanelComparisonItem } from '../../modules/labs/panel-comparison.js';
 import type { LabReadRepository } from '../../repositories/lab-read-repository.js';
+import type { LabRepository } from '../../repositories/lab-repository.js';
 import type { LabResultRow } from '../../schema/labs.js';
 import type { LabPanelComparisonService } from './lab-panel-comparison-service.js';
 
@@ -23,7 +24,7 @@ const toFact = (row: LabResultRow): LabInterpretationResultFact => ({
   markerId: row.markerId,
   value: row.value,
   unit: row.unit,
-  semanticState: row.semanticState,
+  semanticState: row.semanticState as LabResultSemanticState,
   referenceInterval:
     row.referenceUnit !== null
       ? {
