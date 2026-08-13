@@ -34,11 +34,24 @@ const CLASSIFICATION_SEVERITY: Readonly<
   significantly_out_of_range: 3,
 };
 
+const hasSameReferenceContext = (
+  previous: LabPanelResultSnapshot,
+  current: LabPanelResultSnapshot,
+): boolean =>
+  previous.referenceLow === current.referenceLow &&
+  previous.referenceHigh === current.referenceHigh &&
+  previous.referenceUnit === current.referenceUnit;
+
 const classifyMovement = (
   previous: LabPanelResultSnapshot,
   current: LabPanelResultSnapshot,
 ): LabPanelComparisonState => {
-  if (previous.unit !== current.unit) return 'not_comparable';
+  if (
+    previous.unit !== current.unit ||
+    !hasSameReferenceContext(previous, current)
+  ) {
+    return 'not_comparable';
+  }
   const previousSeverity = CLASSIFICATION_SEVERITY[previous.semanticState];
   const currentSeverity = CLASSIFICATION_SEVERITY[current.semanticState];
   if (previousSeverity === undefined || currentSeverity === undefined) {
