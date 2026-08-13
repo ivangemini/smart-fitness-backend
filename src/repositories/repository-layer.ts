@@ -6,6 +6,7 @@ import { CustomExerciseRepository } from './custom-exercise-repository.js';
 import { DeviceRepository } from './device-repository.js';
 import { FitnessProfileRepository } from './fitness-profile-repository.js';
 import { FoodEntryRepository } from './food-entry-repository.js';
+import { LabInterpretationRunRepository } from './lab-interpretation-run-repository.js';
 import { LabLifecycleRepository } from './lab-lifecycle-repository.js';
 import { LabReadRepository } from './lab-read-repository.js';
 import { LabRepository } from './lab-repository.js';
@@ -83,6 +84,7 @@ export class RepositoryLayer {
   readonly labs: LabRepository;
   readonly labReads: LabReadRepository;
   readonly labLifecycle: LabLifecycleRepository;
+  readonly labInterpretationRuns: LabInterpretationRunRepository;
   readonly coachRuns: CoachRunRepository;
   readonly strengthContext: StrengthContextRepository;
   readonly nutritionContext: NutritionContextRepository;
@@ -93,15 +95,12 @@ export class RepositoryLayer {
     this.sessions = new SessionRepository(db);
     this.socialProfiles = new SocialProfileRepository(db);
     this.socialGraph = new SocialGraphRepository(db);
-    this.socialContentModerationRuns = new SocialContentModerationRunRepository(
-      db,
-    );
+    this.socialContentModerationRuns = new SocialContentModerationRunRepository(db);
     this.socialMediaAppeals = new SocialMediaAppealRepository(db);
     this.socialMediaAssets = new SocialMediaAssetRepository(db);
     this.socialMediaReviews = new SocialMediaReviewRepository(db);
     this.socialModeration = new SocialModerationRepository(db);
-    this.socialModerationRestrictions =
-      new SocialModerationRestrictionRepository(db);
+    this.socialModerationRestrictions = new SocialModerationRestrictionRepository(db);
     this.socialNotifications = new SocialNotificationRepository(db);
     this.socialReports = new SocialReportRepository(db);
     this.socialStories = new SocialStoryRepository(db);
@@ -130,17 +129,14 @@ export class RepositoryLayer {
     this.labs = new LabRepository(db);
     this.labReads = new LabReadRepository(db);
     this.labLifecycle = new LabLifecycleRepository(db);
+    this.labInterpretationRuns = new LabInterpretationRunRepository(db);
     this.coachRuns = new CoachRunRepository(db);
     this.strengthContext = new StrengthContextRepository(db);
     this.nutritionContext = new NutritionContextRepository(db);
   }
 
-  async runInTransaction<T>(
-    operation: (repositories: RepositoryLayer) => Promise<T>,
-  ): Promise<T> {
-    return this.db.transaction(async (tx: RepositoryDb) =>
-      operation(new RepositoryLayer(tx)),
-    );
+  async runInTransaction<T>(operation: (repositories: RepositoryLayer) => Promise<T>): Promise<T> {
+    return this.db.transaction(async (tx: RepositoryDb) => operation(new RepositoryLayer(tx)));
   }
 }
 
