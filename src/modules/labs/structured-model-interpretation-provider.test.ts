@@ -32,7 +32,7 @@ const context: LabInterpretationContext = {
 
 describe('StructuredModelLabInterpretationProvider', () => {
   it('uses transport provider/model metadata rather than generated provenance fields', async () => {
-    const generateStructured = vi.fn(async (_input: unknown) => ({
+    const generateStructured = vi.fn(async () => ({
       provider: 'transport-provider',
       model: 'transport-model',
       latencyMs: 18,
