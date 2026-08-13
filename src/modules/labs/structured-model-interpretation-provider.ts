@@ -55,7 +55,7 @@ export class StructuredModelLabInterpretationProvider implements LabInterpretati
         response.model,
       ),
       latencyMs: response.latencyMs,
-      usage: response.usage,
+      ...(response.usage === undefined ? {} : { usage: response.usage }),
     };
   }
 }
