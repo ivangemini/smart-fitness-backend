@@ -1,20 +1,29 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type { LabDocumentRow, LabResultRow } from '../../schema/labs.js';
 import {
   LabInterpretationContextService,
   LabInterpretationContextServiceError,
 } from './lab-interpretation-context-service.js';
 
-const document = (id: string, collectedAt: string, status = 'confirmed') =>
+const document = (
+  id: string,
+  collectedAt: string,
+  status = 'confirmed',
+): LabDocumentRow =>
   ({
     id,
     userId: 'owner',
     status,
     collectedAt: new Date(collectedAt),
     createdAt: new Date(collectedAt),
-  }) as never;
+  }) as unknown as LabDocumentRow;
 
-const result = (documentId: string, markerId: string, collectedAt: string) =>
+const result = (
+  documentId: string,
+  markerId: string,
+  collectedAt: string,
+): LabResultRow =>
   ({
     id: `${documentId}-${markerId}`,
     userId: 'owner',
@@ -31,7 +40,7 @@ const result = (documentId: string, markerId: string, collectedAt: string) =>
     semanticState: 'in_range',
     collectedAt: new Date(collectedAt),
     createdAt: new Date(collectedAt),
-  }) as never;
+  }) as unknown as LabResultRow;
 
 describe('LabInterpretationContextService', () => {
   it('builds minimum confirmed structured context and selects the nearest previous panel', async () => {
@@ -134,15 +143,15 @@ describe('LabInterpretationContextService', () => {
 
     await expect(
       service.build({ userId: 'owner', documentId: 'draft' }),
-    ).rejects.toMatchObject<Partial<LabInterpretationContextServiceError>>({
+    ).rejects.toMatchObject({
       code: 'LAB_INTERPRETATION_NOT_AVAILABLE',
-    });
+    } satisfies Partial<LabInterpretationContextServiceError>);
     expect(listDocumentResults).not.toHaveBeenCalled();
   });
 
   it('rejects empty and oversized confirmed result contexts', async () => {
     const current = document('current', '2026-08-01T12:00:00.000Z');
-    const makeService = (rows: unknown[]) =>
+    const makeService = (rows: LabResultRow[]) =>
       new LabInterpretationContextService({
         documents: {
           getOwnedDocument: vi.fn(async () => current),
