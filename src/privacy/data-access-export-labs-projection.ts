@@ -61,6 +61,24 @@ export type DataAccessExportLabsProjection = {
     collectedAt: string;
     createdAt: string;
   }[];
+  interpretationRuns: readonly {
+    id: string;
+    documentId: string;
+    status: string;
+    contextVersion: number;
+    outputVersion: number | null;
+    provider: string | null;
+    model: string | null;
+    findingCount: number | null;
+    inputMarkerCount: number;
+    previousDocumentId: string | null;
+    latencyMs: number | null;
+    inputTokens: number | null;
+    outputTokens: number | null;
+    errorCode: string | null;
+    createdAt: string;
+    completedAt: string | null;
+  }[];
 };
 
 const toIso = (value: Date | null): string | null =>
@@ -124,5 +142,23 @@ export const projectDataAccessExportLabs = (
     semanticState: result.semanticState,
     collectedAt: result.collectedAt.toISOString(),
     createdAt: result.createdAt.toISOString(),
+  })),
+  interpretationRuns: records.interpretationRuns.map((run) => ({
+    id: run.id,
+    documentId: run.documentId,
+    status: run.status,
+    contextVersion: run.contextVersion,
+    outputVersion: run.outputVersion,
+    provider: run.provider,
+    model: run.model,
+    findingCount: run.findingCount,
+    inputMarkerCount: run.inputMarkerCount,
+    previousDocumentId: run.previousDocumentId,
+    latencyMs: run.latencyMs,
+    inputTokens: run.inputTokens,
+    outputTokens: run.outputTokens,
+    errorCode: run.errorCode,
+    createdAt: run.createdAt.toISOString(),
+    completedAt: toIso(run.completedAt),
   })),
 });
