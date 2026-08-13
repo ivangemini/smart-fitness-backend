@@ -4,6 +4,7 @@ import {
   assertNonEmptyString,
   ValidationRepositoryError,
 } from '../lib/repository-errors.js';
+import { labInterpretationRuns } from '../schema/lab-interpretation-runs.js';
 import { labDocuments, labResultDrafts, labResults } from '../schema/labs.js';
 import { users } from '../schema/users.js';
 import { DataAccessExportRepositoryBase } from './data-access-export-repository-base.js';
@@ -11,6 +12,7 @@ import { DataAccessExportRepositoryBase } from './data-access-export-repository-
 export const DATA_ACCESS_EXPORT_MAX_LAB_DOCUMENTS = 250 as const;
 export const DATA_ACCESS_EXPORT_MAX_LAB_DRAFTS = 5_000 as const;
 export const DATA_ACCESS_EXPORT_MAX_LAB_RESULTS = 5_000 as const;
+export const DATA_ACCESS_EXPORT_MAX_LAB_INTERPRETATION_RUNS = 1_000 as const;
 
 export type DataAccessExportLabDocumentRecord = {
   id: string;
@@ -67,10 +69,30 @@ export type DataAccessExportLabResultRecord = {
   createdAt: Date;
 };
 
+export type DataAccessExportLabInterpretationRunRecord = {
+  id: string;
+  documentId: string;
+  status: string;
+  contextVersion: number;
+  outputVersion: number | null;
+  provider: string | null;
+  model: string | null;
+  findingCount: number | null;
+  inputMarkerCount: number;
+  previousDocumentId: string | null;
+  latencyMs: number | null;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  errorCode: string | null;
+  createdAt: Date;
+  completedAt: Date | null;
+};
+
 export type DataAccessExportLabsRecords = {
   documents: readonly DataAccessExportLabDocumentRecord[];
   drafts: readonly DataAccessExportLabDraftRecord[];
   results: readonly DataAccessExportLabResultRecord[];
+  interpretationRuns: readonly DataAccessExportLabInterpretationRunRecord[];
 };
 
 export class DataAccessExportLabsRepository extends DataAccessExportRepositoryBase {
@@ -177,7 +199,36 @@ export class DataAccessExportLabsRepository extends DataAccessExportRepositoryBa
             });
           }
 
-          return { documents, drafts, results };
+          const interpretationRuns = await transaction
+            .select({
+              id: labInterpretationRuns.id,
+              documentId: labInterpretationRuns.documentId,
+              status: labInterpretationRuns.status,
+              contextVersion: labInterpretationRuns.contextVersion,
+              outputVersion: labInterpretationRuns.outputVersion,
+              provider: labInterpretationRuns.provider,
+              model: labInterpretationRuns.model,
+              findingCount: labInterpretationRuns.findingCount,
+              inputMarkerCount: labInterpretationRuns.inputMarkerCount,
+              previousDocumentId: labInterpretationRuns.previousDocumentId,
+              latencyMs: labInterpretationRuns.latencyMs,
+              inputTokens: labInterpretationRuns.inputTokens,
+              outputTokens: labInterpretationRuns.outputTokens,
+              errorCode: labInterpretationRuns.errorCode,
+              createdAt: labInterpretationRuns.createdAt,
+              completedAt: labInterpretationRuns.completedAt,
+            })
+            .from(labInterpretationRuns)
+            .where(eq(labInterpretationRuns.userId, ownerUserId))
+            .orderBy(asc(labInterpretationRuns.createdAt), asc(labInterpretationRuns.id))
+            .limit(DATA_ACCESS_EXPORT_MAX_LAB_INTERPRETATION_RUNS + 1);
+          if (interpretationRuns.length > DATA_ACCESS_EXPORT_MAX_LAB_INTERPRETATION_RUNS) {
+            throw new ValidationRepositoryError('Data export Lab interpretation run limit exceeded', {
+              maxLabInterpretationRuns: DATA_ACCESS_EXPORT_MAX_LAB_INTERPRETATION_RUNS,
+            });
+          }
+
+          return { documents, drafts, results, interpretationRuns };
         }),
       'Failed to load data export Labs projection',
     );
