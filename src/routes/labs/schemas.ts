@@ -38,7 +38,12 @@ const labReferenceIntervalSchema = z
       value.high === undefined ||
       value.low <= value.high,
     { message: 'Reference interval lower bound must not exceed upper bound' },
-  );
+  )
+  .transform((value) => ({
+    ...(value.low === undefined ? {} : { low: value.low }),
+    ...(value.high === undefined ? {} : { high: value.high }),
+    unit: value.unit,
+  }));
 
 export const reviewLabDraftBodySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('accept') }),
