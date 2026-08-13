@@ -1,3 +1,4 @@
+export * from './lab-coach-tool-service.js';
 export * from './lab-document-service.js';
 export * from './lab-extraction-service.js';
 export * from './lab-panel-comparison-service.js';
