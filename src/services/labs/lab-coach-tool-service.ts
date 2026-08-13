@@ -1,5 +1,4 @@
-import type { LabResultRow } from '../../schema/labs.js';
-import type { LabReadRepository } from '../../repositories/lab-read-repository.js';
+import type { LabResultSemanticState } from '../../modules/labs/contracts.js';
 import {
   COACH_LAB_TOOL_CONTRACT_VERSION,
   compareLabPanelsToolOutputSchema,
@@ -12,6 +11,8 @@ import {
   type GetBiomarkerHistoryToolOutput,
   type GetLabResultsToolOutput,
 } from '../../modules/coach/context/lab-tool-contracts.js';
+import type { LabReadRepository } from '../../repositories/lab-read-repository.js';
+import type { LabResultRow } from '../../schema/labs.js';
 import type { LabPanelComparisonService } from './lab-panel-comparison-service.js';
 
 const clampLimit = (value: number | undefined, fallback: number, max: number): number => {
@@ -31,7 +32,7 @@ const toFact = (row: LabResultRow): CoachLabResultFact => ({
           unit: row.referenceUnit,
         }
       : null,
-  semanticState: row.semanticState,
+  semanticState: row.semanticState as LabResultSemanticState,
   collectedAt: row.collectedAt.toISOString(),
 });
 
