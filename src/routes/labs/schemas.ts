@@ -60,3 +60,8 @@ export const labMarkerHistoryParamsSchema = z.object({
 export const labMarkerHistoryQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(500).default(200),
 });
+
+export const labPanelComparisonQuerySchema = z.object({
+  previousDocumentId: z.string().uuid(),
+  currentDocumentId: z.string().uuid(),
+});
