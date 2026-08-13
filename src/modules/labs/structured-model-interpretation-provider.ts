@@ -9,11 +9,21 @@ import type {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const parseOutput = (value: unknown): LabInterpretationOutput => {
-  if (!isRecord(value) || value.version !== 1 || typeof value.provider !== 'string' || typeof value.model !== 'string' || !Array.isArray(value.findings)) {
+const attachTransportProvenance = (
+  value: unknown,
+  provider: string,
+  model: string,
+): LabInterpretationOutput => {
+  if (!isRecord(value) || value.version !== 1 || !Array.isArray(value.findings)) {
     throw new Error('LAB_INTERPRETATION_OUTPUT_INVALID');
   }
-  return value as unknown as LabInterpretationOutput;
+  return {
+    ...value,
+    version: 1,
+    provider,
+    model,
+    findings: value.findings,
+  } as unknown as LabInterpretationOutput;
 };
 
 export class StructuredModelLabInterpretationProvider
@@ -32,11 +42,14 @@ export class StructuredModelLabInterpretationProvider
       attempt: 1,
       validationIssues: [],
     });
-    const parsed = parseOutput(response.output);
     return {
       provider: response.provider,
       model: response.model,
-      output: { ...parsed, provider: response.provider, model: response.model },
+      output: attachTransportProvenance(
+        response.output,
+        response.provider,
+        response.model,
+      ),
       latencyMs: response.latencyMs,
       usage: response.usage,
     };
