@@ -22,6 +22,17 @@ export const registerLabInterpretationRoutes = (
   app: FastifyInstance,
   options: { provider?: LabInterpretationExecutionProvider } = {},
 ): void => {
+  app.get(
+    '/v1/labs/interpretation-capability',
+    { preHandler: requireAuth },
+    async (request) => {
+      if (!request.auth) {
+        throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
+      }
+      return { available: Boolean(options.provider) };
+    },
+  );
+
   app.post(
     '/v1/labs/documents/:documentId/interpretation',
     { preHandler: requireAuth },
