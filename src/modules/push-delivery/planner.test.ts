@@ -29,11 +29,7 @@ describe('push delivery planner', () => {
     };
     const transports = new Map([['apns' as const, transport]]);
 
-    const result = await deliverPushMessage(
-      [registration],
-      transports,
-      message,
-    );
+    const result = await deliverPushMessage([registration], transports, message);
 
     expect(result.delivered).toBe(1);
     expect(result.attempts).toHaveLength(1);
@@ -59,11 +55,7 @@ describe('push delivery planner', () => {
   });
 
   it('fails closed when a provider transport is missing', async () => {
-    const result = await deliverPushMessage(
-      [registration],
-      new Map(),
-      message,
-    );
+    const result = await deliverPushMessage([registration], new Map(), message);
 
     expect(result.permanentFailures).toBe(1);
     expect(result.attempts[0]?.result).toEqual({
