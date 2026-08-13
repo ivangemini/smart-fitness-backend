@@ -60,6 +60,8 @@ describe('LabInterpretationContextService', () => {
     const context = await service.build({ userId: 'owner', documentId: 'current' });
 
     expect(context.scope).toBe('confirmed_structured_facts_only');
+    expect(context.current.documentId).toBe('current');
+    expect(context.previous?.documentId).toBe('previous');
     expect(context.previous?.collectedAt).toBe('2026-07-01T12:00:00.000Z');
     expect(context.comparison).toEqual([{ markerId: 'glucose', state: 'stable' }]);
     expect(context.guardrails).toEqual({
@@ -70,6 +72,11 @@ describe('LabInterpretationContextService', () => {
     });
     expect(JSON.stringify(context)).not.toContain('sourceDraftId');
     expect(JSON.stringify(context)).not.toContain('objectKey');
+    expect(listDocumentResults).toHaveBeenCalledWith({
+      userId: 'owner',
+      documentId: 'current',
+      limit: 201,
+    });
     expect(compare).toHaveBeenCalledWith({
       userId: 'owner',
       previousDocumentId: 'previous',
@@ -117,5 +124,29 @@ describe('LabInterpretationContextService', () => {
       code: 'LAB_INTERPRETATION_NOT_AVAILABLE',
     });
     expect(listDocumentResults).not.toHaveBeenCalled();
+  });
+
+  it('rejects empty and oversized confirmed result contexts', async () => {
+    const current = document('current', '2026-08-01T12:00:00.000Z');
+    const makeService = (rows: unknown[]) =>
+      new LabInterpretationContextService({
+        documents: {
+          getOwnedDocument: vi.fn(async () => current),
+          listOwnedDocuments: vi.fn(async () => [current]),
+        } as never,
+        reads: { listDocumentResults: vi.fn(async () => rows) } as never,
+        comparison: { compare: vi.fn() } as never,
+      });
+
+    await expect(
+      makeService([]).build({ userId: 'owner', documentId: 'current' }),
+    ).rejects.toMatchObject({ code: 'LAB_INTERPRETATION_NOT_AVAILABLE' });
+
+    const tooMany = Array.from({ length: 201 }, (_, index) =>
+      result('current', `marker-${index}`, '2026-08-01T12:00:00.000Z'),
+    );
+    await expect(
+      makeService(tooMany).build({ userId: 'owner', documentId: 'current' }),
+    ).rejects.toMatchObject({ code: 'LAB_INTERPRETATION_NOT_AVAILABLE' });
   });
 });
