@@ -31,6 +31,7 @@ import { registerCoachRoutes } from '../routes/coach/index.js';
 import { registerFoodRoutes } from '../routes/foods/index.js';
 import { registerHealthRoutes } from '../routes/health.js';
 import { registerLabComparisonRoutes } from '../routes/labs/comparison-routes.js';
+import { registerLabInterpretationRoutes } from '../routes/labs/interpretation-routes.js';
 import { registerLabRoutes } from '../routes/labs/index.js';
 import { registerLabLifecycleRoutes } from '../routes/labs/lifecycle-routes.js';
 import {
@@ -45,6 +46,7 @@ import { registerSocialRoutes } from '../routes/social/index.js';
 import { registerSocialReportRoutes } from '../routes/social/report-routes.js';
 import { registerSyncRoutes } from '../routes/sync/index.js';
 import type { PasswordResetDelivery } from '../services/auth/index.js';
+import type { LabInterpretationExecutionProvider } from '../services/labs/index.js';
 import { createProviderRuntime } from './provider-runtime.js';
 
 export type CreateAppOptions = {
@@ -55,6 +57,7 @@ export type CreateAppOptions = {
   objectStorageProvider?: PrivateObjectStorageProvider;
   labObjectStorageProvider?: PrivateObjectStorageProvider;
   labProcessingAvailable?: boolean;
+  labInterpretationProvider?: LabInterpretationExecutionProvider;
   mediaDeliveryProvider?: ManagedMediaDeliveryProvider;
   mediaClassifierProvider?: MediaClassifierProvider;
   mediaOcrProvider?: MediaOcrProvider;
@@ -167,6 +170,11 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   });
   registerLabComparisonRoutes(app);
   registerLabLifecycleRoutes(app, { processingAvailable: labProcessingAvailable });
+  registerLabInterpretationRoutes(app, {
+    ...(options.labInterpretationProvider
+      ? { provider: options.labInterpretationProvider }
+      : {}),
+  });
   registerSocialRoutes(app, {
     ...(contentModerationProvider ? { contentModerationProvider } : {}),
     ...(providerRuntime.objectStorageProvider
