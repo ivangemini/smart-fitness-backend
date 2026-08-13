@@ -17,6 +17,7 @@ export const EXPECTED_PUBLIC_TABLES = [
   'food_catalog',
   'food_entries',
   'lab_documents',
+  'lab_interpretation_runs',
   'lab_processing_jobs',
   'lab_result_drafts',
   'lab_results',
