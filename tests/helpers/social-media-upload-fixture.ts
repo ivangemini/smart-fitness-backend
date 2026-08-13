@@ -11,6 +11,15 @@ import { DeterministicMemoryObjectStorageProvider } from '../../src/modules/obje
 import { SocialMediaImageValidator } from '../../src/modules/social-media/index.js';
 import type { SignedPrivateUploadDto } from '../../src/modules/social-media/upload-contracts.js';
 
+process.env.AUTH_ACCESS_TOKEN_SECRET ??=
+  'media-upload-fixture-access-secret-000000000001';
+process.env.AUTH_REFRESH_TOKEN_SECRET ??=
+  'media-upload-fixture-refresh-secret-00000000001';
+process.env.AUTH_ACCESS_TOKEN_TTL_SECONDS ??= '900';
+process.env.AUTH_REFRESH_TOKEN_TTL_SECONDS ??= '3600';
+process.env.AUTH_ISSUER ??= 'smart-fitness-backend';
+process.env.AUTH_AUDIENCE ??= 'smart-fitness-backend';
+
 export type MediaTestUser = {
   user: { id: string; email: string };
   accessToken: string;

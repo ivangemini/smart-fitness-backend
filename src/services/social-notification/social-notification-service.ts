@@ -18,7 +18,8 @@ export type SocialNotificationDto = {
     | 'workout_reaction'
     | 'workout_comment'
     | 'story_like'
-    | 'story_reaction';
+    | 'story_reaction'
+    | 'story_reply';
   actor: SocialProfileDto;
   postId: string | null;
   commentId: string | null;

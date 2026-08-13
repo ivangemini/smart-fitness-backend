@@ -344,6 +344,13 @@
       "when": 1786537440000,
       "tag": "0048_story_interaction_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1786554000000,
+      "tag": "0049_social_stories_s10",
+      "breakpoints": true
     }
   ]
 }

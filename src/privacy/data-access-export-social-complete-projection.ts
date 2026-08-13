@@ -2,7 +2,7 @@ import type { DataAccessExportSocialCompleteRecords } from '../repositories/data
 
 export const DATA_ACCESS_EXPORT_SOCIAL_SURFACE_ID =
   'social_relationships_and_account_activity' as const;
-export const DATA_ACCESS_EXPORT_SOCIAL_SCHEMA_VERSION = 1 as const;
+export const DATA_ACCESS_EXPORT_SOCIAL_SCHEMA_VERSION = 2 as const;
 
 export type DataAccessExportSocialCompleteProjection = {
   schemaVersion: typeof DATA_ACCESS_EXPORT_SOCIAL_SCHEMA_VERSION;
@@ -26,8 +26,10 @@ export type DataAccessExportSocialCompleteProjection = {
       text: string;
       placement: 'top' | 'center' | 'bottom';
     } | null;
+    audience: DataAccessExportSocialCompleteRecords['authoredStories'][number]['audience'];
     createdAt: string;
     expiresAt: string;
+    archivedAt: string | null;
   }[];
   storyViews: readonly {
     viewedAt: string;
@@ -40,6 +42,27 @@ export type DataAccessExportSocialCompleteProjection = {
     createdAt: string;
     updatedAt: string;
   }[];
+  storyCloseFriends: readonly {
+    createdAt: string;
+  }[];
+  authoredStoryReplies: readonly {
+    body: string;
+    createdAt: string;
+  }[];
+  storyHighlights: readonly {
+    title: string;
+    createdAt: string;
+    updatedAt: string;
+  }[];
+  storyHighlightItems: readonly {
+    position: number;
+    addedAt: string;
+  }[];
+  storyPushPreference: {
+    interactionPushEnabled: boolean;
+    effectiveEnabled: false;
+    updatedAt: string;
+  } | null;
   outgoingFollows: readonly {
     direction: 'outgoing';
     createdAt: string;
@@ -84,8 +107,10 @@ export const projectDataAccessExportSocial = (
   authoredStories: records.authoredStories.map((story) => ({
     caption: story.caption,
     overlay: story.overlay,
+    audience: story.audience,
     createdAt: story.createdAt.toISOString(),
     expiresAt: story.expiresAt.toISOString(),
+    archivedAt: story.archivedAt?.toISOString() ?? null,
   })),
   storyViews: records.storyViews.map((view) => ({
     viewedAt: view.viewedAt.toISOString(),
@@ -98,6 +123,30 @@ export const projectDataAccessExportSocial = (
     createdAt: reaction.createdAt.toISOString(),
     updatedAt: reaction.updatedAt.toISOString(),
   })),
+  storyCloseFriends: records.storyCloseFriends.map((closeFriend) => ({
+    createdAt: closeFriend.createdAt.toISOString(),
+  })),
+  authoredStoryReplies: records.authoredStoryReplies.map((reply) => ({
+    body: reply.body,
+    createdAt: reply.createdAt.toISOString(),
+  })),
+  storyHighlights: records.storyHighlights.map((highlight) => ({
+    title: highlight.title,
+    createdAt: highlight.createdAt.toISOString(),
+    updatedAt: highlight.updatedAt.toISOString(),
+  })),
+  storyHighlightItems: records.storyHighlightItems.map((item) => ({
+    position: item.position,
+    addedAt: item.addedAt.toISOString(),
+  })),
+  storyPushPreference: records.storyPushPreference
+    ? {
+        interactionPushEnabled:
+          records.storyPushPreference.interactionPushEnabled,
+        effectiveEnabled: false,
+        updatedAt: records.storyPushPreference.updatedAt.toISOString(),
+      }
+    : null,
   outgoingFollows: records.outgoingFollows.map((follow) => ({
     direction: 'outgoing',
     createdAt: follow.createdAt.toISOString(),

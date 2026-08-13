@@ -61,10 +61,19 @@ const coachProjection = {
 } as const;
 
 const socialProjection = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   surfaceId: 'social_relationships_and_account_activity',
   profile: null,
   authoredPosts: [],
+  authoredStories: [],
+  storyViews: [],
+  authoredStoryLikes: [],
+  authoredStoryReactions: [],
+  storyCloseFriends: [],
+  authoredStoryReplies: [],
+  storyHighlights: [],
+  storyHighlightItems: [],
+  storyPushPreference: null,
   outgoingFollows: [],
   outgoingFollowRequests: [],
   outgoingBlocks: [],

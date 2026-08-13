@@ -1,100 +1,128 @@
 # Latest Handoff
 
-Updated: 2026-08-12
+Updated: 2026-08-13
 
 ## Checkpoint
 
 - Backend repo: `ivangemini/smart-fitness-backend`.
-- Latest backend runtime/CI merge before the active S9-E package: `dd3764a751f76a2ed2fa8566c5b839c442329b3a` from PR #215 `Route routine backend CI to Hermes`.
-- Subsequent docs-only source-of-truth merges #223 (`8c404de0e0007ab23f44d62616b114aff7db5d12`) and #224 (`32998d5601306fdd52f9653ac07d9229e8e47157`) do not alter runtime/CI behavior. Read exact current `main` from Git rather than treating a docs checkpoint SHA as permanent.
-- PR #215 exact validated head: `2718ca74ad2b2131573e4c7c655be31149af5695`.
-- Exact-head validation passed before merge: Backend CI #1614 / run `31571974048`, Backend PostgreSQL CI #221 / run `31571974074`, Account Deletion Receipt CI #303 / run `31571974080`.
-- Routine backend validation is permanently routed to the existing repo-scoped `hermes-backend-ci-01` through `[self-hosted, linux, x64, hermes-backend-ci]`.
-- Issue #217 is closed. The prior blocker was the erroneous mobile-only `hermes-mobile-ci` label, not missing backend runner registration.
-- PR #222 active-training-program fitness-profile authority is merged as `e199c6e537264b16976e489a03d754ee72c6f4a0` and its PostgreSQL contract remains in the permanent suite.
-- The coordinated mobile active-program implementation is merged and mobile issue #618 is closed.
-- Backend PR #226 is the active reviewed S9-E bounded Story Reactions package and must merge only after all required workflows pass on its exact final head.
-- Git history, code, migrations and tests override stale handoff prose.
+- Stories S9-F baseline on `main`: PR #228, merge `e23fd62c31c3067c96898138efa2bbf60f2b1d0a`.
+- Stories S10 backend implementation is carried by PR #229. Git history is authoritative for whether #229 is still open or has merged.
+- S10-A through S10-E are implemented as server-authoritative Social state; they do not enter private revisioned `AppState` sync.
+- Routine backend CI remains on `[self-hosted, linux, x64, hermes-backend-ci]`; mobile CI remains separately registered on `[self-hosted, linux, x64, hermes-mobile-ci]`.
+- Git history, exact source, migrations and tests override stale handoff prose.
 
-No deployment, production migration execution, provider/environment activation, credentials, real production object operations, cleanup scheduling, route activation, OTA/EAS/native release work, or production activation was performed by these packages.
+No deployment, production migration execution, provider/environment activation, credentials, real production object operations, worker scheduling, route activation, OTA/EAS/native release work, push-provider activation, or production activation was performed by S10 source work.
 
-## CI continuation contract
+## S10 backend continuation contract
 
-Backend and mobile have separate repository-scoped runner registrations on Hermes.
+### S10-A — viewers
 
-- Backend: `[self-hosted, linux, x64, hermes-backend-ci]`.
-- Mobile: `[self-hosted, linux, x64, hermes-mobile-ci]`.
-- Do not substitute one custom label for the other merely because both registrations share the same physical host.
-- Do not move routine validation back to GitHub-hosted runners for convenience.
-- Preserve full gates, path filters, workflow allowlisting, `concurrency.cancel-in-progress`, and merge-push deduplication.
+- Owner-only Story viewer identities come from authoritative Story views.
+- Non-owners receive no viewer list.
+- Self identity is excluded and block/moderation restrictions are applied.
+- Like/Reaction identity privacy remains unchanged.
 
-The canonical backend details are in `docs/operations/ci-runner-policy.md` and the permanent agent rule is in `AGENTS.md`.
+### S10-B — Close Friends / audience
 
-## Home active-program backend result
+- Audience is exactly `following | close_friends`; omitted create audience defaults to `following` for rollout compatibility.
+- A Close Friends member must currently follow the Story owner.
+- Database authority ties membership to that follow edge.
+- Unfollow removes the invalid membership; block cleanup removes membership in both directions; re-follow does not resurrect it.
+- Feed/read authority remains server-side and fail-closed.
 
-PR #222 provides the backend authority required by the reviewed Home active-program contract:
+### S10-C — replies and moderation
 
-- nullable owner-private `fitness_profiles.active_training_program_id` UUID state;
-- `null` as product-default mode;
-- no training-program foreign key, preserving offline/out-of-order sync and stale-reference repair;
-- fitness-profile repository/sync parsing and materialization support;
-- legacy omission compatibility;
-- permanent PostgreSQL coverage through `tests/fitness-profile-active-training-program-postgres.test.ts`;
-- privacy/export coverage that does not expose the raw linkage UUID.
+- Replies are non-owner, active-readable-Story interactions bounded to 1–1,000 characters.
+- Idempotency is author + Story + key, with changed-content reuse rejected.
+- `story_reply` uses the reviewed Social text moderation boundary.
+- Reject/review/provider-unavailable outcomes create no reply or notification.
+- Access is checked before provider submission and revalidated inside the write transaction after moderation to close expiry/deletion/block/audience TOCTOU races.
+- A successful reply may create one bounded in-app `story_reply` notification to the Story owner.
+- Replies are not DMs or threaded chat.
 
-Do not reintroduce recency/favorite/order heuristics or treat `training_programs.is_active` as the Home selector.
+Story publication moderation remains unified with existing Social safety:
 
-## Story reactions backend result — S9-E
+- image attachment requires an approved managed `story_image`;
+- caption uses `story_caption`;
+- overlay uses `story_overlay_text`;
+- reply uses `story_reply`;
+- dangerous fitness/medical text is part of the moderation policy and has explicit S10 regression coverage.
 
-Backend PR #226 implements the server half of the reviewed `docs/architecture/story-reactions-contract.md` from the mobile repository.
+### S10-D — push seam
 
-- Dedicated `social_story_reactions` authority; S9-D `social_story_likes` remains separate.
-- Fixed wire values: `love`, `fire`, `strong`, `clap`.
-- One row per viewer/Story with idempotent set, replace, and clear behavior.
-- Separate viewer state and owner-only aggregate subresources; aggregates expose counts only.
-- Existing Story access, privacy, block, restriction, expiry, and self-reaction boundaries are reused.
-- Reactions create no notifications and do not enter the base Story DTO, ranking, analytics, or private revisioned sync.
-- Block handling, Story deletion/expiry, and account cascade remove reactions.
-- Requester data export includes only the requester's own readable reaction type/timestamps and never target Story/owner/reactor-list identities.
-- Migration `0047` and permanent PostgreSQL coverage prove schema, lifecycle/privacy, Like coexistence, and export behavior.
+- Push preference persistence exists, but delivery is deliberately unavailable: `deliveryProviderAvailable=false`, `effectiveEnabled=false`.
+- No APNs/FCM token, provider credential, native permission or delivery worker is activated.
 
-After #226 is exact-head green and merged, the next coordinated source step is mobile S9-E: strict contracts/parsers/API, four accessible reaction choices for non-owner viewers, owner aggregate counts, EN/RU copy, responsive/safe-area-compatible UI, regression tests, exact-head Mobile CI, then merge. Do not place reaction state in private `AppState` synchronization.
+### S10-E — Archive / Highlights
 
-## Current source boundary
+- Story expiry removes the Story from the active surface and archives owner state.
+- Ephemeral likes/reactions/replies/notifications are cleared on expiry.
+- Approved managed media is retained for owner Archive/Highlight use; ordinary retention cleanup does not remove approved delivery derivatives unless the asset later becomes `deleted`.
+- Explicit Story delete removes managed media and Highlight references.
+- Highlights and membership/order remain owner-only server state in S10.
 
-S9-E is the only currently coordinated reviewed Stories source package. Backend #226 is its server half; mobile integration follows only after backend authority is merged.
+## Migration / schema
 
-After coordinated S9-E source completion, additional source work again requires either:
+Migration `0049_social_stories_s10.sql` introduces the reviewed S10 authority:
 
-1. a reviewed product/architecture contract; or
-2. a demonstrated bounded regression.
+- Story audience/archive fields;
+- Close Friends;
+- replies + idempotency;
+- Highlights + Highlight items;
+- Story push preference;
+- `story_reply` moderation/notification support;
+- follow-edge cleanup required by Close Friends.
 
-The remaining roadmap outside S9-E is gated or deferred rather than an implicit next code phase.
+Do not execute migration `0049` in production without direct authorization.
 
-### Stories
+## Privacy/export boundary
 
-Stories through S9-D remain source/CI-complete, with S9-E bounded Story Reactions now explicitly reviewed and in coordinated implementation. Physical-device, deployed storage/CDN/moderation/provider/migration, privacy/legal/accessibility, and release evidence remains separately authorization-gated. Richer future Stories capabilities beyond S9-E require separate prioritization and reviewed contracts.
+The complete Social owner export includes only bounded owner/requester data:
 
-### Data-access export
+- own authored Story caption/overlay/audience/lifecycle timestamps;
+- owner Close Friends membership timestamps without member identity;
+- own reply body/timestamp without target Story/author identity;
+- own Highlight title/timestamps;
+- own Highlight membership position/add timestamp without internal Story/Highlight IDs;
+- own push preference with constant effective delivery false and no provider/token metadata.
 
-The implemented export source chain remains fail closed. Do not choose/configure an environment provider, execute environment migrations, activate preparation/delivery routes, schedule cleanup, access production data, or perform real storage operations without direct authorization.
+Received Social notifications remain excluded. New S10 audit rules must cover every registered candidate table exactly once and dedicated tests lock the S10 exclusions.
 
-### Steps / health activity
+## Required merge evidence
 
-Do not start native Steps work until a reviewed real health/activity provider, dependency and permission/disclosure contract exists and the required native/physical runtime work is explicitly authorized.
+Before backend S10 is merge-ready, the final exact head must pass:
 
-### Feed ranking / Coach expansion
+1. Backend CI;
+2. Backend PostgreSQL CI;
+3. Account Deletion Receipt CI.
 
-Preserve chronological Following semantics until a ranking/retention contract is reviewed. Coach product/material expansion remains deferred until explicit reprioritization.
+The permanent PostgreSQL suite must continue to prove migration idempotency, Close Friends visibility/cleanup, owner-only viewers, reply moderation/idempotency/TOCTOU behavior, Archive/Highlight lifecycle, safe-disabled push preference, privacy export, account cascade and sync integrity.
 
-## Fail-closed guards to preserve
+## Coordinated mobile boundary
 
-- provider-backed capabilities remain disabled/unavailable by safe defaults unless explicitly configured;
-- export delivery remains disabled by default and production guardrails remain intact;
-- analytics/crash/performance/attribution/advertising telemetry remains disabled until its separate consent/provider/policy gates are satisfied;
-- migrations are forward-safe source artifacts, not authorization to execute them in production;
-- CI/source completion is not physical-device, deployed-provider, native-release, or production evidence.
+The mobile S10 package is in mobile PR #643. Its source includes:
+
+- audience selector and Close Friends management;
+- cursor-paginated virtualized Close Friends, owner viewers/replies, and Archive surfaces;
+- Story reply retry identity;
+- strict `story_reply` Notification Center parsing/copy/routing;
+- Archive/Highlight create/delete/select and symmetric Story membership Add/Remove;
+- provider-unavailable push preference UI without fake delivery.
+
+Runtime rollout order, if later authorized, is backend first and mobile second because the S10 mobile create payload can include a strict audience field that the pre-S10 backend does not accept.
+
+## Remaining authorization gates
+
+After source/CI completion, do not implicitly continue into deployment or richer product work. Still gated:
+
+- backend deployment / production migration execution;
+- provider/storage/moderation environment validation;
+- real push delivery and native permissions;
+- physical-device/native release evidence;
+- video Stories, richer composition, DMs/threaded chat, public Highlights, ranking/analytics and advanced media;
+- native Steps/health activity;
+- deferred Coach product/material expansion.
 
 ## Prohibited implicit actions
 
-Do not deploy backend code, execute production migrations, activate providers or export runtime, schedule workers, access production data, change credentials/DNS, perform real production object operations, publish OTA/EAS, run native release actions, or activate production without a direct request.
+Do not deploy backend code, execute production migrations, activate providers/export runtime/push delivery, schedule workers, access production data, change credentials/DNS, perform real production object operations, publish OTA/EAS, run native build/install/release actions, or activate production without a direct request.

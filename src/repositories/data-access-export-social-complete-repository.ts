@@ -3,8 +3,12 @@ import { and, asc, eq, exists, gt, isNull, notExists, or } from 'drizzle-orm';
 import { DataAccessExportRepositoryBase } from './data-access-export-repository-base.js';
 import {
   DATA_ACCESS_EXPORT_MAX_SOCIAL_STORIES,
+  DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_CLOSE_FRIENDS,
+  DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_HIGHLIGHTS,
+  DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_HIGHLIGHT_ITEMS,
   DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_LIKES,
   DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_REACTIONS,
+  DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_REPLIES,
   DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_VIEWS,
   type DataAccessExportSocialCompleteRecords,
 } from './data-access-export-social-complete-records.js';
@@ -36,6 +40,13 @@ import {
 import { socialProfiles } from '../schema/social-profiles.js';
 import { socialStoryLikes } from '../schema/social-story-likes.js';
 import { socialStoryReactions } from '../schema/social-story-reactions.js';
+import {
+  socialStoryCloseFriends,
+  socialStoryHighlightItems,
+  socialStoryHighlights,
+  socialStoryPushPreferences,
+  socialStoryReplies,
+} from '../schema/social-story-expansion.js';
 import { socialStories, socialStoryViews } from '../schema/social-stories.js';
 import { socialWorkoutComments } from '../schema/social-workout-comments.js';
 import { socialWorkoutPosts } from '../schema/social-workout-posts.js';
@@ -110,8 +121,10 @@ export class DataAccessExportSocialCompleteRepository extends DataAccessExportRe
               caption: socialStories.caption,
               overlayText: socialStories.overlayText,
               overlayPlacement: socialStories.overlayPlacement,
+              audience: socialStories.audience,
               createdAt: socialStories.createdAt,
               expiresAt: socialStories.expiresAt,
+              archivedAt: socialStories.archivedAt,
             })
             .from(socialStories)
             .where(
@@ -143,8 +156,31 @@ export class DataAccessExportSocialCompleteRepository extends DataAccessExportRe
             'maxStoryViews',
           );
 
+          const activeFollow = exists(
+            transaction
+              .select({ id: socialFollows.id })
+              .from(socialFollows)
+              .where(
+                and(
+                  eq(socialFollows.followerUserId, ownerUserId),
+                  eq(socialFollows.followedUserId, socialStories.userId),
+                ),
+              ),
+          );
+          const activeCloseFriend = exists(
+            transaction
+              .select({ ownerUserId: socialStoryCloseFriends.ownerUserId })
+              .from(socialStoryCloseFriends)
+              .where(
+                and(
+                  eq(socialStoryCloseFriends.ownerUserId, socialStories.userId),
+                  eq(socialStoryCloseFriends.memberUserId, ownerUserId),
+                ),
+              ),
+          );
           const readableStoryTarget = and(
             isNull(socialStories.deletedAt),
+            isNull(socialStories.archivedAt),
             gt(socialStories.expiresAt, exportNow),
             profileIsNotModerationRestricted(transaction, socialStories.userId),
             notExists(
@@ -171,16 +207,11 @@ export class DataAccessExportSocialCompleteRepository extends DataAccessExportRe
             ),
             or(
               eq(socialStories.userId, ownerUserId),
-              exists(
-                transaction
-                  .select({ id: socialFollows.id })
-                  .from(socialFollows)
-                  .where(
-                    and(
-                      eq(socialFollows.followerUserId, ownerUserId),
-                      eq(socialFollows.followedUserId, socialStories.userId),
-                    ),
-                  ),
+              and(eq(socialStories.audience, 'following'), activeFollow),
+              and(
+                eq(socialStories.audience, 'close_friends'),
+                activeFollow,
+                activeCloseFriend,
               ),
             ),
           );
@@ -233,6 +264,99 @@ export class DataAccessExportSocialCompleteRepository extends DataAccessExportRe
             DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_REACTIONS,
             'maxAuthoredStoryReactions',
           );
+
+          const closeFriendRows = await transaction
+            .select({ createdAt: socialStoryCloseFriends.createdAt })
+            .from(socialStoryCloseFriends)
+            .where(eq(socialStoryCloseFriends.ownerUserId, ownerUserId))
+            .orderBy(
+              asc(socialStoryCloseFriends.createdAt),
+              asc(socialStoryCloseFriends.memberUserId),
+            )
+            .limit(DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_CLOSE_FRIENDS + 1);
+          assertSocialExportBound(
+            closeFriendRows.length,
+            DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_CLOSE_FRIENDS,
+            'maxStoryCloseFriends',
+          );
+
+          const storyReplyRows = await transaction
+            .select({
+              body: socialStoryReplies.body,
+              createdAt: socialStoryReplies.createdAt,
+            })
+            .from(socialStoryReplies)
+            .where(
+              and(
+                eq(socialStoryReplies.authorUserId, ownerUserId),
+                isNull(socialStoryReplies.deletedAt),
+              ),
+            )
+            .orderBy(
+              asc(socialStoryReplies.createdAt),
+              asc(socialStoryReplies.id),
+            )
+            .limit(DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_REPLIES + 1);
+          assertSocialExportBound(
+            storyReplyRows.length,
+            DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_REPLIES,
+            'maxAuthoredStoryReplies',
+          );
+
+          const highlightRows = await transaction
+            .select({
+              title: socialStoryHighlights.title,
+              createdAt: socialStoryHighlights.createdAt,
+              updatedAt: socialStoryHighlights.updatedAt,
+            })
+            .from(socialStoryHighlights)
+            .where(eq(socialStoryHighlights.userId, ownerUserId))
+            .orderBy(
+              asc(socialStoryHighlights.createdAt),
+              asc(socialStoryHighlights.id),
+            )
+            .limit(DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_HIGHLIGHTS + 1);
+          assertSocialExportBound(
+            highlightRows.length,
+            DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_HIGHLIGHTS,
+            'maxStoryHighlights',
+          );
+
+          const highlightItemRows = await transaction
+            .select({
+              position: socialStoryHighlightItems.position,
+              addedAt: socialStoryHighlightItems.addedAt,
+            })
+            .from(socialStoryHighlightItems)
+            .innerJoin(
+              socialStoryHighlights,
+              eq(
+                socialStoryHighlightItems.highlightId,
+                socialStoryHighlights.id,
+              ),
+            )
+            .where(eq(socialStoryHighlights.userId, ownerUserId))
+            .orderBy(
+              asc(socialStoryHighlightItems.addedAt),
+              asc(socialStoryHighlightItems.highlightId),
+              asc(socialStoryHighlightItems.position),
+            )
+            .limit(DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_HIGHLIGHT_ITEMS + 1);
+          assertSocialExportBound(
+            highlightItemRows.length,
+            DATA_ACCESS_EXPORT_MAX_SOCIAL_STORY_HIGHLIGHT_ITEMS,
+            'maxStoryHighlightItems',
+          );
+
+          const [pushPreferenceRow] = await transaction
+            .select({
+              interactionPushEnabled:
+                socialStoryPushPreferences.interactionPushEnabled,
+              updatedAt: socialStoryPushPreferences.updatedAt,
+            })
+            .from(socialStoryPushPreferences)
+            .where(eq(socialStoryPushPreferences.userId, ownerUserId))
+            .limit(1);
 
           const followRows = await transaction
             .select({ createdAt: socialFollows.createdAt })
@@ -405,12 +529,19 @@ export class DataAccessExportSocialCompleteRepository extends DataAccessExportRe
                       placement: story.overlayPlacement,
                     }
                   : null,
+              audience: story.audience,
               createdAt: story.createdAt,
               expiresAt: story.expiresAt,
+              archivedAt: story.archivedAt,
             })),
             storyViews: storyViewRows,
             authoredStoryLikes: storyLikeRows,
             authoredStoryReactions: storyReactionRows,
+            storyCloseFriends: closeFriendRows,
+            authoredStoryReplies: storyReplyRows,
+            storyHighlights: highlightRows,
+            storyHighlightItems: highlightItemRows,
+            storyPushPreference: pushPreferenceRow ?? null,
             outgoingFollows: followRows,
             outgoingFollowRequests: followRequestRows,
             outgoingBlocks: blockRows,

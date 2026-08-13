@@ -14,8 +14,10 @@ const row = {
   caption: null,
   overlayText: null,
   overlayPlacement: null,
+  audience: 'following',
   createdAt: new Date('2026-08-09T12:00:00.000Z'),
   expiresAt: new Date('2026-08-10T12:00:00.000Z'),
+  archivedAt: null,
   deletedAt: null,
 } satisfies SocialStoryRow;
 

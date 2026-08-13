@@ -20,9 +20,11 @@ import {
   socialProfiles,
   type SocialProfileRow,
 } from '../schema/social-profiles.js';
+import { socialStoryCloseFriends } from '../schema/social-story-expansion.js';
 import {
   socialStories,
   socialStoryViews,
+  type SocialStoryAudience,
   type SocialStoryOverlayPlacement,
   type SocialStoryRow,
 } from '../schema/social-stories.js';
@@ -36,6 +38,7 @@ export type CreateSocialStoryRowInput = {
   caption: string | null;
   overlayText: string | null;
   overlayPlacement: SocialStoryOverlayPlacement | null;
+  audience: SocialStoryAudience;
   createdAt: Date;
   expiresAt: Date;
 };
@@ -241,6 +244,7 @@ export class SocialStoryRepository extends BaseRepository {
           .where(
             and(
               isNull(socialStories.deletedAt),
+              isNull(socialStories.archivedAt),
               lte(socialStories.expiresAt, now),
             ),
           )
@@ -289,16 +293,38 @@ export class SocialStoryRepository extends BaseRepository {
   private visibleToViewer(viewerUserId: string) {
     return or(
       eq(socialStories.userId, viewerUserId),
-      exists(
-        this.db
-          .select({ id: socialFollows.id })
-          .from(socialFollows)
-          .where(
-            and(
-              eq(socialFollows.followerUserId, viewerUserId),
-              eq(socialFollows.followedUserId, socialStories.userId),
+      and(
+        exists(
+          this.db
+            .select({ id: socialFollows.id })
+            .from(socialFollows)
+            .where(
+              and(
+                eq(socialFollows.followerUserId, viewerUserId),
+                eq(socialFollows.followedUserId, socialStories.userId),
+              ),
+            ),
+        ),
+        or(
+          eq(socialStories.audience, 'following'),
+          and(
+            eq(socialStories.audience, 'close_friends'),
+            exists(
+              this.db
+                .select({ ownerUserId: socialStoryCloseFriends.ownerUserId })
+                .from(socialStoryCloseFriends)
+                .where(
+                  and(
+                    eq(
+                      socialStoryCloseFriends.ownerUserId,
+                      socialStories.userId,
+                    ),
+                    eq(socialStoryCloseFriends.memberUserId, viewerUserId),
+                  ),
+                ),
             ),
           ),
+        ),
       ),
     )!;
   }

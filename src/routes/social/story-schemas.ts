@@ -14,6 +14,7 @@ export const createSocialStoryBodySchema = z
       .strict()
       .nullable()
       .optional(),
+    audience: z.enum(['following', 'close_friends']).optional(),
     image: z
       .object({
         schemaVersion: z.literal(1),

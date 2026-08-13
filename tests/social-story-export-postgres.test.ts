@@ -165,8 +165,10 @@ runTests('Story data-access export PostgreSQL source', () => {
       {
         caption: null,
         overlay: { text: 'New PR', placement: 'center' },
+        audience: 'following',
         createdAt: activeCreatedAt,
         expiresAt: new Date('2026-08-09T01:00:00.000Z'),
+        archivedAt: null,
       },
     ]);
     expect(records.storyViews).toEqual([{ viewedAt }]);

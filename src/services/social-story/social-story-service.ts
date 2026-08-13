@@ -18,6 +18,7 @@ import {
 import type { SocialStoryFeedRow } from '../../repositories/social-story-repository.js';
 import type { SocialProfileRow } from '../../schema/social-profiles.js';
 import type {
+  SocialStoryAudience,
   SocialStoryOverlayPlacement,
   SocialStoryRow,
 } from '../../schema/social-stories.js';
@@ -38,6 +39,7 @@ import {
 export const SOCIAL_STORY_SCHEMA_VERSION = 1 as const;
 export const SOCIAL_STORY_CAPTION_SCHEMA_VERSION = 1 as const;
 export const SOCIAL_STORY_OVERLAY_SCHEMA_VERSION = 1 as const;
+export const SOCIAL_STORY_AUDIENCE_SCHEMA_VERSION = 1 as const;
 export const SOCIAL_STORY_LIFETIME_MS = 24 * 60 * 60 * 1000;
 const MAX_STORY_EXPIRY_BATCH = 100;
 
@@ -51,6 +53,7 @@ export type CreateSocialStoryInput = {
   idempotencyKey: string;
   caption?: string | null;
   overlay?: SocialStoryOverlayInput | null;
+  audience?: SocialStoryAudience;
   image: SocialStoryMediaInput;
 };
 
@@ -78,6 +81,12 @@ export type SocialStoryOverlayDto = {
     text: string;
     placement: SocialStoryOverlayPlacement;
   } | null;
+};
+
+export type SocialStoryAudienceDto = {
+  schemaVersion: typeof SOCIAL_STORY_AUDIENCE_SCHEMA_VERSION;
+  storyId: string;
+  audience: SocialStoryAudience;
 };
 
 export type SocialStoryPageDto = {
@@ -118,6 +127,10 @@ export type SocialStoryService = {
     viewerUserId: string,
     storyId: string,
   ): Promise<SocialStoryOverlayDto>;
+  getAudience(
+    ownerUserId: string,
+    storyId: string,
+  ): Promise<SocialStoryAudienceDto>;
   listHome(
     viewerUserId: string,
     input: { limit: number; cursor?: string },
@@ -135,10 +148,7 @@ const normalizeCaption = (value: string | null | undefined): string | null => {
 
 const normalizeOverlay = (
   value: SocialStoryOverlayInput | null | undefined,
-): {
-  text: string | null;
-  placement: SocialStoryOverlayPlacement | null;
-} => {
+): { text: string | null; placement: SocialStoryOverlayPlacement | null } => {
   if (!value) return { text: null, placement: null };
   const text = value.text.trim();
   return text
@@ -203,12 +213,14 @@ const matchesCreateIdentity = (
     caption: string | null;
     overlayText: string | null;
     overlayPlacement: SocialStoryOverlayPlacement | null;
+    audience: SocialStoryAudience;
   },
 ): boolean =>
   row.mediaAssetId === input.mediaAssetId &&
   row.caption === input.caption &&
   row.overlayText === input.overlayText &&
-  row.overlayPlacement === input.overlayPlacement;
+  row.overlayPlacement === input.overlayPlacement &&
+  row.audience === input.audience;
 
 const requireCursor = (value: string | undefined) => {
   const cursor = decodeSocialStoryCursor(value);
@@ -269,39 +281,38 @@ export const createSocialStoryService = (
 
   const expireDue = async (limit = 25): Promise<number> => {
     const batchLimit = requireExpiryLimit(limit);
-    const expiredAt = now();
+    const archivedAt = now();
     const candidates = await repositories.socialStories.listExpired(
-      expiredAt,
+      archivedAt,
       batchLimit,
     );
     let expiredCount = 0;
     for (const candidate of candidates) {
-      const expired = await repositories.runInTransaction(
+      const archived = await repositories.runInTransaction(
         async (transaction) => {
           const story = await transaction.socialStories.getOwnedById(
             candidate.id,
             candidate.userId,
           );
-          if (!story || story.expiresAt.getTime() > expiredAt.getTime()) {
+          if (
+            !story ||
+            story.archivedAt !== null ||
+            story.expiresAt.getTime() > archivedAt.getTime()
+          ) {
             return false;
           }
           await transaction.socialStoryLikes.clearForStory(story.id);
           await transaction.socialStoryReactions.clearForStory(story.id);
+          await transaction.socialStoryExpansion.clearRepliesForStory(story.id);
           await transaction.socialNotifications.clearForStory(story.id);
-          await deleteAttachedStoryMedia(
-            transaction,
-            story,
-            expiredAt,
-            'retention_expired',
-          );
-          return transaction.socialStories.softDeleteOwned(
+          return transaction.socialStoryExpansion.archiveExpiredOwned(
             story.id,
             story.userId,
-            expiredAt,
+            archivedAt,
           );
         },
       );
-      if (expired) expiredCount += 1;
+      if (archived) expiredCount += 1;
     }
     return expiredCount;
   };
@@ -313,6 +324,7 @@ export const createSocialStoryService = (
       let caption = normalizeCaption(input.caption);
       const overlay = normalizeOverlay(input.overlay);
       let overlayText = overlay.text;
+      const audience = input.audience ?? 'following';
 
       if (caption) {
         caption = await moderateStoryText(
@@ -336,6 +348,7 @@ export const createSocialStoryService = (
         caption,
         overlayText,
         overlayPlacement: overlay.placement,
+        audience,
       };
       const replay = await repositories.socialStories.getByIdempotencyKey(
         userId,
@@ -352,9 +365,8 @@ export const createSocialStoryService = (
           replay.id,
           currentTime,
         );
-        if (!visible) {
+        if (!visible)
           throw new SocialStoryServiceError('SOCIAL_STORY_NOT_FOUND');
-        }
         return toDto(visible);
       }
 
@@ -383,6 +395,7 @@ export const createSocialStoryService = (
           caption,
           overlayText,
           overlayPlacement: overlay.placement,
+          audience,
           createdAt: currentTime,
           expiresAt: new Date(currentTime.getTime() + SOCIAL_STORY_LIFETIME_MS),
         });
@@ -430,6 +443,19 @@ export const createSocialStoryService = (
       return toOverlayDto(row);
     },
 
+    async getAudience(ownerUserId, storyId) {
+      const row = await repositories.socialStories.getOwnedById(
+        storyId,
+        ownerUserId,
+      );
+      if (!row) throw new SocialStoryServiceError('SOCIAL_STORY_NOT_FOUND');
+      return {
+        schemaVersion: SOCIAL_STORY_AUDIENCE_SCHEMA_VERSION,
+        storyId: row.id,
+        audience: row.audience,
+      };
+    },
+
     async listHome(viewerUserId, input) {
       await expireDue(MAX_STORY_EXPIRY_BATCH);
       const rows = await repositories.socialStories.listHome(
@@ -475,6 +501,10 @@ export const createSocialStoryService = (
           if (!story) return false;
           await transaction.socialStoryLikes.clearForStory(story.id);
           await transaction.socialStoryReactions.clearForStory(story.id);
+          await transaction.socialStoryExpansion.clearRepliesForStory(story.id);
+          await transaction.socialStoryExpansion.clearHighlightItemsForStory(
+            story.id,
+          );
           await transaction.socialNotifications.clearForStory(story.id);
           await deleteAttachedStoryMedia(
             transaction,
@@ -489,9 +519,7 @@ export const createSocialStoryService = (
           );
         },
       );
-      if (!deleted) {
-        throw new SocialStoryServiceError('SOCIAL_STORY_NOT_FOUND');
-      }
+      if (!deleted) throw new SocialStoryServiceError('SOCIAL_STORY_NOT_FOUND');
     },
 
     expireDue,

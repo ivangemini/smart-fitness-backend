@@ -1,12 +1,18 @@
 export {
   createSocialStoryService,
+  SOCIAL_STORY_AUDIENCE_SCHEMA_VERSION,
+  SOCIAL_STORY_CAPTION_SCHEMA_VERSION,
   SOCIAL_STORY_LIFETIME_MS,
+  SOCIAL_STORY_OVERLAY_SCHEMA_VERSION,
   SOCIAL_STORY_SCHEMA_VERSION,
   SocialStoryServiceError,
 } from './social-story-service.js';
 export type {
   CreateSocialStoryInput,
+  SocialStoryAudienceDto,
+  SocialStoryCaptionDto,
   SocialStoryDto,
+  SocialStoryOverlayDto,
   SocialStoryPageDto,
   SocialStoryService,
   SocialStoryServiceErrorCode,
