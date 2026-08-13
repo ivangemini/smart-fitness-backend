@@ -104,7 +104,7 @@ runTests('Labs interpretation audit against PostgreSQL', () => {
     ).resolves.toBeNull();
   });
 
-  it('enforces owner/document integrity at the database boundary', async () => {
+  it('enforces current and previous document ownership at the database boundary', async () => {
     const first = await seedDocument();
     const second = await seedDocument();
     const repository = new LabInterpretationRunRepository(database!.db);
@@ -116,6 +116,17 @@ runTests('Labs interpretation audit against PostgreSQL', () => {
         contextVersion: 1,
         inputMarkerCount: 1,
         previousDocumentId: null,
+        now: new Date('2026-08-13T10:00:00.000Z'),
+      }),
+    ).rejects.toThrow();
+
+    await expect(
+      repository.start({
+        userId: first.userId,
+        documentId: first.documentId,
+        contextVersion: 1,
+        inputMarkerCount: 1,
+        previousDocumentId: second.documentId,
         now: new Date('2026-08-13T10:00:00.000Z'),
       }),
     ).rejects.toThrow();
