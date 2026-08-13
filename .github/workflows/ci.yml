@@ -46,15 +46,7 @@ jobs:
         run: npm ci
 
       - name: Format S10 export audit test
-        run: |
-          npx prettier --write tests/data-access-export-stories-s10-audit.test.ts
-          if ! git diff --quiet -- tests/data-access-export-stories-s10-audit.test.ts; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- tests/data-access-export-stories-s10-audit.test.ts
-            git commit -m "style: format Stories S10 export audit test"
-            git push origin HEAD:feat/stories-s10
-          fi
+        run: npx prettier --write tests/data-access-export-stories-s10-audit.test.ts
 
       - name: Lint
         run: npm run lint
