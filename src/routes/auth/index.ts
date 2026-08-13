@@ -5,6 +5,7 @@ import { AppError } from '../../lib/errors.js';
 import type { ManagedMediaDeliveryProvider } from '../../modules/media-delivery/index.js';
 import type { PrivateObjectStorageProvider } from '../../modules/object-storage/index.js';
 import { requireAuth } from '../../plugins/auth.js';
+import { LabCleanupRepository } from '../../repositories/lab-cleanup-repository.js';
 import {
   createAccountDeletionReceiptService,
   createAuthService,
@@ -12,6 +13,10 @@ import {
   type AuthResult,
   type PasswordResetDelivery,
 } from '../../services/auth/index.js';
+import {
+  LabAccountCleanupError,
+  LabAccountCleanupService,
+} from '../../services/labs/lab-account-cleanup-service.js';
 import {
   createSocialMediaCleanupService,
   SocialMediaCleanupError,
@@ -34,6 +39,7 @@ type RequestWithDb = { db: Database };
 export type AuthRouteOptions = {
   passwordResetDelivery?: PasswordResetDelivery;
   objectStorageProvider?: PrivateObjectStorageProvider;
+  labObjectStorageProvider?: PrivateObjectStorageProvider;
   mediaDeliveryProvider?: ManagedMediaDeliveryProvider;
 };
 
@@ -82,20 +88,38 @@ export const registerAuthRoutes = (
     );
 
   const createAccountCleanup = (db: Database) => {
-    const cleanup = createSocialMediaCleanupService(
+    const socialCleanup = createSocialMediaCleanupService(
       db,
       options.objectStorageProvider,
       options.mediaDeliveryProvider,
     );
+    const labCleanup = new LabAccountCleanupService(
+      new LabCleanupRepository(db),
+      options.labObjectStorageProvider,
+    );
+
     return async (userId: string): Promise<void> => {
       try {
-        await cleanup.prepareAccountDeletion(userId);
+        await socialCleanup.prepareAccountDeletion(userId);
       } catch (error) {
         if (error instanceof SocialMediaCleanupError) {
           throw new AppError(
             error.code === 'SOCIAL_MEDIA_CLEANUP_STALE_STATE' ? 409 : 503,
             error.code,
             'Managed media cleanup blocked account deletion',
+          );
+        }
+        throw error;
+      }
+
+      try {
+        await labCleanup.prepareAccountDeletion(userId);
+      } catch (error) {
+        if (error instanceof LabAccountCleanupError) {
+          throw new AppError(
+            503,
+            error.code,
+            'Private Labs cleanup blocked account deletion',
           );
         }
         throw error;
