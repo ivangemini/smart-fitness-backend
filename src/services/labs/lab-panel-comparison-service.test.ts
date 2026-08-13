@@ -1,9 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  LabPanelComparisonService,
-  LabPanelComparisonServiceError,
-} from './lab-panel-comparison-service.js';
+import { LabPanelComparisonService } from './lab-panel-comparison-service.js';
 
 const confirmedDocument = (id: string, collectedAt: string) =>
   ({
@@ -12,7 +9,12 @@ const confirmedDocument = (id: string, collectedAt: string) =>
     collectedAt: new Date(collectedAt),
   }) as never;
 
-const result = (documentId: string, markerId: string, semanticState: string, value: number) =>
+const result = (
+  documentId: string,
+  markerId: string,
+  semanticState: string,
+  value: number,
+) =>
   ({
     id: `${documentId}-${markerId}`,
     userId: 'owner',
@@ -38,10 +40,11 @@ describe('LabPanelComparisonService', () => {
         ? confirmedDocument('previous', '2026-07-01T12:00:00.000Z')
         : confirmedDocument('current', '2026-08-01T12:00:00.000Z'),
     );
-    const listDocumentResults = vi.fn(async ({ documentId }: { documentId: string }) =>
-      documentId === 'previous'
-        ? [result('previous', 'glucose', 'out_of_range', 12)]
-        : [result('current', 'glucose', 'in_range', 5)],
+    const listDocumentResults = vi.fn(
+      async ({ documentId }: { documentId: string }) =>
+        documentId === 'previous'
+          ? [result('previous', 'glucose', 'out_of_range', 12)]
+          : [result('current', 'glucose', 'in_range', 5)],
     );
     const service = new LabPanelComparisonService({
       documents: { getOwnedDocument } as never,
@@ -81,9 +84,7 @@ describe('LabPanelComparisonService', () => {
         previousDocumentId: 'previous',
         currentDocumentId: 'not-owned',
       }),
-    ).rejects.toMatchObject<Partial<LabPanelComparisonServiceError>>({
-      code: 'LAB_PANEL_NOT_AVAILABLE',
-    });
+    ).rejects.toMatchObject({ code: 'LAB_PANEL_NOT_AVAILABLE' });
     expect(listDocumentResults).not.toHaveBeenCalled();
   });
 
@@ -106,9 +107,7 @@ describe('LabPanelComparisonService', () => {
         previousDocumentId: 'previous',
         currentDocumentId: 'current',
       }),
-    ).rejects.toMatchObject<Partial<LabPanelComparisonServiceError>>({
-      code: 'LAB_PANEL_ORDER_INVALID',
-    });
+    ).rejects.toMatchObject({ code: 'LAB_PANEL_ORDER_INVALID' });
     expect(listDocumentResults).not.toHaveBeenCalled();
   });
 });
