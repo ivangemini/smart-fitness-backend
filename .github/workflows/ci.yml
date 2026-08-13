@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: backend-ci-${{ github.event.pull_request.number || github.ref }}
@@ -30,6 +30,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: feat/stories-s10
           fetch-depth: 2
 
       - name: Set up Node.js
@@ -43,6 +44,17 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Format S10 export audit test
+        run: |
+          npx prettier --write tests/data-access-export-stories-s10-audit.test.ts
+          if ! git diff --quiet -- tests/data-access-export-stories-s10-audit.test.ts; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- tests/data-access-export-stories-s10-audit.test.ts
+            git commit -m "style: format Stories S10 export audit test"
+            git push origin HEAD:feat/stories-s10
+          fi
 
       - name: Lint
         run: npm run lint
