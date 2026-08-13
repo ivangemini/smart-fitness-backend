@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  SOCIAL_EXPORT_AUDIT_RULES,
-} from '../src/privacy/data-access-export-social-audit.js';
+import { SOCIAL_EXPORT_AUDIT_RULES } from '../src/privacy/data-access-export-social-audit.js';
 
 const ruleFor = (table: string) =>
   SOCIAL_EXPORT_AUDIT_RULES.find((rule) => rule.table === table);
