@@ -7,10 +7,12 @@ const baseContext = (): LabInterpretationContext => ({
   version: 1,
   scope: 'confirmed_structured_facts_only',
   current: {
+    documentId: 'current',
     collectedAt: '2026-08-01T12:00:00.000Z',
     results: [],
   },
   previous: {
+    documentId: 'previous',
     collectedAt: '2026-07-01T12:00:00.000Z',
     results: [],
   },
