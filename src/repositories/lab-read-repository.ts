@@ -7,6 +7,7 @@ import {
 import { BaseRepository } from './base.js';
 
 const LATEST_SCAN_LIMIT = 2_000;
+const DEFAULT_DOCUMENT_RESULT_LIMIT = 5_000;
 
 export class LabReadRepository extends BaseRepository {
   async listLatestMarkers(
@@ -62,6 +63,7 @@ export class LabReadRepository extends BaseRepository {
   async listDocumentResults(input: {
     userId: string;
     documentId: string;
+    limit?: number;
   }): Promise<LabResultRow[]> {
     return this.execute(
       () =>
@@ -74,7 +76,8 @@ export class LabReadRepository extends BaseRepository {
               eq(labResults.documentId, input.documentId),
             ),
           )
-          .orderBy(asc(labResults.markerId), asc(labResults.id)),
+          .orderBy(asc(labResults.markerId), asc(labResults.id))
+          .limit(input.limit ?? DEFAULT_DOCUMENT_RESULT_LIMIT),
       'Failed to load Lab document results',
     );
   }
