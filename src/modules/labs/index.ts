@@ -1,4 +1,11 @@
 export {
+  LAB_CHANGED_SINCE_LAST_VERSION,
+  buildLabChangedSinceLastSummary,
+  type LabChangedSinceLastCode,
+  type LabChangedSinceLastItem,
+  type LabChangedSinceLastSummary,
+} from './changed-since-last.js';
+export {
   classifyLabResult,
   type LabDeviationPolicy,
 } from './classification.js';
