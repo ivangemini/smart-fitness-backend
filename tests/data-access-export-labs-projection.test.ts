@@ -7,7 +7,7 @@ import {
 } from '../src/privacy/data-access-export-labs-projection.js';
 
 describe('Labs data access export projection', () => {
-  it('preserves user-facing Lab facts without storage or processing internals', () => {
+  it('preserves user-facing Lab facts and bounded audit metadata without storage internals', () => {
     const projection = projectDataAccessExportLabs({
       documents: [
         {
@@ -67,6 +67,26 @@ describe('Labs data access export projection', () => {
           createdAt: new Date('2026-08-01T09:10:00.000Z'),
         },
       ],
+      interpretationRuns: [
+        {
+          id: '44444444-4444-4444-8444-444444444444',
+          documentId: '11111111-1111-4111-8111-111111111111',
+          status: 'succeeded',
+          contextVersion: 1,
+          outputVersion: 1,
+          provider: 'provider-a',
+          model: 'model-a',
+          findingCount: 2,
+          inputMarkerCount: 8,
+          previousDocumentId: null,
+          latencyMs: 123,
+          inputTokens: 200,
+          outputTokens: 40,
+          errorCode: null,
+          createdAt: new Date('2026-08-01T09:11:00.000Z'),
+          completedAt: new Date('2026-08-01T09:11:00.123Z'),
+        },
+      ],
     });
 
     expect(projection.schemaVersion).toBe(
@@ -102,10 +122,21 @@ describe('Labs data access export projection', () => {
       unit: 'mmol/L',
       semanticState: 'in_range',
     });
+    expect(projection.interpretationRuns[0]).toMatchObject({
+      status: 'succeeded',
+      contextVersion: 1,
+      outputVersion: 1,
+      provider: 'provider-a',
+      model: 'model-a',
+      findingCount: 2,
+      inputMarkerCount: 8,
+      latencyMs: 123,
+    });
 
     const serialized = JSON.stringify(projection);
     expect(serialized).not.toContain('objectKey');
     expect(serialized).not.toContain('private/labs/v1/');
     expect(serialized).not.toContain('processingJobs');
+    expect(serialized).not.toContain('providerPayload');
   });
 });
