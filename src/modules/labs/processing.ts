@@ -1,7 +1,8 @@
 import type { LabDocumentStatus } from './contracts.js';
 
 const ALLOWED_TRANSITIONS: Readonly<Record<LabDocumentStatus, readonly LabDocumentStatus[]>> = {
-  uploaded: ['processing'],
+  pending_upload: ['uploaded', 'failed'],
+  uploaded: ['processing', 'failed'],
   processing: ['review_required', 'failed'],
   review_required: ['processing', 'confirmed'],
   confirmed: [],

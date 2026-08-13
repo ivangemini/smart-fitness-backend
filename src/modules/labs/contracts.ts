@@ -1,4 +1,5 @@
 export type LabDocumentStatus =
+  | 'pending_upload'
   | 'uploaded'
   | 'processing'
   | 'review_required'
@@ -61,7 +62,9 @@ export type LabDocumentExtractionResponse = {
 };
 
 export interface LabDocumentExtractionProvider {
-  extract(request: LabDocumentExtractionRequest): Promise<LabDocumentExtractionResponse>;
+  extract(
+    request: LabDocumentExtractionRequest,
+  ): Promise<LabDocumentExtractionResponse>;
 }
 
 export type ConfirmedLabResultForInterpretation = {

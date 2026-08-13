@@ -20,6 +20,13 @@ export type {
   LabResultSemanticState,
 } from './contracts.js';
 export {
+  buildLabResultDraft,
+  getLabResultReviewReasons,
+  isValidLabFieldConfidence,
+  type LabReviewConfidencePolicy,
+  type LabReviewReason,
+} from './draft.js';
+export {
   normalizeExtractedLabResult,
   normalizeLabUnit,
   resolveBiomarkerDefinition,

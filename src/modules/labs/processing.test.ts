@@ -7,7 +7,8 @@ import {
 } from './processing.js';
 
 describe('Labs document processing state machine', () => {
-  it('requires review before confirmation', () => {
+  it('requires upload and review before confirmation', () => {
+    expect(canTransitionLabDocument('pending_upload', 'uploaded')).toBe(true);
     expect(canTransitionLabDocument('uploaded', 'processing')).toBe(true);
     expect(canTransitionLabDocument('processing', 'review_required')).toBe(true);
     expect(canTransitionLabDocument('review_required', 'confirmed')).toBe(true);

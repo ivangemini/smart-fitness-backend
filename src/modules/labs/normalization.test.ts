@@ -8,9 +8,15 @@ import {
 
 describe('Labs normalization', () => {
   it('resolves bounded English and Russian aliases to stable marker ids', () => {
-    expect(resolveBiomarkerDefinition('ALT')?.markerId).toBe('alanine_aminotransferase');
-    expect(resolveBiomarkerDefinition('АЛТ')?.markerId).toBe('alanine_aminotransferase');
-    expect(resolveBiomarkerDefinition('LDL-C')?.markerId).toBe('ldl_cholesterol');
+    expect(resolveBiomarkerDefinition('ALT')?.markerId).toBe(
+      'alanine_aminotransferase',
+    );
+    expect(resolveBiomarkerDefinition('АЛТ')?.markerId).toBe(
+      'alanine_aminotransferase',
+    );
+    expect(resolveBiomarkerDefinition('LDL-C')?.markerId).toBe(
+      'ldl_cholesterol',
+    );
     expect(resolveBiomarkerDefinition('unknown marker')).toBeNull();
   });
 
@@ -20,7 +26,7 @@ describe('Labs normalization', () => {
     expect(normalizeLabUnit('arbitrary')).toBeNull();
   });
 
-  it('preserves the extracted source while producing a canonical value only when safe', () => {
+  it('produces a canonical value only when the marker-unit pair is safe', () => {
     const extraction = {
       sourceLabel: 'АЛТ',
       sourceValue: 146,
@@ -35,7 +41,11 @@ describe('Labs normalization', () => {
     });
 
     expect(
-      normalizeExtractedLabResult({ ...extraction, sourceLabel: 'total testosterone', sourceUnit: 'ng/dL' }),
+      normalizeExtractedLabResult({
+        ...extraction,
+        sourceLabel: 'total testosterone',
+        sourceUnit: 'ng/dL',
+      }),
     ).toBeNull();
   });
 });
