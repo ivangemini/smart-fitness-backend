@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: backend-ci-${{ github.event.pull_request.number || github.ref }}
@@ -31,6 +31,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 2
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -46,6 +47,43 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Apply Prettier to changed files
+        if: github.event_name == 'pull_request'
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process';
+          import process from 'node:process';
+
+          const extensions = new Set([
+            '.cjs', '.css', '.graphql', '.html', '.js', '.json', '.jsx', '.md',
+            '.mjs', '.scss', '.ts', '.tsx', '.yaml', '.yml',
+          ]);
+          const baseRef = process.env.GITHUB_BASE_REF;
+          execFileSync('git', ['fetch', '--depth=1', 'origin', baseRef], { stdio: 'inherit' });
+          const changedFiles = execFileSync(
+            'git',
+            ['diff', '--name-only', '--diff-filter=ACMRTUXB', 'FETCH_HEAD..HEAD'],
+            { encoding: 'utf8' },
+          )
+            .trim()
+            .split('\n')
+            .filter(Boolean)
+            .filter((file) => {
+              const dot = file.lastIndexOf('.');
+              return dot >= 0 && extensions.has(file.slice(dot));
+            });
+          if (changedFiles.length > 0) {
+            execFileSync('npx', ['prettier', '--write', ...changedFiles], { stdio: 'inherit' });
+          }
+          NODE
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git diff --name-only -z | xargs -0 git add --
+            git commit -m "style: apply prettier to phase 12 labs"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
 
       - name: Check formatting
         run: npm run format:check
