@@ -4,10 +4,13 @@ import {
   type LabDocumentExtractionProvider,
   type LabDocumentMediaType,
 } from '../../modules/labs/index.js';
+import type { PrivateObjectStorageProvider } from '../../modules/object-storage/index.js';
 import type {
   LabRepository,
   PersistLabDraftInput,
 } from '../../repositories/lab-repository.js';
+
+const MAX_LAB_DOCUMENT_BYTES = 25 * 1024 * 1024;
 
 export type LabExtractionStore = Pick<
   LabRepository,
@@ -17,6 +20,7 @@ export type LabExtractionStore = Pick<
 export class LabExtractionService {
   constructor(
     private readonly store: LabExtractionStore,
+    private readonly storage: PrivateObjectStorageProvider,
     private readonly provider: LabDocumentExtractionProvider,
     private readonly now: () => Date = () => new Date(),
   ) {}
@@ -36,10 +40,22 @@ export class LabExtractionService {
     if (!processing) return;
 
     try {
+      const source = await this.storage.getPrivateObject(
+        document.objectKey,
+        MAX_LAB_DOCUMENT_BYTES,
+      );
+      if (!source) throw new Error('Lab document source object is missing');
+      if (
+        source.metadata.contentType !== document.mediaType ||
+        source.metadata.contentLength !== document.declaredByteSize
+      ) {
+        throw new Error('Lab document source metadata changed after upload completion');
+      }
+
       const extracted = await this.provider.extract({
         documentId,
-        objectKey: document.objectKey,
         mediaType: document.mediaType as LabDocumentMediaType,
+        bytes: source.body,
       });
       const drafts: PersistLabDraftInput[] = extracted.results.map((result, sourceIndex) => {
         if (!isValidLabFieldConfidence(result.confidence)) {
