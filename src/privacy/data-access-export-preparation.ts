@@ -6,6 +6,7 @@ export type DataAccessExportSurfaceId =
   | 'nutrition_and_meal_data'
   | 'progress_measurements_and_weight'
   | 'limitations_recovery_and_safety_context'
+  | 'laboratory_results_and_documents'
   | 'coach_reviews_proposals_and_run_history'
   | 'social_relationships_and_account_activity'
   | 'managed_media_metadata'
@@ -207,6 +208,29 @@ export const DATA_ACCESS_EXPORT_TABLE_POLICIES: readonly DataAccessExportTablePo
         ['internal_revision_metadata', 'provider_cache_internals'],
       ),
     ),
+    ...['lab_documents', 'lab_result_drafts', 'lab_results'].map((table) =>
+      tablePolicy(
+        table,
+        'private_laboratory_data',
+        'laboratory_results_and_documents',
+        'candidate_export',
+        'authenticated_user',
+        [
+          'private_object_keys',
+          'processing_job_state',
+          'provider_payloads',
+          'internal_ownership_ids',
+        ],
+      ),
+    ),
+    tablePolicy(
+      'lab_processing_jobs',
+      'private_laboratory_data',
+      'provider_and_operational_copies',
+      'notice_only',
+      'authenticated_user',
+      ['job_claim_state', 'processing_error_internals', 'internal_document_id'],
+    ),
     ...['sync_operations', 'conflicts'].map((table) =>
       tablePolicy(
         table,
@@ -354,6 +378,7 @@ export const DATA_ACCESS_EXPORT_SURFACE_IDS = [
   'nutrition_and_meal_data',
   'progress_measurements_and_weight',
   'limitations_recovery_and_safety_context',
+  'laboratory_results_and_documents',
   'coach_reviews_proposals_and_run_history',
   'social_relationships_and_account_activity',
   'managed_media_metadata',
