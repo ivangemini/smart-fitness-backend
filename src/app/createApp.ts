@@ -30,6 +30,7 @@ import { registerCapabilityRoutes } from '../routes/capabilities.js';
 import { registerCoachRoutes } from '../routes/coach/index.js';
 import { registerFoodRoutes } from '../routes/foods/index.js';
 import { registerHealthRoutes } from '../routes/health.js';
+import { registerLabComparisonRoutes } from '../routes/labs/comparison-routes.js';
 import { registerLabRoutes } from '../routes/labs/index.js';
 import { registerLabLifecycleRoutes } from '../routes/labs/lifecycle-routes.js';
 import {
@@ -164,6 +165,7 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
       : {}),
     processingAvailable: labProcessingAvailable,
   });
+  registerLabComparisonRoutes(app);
   registerLabLifecycleRoutes(app, { processingAvailable: labProcessingAvailable });
   registerSocialRoutes(app, {
     ...(contentModerationProvider ? { contentModerationProvider } : {}),
