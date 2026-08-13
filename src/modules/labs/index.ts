@@ -44,6 +44,13 @@ export {
   type LabInterpretationResultFact,
 } from './interpretation-context.js';
 export {
+  validateLabInterpretationOutput,
+  LabInterpretationOutputContractError,
+  type LabInterpretationOutput,
+  type LabInterpretationOutputFinding,
+} from './interpretation-output-contract.js';
+export { StructuredModelLabInterpretationProvider } from './structured-model-interpretation-provider.js';
+export {
   normalizeExtractedLabResult,
   normalizeLabUnit,
   resolveBiomarkerDefinition,
