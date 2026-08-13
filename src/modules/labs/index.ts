@@ -20,6 +20,10 @@ export type {
   LabResultSemanticState,
 } from './contracts.js';
 export {
+  DeterministicLabDocumentExtractionProvider,
+  type DeterministicLabExtractionResolver,
+} from './deterministic-extraction-provider.js';
+export {
   buildLabResultDraft,
   getLabResultReviewReasons,
   isValidLabFieldConfidence,
