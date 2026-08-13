@@ -53,8 +53,12 @@ export class LabInterpretationOrchestrator {
         outputVersion: output.version,
         findingCount: output.findings.length,
         latencyMs: execution.latencyMs,
-        inputTokens: execution.usage?.inputTokens,
-        outputTokens: execution.usage?.outputTokens,
+        ...(execution.usage?.inputTokens === undefined
+          ? {}
+          : { inputTokens: execution.usage.inputTokens }),
+        ...(execution.usage?.outputTokens === undefined
+          ? {}
+          : { outputTokens: execution.usage.outputTokens }),
         now: now(),
       });
       return { runId: run.id, contextVersion: context.version, output };
