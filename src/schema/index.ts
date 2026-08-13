@@ -7,6 +7,8 @@ export * from './users.js';
 export * from './devices.js';
 export * from './sessions.js';
 export * from './password-reset-tokens.js';
+export * from './labs.js';
+export * from './lab-interpretation-runs.js';
 export * from './social-profiles.js';
 export * from './social-graph.js';
 export * from './social-stories.js';
@@ -58,6 +60,13 @@ import { devices } from './devices.js';
 import { exerciseCatalog } from './catalog/exercise-catalog.js';
 import { foodCatalog } from './catalog/food-catalog.js';
 import { foodCache } from './catalog/food-cache.js';
+import { labInterpretationRuns } from './lab-interpretation-runs.js';
+import {
+  labDocuments,
+  labProcessingJobs,
+  labResultDrafts,
+  labResults,
+} from './labs.js';
 import { sessions } from './sessions.js';
 import { passwordResetTokens } from './password-reset-tokens.js';
 import { socialContentModerationRuns } from './social-content-moderation-runs.js';
@@ -115,6 +124,11 @@ export const schema = {
   devices,
   sessions,
   passwordResetTokens,
+  labDocuments,
+  labResultDrafts,
+  labResults,
+  labProcessingJobs,
+  labInterpretationRuns,
   socialProfiles,
   socialFollows,
   socialFollowRequests,

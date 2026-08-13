@@ -3,6 +3,10 @@ export const PRIVATE_MODERATION_MASTER_KEY_PREFIX =
   'private/moderation/v1/' as const;
 export const PRIVATE_DATA_ACCESS_EXPORT_KEY_PREFIX =
   'private/data-access-export/v1/' as const;
+export const PRIVATE_LAB_DOCUMENT_KEY_PREFIX = 'private/labs/v1/' as const;
+
+export type PrivateSignedUploadScope =
+  'private-quarantine-v1' | 'private-labs-v1';
 
 export type PrivateObjectMetadata = {
   objectKey: string;
@@ -90,12 +94,33 @@ export const assertPrivateDataAccessExportObjectKey = (
   }
 };
 
+export const assertPrivateLabDocumentObjectKey = (objectKey: string): void => {
+  assertSafePrivateObjectKey(objectKey);
+  if (!objectKey.startsWith(PRIVATE_LAB_DOCUMENT_KEY_PREFIX)) {
+    throw new Error('Object key is outside the private Labs namespace');
+  }
+};
+
+export const getPrivateSignedUploadScope = (
+  objectKey: string,
+): PrivateSignedUploadScope => {
+  assertSafePrivateObjectKey(objectKey);
+  if (objectKey.startsWith(PRIVATE_QUARANTINE_KEY_PREFIX)) {
+    return 'private-quarantine-v1';
+  }
+  if (objectKey.startsWith(PRIVATE_LAB_DOCUMENT_KEY_PREFIX)) {
+    return 'private-labs-v1';
+  }
+  throw new Error('Object key is outside signed private upload namespaces');
+};
+
 export const assertPrivateObjectKey = (objectKey: string): void => {
   assertSafePrivateObjectKey(objectKey);
   if (
     !objectKey.startsWith(PRIVATE_QUARANTINE_KEY_PREFIX) &&
     !objectKey.startsWith(PRIVATE_MODERATION_MASTER_KEY_PREFIX) &&
-    !objectKey.startsWith(PRIVATE_DATA_ACCESS_EXPORT_KEY_PREFIX)
+    !objectKey.startsWith(PRIVATE_DATA_ACCESS_EXPORT_KEY_PREFIX) &&
+    !objectKey.startsWith(PRIVATE_LAB_DOCUMENT_KEY_PREFIX)
   ) {
     throw new Error('Object key is outside managed private namespaces');
   }

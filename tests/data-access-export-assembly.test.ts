@@ -54,6 +54,14 @@ const healthProjection = {
   recoveryCheckIns: [],
 } as const;
 
+const labsProjection = {
+  schemaVersion: 1,
+  surfaceId: 'laboratory_results_and_documents',
+  documents: [],
+  extractedResults: [],
+  confirmedResults: [],
+} as const;
+
 const coachProjection = {
   schemaVersion: 1,
   surfaceId: 'coach_reviews_proposals_and_run_history',
@@ -87,6 +95,7 @@ const createLoaders = (): DataAccessExportProjectionLoaders => ({
   nutrition_and_meal_data: vi.fn(async () => nutritionProjection),
   progress_measurements_and_weight: vi.fn(async () => progressProjection),
   limitations_recovery_and_safety_context: vi.fn(async () => healthProjection),
+  laboratory_results_and_documents: vi.fn(async () => labsProjection),
   coach_reviews_proposals_and_run_history: vi.fn(async () => coachProjection),
   social_relationships_and_account_activity: vi.fn(
     async () => socialProjection,
@@ -116,6 +125,7 @@ describe('data access export assembly boundary', () => {
       userId: ' owner-123 ',
       selectedSurfaceIds: [
         'social_relationships_and_account_activity',
+        'laboratory_results_and_documents',
         'profile_and_account_metadata',
         'progress_measurements_and_weight',
       ],
@@ -130,9 +140,15 @@ describe('data access export assembly boundary', () => {
         surfaceIds: [
           'profile_and_account_metadata',
           'progress_measurements_and_weight',
+          'laboratory_results_and_documents',
           'social_relationships_and_account_activity',
         ],
-        projections: [profileProjection, progressProjection, socialProjection],
+        projections: [
+          profileProjection,
+          progressProjection,
+          labsProjection,
+          socialProjection,
+        ],
       },
     });
 
@@ -140,6 +156,9 @@ describe('data access export assembly boundary', () => {
       userId: 'owner-123',
     });
     expect(loaders.progress_measurements_and_weight).toHaveBeenCalledWith({
+      userId: 'owner-123',
+    });
+    expect(loaders.laboratory_results_and_documents).toHaveBeenCalledWith({
       userId: 'owner-123',
     });
     expect(

@@ -4,6 +4,7 @@ import type { PrivateObjectStorageProvider } from '../modules/object-storage/ind
 import { DataAccessExportCoachRepository } from '../repositories/data-access-export-coach-repository.js';
 import { DataAccessExportDeliveryRepository } from '../repositories/data-access-export-delivery-repository.js';
 import { DataAccessExportHealthRepository } from '../repositories/data-access-export-health-repository.js';
+import { DataAccessExportLabsRepository } from '../repositories/data-access-export-labs-repository.js';
 import { DataAccessExportNutritionRepository } from '../repositories/data-access-export-nutrition-repository.js';
 import { DataAccessExportProfileRepository } from '../repositories/data-access-export-profile-repository.js';
 import { DataAccessExportProgressRepository } from '../repositories/data-access-export-progress-repository.js';
@@ -13,6 +14,7 @@ import type { DataAccessExportProjectionLoaders } from './data-access-export-ass
 import type { DataAccessExportCommittedRequestReader } from './data-access-export-committed-artifact.js';
 import { projectDataAccessExportCoach } from './data-access-export-coach-projection.js';
 import { projectDataAccessExportHealth } from './data-access-export-health-projection.js';
+import { projectDataAccessExportLabs } from './data-access-export-labs-projection.js';
 import { projectDataAccessExportNutrition } from './data-access-export-nutrition-projection.js';
 import type { PreparedDataAccessExportConvergence } from './data-access-export-prepare-convergence.js';
 import { projectDataAccessExportProfile } from './data-access-export-profile-projection.js';
@@ -32,6 +34,7 @@ export type DataAccessExportProjectionSources = {
   nutrition: Pick<DataAccessExportNutritionRepository, 'loadForUser'>;
   progress: Pick<DataAccessExportProgressRepository, 'loadForUser'>;
   health: Pick<DataAccessExportHealthRepository, 'loadForUser'>;
+  labs: Pick<DataAccessExportLabsRepository, 'loadForUser'>;
   coach: Pick<DataAccessExportCoachRepository, 'loadForUser'>;
   social: Pick<DataAccessExportSocialCompleteRepository, 'loadForUser'>;
 };
@@ -65,6 +68,10 @@ export const createDataAccessExportProjectionLoaders = (
   limitations_recovery_and_safety_context: async ({ userId }) =>
     projectDataAccessExportHealth(
       requireOwnedRecords(await sources.health.loadForUser(userId)),
+    ),
+  laboratory_results_and_documents: async ({ userId }) =>
+    projectDataAccessExportLabs(
+      requireOwnedRecords(await sources.labs.loadForUser(userId)),
     ),
   coach_reviews_proposals_and_run_history: async ({ userId }) =>
     projectDataAccessExportCoach(
@@ -148,6 +155,7 @@ export const createDataAccessExportSnapshotProjectionLoaders = (
       snapshotOptions,
     ),
     health: new DataAccessExportHealthRepository(snapshotDb, snapshotOptions),
+    labs: new DataAccessExportLabsRepository(snapshotDb, snapshotOptions),
     coach: new DataAccessExportCoachRepository(snapshotDb, snapshotOptions),
     social: new DataAccessExportSocialCompleteRepository(
       snapshotDb,

@@ -95,17 +95,18 @@ export const ACCOUNT_DELETION_PLAN: readonly AccountDeletionPlanStep[] = [
     id: 'delete_private_media_origins',
     executor: 'backend',
     purpose:
-      'Delete quarantine and normalized private media before the account row is removed.',
+      'Delete quarantine/normalized private media and owner-scoped private Labs source documents before the account row is removed.',
     dependsOn: ['check_exceptional_retention'],
     completionEvidence:
-      'Provider deletion succeeds and cleanup timestamps/operations are durable.',
+      'All applicable managed-media origins and private Labs objects are absent, with provider deletion and durable cleanup checks completed before database cascade.',
     retryContract:
-      'Provider deletion and cleanup operations must be idempotent and restart-safe.',
+      'Provider deletion and cleanup operations must be idempotent and restart-safe; repeated deletion of an already-absent private Labs object is treated as complete by the storage boundary.',
     failureContract:
-      'Unavailable storage or deletion failure keeps the account row intact.',
+      'Unavailable required private storage, unknown owner object inventory, or deletion failure keeps the account row intact.',
     retentionSurfaceIds: [
       'private_media_quarantine',
       'private_media_normalized_masters',
+      'private_laboratory_documents',
     ],
   },
   {

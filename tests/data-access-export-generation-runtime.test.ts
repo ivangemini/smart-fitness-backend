@@ -54,6 +54,14 @@ const createProjectionSources = (): DataAccessExportProjectionSources => ({
       recoveryCheckIns: [],
     })),
   },
+  labs: {
+    loadForUser: vi.fn(async () => ({
+      documents: [],
+      drafts: [],
+      results: [],
+      interpretationRuns: [],
+    })),
+  },
   coach: {
     loadForUser: vi.fn(async () => []),
   },
@@ -95,7 +103,7 @@ const createConvergenceStore = (existing: unknown = null) => ({
 });
 
 describe('data-access export generation runtime composition', () => {
-  it('builds all seven candidate projection loaders from owner-scoped sources', async () => {
+  it('builds all eight candidate projection loaders from owner-scoped sources', async () => {
     const sources = createProjectionSources();
     const loaders = createDataAccessExportProjectionLoaders(sources);
 
