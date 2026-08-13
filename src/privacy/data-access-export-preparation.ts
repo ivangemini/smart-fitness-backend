@@ -208,7 +208,12 @@ export const DATA_ACCESS_EXPORT_TABLE_POLICIES: readonly DataAccessExportTablePo
         ['internal_revision_metadata', 'provider_cache_internals'],
       ),
     ),
-    ...['lab_documents', 'lab_result_drafts', 'lab_results'].map((table) =>
+    ...[
+      'lab_documents',
+      'lab_result_drafts',
+      'lab_results',
+      'lab_interpretation_runs',
+    ].map((table) =>
       tablePolicy(
         table,
         'private_laboratory_data',
