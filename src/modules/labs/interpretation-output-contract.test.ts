@@ -67,6 +67,23 @@ describe('interpretation output contract', () => {
     expect(validateLabInterpretationOutput(validOutput(), context)).toEqual(validOutput());
   });
 
+  it('rejects malformed runtime output without leaking TypeError', () => {
+    expect(() => validateLabInterpretationOutput({ version: 1, provider: 'x' }, context)).toThrow(
+      LabInterpretationOutputContractError,
+    );
+    expect(() =>
+      validateLabInterpretationOutput(
+        {
+          version: 1,
+          provider: 'x',
+          model: 'y',
+          findings: [{ kind: 'trend_context', markerIds: null }],
+        },
+        context,
+      ),
+    ).toThrow(LabInterpretationOutputContractError);
+  });
+
   it('rejects document references outside input context', () => {
     const output = validOutput();
     output.findings[0]!.sourceDocumentIds = ['foreign'];
