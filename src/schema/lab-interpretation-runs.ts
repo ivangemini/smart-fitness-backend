@@ -18,7 +18,7 @@ export const labInterpretationRuns = pgTable(
     model: varchar('model', { length: 160 }),
     findingCount: integer('finding_count'),
     inputMarkerCount: integer('input_marker_count').notNull(),
-    previousDocumentId: uuid('previous_document_id').references(() => labDocuments.id, { onDelete: 'set null' }),
+    previousDocumentId: uuid('previous_document_id'),
     latencyMs: integer('latency_ms'),
     inputTokens: integer('input_tokens'),
     outputTokens: integer('output_tokens'),
@@ -32,6 +32,11 @@ export const labInterpretationRuns = pgTable(
       columns: [table.documentId, table.userId],
       foreignColumns: [labDocuments.id, labDocuments.userId],
     }).onDelete('cascade'),
+    foreignKey({
+      name: 'lab_interpretation_runs_previous_document_owner_fk',
+      columns: [table.previousDocumentId, table.userId],
+      foreignColumns: [labDocuments.id, labDocuments.userId],
+    }).onDelete('set null'),
     index('lab_interpretation_runs_owner_document_created_idx').on(
       table.userId,
       table.documentId,
@@ -46,6 +51,10 @@ export const labInterpretationRuns = pgTable(
     check('lab_interpretation_runs_input_marker_count_check', sql`${table.inputMarkerCount} between 1 and 200`),
     check('lab_interpretation_runs_latency_check', sql`${table.latencyMs} is null or ${table.latencyMs} >= 0`),
     check('lab_interpretation_runs_token_check', sql`(${table.inputTokens} is null or ${table.inputTokens} >= 0) and (${table.outputTokens} is null or ${table.outputTokens} >= 0)`),
+    check(
+      'lab_interpretation_runs_completion_check',
+      sql`(${table.status} = 'started' and ${table.completedAt} is null) or (${table.status} <> 'started' and ${table.completedAt} is not null)`,
+    ),
   ],
 );
 
