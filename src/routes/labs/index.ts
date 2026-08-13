@@ -25,6 +25,7 @@ import { toLabDocumentDto, toLabDraftDto, toLabResultDto } from './mappers.js';
 
 export type RegisterLabRoutesOptions = {
   objectStorageProvider?: PrivateObjectStorageProvider;
+  processingAvailable?: boolean;
 };
 
 type RequestWithDb = { db: Database };
@@ -75,6 +76,20 @@ export const registerLabRoutes = (
   app: FastifyInstance,
   options: RegisterLabRoutesOptions = {},
 ): void => {
+  const uploadConfigured = Boolean(options.objectStorageProvider);
+  const processingAvailable = options.processingAvailable === true;
+  const importAvailable = uploadConfigured && processingAvailable;
+
+  app.get('/v1/labs/capabilities', { preHandler: requireAuth }, async (request) => {
+    requireUserId(request);
+    return {
+      uploadConfigured,
+      processingAvailable,
+      importAvailable,
+      reviewRequired: true,
+    };
+  });
+
   app.get('/v1/labs/documents', { preHandler: requireAuth }, async (request) => {
     const userId = requireUserId(request);
     const repositories = createRepositoryLayer(getDb(request.server));
@@ -86,16 +101,47 @@ export const registerLabRoutes = (
     }
   });
 
+  app.get('/v1/labs/markers', { preHandler: requireAuth }, async (request) => {
+    const userId = requireUserId(request);
+    const { limit } = labMarkerHistoryQuerySchema.parse(request.query);
+    const repositories = createRepositoryLayer(getDb(request.server));
+    try {
+      const results = await repositories.labReads.listLatestMarkers(userId, limit);
+      return { markers: results.map(toLabResultDto) };
+    } catch (error) {
+      return rethrowLabError(error);
+    }
+  });
+
+  app.get(
+    '/v1/labs/documents/:documentId/results',
+    { preHandler: requireAuth },
+    async (request) => {
+      const userId = requireUserId(request);
+      const { documentId } = labDocumentParamsSchema.parse(request.params);
+      const repositories = createRepositoryLayer(getDb(request.server));
+      try {
+        const results = await repositories.labReads.listDocumentResults({
+          userId,
+          documentId,
+        });
+        return { results: results.map(toLabResultDto) };
+      } catch (error) {
+        return rethrowLabError(error);
+      }
+    },
+  );
+
   app.post(
     '/v1/labs/documents/uploads',
     { preHandler: requireAuth },
     async (request, reply) => {
       const userId = requireUserId(request);
-      if (!options.objectStorageProvider) {
+      if (!importAvailable || !options.objectStorageProvider) {
         throw new AppError(
           503,
-          'LAB_DOCUMENT_UPLOAD_UNAVAILABLE',
-          'Lab document upload is not configured',
+          'LAB_DOCUMENT_IMPORT_UNAVAILABLE',
+          'Lab document import is not configured',
         );
       }
       const body = createLabDocumentUploadBodySchema.parse(request.body);
@@ -121,11 +167,11 @@ export const registerLabRoutes = (
     { preHandler: requireAuth },
     async (request) => {
       const userId = requireUserId(request);
-      if (!options.objectStorageProvider) {
+      if (!importAvailable || !options.objectStorageProvider) {
         throw new AppError(
           503,
-          'LAB_DOCUMENT_UPLOAD_UNAVAILABLE',
-          'Lab document upload is not configured',
+          'LAB_DOCUMENT_IMPORT_UNAVAILABLE',
+          'Lab document import is not configured',
         );
       }
       const { documentId } = labDocumentParamsSchema.parse(request.params);
@@ -238,7 +284,7 @@ export const registerLabRoutes = (
       const { limit } = labMarkerHistoryQuerySchema.parse(request.query);
       const repositories = createRepositoryLayer(getDb(request.server));
       try {
-        const results = await repositories.labs.listConfirmedMarkerHistory({
+        const results = await repositories.labReads.listMarkerHistory({
           userId,
           markerId,
           limit,
