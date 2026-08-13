@@ -10,6 +10,8 @@ import type { LabRepository } from '../../repositories/lab-repository.js';
 import type { LabResultRow } from '../../schema/labs.js';
 import type { LabPanelComparisonService } from './lab-panel-comparison-service.js';
 
+const MAX_INTERPRETATION_RESULTS_PER_PANEL = 200;
+
 export class LabInterpretationContextServiceError extends Error {
   constructor(
     readonly code: 'LAB_INTERPRETATION_NOT_AVAILABLE',
@@ -38,6 +40,16 @@ const toFact = (row: LabResultRow): LabInterpretationResultFact => ({
 
 const comparisonFacts = (items: readonly LabPanelComparisonItem[]) =>
   items.map((item) => ({ markerId: item.markerId, state: item.state }));
+
+const requireBoundedResults = (rows: LabResultRow[]): LabResultRow[] => {
+  if (rows.length === 0 || rows.length > MAX_INTERPRETATION_RESULTS_PER_PANEL) {
+    throw new LabInterpretationContextServiceError(
+      'LAB_INTERPRETATION_NOT_AVAILABLE',
+      'Lab interpretation context is empty or exceeds the supported result limit',
+    );
+  }
+  return rows;
+};
 
 export class LabInterpretationContextService {
   constructor(
@@ -84,10 +96,13 @@ export class LabInterpretationContextService {
           right.collectedAt!.getTime() - left.collectedAt!.getTime(),
       )[0] ?? null;
 
-    const currentResults = await this.dependencies.reads.listDocumentResults({
-      userId: input.userId,
-      documentId: current.id,
-    });
+    const currentResults = requireBoundedResults(
+      await this.dependencies.reads.listDocumentResults({
+        userId: input.userId,
+        documentId: current.id,
+        limit: MAX_INTERPRETATION_RESULTS_PER_PANEL + 1,
+      }),
+    );
 
     if (!previous) {
       return {
@@ -109,10 +124,11 @@ export class LabInterpretationContextService {
       };
     }
 
-    const [previousResults, comparison] = await Promise.all([
+    const [previousResultsRaw, comparison] = await Promise.all([
       this.dependencies.reads.listDocumentResults({
         userId: input.userId,
         documentId: previous.id,
+        limit: MAX_INTERPRETATION_RESULTS_PER_PANEL + 1,
       }),
       this.dependencies.comparison.compare({
         userId: input.userId,
@@ -120,6 +136,7 @@ export class LabInterpretationContextService {
         currentDocumentId: current.id,
       }),
     ]);
+    const previousResults = requireBoundedResults(previousResultsRaw);
 
     return {
       version: LAB_INTERPRETATION_CONTEXT_VERSION,
