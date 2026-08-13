@@ -94,6 +94,7 @@ export class LabInterpretationContextService {
         version: LAB_INTERPRETATION_CONTEXT_VERSION,
         scope: 'confirmed_structured_facts_only',
         current: {
+          documentId: current.id,
           collectedAt: current.collectedAt.toISOString(),
           results: currentResults.map(toFact),
         },
@@ -124,10 +125,12 @@ export class LabInterpretationContextService {
       version: LAB_INTERPRETATION_CONTEXT_VERSION,
       scope: 'confirmed_structured_facts_only',
       current: {
+        documentId: current.id,
         collectedAt: current.collectedAt.toISOString(),
         results: currentResults.map(toFact),
       },
       previous: {
+        documentId: previous.id,
         collectedAt: previous.collectedAt!.toISOString(),
         results: previousResults.map(toFact),
       },
