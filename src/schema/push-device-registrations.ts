@@ -1,4 +1,3 @@
-import { sql } from 'drizzle-orm';
 import {
   index,
   pgTable,
@@ -43,9 +42,10 @@ export const pushDeviceRegistrations = pgTable(
       table.userId,
       table.deviceId,
     ),
-    uniqueIndex('push_device_registrations_provider_token_unique')
-      .on(table.provider, table.token)
-      .where(sql`${table.invalidatedAt} is null`),
+    uniqueIndex('push_device_registrations_provider_token_unique').on(
+      table.provider,
+      table.token,
+    ),
     index('push_device_registrations_user_active_idx').on(
       table.userId,
       table.invalidatedAt,
