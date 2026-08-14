@@ -29,34 +29,46 @@ export function createPushDeviceRegistrationStore(
   return {
     async upsert(input) {
       const registration = validatePushDeviceRegistration(input);
-      const [row] = await db
-        .insert(pushDeviceRegistrations)
-        .values({
-          userId: registration.userId,
-          deviceId: registration.deviceId,
-          platform: registration.platform,
-          provider: registration.provider,
-          token: registration.token,
-          invalidatedAt: null,
-          updatedAt: new Date(),
-        })
-        .onConflictDoUpdate({
-          target: [
-            pushDeviceRegistrations.userId,
-            pushDeviceRegistrations.deviceId,
-          ],
-          set: {
+
+      return db.transaction(async (tx) => {
+        await tx
+          .delete(pushDeviceRegistrations)
+          .where(
+            and(
+              eq(pushDeviceRegistrations.provider, registration.provider),
+              eq(pushDeviceRegistrations.token, registration.token),
+            ),
+          );
+
+        const [row] = await tx
+          .insert(pushDeviceRegistrations)
+          .values({
+            userId: registration.userId,
+            deviceId: registration.deviceId,
             platform: registration.platform,
             provider: registration.provider,
             token: registration.token,
             invalidatedAt: null,
             updatedAt: new Date(),
-          },
-        })
-        .returning();
+          })
+          .onConflictDoUpdate({
+            target: [
+              pushDeviceRegistrations.userId,
+              pushDeviceRegistrations.deviceId,
+            ],
+            set: {
+              platform: registration.platform,
+              provider: registration.provider,
+              token: registration.token,
+              invalidatedAt: null,
+              updatedAt: new Date(),
+            },
+          })
+          .returning();
 
-      if (!row) throw new Error('push_registration_upsert_failed');
-      return toDomain(row);
+        if (!row) throw new Error('push_registration_upsert_failed');
+        return toDomain(row);
+      });
     },
 
     async listActiveForUser(userId) {
