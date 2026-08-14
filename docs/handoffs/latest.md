@@ -1,128 +1,153 @@
 # Latest Handoff
 
-Updated: 2026-08-13
+Updated: 2026-08-14
+
+Exact Git history, source, migrations and tests override this handoff if it becomes stale.
 
 ## Checkpoint
 
-- Backend repo: `ivangemini/smart-fitness-backend`.
-- Stories S9-F baseline on `main`: PR #228, merge `e23fd62c31c3067c96898138efa2bbf60f2b1d0a`.
-- Stories S10 backend implementation is carried by PR #229. Git history is authoritative for whether #229 is still open or has merged.
-- S10-A through S10-E are implemented as server-authoritative Social state; they do not enter private revisioned `AppState` sync.
-- Routine backend CI remains on `[self-hosted, linux, x64, hermes-backend-ci]`; mobile CI remains separately registered on `[self-hosted, linux, x64, hermes-mobile-ci]`.
-- Git history, exact source, migrations and tests override stale handoff prose.
+Repository: `ivangemini/smart-fitness-backend`.
 
-No deployment, production migration execution, provider/environment activation, credentials, real production object operations, worker scheduling, route activation, OTA/EAS/native release work, push-provider activation, or production activation was performed by S10 source work.
+Latest runtime/source merge before this documentation synchronization: `404963da88939ab2913a5f8a72ae90a51f77459f` (#234). Documentation-only merges may advance `main` without changing that runtime/source baseline.
 
-## S10 backend continuation contract
+Recent merged Phase 14-adjacent backend source:
 
-### S10-A — viewers
+- Stories S10 #229;
+- Phase 12 Labs #230;
+- push delivery contracts #231;
+- persistent push registrations/API #232;
+- current-device logout cleanup #233;
+- remote-session/revoke-others cleanup #234.
 
-- Owner-only Story viewer identities come from authoritative Story views.
-- Non-owners receive no viewer list.
-- Self identity is excluded and block/moderation restrictions are applied.
-- Like/Reaction identity privacy remains unchanged.
+There are no open backend runtime/source PRs at this checkpoint before the docs synchronization PR.
 
-### S10-B — Close Friends / audience
+Prepared next branch:
 
-- Audience is exactly `following | close_friends`; omitted create audience defaults to `following` for rollout compatibility.
-- A Close Friends member must currently follow the Story owner.
-- Database authority ties membership to that follow edge.
-- Unfollow removes the invalid membership; block cleanup removes membership in both directions; re-follow does not resurrect it.
-- Feed/read authority remains server-side and fail-closed.
+- `feat/p14-push-delivery-outbox-worker`;
+- based exactly on runtime/source baseline `404963d`;
+- no additional commit yet;
+- no overlapping runtime/source PR exists.
 
-### S10-C — replies and moderation
+Routine backend CI remains on `[self-hosted, linux, x64, hermes-backend-ci]`.
 
-- Replies are non-owner, active-readable-Story interactions bounded to 1–1,000 characters.
-- Idempotency is author + Story + key, with changed-content reuse rejected.
-- `story_reply` uses the reviewed Social text moderation boundary.
-- Reject/review/provider-unavailable outcomes create no reply or notification.
-- Access is checked before provider submission and revalidated inside the write transaction after moderation to close expiry/deletion/block/audience TOCTOU races.
-- A successful reply may create one bounded in-app `story_reply` notification to the Story owner.
-- Replies are not DMs or threaded chat.
+## Most recent runtime/source merge — #234
 
-Story publication moderation remains unified with existing Social safety:
+PR #234 completed push-registration cleanup for remote authenticated session revocation.
 
-- image attachment requires an approved managed `story_image`;
-- caption uses `story_caption`;
-- overlay uses `story_overlay_text`;
-- reply uses `story_reply`;
-- dangerous fitness/medical text is part of the moderation policy and has explicit S10 regression coverage.
+Final validated PR head:
 
-### S10-D — push seam
+`4145b7cad3e87ba53f87e413e76864ba79576a2c`
 
-- Push preference persistence exists, but delivery is deliberately unavailable: `deliveryProviderAvailable=false`, `effectiveEnabled=false`.
-- No APNs/FCM token, provider credential, native permission or delivery worker is activated.
+Squash merge runtime/source baseline:
 
-### S10-E — Archive / Highlights
+`404963da88939ab2913a5f8a72ae90a51f77459f`
 
-- Story expiry removes the Story from the active surface and archives owner state.
-- Ephemeral likes/reactions/replies/notifications are cleared on expiry.
-- Approved managed media is retained for owner Archive/Highlight use; ordinary retention cleanup does not remove approved delivery derivatives unless the asset later becomes `deleted`.
-- Explicit Story delete removes managed media and Highlight references.
-- Highlights and membership/order remain owner-only server state in S10.
+Exact-head evidence before merge:
 
-## Migration / schema
+- Backend CI: green;
+- Backend PostgreSQL CI: green;
+- review threads: 0.
 
-Migration `0049_social_stories_s10.sql` introduces the reviewed S10 authority:
+Behavior:
 
-- Story audience/archive fields;
-- Close Friends;
-- replies + idempotency;
-- Highlights + Highlight items;
-- Story push preference;
-- `story_reply` moderation/notification support;
-- follow-edge cleanup required by Close Friends.
+- owned remote session delete revokes that session and invalidates its device registration in one transaction;
+- revoke-others uses set-based session revocation and invalidates exactly the returned non-current device IDs;
+- current session/device remains active;
+- ownership-safe not-found/current-session rejection behavior is preserved.
 
-Do not execute migration `0049` in production without direct authorization.
+PostgreSQL diagnostic evidence deliberately uses independent native-key queries because legacy `sessions.device_id` and push registration `device_id` use different SQL types (`uuid` vs varchar/text). Do not reintroduce an invalid cross-schema join merely for diagnostics.
 
-## Privacy/export boundary
+## Push lifecycle baseline to preserve
 
-The complete Social owner export includes only bounded owner/requester data:
+### #232 registration boundary
 
-- own authored Story caption/overlay/audience/lifecycle timestamps;
-- owner Close Friends membership timestamps without member identity;
-- own reply body/timestamp without target Story/author identity;
-- own Highlight title/timestamps;
-- own Highlight membership position/add timestamp without internal Story/Highlight IDs;
-- own push preference with constant effective delivery false and no provider/token metadata.
+- owner/device persistent registration;
+- migration/journal/schema parity;
+- authenticated register/unregister routes;
+- platform/provider validation;
+- atomic token/account handoff;
+- no reusable credential in normal registration response;
+- technical inventory and export exclusion;
+- account-owned cleanup semantics.
 
-Received Social notifications remain excluded. New S10 audit rules must cover every registered candidate table exactly once and dedicated tests lock the S10 exclusions.
+### #233 current logout cleanup
 
-## Required merge evidence
+- current authenticated session revocation and current-device registration invalidation are server-owned and transactional;
+- unrelated account devices are not invalidated.
 
-Before backend S10 is merge-ready, the final exact head must pass:
+### #234 remote revocation cleanup
 
-1. Backend CI;
-2. Backend PostgreSQL CI;
-3. Account Deletion Receipt CI.
+- remote session delete + revoke-others converge session and registration eligibility;
+- current device survives revoke-others.
 
-The permanent PostgreSQL suite must continue to prove migration idempotency, Close Friends visibility/cleanup, owner-only viewers, reply moderation/idempotency/TOCTOU behavior, Archive/Highlight lifecycle, safe-disabled push preference, privacy export, account cascade and sync integrity.
+Online session cleanup is therefore source-complete. The unresolved privacy case is **offline local logout**, where no server transaction can run until reconnect/expiry/another reviewed convergence path.
 
-## Coordinated mobile boundary
+## Next bounded workstream — durable push outbox/delivery worker
 
-The mobile S10 package is in mobile PR #643. Its source includes:
+Implement on `feat/p14-push-delivery-outbox-worker`.
 
-- audience selector and Close Friends management;
-- cursor-paginated virtualized Close Friends, owner viewers/replies, and Archive surfaces;
-- Story reply retry identity;
-- strict `story_reply` Notification Center parsing/copy/routing;
-- Archive/Highlight create/delete/select and symmetric Story membership Add/Remove;
-- provider-unavailable push preference UI without fake delivery.
+Required architecture:
 
-Runtime rollout order, if later authorized, is backend first and mobile second because the S10 mobile create payload can include a strict audience field that the pre-S10 backend does not accept.
+- durable PostgreSQL outbox jobs;
+- per-device/registration delivery reference without unnecessary raw credential duplication;
+- atomic lease/claim semantics for concurrent workers;
+- bounded retry/backoff through the existing push retry policy;
+- provider send boundary injected as a dependency rather than activated credentials;
+- stale-worker protection through claim identity;
+- deterministic retry/terminal outcomes;
+- permanent invalid-token result may invalidate only the exact registration/token version used for that attempt;
+- delayed provider responses must never invalidate a newer credential registered after the attempt began;
+- migration/schema/privacy/account-deletion coverage for any new persistent table/state;
+- focused unit tests + PostgreSQL lifecycle evidence;
+- exact-head Backend CI and PostgreSQL CI before merge.
 
-## Remaining authorization gates
+Do not open an overlapping runtime/source PR while this bounded worker owns its schema/store/worker files.
 
-After source/CI completion, do not implicitly continue into deployment or richer product work. Still gated:
+## After the worker
 
-- backend deployment / production migration execution;
-- provider/storage/moderation environment validation;
-- real push delivery and native permissions;
-- physical-device/native release evidence;
-- video Stories, richer composition, DMs/threaded chat, public Highlights, ranking/analytics and advanced media;
-- native Steps/health activity;
-- deferred Coach product/material expansion.
+Next non-overlapping push packages are expected to be:
 
-## Prohibited implicit actions
+1. event/outbox enqueue composition for eligible notifications;
+2. concrete APNs/FCM adapter(s) behind the provider-neutral contract;
+3. permanent invalid-token/provider feedback integration;
+4. notification content/privacy/deep-link semantics;
+5. Story interaction external push composition;
+6. offline logout/reconnect convergence;
+7. provider/device/deployment evidence under explicit authorization.
 
-Do not deploy backend code, execute production migrations, activate providers/export runtime/push delivery, schedule workers, access production data, change credentials/DNS, perform real production object operations, publish OTA/EAS, run native build/install/release actions, or activate production without a direct request.
+Native permission UX and device credential acquisition/rotation remain mobile/native work and are not part of the backend worker PR.
+
+## Labs coordination
+
+Backend Labs #230 remains source-complete/provider-neutral. Mobile interpretation composition and confirmed-result presentation are now merged through mobile #654/#657.
+
+Do not add a duplicate backend interpretation layer. Future Labs backend work should be provider/runtime/deployment evidence or a concrete reproduced defect.
+
+## Stories coordination
+
+Stories S10 source is merged across repositories. Remaining work is runtime evidence plus bounded reproduced defects; preserve server-authoritative Social ownership/privacy.
+
+## Required validation
+
+Applicable exact-head backend gates:
+
+- Backend CI;
+- Backend PostgreSQL CI;
+- Account Deletion Receipt CI when persistent schema/privacy/account lifecycle changes trigger it.
+
+Documentation-only updates may be ignored by routine workflow path filters, but runtime/source merge status must never be inferred from Markdown alone.
+
+## Closed activation gates
+
+Without direct authorization, do not:
+
+- deploy backend code;
+- execute production migrations;
+- schedule/activate production workers;
+- activate APNs/FCM or configure/rotate provider credentials;
+- access/mutate production data;
+- perform destructive production cleanup;
+- change DNS;
+- publish OTA/EAS;
+- run native build/install/release actions;
+- activate production.
