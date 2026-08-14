@@ -1,7 +1,5 @@
 export type BackendDataOwnership =
-  | 'account_owned'
-  | 'mixed_policy_controlled'
-  | 'service_shared';
+  'account_owned' | 'mixed_policy_controlled' | 'service_shared';
 
 export type BackendDataTransmission =
   | 'authenticated_api'
@@ -226,7 +224,11 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
     ownership: 'account_owned',
     retention: 'Account lifetime or until relationship/profile changes.',
     deletion: 'Table-specific ownership cascades on account deletion.',
-    transmission: ['authenticated_api', 'public_social_api', 'provider_boundary'],
+    transmission: [
+      'authenticated_api',
+      'public_social_api',
+      'provider_boundary',
+    ],
     userControls:
       'Edit Social profile, follow/unfollow, approve/reject requests, block/unblock and delete the account.',
   },
@@ -258,7 +260,11 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
       'Stories leave the active surface after 24 hours and remain in owner Archive until explicit deletion; ephemeral Story interactions clear according to lifecycle policy while persistent owner-managed settings remain until change or account deletion.',
     deletion:
       'Story lifecycle cleanup, relationship/block cleanup and account deletion cascades apply according to ownership after required managed-object cleanup.',
-    transmission: ['authenticated_api', 'public_social_api', 'provider_boundary'],
+    transmission: [
+      'authenticated_api',
+      'public_social_api',
+      'provider_boundary',
+    ],
     userControls:
       'Create/delete Stories and posts, manage audience/Close Friends/viewers/replies/Archive/Highlights, store fail-closed push preference state, manage interactions and delete the account.',
   },
@@ -308,7 +314,11 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
       'Asset state carries explicit expiry/retention timestamps; bounded legal holds may delay cleanup and evidence retention remains policy-controlled.',
     deletion:
       'Asset/account cascades plus explicit object cleanup; legal holds block destructive cleanup only until authorized expiry.',
-    transmission: ['authenticated_api', 'provider_boundary', 'public_social_api'],
+    transmission: [
+      'authenticated_api',
+      'provider_boundary',
+      'public_social_api',
+    ],
     userControls:
       'Delete supported media/content, submit appeals and delete the account; evidence and active legal holds are not directly editable.',
     exceptionalRetention:
