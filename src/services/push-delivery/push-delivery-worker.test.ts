@@ -57,7 +57,7 @@ const makeStore = (
       markDelivered: vi.fn(async () => true),
       markRetryable: vi.fn(async () => true),
       markTerminal: vi.fn(async () => true),
-      resolveInvalidToken: vi.fn(async () => 'invalidated'),
+      resolveInvalidToken: vi.fn(async () => 'invalidated' as const),
     },
   };
 };
