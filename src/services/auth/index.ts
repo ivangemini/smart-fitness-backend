@@ -36,6 +36,14 @@ export type {
   LogoutDeviceInput,
   LogoutDeviceService,
 } from './logout-device-service.js';
+export { createSessionRevocationService } from './session-revocation-service.js';
+export type {
+  RevokeOtherSessionsInput,
+  RevokeRemoteSessionInput,
+  RevokedSessionDevice,
+  SessionRevocationService,
+  SessionRevocationServiceDependencies,
+} from './session-revocation-service.js';
 export {
   disabledPasswordResetDelivery,
   type PasswordResetDelivery,
