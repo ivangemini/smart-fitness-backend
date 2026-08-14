@@ -8,7 +8,7 @@ Exact Git history, source, migrations and tests override this handoff if it beco
 
 Repository: `ivangemini/smart-fitness-backend`.
 
-Current `main`: `404963da88939ab2913a5f8a72ae90a51f77459f`.
+Latest runtime/source merge before this documentation synchronization: `404963da88939ab2913a5f8a72ae90a51f77459f` (#234). Documentation-only merges may advance `main` without changing that runtime/source baseline.
 
 Recent merged Phase 14-adjacent backend source:
 
@@ -19,18 +19,18 @@ Recent merged Phase 14-adjacent backend source:
 - current-device logout cleanup #233;
 - remote-session/revoke-others cleanup #234.
 
-There are no open backend PRs at this checkpoint.
+There are no open backend runtime/source PRs at this checkpoint before the docs synchronization PR.
 
 Prepared next branch:
 
 - `feat/p14-push-delivery-outbox-worker`;
-- based exactly on backend `main` `404963d`;
+- based exactly on runtime/source baseline `404963d`;
 - no additional commit yet;
-- no overlapping PR exists.
+- no overlapping runtime/source PR exists.
 
 Routine backend CI remains on `[self-hosted, linux, x64, hermes-backend-ci]`.
 
-## Most recent merged work — #234
+## Most recent runtime/source merge — #234
 
 PR #234 completed push-registration cleanup for remote authenticated session revocation.
 
@@ -38,7 +38,7 @@ Final validated PR head:
 
 `4145b7cad3e87ba53f87e413e76864ba79576a2c`
 
-Merge:
+Squash merge runtime/source baseline:
 
 `404963da88939ab2913a5f8a72ae90a51f77459f`
 
@@ -101,7 +101,7 @@ Required architecture:
 - focused unit tests + PostgreSQL lifecycle evidence;
 - exact-head Backend CI and PostgreSQL CI before merge.
 
-Do not open an overlapping PR while this bounded worker owns its schema/store/worker files.
+Do not open an overlapping runtime/source PR while this bounded worker owns its schema/store/worker files.
 
 ## After the worker
 
