@@ -87,6 +87,19 @@ export const DATA_ACCESS_EXPORT_TABLE_POLICIES: readonly DataAccessExportTablePo
       ['security_control_material', 'internal_delivery_metadata'],
     ),
     tablePolicy(
+      'push_delivery_outbox',
+      'push_delivery_operations',
+      null,
+      'excluded_secret',
+      'none',
+      [
+        'duplicated_notification_content',
+        'internal_delivery_metadata',
+        'provider_message_ids',
+        'worker_claim_state',
+      ],
+    ),
+    tablePolicy(
       'account_deletion_receipts',
       'account_deletion_confirmation',
       null,
