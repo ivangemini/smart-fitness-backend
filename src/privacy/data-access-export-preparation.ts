@@ -79,6 +79,14 @@ export const DATA_ACCESS_EXPORT_TABLE_POLICIES: readonly DataAccessExportTablePo
       ['password_reset_token_hash', 'security_control_material'],
     ),
     tablePolicy(
+      'push_device_registrations',
+      'identity_and_authentication',
+      null,
+      'excluded_secret',
+      'none',
+      ['security_control_material', 'internal_delivery_metadata'],
+    ),
+    tablePolicy(
       'account_deletion_receipts',
       'account_deletion_confirmation',
       null,
