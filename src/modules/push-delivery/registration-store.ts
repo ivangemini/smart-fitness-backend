@@ -1,6 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 
-import type { Database } from '../../db/client.js';
+import type { RepositoryDb } from '../../db/repository.js';
 import { pushDeviceRegistrations } from '../../schema/push-device-registrations.js';
 import {
   validatePushDeviceRegistration,
@@ -24,7 +24,7 @@ const toDomain = (
 });
 
 export function createPushDeviceRegistrationStore(
-  db: Database,
+  db: RepositoryDb,
 ): PushDeviceRegistrationStore {
   return {
     async upsert(input) {

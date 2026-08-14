@@ -9,6 +9,7 @@ import { LabCleanupRepository } from '../../repositories/lab-cleanup-repository.
 import {
   createAccountDeletionReceiptService,
   createAuthService,
+  createLogoutDeviceService,
   createPasswordResetService,
   type AuthResult,
   type PasswordResetDelivery,
@@ -172,8 +173,11 @@ export const registerAuthRoutes = (
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
     }
 
-    const auth = createAuthService(getDb(request.server));
-    await auth.logout(request.auth.session.id);
+    await createLogoutDeviceService(getDb(request.server)).logout({
+      userId: request.auth.user.id,
+      deviceId: request.auth.device.id,
+      sessionId: request.auth.session.id,
+    });
     return { success: true };
   });
 
