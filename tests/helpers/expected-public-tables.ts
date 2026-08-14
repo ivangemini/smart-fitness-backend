@@ -25,6 +25,7 @@ export const EXPECTED_PUBLIC_TABLES = [
   'nutrition_library_items',
   'nutrition_targets',
   'password_reset_tokens',
+  'push_device_registrations',
   'recovery_check_ins',
   'sessions',
   'social_blocks',
