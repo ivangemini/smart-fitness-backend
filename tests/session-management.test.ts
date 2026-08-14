@@ -140,6 +140,27 @@ runSessionTests('session management', () => {
     expect(payload.sessions.map((item) => item.deviceName).sort()).toEqual(['iPad', 'iPhone']);
   });
 
+  it('does not list an expired non-current session as active', async () => {
+    const expired = await register('Old iPhone');
+    const current = await login('Current iPhone');
+
+    await pool?.query(
+      'update sessions set expires_at = $1 where id = $2;',
+      [new Date(Date.now() - 60_000), expired.session.id],
+    );
+
+    const response = await app().inject({
+      method: 'GET',
+      url: '/v1/auth/sessions',
+      headers: { authorization: `Bearer ${current.accessToken}` },
+    });
+
+    expect(response.statusCode).toBe(200);
+    const payload = response.json() as SessionList;
+    expect(payload.sessions.map((item) => item.id)).toEqual([current.session.id]);
+    expect(payload.sessions[0]?.isCurrent).toBe(true);
+  });
+
   it('revokes one owned non-current session without affecting the current session', async () => {
     const first = await register('iPhone');
     const second = await login('iPad');
