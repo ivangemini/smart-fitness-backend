@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
 import {
@@ -53,20 +53,32 @@ export class SessionRepository extends BaseRepository {
           id: assertNonEmptyString(input.id, 'id'),
           userId: assertNonEmptyString(input.userId, 'userId'),
           deviceId: assertNonEmptyString(input.deviceId, 'deviceId'),
-          refreshTokenHash: assertNonEmptyString(input.refreshTokenHash, 'refreshTokenHash'),
+          refreshTokenHash: assertNonEmptyString(
+            input.refreshTokenHash,
+            'refreshTokenHash',
+          ),
           expiresAt: input.expiresAt,
           revokedAt: null,
           updatedAt: new Date(),
         })
         .returning();
 
-      return this.requireRow(row, new ValidationRepositoryError('Failed to create session', { id: input.id }));
+      return this.requireRow(
+        row,
+        new ValidationRepositoryError('Failed to create session', {
+          id: input.id,
+        }),
+      );
     }, 'Failed to create session');
   }
 
   async getSession(sessionId: string): Promise<SessionRow | null> {
     return this.execute(async () => {
-      const [row] = await this.db.select().from(sessions).where(eq(sessions.id, sessionId)).limit(1);
+      const [row] = await this.db
+        .select()
+        .from(sessions)
+        .where(eq(sessions.id, sessionId))
+        .limit(1);
       return row ?? null;
     }, 'Failed to load session');
   }
@@ -95,6 +107,7 @@ export class SessionRepository extends BaseRepository {
               eq(sessions.userId, assertNonEmptyString(userId, 'userId')),
               isNull(sessions.deletedAt),
               isNull(sessions.revokedAt),
+              gt(sessions.expiresAt, new Date()),
             ),
           )
           .orderBy(desc(devices.lastSeenAt), desc(sessions.createdAt)),
@@ -102,14 +115,23 @@ export class SessionRepository extends BaseRepository {
     );
   }
 
-  async findByRefreshTokenHash(refreshTokenHash: string): Promise<SessionRow | null> {
+  async findByRefreshTokenHash(
+    refreshTokenHash: string,
+  ): Promise<SessionRow | null> {
     return this.execute(async () => {
-      const [row] = await this.db.select().from(sessions).where(eq(sessions.refreshTokenHash, refreshTokenHash)).limit(1);
+      const [row] = await this.db
+        .select()
+        .from(sessions)
+        .where(eq(sessions.refreshTokenHash, refreshTokenHash))
+        .limit(1);
       return row ?? null;
     }, 'Failed to load session by refresh token hash');
   }
 
-  async rotateRefreshToken(sessionId: string, input: RotateRefreshTokenInput): Promise<SessionRow> {
+  async rotateRefreshToken(
+    sessionId: string,
+    input: RotateRefreshTokenInput,
+  ): Promise<SessionRow> {
     return this.execute(async () => {
       const expectedRevision = this.asBigInt(input.expectedRevision);
       const current = await this.getSession(sessionId);
@@ -118,21 +140,35 @@ export class SessionRepository extends BaseRepository {
       }
 
       if (current.revokedAt || current.deletedAt) {
-        throw new UnauthorizedRepositoryError('Session has been revoked', { sessionId });
+        throw new UnauthorizedRepositoryError('Session has been revoked', {
+          sessionId,
+        });
       }
 
       const expectedRefreshTokenHash =
         input.expectedRefreshTokenHash === undefined
           ? undefined
-          : assertNonEmptyString(input.expectedRefreshTokenHash, 'expectedRefreshTokenHash');
+          : assertNonEmptyString(
+              input.expectedRefreshTokenHash,
+              'expectedRefreshTokenHash',
+            );
 
-      if (expectedRefreshTokenHash !== undefined && current.refreshTokenHash !== expectedRefreshTokenHash) {
-        throw new UnauthorizedRepositoryError('Refresh token has already been rotated', {
-          sessionId,
-        });
+      if (
+        expectedRefreshTokenHash !== undefined &&
+        current.refreshTokenHash !== expectedRefreshTokenHash
+      ) {
+        throw new UnauthorizedRepositoryError(
+          'Refresh token has already been rotated',
+          {
+            sessionId,
+          },
+        );
       }
 
-      if (expectedRevision !== undefined && current.revision !== expectedRevision) {
+      if (
+        expectedRevision !== undefined &&
+        current.revision !== expectedRevision
+      ) {
         throw new ConflictRepositoryError('Session revision conflict', {
           sessionId,
           expectedRevision: expectedRevision.toString(),
@@ -140,18 +176,27 @@ export class SessionRepository extends BaseRepository {
         });
       }
 
-      const conditions = [eq(sessions.id, sessionId), isNull(sessions.deletedAt), isNull(sessions.revokedAt)];
+      const conditions = [
+        eq(sessions.id, sessionId),
+        isNull(sessions.deletedAt),
+        isNull(sessions.revokedAt),
+      ];
       if (expectedRevision !== undefined) {
         conditions.push(eq(sessions.revision, expectedRevision));
       }
       if (expectedRefreshTokenHash !== undefined) {
-        conditions.push(eq(sessions.refreshTokenHash, expectedRefreshTokenHash));
+        conditions.push(
+          eq(sessions.refreshTokenHash, expectedRefreshTokenHash),
+        );
       }
 
       const [row] = await this.db
         .update(sessions)
         .set({
-          refreshTokenHash: assertNonEmptyString(input.refreshTokenHash, 'refreshTokenHash'),
+          refreshTokenHash: assertNonEmptyString(
+            input.refreshTokenHash,
+            'refreshTokenHash',
+          ),
           expiresAt: input.expiresAt,
           updatedAt: new Date(),
           revision: sql`${sessions.revision} + 1`,
@@ -162,7 +207,10 @@ export class SessionRepository extends BaseRepository {
       return this.requireRow(
         row,
         expectedRefreshTokenHash !== undefined
-          ? new UnauthorizedRepositoryError('Refresh token has already been rotated', { sessionId })
+          ? new UnauthorizedRepositoryError(
+              'Refresh token has already been rotated',
+              { sessionId },
+            )
           : expectedRevision !== undefined
             ? new ConflictRepositoryError('Session revision conflict', {
                 sessionId,
@@ -173,7 +221,10 @@ export class SessionRepository extends BaseRepository {
     }, 'Failed to rotate refresh token');
   }
 
-  async revokeSession(sessionId: string, input: RevokeSessionInput = {}): Promise<SessionRow> {
+  async revokeSession(
+    sessionId: string,
+    input: RevokeSessionInput = {},
+  ): Promise<SessionRow> {
     return this.execute(async () => {
       const expectedRevision = this.asBigInt(input.expectedRevision);
       const current = await this.getSession(sessionId);
@@ -185,7 +236,10 @@ export class SessionRepository extends BaseRepository {
         return current;
       }
 
-      if (expectedRevision !== undefined && current.revision !== expectedRevision) {
+      if (
+        expectedRevision !== undefined &&
+        current.revision !== expectedRevision
+      ) {
         throw new ConflictRepositoryError('Session revision conflict', {
           sessionId,
           expectedRevision: expectedRevision.toString(),
@@ -193,7 +247,11 @@ export class SessionRepository extends BaseRepository {
         });
       }
 
-      const conditions = [eq(sessions.id, sessionId), isNull(sessions.deletedAt), isNull(sessions.revokedAt)];
+      const conditions = [
+        eq(sessions.id, sessionId),
+        isNull(sessions.deletedAt),
+        isNull(sessions.revokedAt),
+      ];
       if (expectedRevision !== undefined) {
         conditions.push(eq(sessions.revision, expectedRevision));
       }
@@ -229,14 +287,23 @@ export class SessionRepository extends BaseRepository {
           updatedAt: new Date(),
           revision: sql`${sessions.revision} + 1`,
         })
-        .where(and(eq(sessions.userId, userId), isNull(sessions.deletedAt), isNull(sessions.revokedAt)))
+        .where(
+          and(
+            eq(sessions.userId, userId),
+            isNull(sessions.deletedAt),
+            isNull(sessions.revokedAt),
+          ),
+        )
         .returning({ id: sessions.id });
 
       return rows.length;
     }, 'Failed to revoke all sessions');
   }
 
-  async revokeOtherSessions(userId: string, currentSessionId: string): Promise<number> {
+  async revokeOtherSessions(
+    userId: string,
+    currentSessionId: string,
+  ): Promise<number> {
     return this.execute(async () => {
       const rows = await this.db
         .update(sessions)
@@ -248,7 +315,10 @@ export class SessionRepository extends BaseRepository {
         .where(
           and(
             eq(sessions.userId, assertNonEmptyString(userId, 'userId')),
-            ne(sessions.id, assertNonEmptyString(currentSessionId, 'currentSessionId')),
+            ne(
+              sessions.id,
+              assertNonEmptyString(currentSessionId, 'currentSessionId'),
+            ),
             isNull(sessions.deletedAt),
             isNull(sessions.revokedAt),
           ),

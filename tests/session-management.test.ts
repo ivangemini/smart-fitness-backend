@@ -14,8 +14,10 @@ const adminDatabaseUrl = baseDatabaseUrl ? new URL(baseDatabaseUrl) : null;
 if (databaseUrl) databaseUrl.pathname = `/${databaseName}`;
 if (adminDatabaseUrl) adminDatabaseUrl.pathname = '/postgres';
 
-process.env.AUTH_ACCESS_TOKEN_SECRET = 'test-access-secret-00000000000000000000000000000001';
-process.env.AUTH_REFRESH_TOKEN_SECRET = 'test-refresh-secret-00000000000000000000000000000002';
+process.env.AUTH_ACCESS_TOKEN_SECRET =
+  'test-access-secret-00000000000000000000000000000001';
+process.env.AUTH_REFRESH_TOKEN_SECRET =
+  'test-refresh-secret-00000000000000000000000000000002';
 process.env.AUTH_ACCESS_TOKEN_TTL_SECONDS = '900';
 process.env.AUTH_REFRESH_TOKEN_TTL_SECONDS = '3600';
 process.env.AUTH_ISSUER = 'smart-fitness-backend';
@@ -62,8 +64,11 @@ runSessionTests('session management', () => {
       'select exists (select 1 from pg_database where datname = $1) as exists;',
       [databaseName],
     );
-    if (!rows[0]?.exists) await adminPool.query(`create database ${databaseName};`);
-    await pool.query('drop schema if exists public cascade; create schema public;');
+    if (!rows[0]?.exists)
+      await adminPool.query(`create database ${databaseName};`);
+    await pool.query(
+      'drop schema if exists public cascade; create schema public;',
+    );
     execSync('npm run db:migrate', {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_URL: databaseUrl.toString() },
@@ -135,9 +140,39 @@ runSessionTests('session management', () => {
     expect(response.statusCode).toBe(200);
     const payload = response.json() as SessionList;
     expect(payload.sessions).toHaveLength(2);
-    expect(payload.sessions.find((item) => item.id === second.session.id)?.isCurrent).toBe(true);
-    expect(payload.sessions.find((item) => item.id === first.session.id)?.isCurrent).toBe(false);
-    expect(payload.sessions.map((item) => item.deviceName).sort()).toEqual(['iPad', 'iPhone']);
+    expect(
+      payload.sessions.find((item) => item.id === second.session.id)?.isCurrent,
+    ).toBe(true);
+    expect(
+      payload.sessions.find((item) => item.id === first.session.id)?.isCurrent,
+    ).toBe(false);
+    expect(payload.sessions.map((item) => item.deviceName).sort()).toEqual([
+      'iPad',
+      'iPhone',
+    ]);
+  });
+
+  it('does not list an expired non-current session as active', async () => {
+    const expired = await register('Old iPhone');
+    const current = await login('Current iPhone');
+
+    await pool?.query('update sessions set expires_at = $1 where id = $2;', [
+      new Date(Date.now() - 60_000),
+      expired.session.id,
+    ]);
+
+    const response = await app().inject({
+      method: 'GET',
+      url: '/v1/auth/sessions',
+      headers: { authorization: `Bearer ${current.accessToken}` },
+    });
+
+    expect(response.statusCode).toBe(200);
+    const payload = response.json() as SessionList;
+    expect(payload.sessions.map((item) => item.id)).toEqual([
+      current.session.id,
+    ]);
+    expect(payload.sessions[0]?.isCurrent).toBe(true);
   });
 
   it('revokes one owned non-current session without affecting the current session', async () => {
