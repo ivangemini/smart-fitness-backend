@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 
 import { BaseRepository } from './base.js';
 import {
@@ -95,6 +95,7 @@ export class SessionRepository extends BaseRepository {
               eq(sessions.userId, assertNonEmptyString(userId, 'userId')),
               isNull(sessions.deletedAt),
               isNull(sessions.revokedAt),
+              gt(sessions.expiresAt, new Date()),
             ),
           )
           .orderBy(desc(devices.lastSeenAt), desc(sessions.createdAt)),
