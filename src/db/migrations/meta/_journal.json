@@ -365,6 +365,13 @@
       "when": 1786644000000,
       "tag": "0051_push_device_registrations",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1786707000000,
+      "tag": "0052_push_delivery_outbox",
+      "breakpoints": true
     }
   ]
 }
