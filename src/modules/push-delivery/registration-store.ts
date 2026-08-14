@@ -10,6 +10,10 @@ import {
 export type PushDeviceRegistrationStore = {
   upsert(input: PushDeviceRegistration): Promise<PushDeviceRegistration>;
   listActiveForUser(userId: string): Promise<PushDeviceRegistration[]>;
+  getActiveForDevice(
+    userId: string,
+    deviceId: string,
+  ): Promise<PushDeviceRegistration | null>;
   invalidate(userId: string, deviceId: string): Promise<boolean>;
 };
 
@@ -82,6 +86,21 @@ export function createPushDeviceRegistrationStore(
           ),
         );
       return rows.map(toDomain);
+    },
+
+    async getActiveForDevice(userId, deviceId) {
+      const [row] = await db
+        .select()
+        .from(pushDeviceRegistrations)
+        .where(
+          and(
+            eq(pushDeviceRegistrations.userId, userId),
+            eq(pushDeviceRegistrations.deviceId, deviceId),
+            isNull(pushDeviceRegistrations.invalidatedAt),
+          ),
+        )
+        .limit(1);
+      return row ? toDomain(row) : null;
     },
 
     async invalidate(userId, deviceId) {
