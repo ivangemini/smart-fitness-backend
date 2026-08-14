@@ -4,7 +4,9 @@ import type {
   PushDeliveryTransport,
   PushDeviceRegistration,
 } from '../../modules/push-delivery/contracts.js';
-import type { PushDeliveryClaim } from '../../repositories/push-delivery-outbox-repository.js';
+import type {
+  PushDeliveryClaim,
+} from '../../repositories/push-delivery-outbox-repository.js';
 import {
   PushDeliveryWorker,
   type PushDeliveryRegistrationStore,
@@ -13,7 +15,9 @@ import {
 
 const baseTime = new Date('2026-08-14T12:00:00.000Z');
 
-const candidate = (overrides: Partial<PushDeliveryClaim> = {}): PushDeliveryClaim => ({
+const candidate = (
+  overrides: Partial<PushDeliveryClaim> = {},
+): PushDeliveryClaim => ({
   id: '00000000-0000-4000-8000-000000000001',
   userId: '00000000-0000-4000-8000-000000000002',
   deviceId: 'device-1',
@@ -101,7 +105,12 @@ describe('PushDeliveryWorker', () => {
       transport,
     ).runOnce();
 
-    expect(result).toEqual({ candidates: 1, claimed: 1, finalized: 1, stale: 0 });
+    expect(result).toEqual({
+      candidates: 1,
+      claimed: 1,
+      finalized: 1,
+      stale: 0,
+    });
     expect(store.markDelivered).toHaveBeenCalledWith(
       expect.objectContaining({
         jobId: candidate().id,
@@ -194,7 +203,12 @@ describe('PushDeliveryWorker', () => {
       makeTransport(send),
     ).runOnce();
 
-    expect(result).toEqual({ candidates: 1, claimed: 0, finalized: 0, stale: 1 });
+    expect(result).toEqual({
+      candidates: 1,
+      claimed: 0,
+      finalized: 0,
+      stale: 1,
+    });
     expect(send).not.toHaveBeenCalled();
   });
 
