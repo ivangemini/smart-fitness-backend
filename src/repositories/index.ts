@@ -58,6 +58,13 @@ export type {
   DeleteNutritionTargetInput,
   UpsertNutritionTargetInput,
 } from './nutrition-target-repository.js';
+export { PushDeliveryOutboxRepository } from './push-delivery-outbox-repository.js';
+export type {
+  ClaimPushDeliveryInput,
+  EnqueuePushDeliveryInput,
+  PushDeliveryClaim,
+  PushDeliveryInvalidTokenResolution,
+} from './push-delivery-outbox-repository.js';
 export { RecoveryCheckInRepository } from './recovery-check-in-repository.js';
 export type {
   DeleteRecoveryCheckInInput,
