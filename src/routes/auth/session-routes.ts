@@ -3,8 +3,9 @@ import { z } from 'zod';
 
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
-import { createRepositoryLayer } from '../../repositories/index.js';
 import { requireAuth } from '../../plugins/auth.js';
+import { createRepositoryLayer } from '../../repositories/index.js';
+import { createSessionRevocationService } from '../../services/auth/index.js';
 
 type RequestWithDb = { db: Database };
 
@@ -30,9 +31,9 @@ const requireRequestAuth = (request: {
 export const registerSessionRoutes = (app: FastifyInstance): void => {
   app.get('/v1/auth/sessions', { preHandler: requireAuth }, async (request) => {
     const auth = requireRequestAuth(request);
-    const records = await createRepositoryLayer(getDb(request.server)).sessions.listActiveForUser(
-      auth.user.id,
-    );
+    const records = await createRepositoryLayer(
+      getDb(request.server),
+    ).sessions.listActiveForUser(auth.user.id);
 
     return {
       sessions: records.map((record) => ({
@@ -63,13 +64,12 @@ export const registerSessionRoutes = (app: FastifyInstance): void => {
         );
       }
 
-      const repository = createRepositoryLayer(getDb(request.server)).sessions;
-      const target = await repository.getSession(sessionId);
-      if (!target || target.userId !== auth.user.id || target.deletedAt) {
-        throw new AppError(404, 'AUTH_SESSION_NOT_FOUND', 'Session not found');
-      }
-
-      await repository.revokeSession(sessionId);
+      await createSessionRevocationService(getDb(request.server)).revokeSession(
+        {
+          userId: auth.user.id,
+          sessionId,
+        },
+      );
       return { success: true };
     },
   );
@@ -79,9 +79,12 @@ export const registerSessionRoutes = (app: FastifyInstance): void => {
     { preHandler: requireAuth },
     async (request) => {
       const auth = requireRequestAuth(request);
-      const revokedCount = await createRepositoryLayer(
+      const revokedCount = await createSessionRevocationService(
         getDb(request.server),
-      ).sessions.revokeOtherSessions(auth.user.id, auth.session.id);
+      ).revokeOtherSessions({
+        userId: auth.user.id,
+        currentSessionId: auth.session.id,
+      });
       return { success: true, revokedCount };
     },
   );
