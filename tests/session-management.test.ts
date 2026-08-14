@@ -144,6 +144,7 @@ runSessionTests('session management', () => {
 
     expect(response.statusCode).toBe(200);
     const payload = response.json() as SessionList;
+    expect(payload.sessions).toHaveLength(2);
     expect(
       payload.sessions.find((item) => item.id === second.session.id)?.isCurrent,
     ).toBe(true);
