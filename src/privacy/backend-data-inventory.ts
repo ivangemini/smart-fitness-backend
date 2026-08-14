@@ -46,6 +46,23 @@ export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
       'Profile update, password change/reset, sign-out, session management, supported device notification registration/invalidation and authenticated account deletion. External push delivery remains separately gated.',
   },
   {
+    id: 'push_delivery_operations',
+    tables: ['push_delivery_outbox'],
+    category: 'notification_delivery_operations',
+    contains:
+      'Owner and device identifiers, bounded notification title/body/destination, idempotency identity, retry/lease state, provider message identifier and bounded terminal error code. Raw APNs/FCM delivery credentials and raw provider responses are not stored in the outbox.',
+    purpose:
+      'Durable idempotent per-device notification delivery with claim fencing, bounded retries and restart-safe provider-neutral worker state.',
+    ownership: 'account_owned',
+    retention:
+      'Account-owned operational state until account deletion or a separately reviewed post-terminal cleanup policy. No production cleanup scheduler is activated by source completion.',
+    deletion:
+      'Rows cascade with account deletion. Future bounded terminal-row cleanup may shorten retention only under a reviewed operational policy.',
+    transmission: ['internal_only', 'provider_boundary'],
+    userControls:
+      'Delivery state follows authenticated notification eligibility and device registration controls; account deletion removes the durable outbox. Provider delivery remains separately gated.',
+  },
+  {
     id: 'account_deletion_confirmation',
     tables: ['account_deletion_receipts'],
     category: 'account_deletion_confirmation',

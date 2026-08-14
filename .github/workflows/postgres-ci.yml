@@ -127,6 +127,12 @@ jobs:
           tests/push-session-revocation-lifecycle-postgres.test.ts
           --maxWorkers=1 --no-file-parallelism
 
+      - name: Validate push delivery outbox lifecycle against PostgreSQL
+        run: >-
+          npx vitest run
+          tests/push-delivery-outbox-postgres.test.ts
+          --maxWorkers=1 --no-file-parallelism
+
       - name: Validate social API against PostgreSQL
         run: >-
           npx vitest run

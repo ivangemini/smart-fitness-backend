@@ -6,6 +6,7 @@ export * from './data-access-export-delivery.js';
 export * from './users.js';
 export * from './devices.js';
 export * from './push-device-registrations.js';
+export * from './push-delivery-outbox.js';
 export * from './sessions.js';
 export * from './password-reset-tokens.js';
 export * from './labs.js';
@@ -68,6 +69,7 @@ import {
   labResultDrafts,
   labResults,
 } from './labs.js';
+import { pushDeliveryOutbox } from './push-delivery-outbox.js';
 import { pushDeviceRegistrations } from './push-device-registrations.js';
 import { sessions } from './sessions.js';
 import { passwordResetTokens } from './password-reset-tokens.js';
@@ -125,6 +127,7 @@ export const schema = {
   users,
   devices,
   pushDeviceRegistrations,
+  pushDeliveryOutbox,
   sessions,
   passwordResetTokens,
   labDocuments,

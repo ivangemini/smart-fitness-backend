@@ -14,6 +14,7 @@ import { MealTemplateRepository } from './meal-template-repository.js';
 import { NutritionContextRepository } from './nutrition-context-repository.js';
 import { NutritionLibraryItemRepository } from './nutrition-library-item-repository.js';
 import { NutritionTargetRepository } from './nutrition-target-repository.js';
+import { PushDeliveryOutboxRepository } from './push-delivery-outbox-repository.js';
 import { RecoveryCheckInRepository } from './recovery-check-in-repository.js';
 import { SessionRepository } from './session-repository.js';
 import { SocialContentModerationRunRepository } from './social-content-moderation-run-repository.js';
@@ -48,6 +49,7 @@ export class RepositoryLayer {
   readonly users: UserRepository;
   readonly devices: DeviceRepository;
   readonly sessions: SessionRepository;
+  readonly pushDeliveryOutbox: PushDeliveryOutboxRepository;
   readonly socialProfiles: SocialProfileRepository;
   readonly socialGraph: SocialGraphRepository;
   readonly socialContentModerationRuns: SocialContentModerationRunRepository;
@@ -93,6 +95,7 @@ export class RepositoryLayer {
     this.users = new UserRepository(db);
     this.devices = new DeviceRepository(db);
     this.sessions = new SessionRepository(db);
+    this.pushDeliveryOutbox = new PushDeliveryOutboxRepository(db);
     this.socialProfiles = new SocialProfileRepository(db);
     this.socialGraph = new SocialGraphRepository(db);
     this.socialContentModerationRuns = new SocialContentModerationRunRepository(
