@@ -26,9 +26,7 @@ export type ClaimPushDeliveryInput = {
 export type PushDeliveryClaim = typeof pushDeliveryOutbox.$inferSelect;
 
 export type PushDeliveryInvalidTokenResolution =
-  | 'invalidated'
-  | 'registration_rotated'
-  | 'stale_claim';
+  'invalidated' | 'registration_rotated' | 'stale_claim';
 
 const assertBoundedText = (
   value: string,
@@ -64,49 +62,43 @@ export class PushDeliveryOutboxRepository extends BaseRepository {
     assertEnqueueInput(input);
     const now = input.now ?? new Date();
 
-    return this.execute(
-      async () => {
-        const [created] = await this.db
-          .insert(pushDeliveryOutbox)
-          .values({
-            userId: input.message.userId,
-            deviceId: input.deviceId,
-            idempotencyKey: input.message.idempotencyKey,
-            title: input.message.title,
-            body: input.message.body,
-            destination: input.message.destination ?? null,
-            status: 'pending',
-            attemptCount: 0,
-            nextAttemptAt: now,
-            createdAt: now,
-            updatedAt: now,
-          })
-          .onConflictDoNothing()
-          .returning();
-        if (created) return created;
+    return this.execute(async () => {
+      const [created] = await this.db
+        .insert(pushDeliveryOutbox)
+        .values({
+          userId: input.message.userId,
+          deviceId: input.deviceId,
+          idempotencyKey: input.message.idempotencyKey,
+          title: input.message.title,
+          body: input.message.body,
+          destination: input.message.destination ?? null,
+          status: 'pending',
+          attemptCount: 0,
+          nextAttemptAt: now,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .onConflictDoNothing()
+        .returning();
+      if (created) return created;
 
-        const [existing] = await this.db
-          .select()
-          .from(pushDeliveryOutbox)
-          .where(
-            and(
-              eq(pushDeliveryOutbox.userId, input.message.userId),
-              eq(pushDeliveryOutbox.deviceId, input.deviceId),
-              eq(
-                pushDeliveryOutbox.idempotencyKey,
-                input.message.idempotencyKey,
-              ),
-            ),
-          )
-          .limit(1);
-        if (!existing) throw new Error('push_outbox_enqueue_failed');
-        if (!sameMessage(existing, input.message)) {
-          throw new Error('push_outbox_idempotency_conflict');
-        }
-        return existing;
-      },
-      'Failed to enqueue push delivery',
-    );
+      const [existing] = await this.db
+        .select()
+        .from(pushDeliveryOutbox)
+        .where(
+          and(
+            eq(pushDeliveryOutbox.userId, input.message.userId),
+            eq(pushDeliveryOutbox.deviceId, input.deviceId),
+            eq(pushDeliveryOutbox.idempotencyKey, input.message.idempotencyKey),
+          ),
+        )
+        .limit(1);
+      if (!existing) throw new Error('push_outbox_enqueue_failed');
+      if (!sameMessage(existing, input.message)) {
+        throw new Error('push_outbox_idempotency_conflict');
+      }
+      return existing;
+    }, 'Failed to enqueue push delivery');
   }
 
   async listClaimable(now: Date, limit = 25): Promise<PushDeliveryClaim[]> {
@@ -143,45 +135,44 @@ export class PushDeliveryOutboxRepository extends BaseRepository {
     );
   }
 
-  async claim(input: ClaimPushDeliveryInput): Promise<PushDeliveryClaim | null> {
+  async claim(
+    input: ClaimPushDeliveryInput,
+  ): Promise<PushDeliveryClaim | null> {
     if (input.leaseExpiresAt <= input.now) {
       throw new Error('invalid_push_outbox_lease');
     }
 
-    return this.execute(
-      async () => {
-        const [claimed] = await this.db
-          .update(pushDeliveryOutbox)
-          .set({
-            status: 'claimed',
-            claimToken: input.claimToken,
-            claimLeaseExpiresAt: input.leaseExpiresAt,
-            attemptCount: sql`${pushDeliveryOutbox.attemptCount} + 1`,
-            updatedAt: input.now,
-          })
-          .where(
-            and(
-              eq(pushDeliveryOutbox.id, input.jobId),
-              or(
-                and(
-                  or(
-                    eq(pushDeliveryOutbox.status, 'pending'),
-                    eq(pushDeliveryOutbox.status, 'retryable'),
-                  ),
-                  lte(pushDeliveryOutbox.nextAttemptAt, input.now),
+    return this.execute(async () => {
+      const [claimed] = await this.db
+        .update(pushDeliveryOutbox)
+        .set({
+          status: 'claimed',
+          claimToken: input.claimToken,
+          claimLeaseExpiresAt: input.leaseExpiresAt,
+          attemptCount: sql`${pushDeliveryOutbox.attemptCount} + 1`,
+          updatedAt: input.now,
+        })
+        .where(
+          and(
+            eq(pushDeliveryOutbox.id, input.jobId),
+            or(
+              and(
+                or(
+                  eq(pushDeliveryOutbox.status, 'pending'),
+                  eq(pushDeliveryOutbox.status, 'retryable'),
                 ),
-                and(
-                  eq(pushDeliveryOutbox.status, 'claimed'),
-                  lte(pushDeliveryOutbox.claimLeaseExpiresAt, input.now),
-                ),
+                lte(pushDeliveryOutbox.nextAttemptAt, input.now),
+              ),
+              and(
+                eq(pushDeliveryOutbox.status, 'claimed'),
+                lte(pushDeliveryOutbox.claimLeaseExpiresAt, input.now),
               ),
             ),
-          )
-          .returning();
-        return claimed ?? null;
-      },
-      'Failed to claim push delivery',
-    );
+          ),
+        )
+        .returning();
+      return claimed ?? null;
+    }, 'Failed to claim push delivery');
   }
 
   async markDelivered(input: {
@@ -346,22 +337,19 @@ export class PushDeliveryOutboxRepository extends BaseRepository {
     claimToken: string;
     set: Partial<typeof pushDeliveryOutbox.$inferInsert>;
   }): Promise<boolean> {
-    return this.execute(
-      async () => {
-        const rows = await this.db
-          .update(pushDeliveryOutbox)
-          .set(input.set)
-          .where(
-            and(
-              eq(pushDeliveryOutbox.id, input.jobId),
-              eq(pushDeliveryOutbox.status, 'claimed'),
-              eq(pushDeliveryOutbox.claimToken, input.claimToken),
-            ),
-          )
-          .returning({ id: pushDeliveryOutbox.id });
-        return rows.length > 0;
-      },
-      'Failed to finalize push delivery claim',
-    );
+    return this.execute(async () => {
+      const rows = await this.db
+        .update(pushDeliveryOutbox)
+        .set(input.set)
+        .where(
+          and(
+            eq(pushDeliveryOutbox.id, input.jobId),
+            eq(pushDeliveryOutbox.status, 'claimed'),
+            eq(pushDeliveryOutbox.claimToken, input.claimToken),
+          ),
+        )
+        .returning({ id: pushDeliveryOutbox.id });
+      return rows.length > 0;
+    }, 'Failed to finalize push delivery claim');
   }
 }

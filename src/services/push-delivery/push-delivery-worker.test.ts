@@ -4,9 +4,7 @@ import type {
   PushDeliveryTransport,
   PushDeviceRegistration,
 } from '../../modules/push-delivery/contracts.js';
-import type {
-  PushDeliveryClaim,
-} from '../../repositories/push-delivery-outbox-repository.js';
+import type { PushDeliveryClaim } from '../../repositories/push-delivery-outbox-repository.js';
 import {
   PushDeliveryWorker,
   type PushDeliveryRegistrationStore,
@@ -218,11 +216,7 @@ describe('PushDeliveryWorker', () => {
     store.claim = vi.fn(async () => exhausted);
     const send = vi.fn(async () => ({ status: 'delivered' as const }));
 
-    await makeWorker(
-      store,
-      makeRegistrations(),
-      makeTransport(send),
-    ).runOnce();
+    await makeWorker(store, makeRegistrations(), makeTransport(send)).runOnce();
 
     expect(send).not.toHaveBeenCalled();
     expect(store.markTerminal).toHaveBeenCalledWith(
