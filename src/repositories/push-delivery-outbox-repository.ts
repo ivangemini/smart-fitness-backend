@@ -101,6 +101,46 @@ export class PushDeliveryOutboxRepository extends BaseRepository {
     }, 'Failed to enqueue push delivery');
   }
 
+  async cancelUndelivered(input: {
+    userId: string;
+    idempotencyKey: string;
+    now: Date;
+    errorCode?: string;
+  }): Promise<number> {
+    assertBoundedText(input.userId, 'user_id', 128);
+    assertBoundedText(input.idempotencyKey, 'idempotency_key', 200);
+    const errorCode = input.errorCode ?? 'source_removed';
+    assertBoundedText(errorCode, 'error_code', 80);
+
+    return this.execute(async () => {
+      const rows = await this.db
+        .update(pushDeliveryOutbox)
+        .set({
+          status: 'terminal',
+          claimToken: null,
+          claimLeaseExpiresAt: null,
+          providerMessageId: null,
+          lastErrorCode: errorCode,
+          deliveredAt: null,
+          terminalAt: input.now,
+          updatedAt: input.now,
+        })
+        .where(
+          and(
+            eq(pushDeliveryOutbox.userId, input.userId),
+            eq(pushDeliveryOutbox.idempotencyKey, input.idempotencyKey),
+            or(
+              eq(pushDeliveryOutbox.status, 'pending'),
+              eq(pushDeliveryOutbox.status, 'retryable'),
+              eq(pushDeliveryOutbox.status, 'claimed'),
+            ),
+          ),
+        )
+        .returning({ id: pushDeliveryOutbox.id });
+      return rows.length;
+    }, 'Failed to cancel undelivered push deliveries');
+  }
+
   async listClaimable(now: Date, limit = 25): Promise<PushDeliveryClaim[]> {
     if (!Number.isInteger(limit) || limit < 1 || limit > MAX_BATCH) {
       throw new Error('invalid_push_outbox_batch_limit');

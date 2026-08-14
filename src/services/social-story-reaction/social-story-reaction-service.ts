@@ -5,7 +5,9 @@ import {
 } from '../../repositories/index.js';
 import type { SocialStoryReactionType } from '../../schema/social-story-reactions.js';
 import {
+  cancelStoryInteractionPush,
   createStoryReactionNotification,
+  enqueueStoryInteractionPush,
   removeStoryReactionNotification,
 } from '../social-notification/index.js';
 
@@ -48,7 +50,10 @@ const requireProfile = async (
 
 export const createSocialStoryReactionService = (
   db: Database,
-  options: { now?: () => Date } = {},
+  options: {
+    now?: () => Date;
+    deliveryProviderAvailable?: boolean;
+  } = {},
 ) => {
   const repositories = createRepositoryLayer(db);
   const now = options.now ?? (() => new Date());
@@ -107,12 +112,23 @@ export const createSocialStoryReactionService = (
           viewerUserId,
           reaction,
         );
-        await createStoryReactionNotification(
+        const notification = await createStoryReactionNotification(
           transaction,
           viewerUserId,
           storyId,
           row.story.userId,
         );
+        if (notification) {
+          await enqueueStoryInteractionPush(
+            transaction,
+            notification,
+            storyId,
+            {
+              deliveryProviderAvailable: options.deliveryProviderAvailable,
+              now,
+            },
+          );
+        }
         return {
           schemaVersion: SOCIAL_STORY_REACTION_SCHEMA_VERSION,
           storyId,
@@ -130,12 +146,13 @@ export const createSocialStoryReactionService = (
         const row = await loadReadableStory(transaction, viewerUserId, storyId);
         assertNotSelf(viewerUserId, row.story.userId);
         await transaction.socialStoryReactions.clear(storyId, viewerUserId);
-        await removeStoryReactionNotification(
+        const notification = await removeStoryReactionNotification(
           transaction,
           viewerUserId,
           storyId,
           row.story.userId,
         );
+        await cancelStoryInteractionPush(transaction, notification, now());
         return {
           schemaVersion: SOCIAL_STORY_REACTION_SCHEMA_VERSION,
           storyId,

@@ -4,7 +4,9 @@ import {
   type RepositoryLayer,
 } from '../../repositories/index.js';
 import {
+  cancelStoryInteractionPush,
   createStoryLikeNotification,
+  enqueueStoryInteractionPush,
   removeStoryLikeNotification,
 } from '../social-notification/index.js';
 
@@ -46,7 +48,10 @@ const requireProfile = async (
 
 export const createSocialStoryLikeService = (
   db: Database,
-  options: { now?: () => Date } = {},
+  options: {
+    now?: () => Date;
+    deliveryProviderAvailable?: boolean;
+  } = {},
 ) => {
   const repositories = createRepositoryLayer(db);
   const now = options.now ?? (() => new Date());
@@ -100,12 +105,23 @@ export const createSocialStoryLikeService = (
         const row = await loadReadableStory(transaction, viewerUserId, storyId);
         assertNotSelf(viewerUserId, row.story.userId);
         await transaction.socialStoryLikes.add(storyId, viewerUserId);
-        await createStoryLikeNotification(
+        const notification = await createStoryLikeNotification(
           transaction,
           viewerUserId,
           storyId,
           row.story.userId,
         );
+        if (notification) {
+          await enqueueStoryInteractionPush(
+            transaction,
+            notification,
+            storyId,
+            {
+              deliveryProviderAvailable: options.deliveryProviderAvailable,
+              now,
+            },
+          );
+        }
         return {
           schemaVersion: SOCIAL_STORY_LIKE_SCHEMA_VERSION,
           storyId,
@@ -123,12 +139,13 @@ export const createSocialStoryLikeService = (
         const row = await loadReadableStory(transaction, viewerUserId, storyId);
         assertNotSelf(viewerUserId, row.story.userId);
         await transaction.socialStoryLikes.remove(storyId, viewerUserId);
-        await removeStoryLikeNotification(
+        const notification = await removeStoryLikeNotification(
           transaction,
           viewerUserId,
           storyId,
           row.story.userId,
         );
+        await cancelStoryInteractionPush(transaction, notification, now());
         return {
           schemaVersion: SOCIAL_STORY_LIKE_SCHEMA_VERSION,
           storyId,

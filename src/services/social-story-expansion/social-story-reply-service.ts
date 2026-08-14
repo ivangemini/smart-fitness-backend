@@ -8,6 +8,10 @@ import {
 } from '../../modules/content-moderation/index.js';
 import { createRepositoryLayer } from '../../repositories/index.js';
 import {
+  cancelStoryInteractionPush,
+  enqueueStoryInteractionPush,
+} from '../social-notification/index.js';
+import {
   toSocialProfileDto,
   type SocialProfileDto,
 } from '../social-profile/social-profile-service.js';
@@ -55,6 +59,7 @@ export const createSocialStoryReplyService = (
   options: {
     now?: () => Date;
     contentModeration?: ContentModerationOrchestratorOptions;
+    deliveryProviderAvailable?: boolean;
   } = {},
 ) => {
   const repositories = createRepositoryLayer(db);
@@ -141,12 +146,16 @@ export const createSocialStoryReplyService = (
             'SOCIAL_STORY_REPLY_IDEMPOTENCY_KEY_REUSE',
           );
         }
-        await transaction.socialNotifications.create({
+        const notification = await transaction.socialNotifications.create({
           userId: currentStory.story.userId,
           actorUserId: authorUserId,
           type: 'story_reply',
           storyId,
           dedupeKey: `story-reply:${row.id}`,
+        });
+        await enqueueStoryInteractionPush(transaction, notification, storyId, {
+          deliveryProviderAvailable: options.deliveryProviderAvailable,
+          now,
         });
         return row;
       });
@@ -222,10 +231,12 @@ export const createSocialStoryReplyService = (
             'SOCIAL_STORY_REPLY_NOT_FOUND',
           );
         }
-        await transaction.socialNotifications.deleteByDedupeKey(
-          target.storyOwnerUserId,
-          `story-reply:${replyId}`,
-        );
+        const notification =
+          await transaction.socialNotifications.deleteByDedupeKey(
+            target.storyOwnerUserId,
+            `story-reply:${replyId}`,
+          );
+        await cancelStoryInteractionPush(transaction, notification, now());
       });
     },
   };

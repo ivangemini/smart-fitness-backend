@@ -128,9 +128,14 @@ jobs:
           --maxWorkers=1 --no-file-parallelism
 
       - name: Validate push delivery outbox lifecycle against PostgreSQL
+        env:
+          NODE_ENV: test
+          AUTH_ACCESS_TOKEN_SECRET: ci-access-token-secret-at-least-32-characters
+          AUTH_REFRESH_TOKEN_SECRET: ci-refresh-token-secret-at-least-32-characters
         run: >-
           npx vitest run
           tests/push-delivery-outbox-postgres.test.ts
+          tests/social-story-push-source-removal-postgres.test.ts
           --maxWorkers=1 --no-file-parallelism
 
       - name: Validate social API against PostgreSQL
