@@ -1,6 +1,6 @@
 # smart-fitness-backend
 
-Production backend for `hon4olo/smart-fitness-app`.
+Production backend for `ivangemini/smart-fitness-app`.
 
 ## Stack
 
