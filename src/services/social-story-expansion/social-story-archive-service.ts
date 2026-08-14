@@ -5,6 +5,7 @@ import {
 } from '../../modules/social-media/contracts.js';
 import { createRepositoryLayer } from '../../repositories/index.js';
 import type { SocialStoryArchiveListRow } from '../../repositories/social-story-archive-repository.js';
+import { SocialStoryPushDeliveryRepository } from '../../repositories/social-story-push-delivery-repository.js';
 import {
   toSocialProfileDto,
   type SocialProfileDto,
@@ -288,19 +289,29 @@ export const createSocialStoryArchiveService = (
       userId: string,
       requestedEnabled: boolean,
     ): Promise<SocialStoryPushPreferenceDto> {
-      const row = await repositories.socialStoryExpansion.setPushPreference(
-        userId,
-        requestedEnabled,
-        now(),
-      );
-      return {
-        schemaVersion: SOCIAL_STORY_PUSH_PREFERENCE_SCHEMA_VERSION,
-        requestedEnabled: row.interactionPushEnabled,
-        deliveryProviderAvailable,
-        effectiveEnabled:
-          row.interactionPushEnabled && deliveryProviderAvailable,
-        updatedAt: row.updatedAt.toISOString(),
-      };
+      return repositories.runInTransaction(async (transaction) => {
+        const updatedAt = now();
+        const row = await transaction.socialStoryExpansion.setPushPreference(
+          userId,
+          requestedEnabled,
+          updatedAt,
+        );
+
+        if (!row.interactionPushEnabled) {
+          await new SocialStoryPushDeliveryRepository(
+            transaction.db,
+          ).cancelUndeliveredForUser(userId, updatedAt);
+        }
+
+        return {
+          schemaVersion: SOCIAL_STORY_PUSH_PREFERENCE_SCHEMA_VERSION,
+          requestedEnabled: row.interactionPushEnabled,
+          deliveryProviderAvailable,
+          effectiveEnabled:
+            row.interactionPushEnabled && deliveryProviderAvailable,
+          updatedAt: row.updatedAt.toISOString(),
+        };
+      });
     },
   };
 };
