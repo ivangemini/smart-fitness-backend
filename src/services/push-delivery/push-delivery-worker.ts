@@ -79,7 +79,10 @@ export class PushDeliveryWorker {
   constructor(
     private readonly store: PushDeliveryWorkerStore,
     private readonly registrations: PushDeliveryRegistrationStore,
-    private readonly transports: ReadonlyMap<PushProvider, PushDeliveryTransport>,
+    private readonly transports: ReadonlyMap<
+      PushProvider,
+      PushDeliveryTransport
+    >,
     options: PushDeliveryWorkerOptions = {},
   ) {
     this.leaseMs = options.leaseMs ?? DEFAULT_LEASE_MS;
