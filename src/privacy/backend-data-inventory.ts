@@ -24,20 +24,26 @@ export type BackendDataInventoryGroup = {
 export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
   {
     id: 'identity_and_authentication',
-    tables: ['users', 'devices', 'sessions', 'password_reset_tokens'],
+    tables: [
+      'users',
+      'devices',
+      'sessions',
+      'password_reset_tokens',
+      'push_device_registrations',
+    ],
     category: 'identity_and_authentication',
     contains:
-      'Email, password hash, display name, avatar URL, device metadata, session state, refresh-token hashes and password-reset token hashes.',
+      'Email, password hash, display name, avatar URL, device metadata, session state, refresh-token hashes, password-reset token hashes and owner-scoped push registration routing metadata including provider/platform and opaque device delivery credential.',
     purpose:
-      'Account registration, authentication, profile access, session management and password recovery.',
+      'Account registration, authentication, profile access, session management, password recovery and a provider-neutral device registration seam for separately gated notification delivery.',
     ownership: 'account_owned',
     retention:
-      'Account lifetime plus session/token expiry or revocation. A maximum cleanup interval for expired rows is not yet codified.',
+      'Account lifetime plus session/token expiry or revocation. A maximum cleanup interval for expired rows is not yet codified. Push registrations remain account-owned until invalidation/replacement or account deletion.',
     deletion:
-      'Authenticated account deletion removes the user row and cascades owned device, session and password-reset records.',
+      'Authenticated account deletion removes the user row and cascades owned device, session, password-reset and push-registration records. Push registrations also support owner-scoped invalidation before account deletion.',
     transmission: ['authenticated_api', 'provider_boundary'],
     userControls:
-      'Profile update, password change/reset, sign-out, session management and authenticated account deletion.',
+      'Profile update, password change/reset, sign-out, session management, supported device notification registration/invalidation and authenticated account deletion. External push delivery remains separately gated.',
   },
   {
     id: 'account_deletion_confirmation',

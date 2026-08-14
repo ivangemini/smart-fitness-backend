@@ -5,6 +5,7 @@ export * from './data-access-export-requests.js';
 export * from './data-access-export-delivery.js';
 export * from './users.js';
 export * from './devices.js';
+export * from './push-device-registrations.js';
 export * from './sessions.js';
 export * from './password-reset-tokens.js';
 export * from './labs.js';
@@ -67,6 +68,7 @@ import {
   labResultDrafts,
   labResults,
 } from './labs.js';
+import { pushDeviceRegistrations } from './push-device-registrations.js';
 import { sessions } from './sessions.js';
 import { passwordResetTokens } from './password-reset-tokens.js';
 import { socialContentModerationRuns } from './social-content-moderation-runs.js';
@@ -122,6 +124,7 @@ export const schema = {
   dataAccessExportCleanupOperations,
   users,
   devices,
+  pushDeviceRegistrations,
   sessions,
   passwordResetTokens,
   labDocuments,

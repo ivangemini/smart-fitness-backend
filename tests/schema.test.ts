@@ -32,6 +32,7 @@ describe('database schema foundation', () => {
       'nutritionLibraryItems',
       'nutritionTargets',
       'passwordResetTokens',
+      'pushDeviceRegistrations',
       'recoveryCheckIns',
       'sessions',
       'socialBlocks',
