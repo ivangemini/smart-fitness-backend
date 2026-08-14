@@ -23,6 +23,26 @@ describe('pushRegistrationBodySchema', () => {
     ).toMatchObject({ platform: 'android', provider: 'fcm' });
   });
 
+  it('rejects platform/provider mismatches at the route boundary', () => {
+    expect(() =>
+      pushRegistrationBodySchema.parse({
+        deviceId: 'device-ios',
+        platform: 'ios',
+        provider: 'fcm',
+        token: 'abcdefghijklmnop',
+      }),
+    ).toThrow();
+
+    expect(() =>
+      pushRegistrationBodySchema.parse({
+        deviceId: 'device-android',
+        platform: 'android',
+        provider: 'apns',
+        token: 'abcdefghijklmnop',
+      }),
+    ).toThrow();
+  });
+
   it('rejects malformed registration payloads', () => {
     expect(() =>
       pushRegistrationBodySchema.parse({
