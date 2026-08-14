@@ -1,4 +1,8 @@
 import { createPushDeviceRegistrationStore } from '../../modules/push-delivery/registration-store.js';
+import {
+  storyInteractionPushDestination,
+  storyInteractionPushIdempotencyKey,
+} from '../../modules/push-delivery/story-interaction-signature.js';
 import type { RepositoryLayer } from '../../repositories/index.js';
 import type { SocialNotificationRow } from '../../schema/social-notifications.js';
 
@@ -10,8 +14,7 @@ export type SocialStoryPushDeliveryOptions = {
   now?: () => Date;
 };
 
-export const storyPushIdempotencyKey = (notificationId: string): string =>
-  `social_notification:${notificationId}`;
+export const storyPushIdempotencyKey = storyInteractionPushIdempotencyKey;
 
 export const enqueueStoryInteractionPush = async (
   repositories: RepositoryLayer,
@@ -21,9 +24,10 @@ export const enqueueStoryInteractionPush = async (
 ): Promise<number> => {
   if (options.deliveryProviderAvailable !== true) return 0;
 
-  const preference = await repositories.socialStoryExpansion.getPushPreference(
-    notification.userId,
-  );
+  const preference =
+    await repositories.socialStoryExpansion.getPushPreferenceForDelivery(
+      notification.userId,
+    );
   if (preference?.interactionPushEnabled !== true) return 0;
 
   const registrations = await createPushDeviceRegistrationStore(
@@ -40,7 +44,7 @@ export const enqueueStoryInteractionPush = async (
         userId: notification.userId,
         title: STORY_PUSH_TITLE,
         body: STORY_PUSH_BODY,
-        destination: `/social/story/${storyId}`,
+        destination: storyInteractionPushDestination(storyId),
       },
       now,
     });

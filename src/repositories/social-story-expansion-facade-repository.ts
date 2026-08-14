@@ -1,6 +1,9 @@
 import { and, eq, isNull } from 'drizzle-orm';
 
-import { socialStoryHighlightItems } from '../schema/social-story-expansion.js';
+import {
+  socialStoryHighlightItems,
+  socialStoryPushPreferences,
+} from '../schema/social-story-expansion.js';
 import { socialStories } from '../schema/social-stories.js';
 import { SocialStoryExpansionRepository } from './social-story-expansion-repository.js';
 
@@ -33,5 +36,17 @@ export class SocialStoryExpansionFacadeRepository extends SocialStoryExpansionRe
         .delete(socialStoryHighlightItems)
         .where(eq(socialStoryHighlightItems.storyId, storyId));
     }, 'Failed to clear story highlight items');
+  }
+
+  async getPushPreferenceForDelivery(userId: string) {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(socialStoryPushPreferences)
+        .where(eq(socialStoryPushPreferences.userId, userId))
+        .for('update')
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to lock story push preference for delivery');
   }
 }
