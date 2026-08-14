@@ -24,9 +24,10 @@ export const enqueueStoryInteractionPush = async (
 ): Promise<number> => {
   if (options.deliveryProviderAvailable !== true) return 0;
 
-  const preference = await repositories.socialStoryExpansion.getPushPreference(
-    notification.userId,
-  );
+  const preference =
+    await repositories.socialStoryExpansion.getPushPreferenceForDelivery(
+      notification.userId,
+    );
   if (preference?.interactionPushEnabled !== true) return 0;
 
   const registrations = await createPushDeviceRegistrationStore(
