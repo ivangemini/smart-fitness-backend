@@ -8,7 +8,7 @@ Exact Git history, source, migrations and tests override this checkpoint if it b
 
 Repository: `ivangemini/smart-fitness-backend`.
 
-Current `main` at this checkpoint: `404963da88939ab2913a5f8a72ae90a51f77459f`.
+Latest runtime/source merge before this documentation synchronization: `404963da88939ab2913a5f8a72ae90a51f77459f` (#234). Documentation-only merges may advance `main` without changing that runtime/source baseline.
 
 Recent merged product/source baseline includes:
 
@@ -19,12 +19,12 @@ Recent merged product/source baseline includes:
 - current-device logout cleanup #233;
 - remote-session/revoke-others push cleanup #234.
 
-There are no open backend PRs at this checkpoint.
+There are no open backend runtime/source PRs at this checkpoint before the docs synchronization PR.
 
 Prepared next source branch:
 
 - `feat/p14-push-delivery-outbox-worker`;
-- currently points to `404963d` with no additional commit.
+- currently points to runtime/source baseline `404963d` with no additional commit.
 
 Routine backend validation remains on `[self-hosted, linux, x64, hermes-backend-ci]`.
 
@@ -67,7 +67,7 @@ Merged source now covers remote authenticated session revocation:
 - current session/device remains active during revoke-others;
 - existing ownership-safe/current-session rejection behavior is preserved.
 
-Final exact PR head `4145b7cad3e87ba53f87e413e76864ba79576a2c` passed Backend CI and Backend PostgreSQL CI and had zero review threads before squash merge to `404963d`.
+Final exact PR head `4145b7cad3e87ba53f87e413e76864ba79576a2c` passed Backend CI and Backend PostgreSQL CI and had zero review threads before squash merge to runtime/source baseline `404963d`.
 
 During PostgreSQL validation, diagnostic SQL was corrected to avoid joining incompatible legacy/native device ID types (`sessions.device_id` UUID vs push registration `device_id` varchar/text). Push state and session state are asserted independently using their native keys.
 
