@@ -256,6 +256,38 @@ export class PushDeliveryOutboxRepository extends BaseRepository {
     return this.execute(
       () =>
         this.inTransaction(async (tx) => {
+          const [fencedJob] = await tx
+            .update(pushDeliveryOutbox)
+            .set({
+              status: 'terminal',
+              claimToken: null,
+              claimLeaseExpiresAt: null,
+              providerMessageId: null,
+              lastErrorCode: input.errorCode,
+              deliveredAt: null,
+              terminalAt: input.now,
+              updatedAt: input.now,
+            })
+            .where(
+              and(
+                eq(pushDeliveryOutbox.id, input.jobId),
+                eq(pushDeliveryOutbox.status, 'claimed'),
+                eq(pushDeliveryOutbox.claimToken, input.claimToken),
+              ),
+            )
+            .returning({
+              id: pushDeliveryOutbox.id,
+              userId: pushDeliveryOutbox.userId,
+              deviceId: pushDeliveryOutbox.deviceId,
+            });
+          if (!fencedJob) return 'stale_claim';
+          if (
+            fencedJob.userId !== input.registration.userId ||
+            fencedJob.deviceId !== input.registration.deviceId
+          ) {
+            throw new Error('push_outbox_registration_mismatch');
+          }
+
           const invalidated = await tx
             .update(pushDeviceRegistrations)
             .set({ invalidatedAt: input.now, updatedAt: input.now })
@@ -275,33 +307,9 @@ export class PushDeliveryOutboxRepository extends BaseRepository {
               ),
             )
             .returning({ id: pushDeviceRegistrations.id });
+          if (invalidated.length > 0) return 'invalidated';
 
-          if (invalidated.length > 0) {
-            const terminal = await tx
-              .update(pushDeliveryOutbox)
-              .set({
-                status: 'terminal',
-                claimToken: null,
-                claimLeaseExpiresAt: null,
-                providerMessageId: null,
-                lastErrorCode: input.errorCode,
-                deliveredAt: null,
-                terminalAt: input.now,
-                updatedAt: input.now,
-              })
-              .where(
-                and(
-                  eq(pushDeliveryOutbox.id, input.jobId),
-                  eq(pushDeliveryOutbox.status, 'claimed'),
-                  eq(pushDeliveryOutbox.claimToken, input.claimToken),
-                ),
-              )
-              .returning({ id: pushDeliveryOutbox.id });
-            if (terminal.length > 0) return 'invalidated';
-            throw new Error('push_outbox_stale_invalid_token_claim');
-          }
-
-          const rotated = await tx
+          await tx
             .update(pushDeliveryOutbox)
             .set({
               status: 'retryable',
@@ -317,13 +325,11 @@ export class PushDeliveryOutboxRepository extends BaseRepository {
             })
             .where(
               and(
-                eq(pushDeliveryOutbox.id, input.jobId),
-                eq(pushDeliveryOutbox.status, 'claimed'),
-                eq(pushDeliveryOutbox.claimToken, input.claimToken),
+                eq(pushDeliveryOutbox.id, fencedJob.id),
+                eq(pushDeliveryOutbox.status, 'terminal'),
               ),
-            )
-            .returning({ id: pushDeliveryOutbox.id });
-          return rotated.length > 0 ? 'registration_rotated' : 'stale_claim';
+            );
+          return 'registration_rotated';
         }),
       'Failed to resolve invalid push token',
     );
