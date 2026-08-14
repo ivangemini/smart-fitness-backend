@@ -31,6 +31,11 @@ export type {
   RegisterInput,
   RefreshInput,
 } from './auth-service.js';
+export { createLogoutDeviceService } from './logout-device-service.js';
+export type {
+  LogoutDeviceInput,
+  LogoutDeviceService,
+} from './logout-device-service.js';
 export {
   disabledPasswordResetDelivery,
   type PasswordResetDelivery,
