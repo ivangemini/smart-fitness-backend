@@ -1,4 +1,11 @@
-import { index, pgTable, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+  index,
+  pgTable,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 import { users } from './users.js';
 
@@ -13,9 +20,22 @@ export const pushDeviceRegistrations = pgTable(
     platform: varchar('platform', { length: 16 }).notNull(),
     provider: varchar('provider', { length: 16 }).notNull(),
     token: varchar('token', { length: 4096 }).notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
-    invalidatedAt: timestamp('invalidated_at', { withTimezone: true, mode: 'date' }),
+    createdAt: timestamp('created_at', {
+      withTimezone: true,
+      mode: 'date',
+    })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', {
+      withTimezone: true,
+      mode: 'date',
+    })
+      .notNull()
+      .defaultNow(),
+    invalidatedAt: timestamp('invalidated_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
   },
   (table) => [
     uniqueIndex('push_device_registrations_user_device_unique').on(
@@ -33,5 +53,7 @@ export const pushDeviceRegistrations = pgTable(
   ],
 );
 
-export type PushDeviceRegistrationRow = typeof pushDeviceRegistrations.$inferSelect;
-export type NewPushDeviceRegistrationRow = typeof pushDeviceRegistrations.$inferInsert;
+export type PushDeviceRegistrationRow =
+  typeof pushDeviceRegistrations.$inferSelect;
+export type NewPushDeviceRegistrationRow =
+  typeof pushDeviceRegistrations.$inferInsert;
