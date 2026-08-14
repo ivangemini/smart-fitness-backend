@@ -38,9 +38,11 @@ export type SocialNotificationListRow = {
 };
 
 export class SocialNotificationRepository extends BaseRepository {
-  async create(input: CreateSocialNotificationInput): Promise<void> {
+  async create(
+    input: CreateSocialNotificationInput,
+  ): Promise<SocialNotificationRow> {
     return this.execute(async () => {
-      await this.db
+      const [created] = await this.db
         .insert(socialNotifications)
         .values({
           userId: input.userId,
@@ -53,7 +55,24 @@ export class SocialNotificationRepository extends BaseRepository {
         })
         .onConflictDoNothing({
           target: [socialNotifications.userId, socialNotifications.dedupeKey],
-        });
+        })
+        .returning();
+      if (created) return created;
+
+      const [existing] = await this.db
+        .select()
+        .from(socialNotifications)
+        .where(
+          and(
+            eq(socialNotifications.userId, input.userId),
+            eq(socialNotifications.dedupeKey, input.dedupeKey),
+          ),
+        )
+        .limit(1);
+      if (!existing) {
+        throw new Error('Social notification insert returned no row');
+      }
+      return existing;
     }, 'Failed to create social notification');
   }
 
@@ -191,25 +210,33 @@ export class SocialNotificationRepository extends BaseRepository {
     }, 'Failed to mark social notification read');
   }
 
-  async deleteByDedupeKey(userId: string, dedupeKey: string): Promise<void> {
+  async deleteByDedupeKey(
+    userId: string,
+    dedupeKey: string,
+  ): Promise<SocialNotificationRow | null> {
     return this.execute(async () => {
-      await this.db
+      const [deleted] = await this.db
         .delete(socialNotifications)
         .where(
           and(
             eq(socialNotifications.userId, userId),
             eq(socialNotifications.dedupeKey, dedupeKey),
           ),
-        );
+        )
+        .returning();
+      return deleted ?? null;
     }, 'Failed to delete social notification');
   }
 
-  async clearForStory(storyId: string): Promise<void> {
-    return this.execute(async () => {
-      await this.db
-        .delete(socialNotifications)
-        .where(eq(socialNotifications.storyId, storyId));
-    }, 'Failed to clear social story notifications');
+  async clearForStory(storyId: string): Promise<SocialNotificationRow[]> {
+    return this.execute(
+      () =>
+        this.db
+          .delete(socialNotifications)
+          .where(eq(socialNotifications.storyId, storyId))
+          .returning(),
+      'Failed to clear social story notifications',
+    );
   }
 
   async clearBetweenUsers(

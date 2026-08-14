@@ -1,4 +1,5 @@
 import type { RepositoryLayer } from '../../repositories/index.js';
+import type { SocialNotificationRow } from '../../schema/social-notifications.js';
 
 const followRequestKey = (actorUserId: string): string =>
   `follow_request:${actorUserId}`;
@@ -30,88 +31,94 @@ const createForOtherUser = async (
     commentId?: string;
     storyId?: string;
   },
-): Promise<void> => {
-  if (input.userId === input.actorUserId) return;
-  await repositories.socialNotifications.create(input);
+): Promise<SocialNotificationRow | null> => {
+  if (input.userId === input.actorUserId) return null;
+  return repositories.socialNotifications.create(input);
 };
 
-export const createFollowRequestNotification = (
+export const createFollowRequestNotification = async (
   repositories: RepositoryLayer,
   actorUserId: string,
   targetUserId: string,
-): Promise<void> =>
-  createForOtherUser(repositories, {
+): Promise<void> => {
+  await createForOtherUser(repositories, {
     userId: targetUserId,
     actorUserId,
     type: 'follow_request',
     dedupeKey: followRequestKey(actorUserId),
   });
+};
 
-export const removeFollowRequestNotification = (
+export const removeFollowRequestNotification = async (
   repositories: RepositoryLayer,
   actorUserId: string,
   targetUserId: string,
-): Promise<void> =>
-  repositories.socialNotifications.deleteByDedupeKey(
+): Promise<void> => {
+  await repositories.socialNotifications.deleteByDedupeKey(
     targetUserId,
     followRequestKey(actorUserId),
   );
+};
 
-export const createFollowAcceptedNotification = (
+export const createFollowAcceptedNotification = async (
   repositories: RepositoryLayer,
   actorUserId: string,
   targetUserId: string,
-): Promise<void> =>
-  createForOtherUser(repositories, {
+): Promise<void> => {
+  await createForOtherUser(repositories, {
     userId: targetUserId,
     actorUserId,
     type: 'follow_accepted',
     dedupeKey: followAcceptedKey(actorUserId),
   });
+};
 
-export const removeFollowAcceptedNotification = (
+export const removeFollowAcceptedNotification = async (
   repositories: RepositoryLayer,
   actorUserId: string,
   targetUserId: string,
-): Promise<void> =>
-  repositories.socialNotifications.deleteByDedupeKey(
+): Promise<void> => {
+  await repositories.socialNotifications.deleteByDedupeKey(
     targetUserId,
     followAcceptedKey(actorUserId),
   );
+};
 
-export const createWorkoutReactionNotification = (
+export const createWorkoutReactionNotification = async (
   repositories: RepositoryLayer,
   actorUserId: string,
   postId: string,
   postOwnerUserId: string,
-): Promise<void> =>
-  createForOtherUser(repositories, {
+): Promise<void> => {
+  await createForOtherUser(repositories, {
     userId: postOwnerUserId,
     actorUserId,
     type: 'workout_reaction',
     postId,
     dedupeKey: workoutReactionKey(postId, actorUserId),
   });
+};
 
-export const removeWorkoutReactionNotification = (
+export const removeWorkoutReactionNotification = async (
   repositories: RepositoryLayer,
   actorUserId: string,
   postId: string,
   postOwnerUserId: string,
-): Promise<void> =>
-  repositories.socialNotifications.deleteByDedupeKey(
+): Promise<void> => {
+  await repositories.socialNotifications.deleteByDedupeKey(
     postOwnerUserId,
     workoutReactionKey(postId, actorUserId),
   );
+};
 
-export const createWorkoutCommentNotification = (
+export const createWorkoutCommentNotification = async (
   repositories: RepositoryLayer,
   actorUserId: string,
   postId: string,
   postOwnerUserId: string,
   commentId: string,
-): Promise<void> =>
-  createForOtherUser(repositories, {
+): Promise<void> => {
+  await createForOtherUser(repositories, {
     userId: postOwnerUserId,
     actorUserId,
     type: 'workout_comment',
@@ -119,13 +126,14 @@ export const createWorkoutCommentNotification = (
     commentId,
     dedupeKey: workoutCommentKey(commentId),
   });
+};
 
 export const createStoryLikeNotification = (
   repositories: RepositoryLayer,
   actorUserId: string,
   storyId: string,
   storyOwnerUserId: string,
-): Promise<void> =>
+): Promise<SocialNotificationRow | null> =>
   createForOtherUser(repositories, {
     userId: storyOwnerUserId,
     actorUserId,
@@ -139,7 +147,7 @@ export const removeStoryLikeNotification = (
   actorUserId: string,
   storyId: string,
   storyOwnerUserId: string,
-): Promise<void> =>
+): Promise<SocialNotificationRow | null> =>
   repositories.socialNotifications.deleteByDedupeKey(
     storyOwnerUserId,
     storyLikeKey(storyId, actorUserId),
@@ -150,7 +158,7 @@ export const createStoryReactionNotification = (
   actorUserId: string,
   storyId: string,
   storyOwnerUserId: string,
-): Promise<void> =>
+): Promise<SocialNotificationRow | null> =>
   createForOtherUser(repositories, {
     userId: storyOwnerUserId,
     actorUserId,
@@ -164,7 +172,7 @@ export const removeStoryReactionNotification = (
   actorUserId: string,
   storyId: string,
   storyOwnerUserId: string,
-): Promise<void> =>
+): Promise<SocialNotificationRow | null> =>
   repositories.socialNotifications.deleteByDedupeKey(
     storyOwnerUserId,
     storyReactionKey(storyId, actorUserId),

@@ -148,4 +148,89 @@ runDbTests('push delivery outbox PostgreSQL lifecycle', () => {
     );
     expect(remaining.rows[0]?.count).toBe('0');
   });
+
+  it('terminalizes an active claim when its source is removed', async () => {
+    const userId = randomUUID();
+    const deviceId = `push-cancel-${randomUUID()}`;
+    await pool.query(
+      `insert into users (id, email, password_hash)
+       values ($1, $2, $3);`,
+      [userId, `push-cancel-${randomUUID()}@example.com`, 'test-password-hash'],
+    );
+
+    const now = new Date('2026-08-14T13:00:00.000Z');
+    const job = await outbox.enqueue({
+      deviceId,
+      now,
+      message: {
+        idempotencyKey: `notification-${randomUUID()}`,
+        userId,
+        title: 'New story activity',
+        body: 'Someone liked your story.',
+        destination: '/social/story/story-id',
+      },
+    });
+    const claimToken = randomUUID();
+    expect(
+      await outbox.claim({
+        jobId: job.id,
+        claimToken,
+        now,
+        leaseExpiresAt: new Date(now.getTime() + 60_000),
+      }),
+    ).not.toBeNull();
+
+    const cancelledAt = new Date(now.getTime() + 1_000);
+    expect(
+      await outbox.cancelUndelivered({
+        userId,
+        idempotencyKey: job.idempotencyKey,
+        now: cancelledAt,
+        errorCode: 'source_removed',
+      }),
+    ).toBe(1);
+
+    expect(
+      await outbox.markRetryable({
+        jobId: job.id,
+        claimToken,
+        errorCode: 'provider_timeout',
+        nextAttemptAt: new Date(cancelledAt.getTime() + 30_000),
+        now: new Date(cancelledAt.getTime() + 1_000),
+      }),
+    ).toBe(false);
+    expect(
+      await outbox.markDelivered({
+        jobId: job.id,
+        claimToken,
+        now: new Date(cancelledAt.getTime() + 2_000),
+      }),
+    ).toBe(false);
+
+    const claimableAfterLease = await outbox.listClaimable(
+      new Date(now.getTime() + 120_000),
+    );
+    expect(
+      claimableAfterLease.some((candidate) => candidate.id === job.id),
+    ).toBe(false);
+
+    const terminal = await pool.query<{
+      status: string;
+      claim_token: string | null;
+      claim_lease_expires_at: Date | null;
+      last_error_code: string | null;
+    }>(
+      `select status, claim_token, claim_lease_expires_at, last_error_code
+       from push_delivery_outbox where id = $1;`,
+      [job.id],
+    );
+    expect(terminal.rows[0]).toMatchObject({
+      status: 'terminal',
+      claim_token: null,
+      claim_lease_expires_at: null,
+      last_error_code: 'source_removed',
+    });
+
+    await pool.query('delete from users where id = $1;', [userId]);
+  });
 });

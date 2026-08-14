@@ -12,6 +12,12 @@ export {
   removeWorkoutReactionNotification,
 } from './social-notification-events.js';
 export {
+  cancelStoryInteractionPush,
+  enqueueStoryInteractionPush,
+  storyPushIdempotencyKey,
+  type SocialStoryPushDeliveryOptions,
+} from './social-story-push-delivery.js';
+export {
   createSocialNotificationService,
   SocialNotificationServiceError,
   type SocialNotificationDto,

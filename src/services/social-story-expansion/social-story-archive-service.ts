@@ -49,8 +49,8 @@ export type SocialStoryHighlightItemsDto = {
 export type SocialStoryPushPreferenceDto = {
   schemaVersion: typeof SOCIAL_STORY_PUSH_PREFERENCE_SCHEMA_VERSION;
   requestedEnabled: boolean;
-  deliveryProviderAvailable: false;
-  effectiveEnabled: false;
+  deliveryProviderAvailable: boolean;
+  effectiveEnabled: boolean;
   updatedAt: string | null;
 };
 
@@ -124,10 +124,14 @@ const toHighlightDto = (row: {
 
 export const createSocialStoryArchiveService = (
   db: Database,
-  options: { now?: () => Date } = {},
+  options: {
+    now?: () => Date;
+    deliveryProviderAvailable?: boolean;
+  } = {},
 ) => {
   const repositories = createRepositoryLayer(db);
   const now = options.now ?? (() => new Date());
+  const deliveryProviderAvailable = options.deliveryProviderAvailable === true;
 
   return {
     async listArchive(
@@ -270,11 +274,12 @@ export const createSocialStoryArchiveService = (
     ): Promise<SocialStoryPushPreferenceDto> {
       const row =
         await repositories.socialStoryExpansion.getPushPreference(userId);
+      const requestedEnabled = row?.interactionPushEnabled ?? false;
       return {
         schemaVersion: SOCIAL_STORY_PUSH_PREFERENCE_SCHEMA_VERSION,
-        requestedEnabled: row?.interactionPushEnabled ?? false,
-        deliveryProviderAvailable: false,
-        effectiveEnabled: false,
+        requestedEnabled,
+        deliveryProviderAvailable,
+        effectiveEnabled: requestedEnabled && deliveryProviderAvailable,
         updatedAt: row?.updatedAt.toISOString() ?? null,
       };
     },
@@ -291,8 +296,9 @@ export const createSocialStoryArchiveService = (
       return {
         schemaVersion: SOCIAL_STORY_PUSH_PREFERENCE_SCHEMA_VERSION,
         requestedEnabled: row.interactionPushEnabled,
-        deliveryProviderAvailable: false,
-        effectiveEnabled: false,
+        deliveryProviderAvailable,
+        effectiveEnabled:
+          row.interactionPushEnabled && deliveryProviderAvailable,
         updatedAt: row.updatedAt.toISOString(),
       };
     },

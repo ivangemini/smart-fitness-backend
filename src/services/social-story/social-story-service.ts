@@ -22,6 +22,7 @@ import type {
   SocialStoryOverlayPlacement,
   SocialStoryRow,
 } from '../../schema/social-stories.js';
+import { cancelStoryInteractionPush } from '../social-notification/social-story-push-delivery.js';
 import {
   toSocialProfileDto,
   type SocialProfileDto,
@@ -304,7 +305,15 @@ export const createSocialStoryService = (
           await transaction.socialStoryLikes.clearForStory(story.id);
           await transaction.socialStoryReactions.clearForStory(story.id);
           await transaction.socialStoryExpansion.clearRepliesForStory(story.id);
-          await transaction.socialNotifications.clearForStory(story.id);
+          const removedNotifications =
+            await transaction.socialNotifications.clearForStory(story.id);
+          for (const notification of removedNotifications) {
+            await cancelStoryInteractionPush(
+              transaction,
+              notification,
+              archivedAt,
+            );
+          }
           return transaction.socialStoryExpansion.archiveExpiredOwned(
             story.id,
             story.userId,
@@ -505,7 +514,15 @@ export const createSocialStoryService = (
           await transaction.socialStoryExpansion.clearHighlightItemsForStory(
             story.id,
           );
-          await transaction.socialNotifications.clearForStory(story.id);
+          const removedNotifications =
+            await transaction.socialNotifications.clearForStory(story.id);
+          for (const notification of removedNotifications) {
+            await cancelStoryInteractionPush(
+              transaction,
+              notification,
+              deletedAt,
+            );
+          }
           await deleteAttachedStoryMedia(
             transaction,
             story,
