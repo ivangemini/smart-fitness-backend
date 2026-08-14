@@ -156,10 +156,10 @@ runSessionTests('session management', () => {
     const expired = await register('Old iPhone');
     const current = await login('Current iPhone');
 
-    await pool?.query(
-      'update sessions set expires_at = $1 where id = $2;',
-      [new Date(Date.now() - 60_000), expired.session.id],
-    );
+    await pool?.query('update sessions set expires_at = $1 where id = $2;', [
+      new Date(Date.now() - 60_000),
+      expired.session.id,
+    ]);
 
     const response = await app().inject({
       method: 'GET',
