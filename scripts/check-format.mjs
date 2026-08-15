@@ -48,14 +48,6 @@ if (changedFiles.length === 0) {
   process.exit(0);
 }
 
-execFileSync('npx', ['prettier', '--write', ...changedFiles], {
+execFileSync('npx', ['prettier', '--check', ...changedFiles], {
   stdio: 'inherit',
 });
-
-const diff = execFileSync(
-  'git',
-  ['diff', '--no-ext-diff', '--', 'src/services/push-delivery/fcm-transport.ts'],
-  { encoding: 'utf8' },
-);
-process.stdout.write(`PRETTIER_DIAGNOSTIC_DIFF_START\n${diff}PRETTIER_DIAGNOSTIC_DIFF_END\n`);
-process.exit(diff ? 1 : 0);
