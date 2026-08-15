@@ -11,6 +11,8 @@ import {
   type PushDeliveryWorkerOptions,
 } from './push-delivery-worker.js';
 
+export * from './apns-transport.js';
+export * from './fcm-transport.js';
 export * from './push-delivery-worker.js';
 
 export const createPushDeliveryWorker = (
