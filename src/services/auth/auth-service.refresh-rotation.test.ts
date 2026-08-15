@@ -90,7 +90,7 @@ describe('AuthService refresh token rotation', () => {
     vi.clearAllMocks();
   });
 
-  it('uses CAS predicates from the presented token and observed revision', async () => {
+  it('uses CAS hash and revision predicates', async () => {
     const refreshToken = createRefreshToken();
     const presentedRefreshTokenHash = hashToken(refreshToken);
     const session = createSessionRow(presentedRefreshTokenHash);
