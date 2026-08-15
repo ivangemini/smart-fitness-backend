@@ -1,4 +1,3 @@
-import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
 import type { Database } from '../../db/client.js';
@@ -25,10 +24,10 @@ import {
   findUserById,
   revokeAllSessions as revokeAllSessionsRepo,
   revokeSession,
+  rotateRefreshToken,
   touchDevice,
   updateUserPassword,
 } from '../../repositories/auth.js';
-import { sessions } from '../../schema/sessions.js';
 import type { DeviceRow } from '../../schema/devices.js';
 import type { SessionRow } from '../../schema/sessions.js';
 import type { UserRow } from '../../schema/users.js';
@@ -266,7 +265,8 @@ export const createAuthService = (
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid refresh token');
     }
 
-    const session = await requireSession(db, claims, hashToken(refreshToken));
+    const presentedRefreshTokenHash = hashToken(refreshToken);
+    const session = await requireSession(db, claims, presentedRefreshTokenHash);
     const user = await requireUser(db, session.userId);
     const device = await touchDevice(db, session.deviceId);
     if (!device) {
@@ -274,18 +274,12 @@ export const createAuthService = (
     }
 
     const tokens = issueTokenPair(settings, user.id, session.id, device.id);
-    const [updatedSession] = await db
-      .update(sessions)
-      .set({
-        refreshTokenHash: tokens.refreshTokenHash,
-        expiresAt: tokens.refreshExpiresAt,
-      })
-      .where(eq(sessions.id, session.id))
-      .returning();
-
-    if (!updatedSession) {
-      throw new AppError(500, 'DATABASE_ERROR', 'Failed to refresh session');
-    }
+    const updatedSession = await rotateRefreshToken(db, session.id, {
+      refreshTokenHash: tokens.refreshTokenHash,
+      expiresAt: tokens.refreshExpiresAt,
+      expectedRefreshTokenHash: presentedRefreshTokenHash,
+      expectedRevision: session.revision,
+    });
 
     return {
       user,
