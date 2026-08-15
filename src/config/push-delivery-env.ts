@@ -38,7 +38,11 @@ export function readPushDeliveryConfig(env: Env): PushDeliveryConfig {
   const providers: PushDeliveryProviderConfig[] = [];
   if (enabled(env.PUSH_APNS_ENABLED)) {
     const environment = env.PUSH_APNS_ENVIRONMENT?.trim().toLowerCase();
-    if (environment && environment !== 'development' && environment !== 'production') {
+    if (
+      environment &&
+      environment !== 'development' &&
+      environment !== 'production'
+    ) {
       throw new Error('invalid_push_apns_environment');
     }
     providers.push({
