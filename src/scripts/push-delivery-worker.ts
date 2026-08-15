@@ -3,9 +3,10 @@ import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
 
 import { loadEnv } from '../config/env.js';
+import { readPushDeliveryConfig } from '../config/push-delivery-env.js';
 import { createDatabase } from '../db/client.js';
 import { createPushDeliveryWorker } from '../services/push-delivery/index.js';
-import { createPushTransportsFromEnv } from '../services/push-delivery/configured-transports.js';
+import { createConfiguredPushTransports } from '../services/push-delivery/configured-transports.js';
 
 const DEFAULT_BATCH_SIZE = 25;
 const MAX_BATCH_SIZE = 100;
@@ -83,21 +84,27 @@ export const parsePushDeliveryProcessArgs = (
 const createDeliveryResources = async (
   env: NodeJS.ProcessEnv,
 ): Promise<PushDeliveryProcessResources> => {
-  let config: ReturnType<typeof loadEnv>;
-  let transports: ReturnType<typeof createPushTransportsFromEnv>;
+  let appConfig: ReturnType<typeof loadEnv>;
+  let pushConfig: ReturnType<typeof readPushDeliveryConfig>;
   try {
-    config = loadEnv(env);
-    transports = createPushTransportsFromEnv(env);
+    appConfig = loadEnv(env);
+    pushConfig = readPushDeliveryConfig(env);
   } catch {
     throw new PushDeliveryProcessError('not_ready');
   }
+
+  const transports = createConfiguredPushTransports(pushConfig);
   if (transports.size === 0) {
     throw new PushDeliveryProcessError('not_ready');
   }
 
-  const { db, pool } = createDatabase(config.DATABASE_URL);
+  const { db, pool } = createDatabase(appConfig.DATABASE_URL);
   try {
-    const worker = createPushDeliveryWorker(db, transports);
+    const worker = createPushDeliveryWorker(db, transports, {
+      ...(pushConfig.registrationLeaseMs === undefined
+        ? {}
+        : { registrationLeaseMs: pushConfig.registrationLeaseMs }),
+    });
     return {
       runOnce: (limit) => worker.runOnce(limit),
       close: () => pool.end(),
