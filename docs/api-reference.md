@@ -1,0 +1,194 @@
+# Backend API Reference
+
+Updated: 2026-08-15
+
+This is the current source-checked Fastify route inventory. Exact request/response shapes, authentication guards, validation and error codes remain defined in `src/routes/**/*.ts`, route schemas and services.
+
+`tests/documentation-reference.test.ts` compares this inventory with literal Fastify route registrations so added/removed routes cannot silently drift from the reference.
+
+Important current exceptions/boundaries:
+
+- food proxy routes remain under `/foods/*`; they are not silently renamed to `/v1/*`;
+- most account-owned `/v1/*` routes require authenticated ownership; inspect the handler for the exact guard;
+- data-access export preparation routes are only registered when an explicit runtime option is supplied; delivery routes are additionally gated by `DATA_ACCESS_EXPORT_DELIVERY_ENABLED` and a runtime implementation;
+- Labs/provider-backed and managed-media capabilities may be registered but fail closed when their provider/runtime dependency is unavailable;
+- route presence is not production deployment or provider activation evidence.
+
+## Inventory
+
+<!-- route-inventory:start -->
+
+### Health and global capabilities
+
+- `GET /health`
+- `GET /v1/capabilities`
+
+### Authentication, sessions and profile
+
+- `POST /v1/auth/register`
+- `POST /v1/auth/login`
+- `POST /v1/auth/refresh`
+- `POST /v1/auth/forgot-password`
+- `POST /v1/auth/reset-password`
+- `POST /v1/auth/logout`
+- `POST /v1/auth/change-password`
+- `DELETE /v1/auth/account`
+- `POST /v1/auth/account-deletion/status`
+- `GET /v1/auth/me`
+- `GET /v1/auth/sessions`
+- `DELETE /v1/auth/sessions/:sessionId`
+- `POST /v1/auth/sessions/revoke-others`
+- `GET /v1/user`
+- `PATCH /v1/user`
+
+### Food proxy
+
+- `GET /foods/search`
+- `GET /foods/autocomplete`
+- `POST /foods/barcode/:barcode/custom`
+- `GET /foods/barcode/:barcode`
+- `GET /foods/:id`
+
+### Revisioned synchronization
+
+- `POST /v1/sync/push`
+- `POST /v1/sync/pull`
+- `POST /v1/sync/conflicts/:conflictId/resolve`
+- `GET /v1/sync/status`
+
+### AI Coach
+
+- `GET /v1/coach/capabilities`
+- `GET /v1/coach/runs`
+- `POST /v1/coach/strength/runs`
+- `POST /v1/coach/nutrition/runs`
+- `POST /v1/coach/safety/runs`
+- `POST /v1/coach/combined/runs`
+- `POST /v1/coach/runs/:runId/confirm-effective-strength`
+- `POST /v1/coach/runs/:runId/confirm-nutrition`
+- `POST /v1/coach/runs/:runId/confirm`
+- `GET /v1/coach/runs/:runId`
+
+### Labs / Analyses
+
+- `GET /v1/labs/capabilities`
+- `GET /v1/labs/documents`
+- `GET /v1/labs/markers`
+- `GET /v1/labs/documents/:documentId/results`
+- `POST /v1/labs/documents/uploads`
+- `POST /v1/labs/documents/:documentId/upload-complete`
+- `GET /v1/labs/documents/:documentId/review`
+- `PATCH /v1/labs/documents/:documentId/results/:draftId`
+- `POST /v1/labs/documents/:documentId/confirm`
+- `GET /v1/labs/markers/:markerId/history`
+- `GET /v1/labs/compare`
+- `POST /v1/labs/documents/:documentId/interpretation`
+- `POST /v1/labs/documents/:documentId/retry`
+
+### Push registrations
+
+- `POST /v1/push/registrations`
+- `DELETE /v1/push/registrations/:deviceId`
+
+The registration POST is scoped to the currently authenticated device. Its body carries only `platform`, `provider` and the opaque delivery `token`; device authority comes from the authenticated session/device and a client-selected `deviceId` is rejected. The DELETE path remains owner-scoped registration invalidation.
+
+### Social profiles and graph
+
+- `GET /v1/social/capabilities`
+- `GET /v1/social/profile`
+- `PUT /v1/social/profile`
+- `GET /v1/social/followers`
+- `GET /v1/social/following`
+- `GET /v1/social/follow-requests/incoming`
+- `GET /v1/social/follow-requests/outgoing`
+- `GET /v1/social/profiles/:username`
+- `POST /v1/social/profiles/:username/follow`
+- `DELETE /v1/social/profiles/:username/follow`
+- `POST /v1/social/follow-requests/:username/approve`
+- `POST /v1/social/follow-requests/:username/reject`
+- `POST /v1/social/profiles/:username/block`
+- `DELETE /v1/social/profiles/:username/block`
+- `GET /v1/social/profile/avatar`
+- `PUT /v1/social/profile/avatar`
+
+### Social managed media, notifications and reports
+
+- `POST /v1/social/media/uploads`
+- `POST /v1/social/media/assets/:assetId/complete`
+- `GET /v1/social/media/assets/:assetId`
+- `GET /v1/social/media/assets/:assetId/appeal`
+- `POST /v1/social/media/assets/:assetId/appeal`
+- `DELETE /v1/social/media/assets/:assetId`
+- `GET /v1/social/notifications`
+- `PUT /v1/social/notifications/:notificationId/read`
+- `POST /v1/social/reports/profiles/:username`
+- `POST /v1/social/reports/workout-posts/:postId`
+- `POST /v1/social/reports/workout-posts/:postId/comments/:commentId`
+
+### Stories
+
+- `POST /v1/social/stories`
+- `GET /v1/social/stories`
+- `GET /v1/social/stories/:storyId`
+- `GET /v1/social/stories/:storyId/caption`
+- `GET /v1/social/stories/:storyId/overlay`
+- `GET /v1/social/stories/:storyId/audience`
+- `POST /v1/social/stories/:storyId/view`
+- `DELETE /v1/social/stories/:storyId`
+- `GET /v1/social/stories/close-friends`
+- `PUT /v1/social/stories/close-friends/:username`
+- `DELETE /v1/social/stories/close-friends/:username`
+- `GET /v1/social/stories/:storyId/viewers`
+- `POST /v1/social/stories/:storyId/replies`
+- `GET /v1/social/stories/:storyId/replies`
+- `DELETE /v1/social/stories/replies/:replyId`
+- `GET /v1/social/stories/archive`
+- `POST /v1/social/stories/highlights`
+- `GET /v1/social/stories/highlights`
+- `GET /v1/social/stories/highlights/:highlightId`
+- `DELETE /v1/social/stories/highlights/:highlightId`
+- `PUT /v1/social/stories/highlights/:highlightId/items/:storyId`
+- `DELETE /v1/social/stories/highlights/:highlightId/items/:storyId`
+- `GET /v1/social/stories/push-preference`
+- `PUT /v1/social/stories/push-preference`
+- `GET /v1/social/stories/:storyId/like`
+- `PUT /v1/social/stories/:storyId/like`
+- `DELETE /v1/social/stories/:storyId/like`
+- `GET /v1/social/stories/:storyId/like-summary`
+- `GET /v1/social/stories/:storyId/reaction`
+- `PUT /v1/social/stories/:storyId/reaction`
+- `DELETE /v1/social/stories/:storyId/reaction`
+- `GET /v1/social/stories/:storyId/reaction-summary`
+
+### Social workout feed
+
+- `POST /v1/social/workout-posts`
+- `GET /v1/social/feed`
+- `GET /v1/social/workout-posts/:postId`
+- `DELETE /v1/social/workout-posts/:postId`
+- `GET /v1/social/profiles/:username/workout-posts`
+- `GET /v1/social/workout-posts/:postId/reaction`
+- `PUT /v1/social/workout-posts/:postId/reaction`
+- `DELETE /v1/social/workout-posts/:postId/reaction`
+- `GET /v1/social/workout-posts/:postId/comments`
+- `POST /v1/social/workout-posts/:postId/comments`
+- `DELETE /v1/social/workout-posts/:postId/comments/:commentId`
+
+### Privacy / data access export
+
+- `POST /v1/privacy/data-access/export/prepare`
+- `GET /v1/privacy/data-access/export/:artifactReference/status`
+- `POST /v1/privacy/data-access/export/:artifactReference/grants`
+- `POST /v1/privacy/data-access/export/:artifactReference/download`
+
+<!-- route-inventory:end -->
+
+## Source ownership
+
+- application composition: `src/app/createApp.ts`;
+- route registration: `src/routes/**/*.ts`;
+- trust-boundary schemas: route-local `schemas.ts`, Zod/Fastify schemas and typed service contracts;
+- durable data shape: `src/schema/**/*.ts` and Drizzle migrations;
+- complete backend baseline: `docs/project-context.md`.
+
+When changing a route, update source and this reference in the same change. The documentation contract test must stay green.

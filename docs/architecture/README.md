@@ -1,10 +1,17 @@
 # Backend Architecture Index
 
-Updated: 2026-08-05
+Updated: 2026-08-15
 
 This directory contains focused backend architecture evidence. Use this index instead of creating overlapping broad summaries.
 
-For stable cross-repository orientation, read `../project-context.md`. For mutable state, read `../current-status.md`. For roadmap sequencing, read the mobile repository's `docs/implementation-plan.md`.
+Documentation roles:
+
+- `../project-context.md` — **canonical detailed backend baseline**;
+- `../current-status.md` — short mutable checkpoint;
+- `../handoffs/latest.md` — continuation/restart state;
+- `../api-reference.md` — test-checked literal Fastify route inventory;
+- `../data-model.md` — test-checked exported Drizzle schema inventory;
+- mobile `docs/implementation-plan.md` — cross-repository forward sequencing.
 
 ## AI Coach
 
@@ -15,6 +22,10 @@ For stable cross-repository orientation, read `../project-context.md`. For mutab
 - `safety-recovery.md` — deterministic Safety & Recovery architecture.
 - `strength-strategy-confirmation.md` — Strength strategy confirmation evidence.
 
+## Labs
+
+- `labs-model-exposure-policy.md` — confirmed-structured-facts-only Labs → Coach/model boundary and prohibited raw-document/OCR/provider exposure.
+
 ## Providers and delivery
 
 - `provider-http-transport.md` — provider HTTP transport boundary.
@@ -22,21 +33,23 @@ For stable cross-repository orientation, read `../project-context.md`. For mutab
 - `amazon-rekognition-classifier.md` — classifier adapter boundary.
 - `amazon-rekognition-ocr.md` — OCR adapter boundary.
 
+Push registration/outbox/Story delivery source state is summarized canonically in `../project-context.md`; source/API/schema truth is linked from `../api-reference.md` and `../data-model.md` rather than duplicated here.
+
 ## Social and managed media
 
 - `social-content-moderation.md` — proactive Social text moderation.
 - `social-media-worker-runtime.md` — managed-media worker runtime.
 - `media-moderation-calibration.md` — moderation calibration and evidence.
 
-## Recovery and operations
+## Reference surfaces
 
-- `safety-recovery.md` — Safety & Recovery domain.
-- `provider-http-transport.md` — bounded provider transport and failure semantics.
+- `../api-reference.md` — source-checked route inventory; use it before adding or changing endpoints.
+- `../data-model.md` — source-checked schema/table inventory; use it before adding or changing persistent ownership/state.
 
 Detailed privacy and lifecycle documents live under `../privacy/`; operational documents live under `../operations/`; deployment composition lives in `../deployment.md`.
 
 ## Maintenance rule
 
-Update this index when a focused architecture document is added, renamed, superseded, or removed.
+Update this index when a focused architecture document is added, renamed, superseded or removed.
 
-Do not add generic `backend-architecture.md`, `system-overview.md`, or `data-sync.md` files unless a future audit proves that the project context, implementation plan, and focused documents cannot represent the required information without material ambiguity.
+Do not add generic `backend-architecture.md`, `system-overview.md` or duplicate `data-sync.md` files unless a future audit proves the canonical baseline plus focused documents cannot represent the required information without material ambiguity.

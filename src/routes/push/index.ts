@@ -28,7 +28,7 @@ export const registerPushRoutes = (app: FastifyInstance): void => {
         getDb(request.server),
       ).upsert({
         userId: request.auth.user.id,
-        deviceId: body.deviceId,
+        deviceId: request.auth.device.id,
         platform: body.platform,
         provider: body.provider,
         token: body.token,

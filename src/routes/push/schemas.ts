@@ -6,7 +6,6 @@ const tokenSchema = z.string().trim().min(16).max(4096);
 export const pushRegistrationBodySchema = z.discriminatedUnion('platform', [
   z
     .object({
-      deviceId: deviceIdSchema,
       platform: z.literal('ios'),
       provider: z.literal('apns'),
       token: tokenSchema,
@@ -14,7 +13,6 @@ export const pushRegistrationBodySchema = z.discriminatedUnion('platform', [
     .strict(),
   z
     .object({
-      deviceId: deviceIdSchema,
       platform: z.literal('android'),
       provider: z.literal('fcm'),
       token: tokenSchema,

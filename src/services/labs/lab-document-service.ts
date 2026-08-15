@@ -14,6 +14,8 @@ import type { LabDocumentRow } from '../../schema/labs.js';
 const LAB_UPLOAD_TTL_MS = 10 * 60 * 1000;
 const MAX_LAB_DOCUMENT_BYTES = 25 * 1024 * 1024;
 const MAX_FILE_NAME_LENGTH = 255;
+const LAB_DOCUMENT_STORAGE_UNAVAILABLE_MESSAGE =
+  'Lab document storage unavailable';
 
 const LAB_DOCUMENT_MEDIA_TYPES = new Set<LabDocumentMediaType>([
   'application/pdf',
@@ -129,15 +131,13 @@ export class LabDocumentService {
         expiresAt: uploadExpiresAt,
       });
       return { document, upload };
-    } catch (error) {
+    } catch {
       await this.store
         .deletePendingDocument(userId, documentId)
         .catch(() => null);
       throw new LabDocumentServiceError(
         'LAB_DOCUMENT_STORAGE_UNAVAILABLE',
-        error instanceof Error
-          ? `Lab document storage unavailable: ${error.message}`
-          : 'Lab document storage unavailable',
+        LAB_DOCUMENT_STORAGE_UNAVAILABLE_MESSAGE,
       );
     }
   }
@@ -177,12 +177,10 @@ export class LabDocumentService {
     let metadata;
     try {
       metadata = await this.storage.headPrivateObject(document.objectKey);
-    } catch (error) {
+    } catch {
       throw new LabDocumentServiceError(
         'LAB_DOCUMENT_STORAGE_UNAVAILABLE',
-        error instanceof Error
-          ? `Lab document storage unavailable: ${error.message}`
-          : 'Lab document storage unavailable',
+        LAB_DOCUMENT_STORAGE_UNAVAILABLE_MESSAGE,
       );
     }
     if (!metadata) {
