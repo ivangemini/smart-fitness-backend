@@ -127,6 +127,35 @@ runSessionTests('session management', () => {
     return response.json() as AuthEnvelope;
   };
 
+  it('rejects concurrent refresh reuse', async () => {
+    const auth = await register();
+    const responses = await Promise.all(
+      Array.from({ length: 8 }, () =>
+        app().inject({
+          method: 'POST',
+          url: '/v1/auth/refresh',
+          payload: { refreshToken: auth.refreshToken },
+        }),
+      ),
+    );
+    const successes = responses.filter(
+      (response) => response.statusCode === 200,
+    );
+    const rejected = responses.filter(
+      (response) => response.statusCode === 401,
+    );
+
+    expect(successes).toHaveLength(1);
+    expect(rejected).toHaveLength(7);
+
+    const replay = await app().inject({
+      method: 'POST',
+      url: '/v1/auth/refresh',
+      payload: { refreshToken: auth.refreshToken },
+    });
+    expect(replay.statusCode).toBe(401);
+  });
+
   it('lists only the authenticated user sessions and marks the current one', async () => {
     const first = await register('iPhone');
     const second = await login('iPad');

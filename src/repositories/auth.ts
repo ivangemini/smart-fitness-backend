@@ -12,7 +12,10 @@ import { createRepositoryLayer, normalizeEmail } from './index.js';
 import type { DeviceRow } from '../schema/devices.js';
 import type { SessionRow } from '../schema/sessions.js';
 import type { UserRow } from '../schema/users.js';
-import type { SessionDeviceRecord } from './session-repository.js';
+import type {
+  RotateRefreshTokenInput,
+  SessionDeviceRecord,
+} from './session-repository.js';
 
 export type DbClient = RepositoryDb;
 
@@ -80,6 +83,17 @@ const mapToAppError = (error: unknown): never => {
   }
 
   throw new AppError(500, 'DATABASE_ERROR', 'Unexpected repository failure');
+};
+
+const mapRefreshRotationError = (error: unknown): never => {
+  if (
+    error instanceof UnauthorizedRepositoryError ||
+    error instanceof ConflictRepositoryError
+  ) {
+    throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid refresh token');
+  }
+
+  return mapToAppError(error);
 };
 
 export const findUserByEmail = async (
@@ -189,6 +203,18 @@ export const findActiveSessionByRefreshHash = async (
   refreshTokenHash: string,
 ): Promise<SessionRow | null> =>
   repositories(db).sessions.findByRefreshTokenHash(refreshTokenHash);
+
+export const rotateRefreshToken = async (
+  db: DbClient,
+  sessionId: string,
+  input: RotateRefreshTokenInput,
+): Promise<SessionRow> => {
+  try {
+    return await repositories(db).sessions.rotateRefreshToken(sessionId, input);
+  } catch (error) {
+    return mapRefreshRotationError(error);
+  }
+};
 
 export const revokeSession = async (
   db: DbClient,

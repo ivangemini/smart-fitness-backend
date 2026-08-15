@@ -67,7 +67,6 @@ runDbTests('push registration remote session revocation lifecycle', () => {
       url: '/v1/push/registrations',
       headers: { authorization: `Bearer ${auth.accessToken}` },
       payload: {
-        deviceId: auth.device.id,
         platform: 'ios',
         provider: 'apns',
         token: `remote-revoke-${randomUUID()}`,
