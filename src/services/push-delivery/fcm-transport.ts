@@ -56,7 +56,9 @@ const defaultFetch: PushFetch = async (input, init) => {
   return response;
 };
 
-const parseJsonSafely = async (response: PushHttpResponse): Promise<unknown> => {
+const parseJsonSafely = async (
+  response: PushHttpResponse,
+): Promise<unknown> => {
   try {
     return await response.json();
   } catch {
@@ -64,9 +66,7 @@ const parseJsonSafely = async (response: PushHttpResponse): Promise<unknown> => 
   }
 };
 
-export class GoogleServiceAccountTokenProvider
-  implements FcmAccessTokenProvider
-{
+export class GoogleServiceAccountTokenProvider implements FcmAccessTokenProvider {
   private readonly privateKey: KeyObject;
   private readonly fetchImpl: PushFetch;
   private readonly now: () => Date;
