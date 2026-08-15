@@ -12,6 +12,7 @@ import {
 } from './push-delivery-worker.js';
 
 export * from './apns-transport.js';
+export * from './configured-transports.js';
 export * from './fcm-transport.js';
 export * from './push-delivery-worker.js';
 
