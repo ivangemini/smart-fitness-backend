@@ -9,9 +9,7 @@ import {
 
 const privateKey = generateKeyPairSync('ec', {
   namedCurve: 'prime256v1',
-})
-  .private.export({ type: 'pkcs8', format: 'pem' })
-  .toString();
+}).privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
 
 const message: PushDeliveryMessage = {
   idempotencyKey: 'story:reply:1',
