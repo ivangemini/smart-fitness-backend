@@ -53,8 +53,9 @@ type ProviderToken = {
 const base64UrlJson = (value: unknown): string =>
   Buffer.from(JSON.stringify(value)).toString('base64url');
 
-const firstHeader = (value: string | string[] | undefined): string | undefined =>
-  Array.isArray(value) ? value[0] : value;
+const firstHeader = (
+  value: string | string[] | undefined,
+): string | undefined => (Array.isArray(value) ? value[0] : value);
 
 const parseReason = (body: string): string | null => {
   if (!body) return null;
@@ -216,7 +217,10 @@ export class ApnsPushDeliveryTransport implements PushDeliveryTransport {
 
     const reason = parseReason(response.body);
     const code = normalizeReason(reason, response.status);
-    if (response.status === 410 || (reason && INVALID_TOKEN_REASONS.has(reason))) {
+    if (
+      response.status === 410 ||
+      (reason && INVALID_TOKEN_REASONS.has(reason))
+    ) {
       return { status: 'invalid_token', code };
     }
     if (
