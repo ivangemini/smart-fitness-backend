@@ -36,9 +36,13 @@ describe('push delivery worker process', () => {
     const close = vi.fn(async () => undefined);
 
     await expect(
-      runPushDeliveryProcess(['--batch-size', '7'], {}, {
-        createResources: vi.fn(async () => ({ runOnce, close })),
-      }),
+      runPushDeliveryProcess(
+        ['--batch-size', '7'],
+        {},
+        {
+          createResources: vi.fn(async () => ({ runOnce, close })),
+        },
+      ),
     ).resolves.toEqual({
       workerSchemaVersion: 1,
       worker: 'push_delivery',
@@ -56,14 +60,18 @@ describe('push delivery worker process', () => {
     const close = vi.fn(async () => undefined);
 
     await expect(
-      runPushDeliveryProcess([], {}, {
-        createResources: vi.fn(async () => ({
-          runOnce: vi.fn(async () => {
-            throw new Error('provider failure');
-          }),
-          close,
-        })),
-      }),
+      runPushDeliveryProcess(
+        [],
+        {},
+        {
+          createResources: vi.fn(async () => ({
+            runOnce: vi.fn(async () => {
+              throw new Error('provider failure');
+            }),
+            close,
+          })),
+        },
+      ),
     ).rejects.toThrow('provider failure');
 
     expect(close).toHaveBeenCalledOnce();
