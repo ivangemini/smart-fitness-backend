@@ -9,7 +9,9 @@ import {
 
 const privateKey = generateKeyPairSync('ec', {
   namedCurve: 'prime256v1',
-}).private.export({ type: 'pkcs8', format: 'pem' }).toString();
+})
+  .private.export({ type: 'pkcs8', format: 'pem' })
+  .toString();
 
 const message: PushDeliveryMessage = {
   idempotencyKey: 'story:reply:1',
@@ -31,28 +33,13 @@ const createTransport = (post: ApnsHttpClient['post']) =>
 
 describe('ApnsPushDeliveryTransport', () => {
   it('sends an alert over the production APNs contract', async () => {
-    const post = vi.fn(async () => ({
+    const post = vi.fn<ApnsHttpClient['post']>(async () => ({
       status: 200,
       headers: { 'apns-id': 'provider-message-1' },
       body: '',
     }));
     const transport = createTransport(post);
-
-    await expect(transport.send('a'.repeat(64), message)).resolves.toEqual({
-      status: 'delivered',
-      providerMessageId: 'provider-message-1',
-    });
-
-    const [origin, path, headers, body] = post.mock.calls[0]!;
-    expect(origin).toBe('https://api.push.apple.com');
-    expect(path).toBe(`/3/device/${'a'.repeat(64)}`);
-    expect(headers).toMatchObject({
-      'apns-topic': 'com.dzahard28.smartfitnessapp',
-      'apns-push-type': 'alert',
-      'apns-priority': '10',
-    });
-    expect(String(headers.authorization)).toMatch(/^bearer [^.]+\.[^.]+\.[^.]+$/);
-    expect(JSON.parse(body)).toEqual({
+    const expectedBody = JSON.stringify({
       aps: {
         alert: {
           title: 'Smart Fitness',
@@ -62,6 +49,22 @@ describe('ApnsPushDeliveryTransport', () => {
       },
       destination: '/social/story/story-1',
     });
+
+    await expect(transport.send('a'.repeat(64), message)).resolves.toEqual({
+      status: 'delivered',
+      providerMessageId: 'provider-message-1',
+    });
+    expect(post).toHaveBeenCalledWith(
+      'https://api.push.apple.com',
+      `/3/device/${'a'.repeat(64)}`,
+      expect.objectContaining({
+        'apns-topic': 'com.dzahard28.smartfitnessapp',
+        'apns-push-type': 'alert',
+        'apns-priority': '10',
+        authorization: expect.stringMatching(/^bearer [^.]+\.[^.]+\.[^.]+$/),
+      }),
+      expectedBody,
+    );
   });
 
   it('invalidates a token rejected by APNs', async () => {
@@ -91,8 +94,8 @@ describe('ApnsPushDeliveryTransport', () => {
   });
 
   it('rejects oversized payloads before contacting APNs', async () => {
-    const post = vi.fn();
-    const transport = createTransport(post as unknown as ApnsHttpClient['post']);
+    const post = vi.fn<ApnsHttpClient['post']>();
+    const transport = createTransport(post);
 
     await expect(
       transport.send('a'.repeat(64), { ...message, body: 'x'.repeat(5000) }),
