@@ -32,6 +32,10 @@ PUSH_FCM_ENABLED=false
 
 A configured run requires the master switch, at least one explicit provider switch, complete credentials for that provider, and the normal backend database/auth configuration. Provider credentials remain backend-only and must come from the approved secret store.
 
+`PUSH_REGISTRATION_LEASE_MS` may optionally override the server registration freshness bound for an authorized environment or deterministic evidence run. It must be a positive integer in milliseconds. When omitted, the registration store retains its reviewed seven-day default. The same freshness check is evaluated by the delivery worker immediately before provider send via `getActiveForDevice()`, so a stale registration cannot become eligible merely because an outbox job already exists.
+
+Do not retain access or refresh credentials after local logout merely to perform deferred push cleanup. Offline convergence is provided by the bounded server registration lease plus authenticated renewal, not by preserving reusable auth material.
+
 Do not change the command to instantiate a worker with an empty provider map. A worker without the intended provider transport could claim durable jobs and terminalize them as provider-unavailable; fail before opening the database worker instead.
 
 ## Output
@@ -56,6 +60,7 @@ When an explicitly authorized non-production environment is available, use the m
 - invalid-token handling;
 - timeout/unknown-result behavior;
 - restart/lease recovery;
+- stale registration exclusion;
 - log/output redaction.
 
 The mobile `docs/qa/push-runtime-evidence-matrix.md` remains the cross-repository stop/go checklist. Source CI for this command does not count as configured-provider evidence.
