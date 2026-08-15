@@ -127,7 +127,7 @@ runSessionTests('session management', () => {
     return response.json() as AuthEnvelope;
   };
 
-  it('allows only one concurrent refresh rotation and rejects replay', async () => {
+  it('rejects concurrent refresh reuse', async () => {
     const auth = await register();
     const responses = await Promise.all(
       Array.from({ length: 8 }, () =>
@@ -138,13 +138,15 @@ runSessionTests('session management', () => {
         }),
       ),
     );
+    const successes = responses.filter(
+      (response) => response.statusCode === 200,
+    );
+    const rejected = responses.filter(
+      (response) => response.statusCode === 401,
+    );
 
-    expect(responses.filter((response) => response.statusCode === 200)).toHaveLength(
-      1,
-    );
-    expect(responses.filter((response) => response.statusCode === 401)).toHaveLength(
-      7,
-    );
+    expect(successes).toHaveLength(1);
+    expect(rejected).toHaveLength(7);
 
     const replay = await app().inject({
       method: 'POST',
