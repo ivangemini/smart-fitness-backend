@@ -122,7 +122,9 @@ describe('GoogleServiceAccountTokenProvider', () => {
   it('mints and caches a scoped OAuth access token', async () => {
     const privateKey = generateKeyPairSync('rsa', {
       modulusLength: 2048,
-    }).privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+    })
+      .privateKey.export({ type: 'pkcs8', format: 'pem' })
+      .toString();
     const fetchImpl = vi.fn<PushFetch>(async () =>
       response(200, { access_token: 'cached-token', expires_in: 3600 }),
     );
