@@ -21,7 +21,8 @@ Exact code, migrations, tests and current Git history override this document if 
 Current runtime/source checkpoint:
 
 - repository: `ivangemini/smart-fitness-backend`;
-- runtime/source merge: `37cd865ef94bfc9b2eef4c554ba83e3179726541` (#240);
+- runtime/source merge: `2b73f34e168d7a6a1dd4087df1a1992e44137d54` (#241);
+- #241 exact-head Backend CI passed before merge with no unresolved review threads;
 - open backend runtime/source PRs at the 2026-08-15 checkpoint: none;
 - routine backend CI runner class: `[self-hosted, linux, x64, hermes-backend-ci]`.
 
@@ -36,7 +37,8 @@ Recent merged source sequence relevant to the active cross-repository program:
 - #237 — durable PostgreSQL push delivery outbox and provider-neutral worker;
 - #238 — transactional Story reply/like/reaction enqueue and source-removal cancellation;
 - #239 — expired, non-revoked sessions excluded from the active-session/device list;
-- #240 — Story push-preference opt-out cancellation plus enqueue/opt-out race serialization.
+- #240 — Story push-preference opt-out cancellation plus enqueue/opt-out race serialization;
+- #241 — authenticated-device push-registration authority, Labs storage-error privacy hardening, strict Labs → Coach/model exposure policy and test-checked API/data-model references.
 
 A merge to `main` is source state only. It does not prove deployment, production migration execution, configured provider behavior, worker scheduling, physical-device behavior or release activation.
 
@@ -50,6 +52,7 @@ Merged behavior includes:
 
 - persistent `pushDeviceRegistrations` ownership by authenticated user/device;
 - authenticated register/unregister routes;
+- registration POST derives `deviceId` from `request.auth.device.id` and its strict body rejects a client-selected `deviceId` (#241);
 - platform/provider validation;
 - atomic provider-token/account handoff;
 - normal responses that do not echo reusable provider credentials;
@@ -121,13 +124,14 @@ Backend source includes:
 
 - owner-scoped lab documents, extraction drafts, confirmed results and processing jobs;
 - private upload/provider seams that fail closed when unavailable;
+- public storage-unavailable errors that do not expose object-storage/provider diagnostics (#241);
 - review-before-confirmation;
 - confirmed marker reads and history;
 - panel comparison using descriptive classification movement only;
 - confirmed-document interpretation context, bounded structured output and audit/provenance;
 - account deletion/privacy/export lifecycle controls.
 
-Provider-backed storage/OCR/model execution remains capability-gated. The Labs → Coach/model contract is confirmed-structured-facts-only: raw document bytes, OCR/full extracted text, object-storage internals and provider payloads are prohibited at that boundary and unknown contract fields fail closed. See `docs/architecture/labs-model-exposure-policy.md`. Source composition does not authorize production provider activation, deployment, migrations or unrestricted raw-document model access.
+Provider-backed storage/OCR/model execution remains capability-gated. The Labs → Coach/model contract is confirmed-structured-facts-only: raw document bytes, OCR/full extracted text, object-storage internals and provider payloads are prohibited at that boundary, the Zod tool contracts are strict, and unknown/private extras fail closed. See `docs/architecture/labs-model-exposure-policy.md`. Source composition does not authorize production provider activation, deployment, migrations, ordinary Coach/Companion runtime wiring or unrestricted raw-document model access.
 
 Mobile confirmed-result interpretation presentation is already source-complete. Do not build a duplicate backend interpretation state layer merely because provider/native/runtime evidence remains gated.
 
