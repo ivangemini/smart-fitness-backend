@@ -72,7 +72,9 @@ export class GoogleServiceAccountTokenProvider
   private readonly now: () => Date;
   private cached: CachedAccessToken | null = null;
 
-  constructor(private readonly options: GoogleServiceAccountTokenProviderOptions) {
+  constructor(
+    private readonly options: GoogleServiceAccountTokenProviderOptions,
+  ) {
     if (!options.credentials.clientEmail.trim()) {
       throw new Error('invalid_fcm_service_account_email');
     }
@@ -86,7 +88,10 @@ export class GoogleServiceAccountTokenProvider
 
   async getAccessToken(): Promise<string> {
     const nowMs = this.now().getTime();
-    if (this.cached && nowMs + TOKEN_REFRESH_SKEW_MS < this.cached.expiresAtMs) {
+    if (
+      this.cached &&
+      nowMs + TOKEN_REFRESH_SKEW_MS < this.cached.expiresAtMs
+    ) {
       return this.cached.value;
     }
 
@@ -136,8 +141,11 @@ export class GoogleServiceAccountTokenProvider
       exp: issuedAt + 3600,
     });
     const unsigned = `${header}.${payload}`;
-    const signature = sign('RSA-SHA256', Buffer.from(unsigned), this.privateKey)
-      .toString('base64url');
+    const signature = sign(
+      'RSA-SHA256',
+      Buffer.from(unsigned),
+      this.privateKey,
+    ).toString('base64url');
     return `${unsigned}.${signature}`;
   }
 }
@@ -165,7 +173,10 @@ const extractFcmErrorCode = (value: unknown): string | null => {
 };
 
 const normalizeFcmCode = (code: string | null, status: number): string =>
-  (code ?? `http_${status}`).trim().toLowerCase().replace(/[^a-z0-9_]+/g, '_');
+  (code ?? `http_${status}`)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, '_');
 
 const RETRYABLE_FCM_CODES = new Set([
   'INTERNAL',
