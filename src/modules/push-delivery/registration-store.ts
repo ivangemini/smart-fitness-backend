@@ -6,6 +6,10 @@ import {
   validatePushDeviceRegistration,
   type PushDeviceRegistration,
 } from './contracts.js';
+import {
+  DEFAULT_PUSH_REGISTRATION_LEASE_MS,
+  isPushRegistrationLeaseActive,
+} from './registration-lease.js';
 
 export type PushDeviceRegistrationStore = {
   upsert(input: PushDeviceRegistration): Promise<PushDeviceRegistration>;
@@ -15,6 +19,11 @@ export type PushDeviceRegistrationStore = {
     deviceId: string,
   ): Promise<PushDeviceRegistration | null>;
   invalidate(userId: string, deviceId: string): Promise<boolean>;
+};
+
+export type PushDeviceRegistrationStoreOptions = {
+  now?: () => Date;
+  leaseMs?: number;
 };
 
 const toDomain = (
@@ -29,7 +38,13 @@ const toDomain = (
 
 export function createPushDeviceRegistrationStore(
   db: RepositoryDb,
+  options: PushDeviceRegistrationStoreOptions = {},
 ): PushDeviceRegistrationStore {
+  const now = options.now ?? (() => new Date());
+  const leaseMs = options.leaseMs ?? DEFAULT_PUSH_REGISTRATION_LEASE_MS;
+  const leaseActive = (row: typeof pushDeviceRegistrations.$inferSelect) =>
+    isPushRegistrationLeaseActive(row.updatedAt, now(), leaseMs);
+
   return {
     async upsert(input) {
       const registration = validatePushDeviceRegistration(input);
@@ -53,7 +68,7 @@ export function createPushDeviceRegistrationStore(
             provider: registration.provider,
             token: registration.token,
             invalidatedAt: null,
-            updatedAt: new Date(),
+            updatedAt: now(),
           })
           .onConflictDoUpdate({
             target: [
@@ -65,7 +80,7 @@ export function createPushDeviceRegistrationStore(
               provider: registration.provider,
               token: registration.token,
               invalidatedAt: null,
-              updatedAt: new Date(),
+              updatedAt: now(),
             },
           })
           .returning();
@@ -85,7 +100,7 @@ export function createPushDeviceRegistrationStore(
             isNull(pushDeviceRegistrations.invalidatedAt),
           ),
         );
-      return rows.map(toDomain);
+      return rows.filter(leaseActive).map(toDomain);
     },
 
     async getActiveForDevice(userId, deviceId) {
@@ -100,13 +115,13 @@ export function createPushDeviceRegistrationStore(
           ),
         )
         .limit(1);
-      return row ? toDomain(row) : null;
+      return row && leaseActive(row) ? toDomain(row) : null;
     },
 
     async invalidate(userId, deviceId) {
       const rows = await db
         .update(pushDeviceRegistrations)
-        .set({ invalidatedAt: new Date(), updatedAt: new Date() })
+        .set({ invalidatedAt: now(), updatedAt: now() })
         .where(
           and(
             eq(pushDeviceRegistrations.userId, userId),
