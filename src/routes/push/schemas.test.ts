@@ -6,7 +6,6 @@ describe('pushRegistrationBodySchema', () => {
   it('accepts APNs only for iOS and FCM only for Android', () => {
     expect(
       pushRegistrationBodySchema.parse({
-        deviceId: 'device-1',
         platform: 'ios',
         provider: 'apns',
         token: 'abcdefghijklmnop',
@@ -15,7 +14,6 @@ describe('pushRegistrationBodySchema', () => {
 
     expect(
       pushRegistrationBodySchema.parse({
-        deviceId: 'device-2',
         platform: 'android',
         provider: 'fcm',
         token: 'abcdefghijklmnop',
@@ -26,7 +24,6 @@ describe('pushRegistrationBodySchema', () => {
   it('rejects platform/provider mismatches at the route boundary', () => {
     expect(() =>
       pushRegistrationBodySchema.parse({
-        deviceId: 'device-ios',
         platform: 'ios',
         provider: 'fcm',
         token: 'abcdefghijklmnop',
@@ -35,7 +32,6 @@ describe('pushRegistrationBodySchema', () => {
 
     expect(() =>
       pushRegistrationBodySchema.parse({
-        deviceId: 'device-android',
         platform: 'android',
         provider: 'apns',
         token: 'abcdefghijklmnop',
@@ -46,10 +42,20 @@ describe('pushRegistrationBodySchema', () => {
   it('rejects malformed registration payloads', () => {
     expect(() =>
       pushRegistrationBodySchema.parse({
-        deviceId: '',
         platform: 'ios',
         provider: 'apns',
         token: 'short',
+      }),
+    ).toThrow();
+  });
+
+  it('rejects client-selected device identifiers', () => {
+    expect(() =>
+      pushRegistrationBodySchema.parse({
+        deviceId: 'other-authenticated-device',
+        platform: 'ios',
+        provider: 'apns',
+        token: 'abcdefghijklmnop',
       }),
     ).toThrow();
   });
