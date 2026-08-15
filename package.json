@@ -19,6 +19,7 @@
     "coach:model:smoke": "node dist/scripts/coach-model-smoke.js",
     "provider:staging-smoke": "node dist/scripts/provider-staging-smoke.js",
     "provider:staging-managed-media": "node dist/scripts/provider-staging-managed-media.js",
+    "push:delivery-worker": "node dist/scripts/push-delivery-worker.js",
     "social:moderation": "node dist/scripts/social-moderation.js",
     "social:media-calibration": "node dist/scripts/media-moderation-calibration.js",
     "social:media-cleanup-worker": "node dist/scripts/social-media-cleanup-worker.js",
