@@ -17,6 +17,7 @@ This reference maps the current exported Drizzle schema surface and its ownershi
 ## Exported schema inventory
 
 <!-- schema-inventory:start -->
+
 ### Privacy, deletion and export
 
 - `accountDeletionReceipts`

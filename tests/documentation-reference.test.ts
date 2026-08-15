@@ -66,7 +66,9 @@ const extractDocumentedRoutes = (document: string): string[] => {
   const routes = [...section.matchAll(/^- `([A-Z]+ [^`]+)`\s*$/gm)].map(
     (match) => match[1],
   );
-  expect(new Set(routes).size, 'duplicate documented routes').toBe(routes.length);
+  expect(new Set(routes).size, 'duplicate documented routes').toBe(
+    routes.length,
+  );
   return routes.sort();
 };
 
@@ -75,7 +77,9 @@ const extractDocumentedSchemaKeys = (document: string): string[] => {
   const keys = [...section.matchAll(/^- `([A-Za-z_$][\w$]*)`\s*$/gm)].map(
     (match) => match[1],
   );
-  expect(new Set(keys).size, 'duplicate documented schema keys').toBe(keys.length);
+  expect(new Set(keys).size, 'duplicate documented schema keys').toBe(
+    keys.length,
+  );
   return keys.sort();
 };
 
@@ -91,7 +95,9 @@ describe('documentation reference contracts', () => {
   });
 
   it('keeps the data-model inventory identical to the exported Drizzle schema', async () => {
-    const dataModel = await readUtf8(join(repositoryRoot, 'docs', 'data-model.md'));
+    const dataModel = await readUtf8(
+      join(repositoryRoot, 'docs', 'data-model.md'),
+    );
     const sourceKeys = Object.keys(schema).sort();
 
     expect(sourceKeys.length).toBeGreaterThan(0);
@@ -99,7 +105,9 @@ describe('documentation reference contracts', () => {
   });
 
   it('keeps status and handoff anchored to the canonical baseline', async () => {
-    const status = await readUtf8(join(repositoryRoot, 'docs', 'current-status.md'));
+    const status = await readUtf8(
+      join(repositoryRoot, 'docs', 'current-status.md'),
+    );
     const handoff = await readUtf8(
       join(repositoryRoot, 'docs', 'handoffs', 'latest.md'),
     );
@@ -108,7 +116,9 @@ describe('documentation reference contracts', () => {
     expect(handoff).toContain('project-context.md');
 
     for (const document of [status, handoff]) {
-      expect(document).not.toContain('404963da88939ab2913a5f8a72ae90a51f77459f');
+      expect(document).not.toContain(
+        '404963da88939ab2913a5f8a72ae90a51f77459f',
+      );
       expect(document).not.toContain('feat/p14-push-delivery-outbox-worker');
     }
   });

@@ -17,6 +17,7 @@ Important current exceptions/boundaries:
 ## Inventory
 
 <!-- route-inventory:start -->
+
 ### Health and global capabilities
 
 - `GET /health`
