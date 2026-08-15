@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type {
-  PrivateObjectStorageProvider,
-} from '../../modules/object-storage/index.js';
+import type { PrivateObjectStorageProvider } from '../../modules/object-storage/index.js';
 import type { LabDocumentRow } from '../../schema/labs.js';
 import {
   LabDocumentService,
@@ -80,7 +78,9 @@ describe('LabDocumentService provider diagnostics', () => {
     const store = createStore();
     const storage = {
       headPrivateObject: vi.fn(async () => {
-        throw new Error('https://internal-storage.example/bucket credential error');
+        throw new Error(
+          'https://internal-storage.example/bucket credential error',
+        );
       }),
     } as unknown as PrivateObjectStorageProvider;
     const service = new LabDocumentService(store, storage, () => NOW);
