@@ -57,7 +57,12 @@ export class PushDeliveryProcessError extends Error {
 }
 
 const commandSchema = z.object({
-  batchSize: z.coerce.number().int().min(1).max(MAX_BATCH_SIZE).default(DEFAULT_BATCH_SIZE),
+  batchSize: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_BATCH_SIZE)
+    .default(DEFAULT_BATCH_SIZE),
 });
 
 export const parsePushDeliveryProcessArgs = (
