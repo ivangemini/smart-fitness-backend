@@ -65,7 +65,6 @@ runDbTests('push registration logout lifecycle', () => {
       url: '/v1/push/registrations',
       headers: { authorization: `Bearer ${auth.accessToken}` },
       payload: {
-        deviceId: auth.device.id,
         platform: 'ios',
         provider: 'apns',
         token: `logout-test-${randomUUID()}`,
