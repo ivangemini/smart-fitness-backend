@@ -17,6 +17,7 @@ export type PushDeliveryProviderConfig =
 export type PushDeliveryConfig = {
   enabled: boolean;
   providers: PushDeliveryProviderConfig[];
+  registrationLeaseMs?: number;
 };
 
 type Env = Record<string, string | undefined>;
@@ -30,11 +31,25 @@ const required = (env: Env, key: string): string => {
   return value.replace(/\\n/g, '\n');
 };
 
+const optionalPositiveInteger = (env: Env, key: string): number | undefined => {
+  const raw = env[key]?.trim();
+  if (!raw) return undefined;
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new Error(`invalid_push_config_${key.toLowerCase()}`);
+  }
+  return value;
+};
+
 export function readPushDeliveryConfig(env: Env): PushDeliveryConfig {
   if (!enabled(env.PUSH_DELIVERY_ENABLED)) {
     return { enabled: false, providers: [] };
   }
 
+  const registrationLeaseMs = optionalPositiveInteger(
+    env,
+    'PUSH_REGISTRATION_LEASE_MS',
+  );
   const providers: PushDeliveryProviderConfig[] = [];
   if (enabled(env.PUSH_APNS_ENABLED)) {
     const environment = env.PUSH_APNS_ENVIRONMENT?.trim().toLowerCase();
@@ -68,5 +83,9 @@ export function readPushDeliveryConfig(env: Env): PushDeliveryConfig {
     throw new Error('push_delivery_enabled_without_provider');
   }
 
-  return { enabled: true, providers };
+  return {
+    enabled: true,
+    providers,
+    ...(registrationLeaseMs === undefined ? {} : { registrationLeaseMs }),
+  };
 }
