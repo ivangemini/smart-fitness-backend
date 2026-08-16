@@ -22,7 +22,9 @@ export type LabProcessingProcessSummary = {
 };
 
 export type LabProcessingProcessResources = {
-  runOnce(): Promise<{ processed: false } | { processed: true; status: 'succeeded' | 'failed' }>;
+  runOnce(): Promise<
+    { processed: false } | { processed: true; status: 'succeeded' | 'failed' }
+  >;
   close(): Promise<void>;
 };
 
@@ -92,7 +94,9 @@ export const runLabProcessingProcess = async (
   env: NodeJS.ProcessEnv = process.env,
   dependencies: LabProcessingProcessDependencies = {},
 ): Promise<LabProcessingProcessSummary> => {
-  const resources = await (dependencies.createResources ?? createResources)(env);
+  const resources = await (dependencies.createResources ?? createResources)(
+    env,
+  );
   try {
     const result = await resources.runOnce();
     return {
