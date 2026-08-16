@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJECT_NAME="smart-fitness-staging"
+COMPOSE_FILE="deploy/docker-compose.staging.yml"
+ENV_FILE="${SMART_FITNESS_STAGING_ENV_FILE:-${HOME}/.smart-fitness/staging.env}"
+HOST_PORT="${STAGING_HOST_PORT:-3100}"
+
+fail() {
+  printf 'staging bootstrap failed: %s\n' "$1" >&2
+  exit 1
+}
+
+command -v docker >/dev/null 2>&1 || fail "docker is unavailable"
+docker compose version >/dev/null 2>&1 || fail "docker compose is unavailable"
+command -v openssl >/dev/null 2>&1 || fail "openssl is unavailable"
+command -v curl >/dev/null 2>&1 || fail "curl is unavailable"
+
+[[ -f "$COMPOSE_FILE" ]] || fail "run from the repository root"
+[[ "$PROJECT_NAME" == "smart-fitness-staging" ]] || fail "unexpected Compose project"
+[[ "$HOST_PORT" =~ ^[0-9]+$ ]] || fail "STAGING_HOST_PORT must be numeric"
+
+npm run staging:config-check
+
+mkdir -p "$(dirname "$ENV_FILE")"
+chmod 700 "$(dirname "$ENV_FILE")"
+
+if [[ ! -f "$ENV_FILE" ]]; then
+  umask 077
+  POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+  AUTH_ACCESS_TOKEN_SECRET="$(openssl rand -hex 48)"
+  AUTH_REFRESH_TOKEN_SECRET="$(openssl rand -hex 48)"
+
+  cat >"$ENV_FILE" <<EOF
+STAGING_HOST_PORT=${HOST_PORT}
+POSTGRES_DB=smart_fitness_staging
+POSTGRES_USER=smart_fitness_staging
+POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+AUTH_ACCESS_TOKEN_SECRET=${AUTH_ACCESS_TOKEN_SECRET}
+AUTH_REFRESH_TOKEN_SECRET=${AUTH_REFRESH_TOKEN_SECRET}
+AUTH_ISSUER=smart-fitness-staging
+AUTH_AUDIENCE=smart-fitness-staging
+CORS_ALLOWLIST=http://127.0.0.1:8081
+LOG_LEVEL=info
+LAB_PROCESSING_ENABLED=false
+LAB_EXTRACTION_PROVIDER=unavailable
+LAB_GEMINI_API_KEY=
+LAB_GEMINI_MODEL=
+LAB_GEMINI_BASE_URL=https://generativelanguage.googleapis.com/v1beta
+LAB_GEMINI_TIMEOUT_MS=45000
+PRIVATE_OBJECT_STORAGE_PROVIDER=unavailable
+PRIVATE_OBJECT_STORAGE_ENDPOINT_URL=
+PRIVATE_OBJECT_STORAGE_REGION=
+PRIVATE_OBJECT_STORAGE_BUCKET=
+PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID=
+PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY=
+PRIVATE_OBJECT_STORAGE_TIMEOUT_MS=10000
+EOF
+  unset POSTGRES_PASSWORD AUTH_ACCESS_TOKEN_SECRET AUTH_REFRESH_TOKEN_SECRET
+fi
+
+chmod 600 "$ENV_FILE"
+
+grep -q '^LAB_PROCESSING_ENABLED=false$' "$ENV_FILE" || fail "initial bootstrap requires LAB_PROCESSING_ENABLED=false"
+grep -q '^LAB_EXTRACTION_PROVIDER=unavailable$' "$ENV_FILE" || fail "initial bootstrap requires LAB_EXTRACTION_PROVIDER=unavailable"
+grep -q '^PRIVATE_OBJECT_STORAGE_PROVIDER=unavailable$' "$ENV_FILE" || fail "initial bootstrap requires PRIVATE_OBJECT_STORAGE_PROVIDER=unavailable"
+if grep -Eq '(^|/)(\.env\.production|smart_fitness_backend)(/|$)' "$ENV_FILE"; then
+  fail "staging env appears to reference production configuration"
+fi
+
+docker compose \
+  -p "$PROJECT_NAME" \
+  --env-file "$ENV_FILE" \
+  -f "$COMPOSE_FILE" \
+  up -d --build
+
+docker compose \
+  -p "$PROJECT_NAME" \
+  --env-file "$ENV_FILE" \
+  -f "$COMPOSE_FILE" \
+  ps
+
+HEALTH_URL="http://127.0.0.1:${HOST_PORT}/health"
+for _ in $(seq 1 30); do
+  if curl --fail --silent --show-error "$HEALTH_URL" >/dev/null; then
+    printf 'staging bootstrap OK: project=%s health=%s env=%s\n' "$PROJECT_NAME" "$HEALTH_URL" "$ENV_FILE"
+    exit 0
+  fi
+  sleep 2
+done
+
+fail "staging health check did not become ready"
