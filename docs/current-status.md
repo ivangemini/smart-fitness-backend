@@ -9,53 +9,48 @@ The canonical detailed backend baseline is [`docs/project-context.md`](project-c
 ## Checkpoint
 
 - repository: `ivangemini/smart-fitness-backend`;
-- latest merged runtime/source baseline before this branch: `3418898484686cbf50d79c453dd4ecdb11e9f3a1` (#253);
+- latest merged runtime/source baseline: `c88410455fa9428724910bfc66da5846f7c4070a` (#254);
 - routine CI: `[self-hosted, linux, x64, hermes-backend-ci]`.
 
 ## Current state
 
-- **Push source:** source/CI preparation is complete for the currently authorized architecture. Remaining work is configured-provider/device/deployment evidence and rollout.
-- **Labs interpretation:** #253 added explicit fail-closed model-backed interpretation composition behind `LAB_INTERPRETATION_ENABLED`; it remains disabled by default and consumes confirmed structured facts only.
-- **Labs document processing:** this branch adds the missing configured runtime for private-storage-backed upload processing and Gemini document extraction. `LAB_PROCESSING_ENABLED=false` remains the default.
-- **Labs lifecycle:** extracted rows remain review drafts and do not become health history until explicit user confirmation.
-- **Stories:** S10 source remains merged; remaining work is runtime/deployment/device evidence or bounded reproduced defects.
+- **Push:** source/CI complete for the reviewed architecture; configured-provider/device/deployment evidence remains.
+- **Labs interpretation:** fail-closed model-backed interpretation composition is merged and disabled by default.
+- **Labs processing:** #254 merged fail-closed private-storage + Gemini extraction composition, privacy-safe readiness, a bounded one-shot worker and rollout templates.
+- **Labs lifecycle:** extracted rows remain review drafts until explicit user confirmation.
+- **Stories:** source-complete; runtime/device/deployment evidence only unless a defect is reproduced.
 
-## Labs processing runtime boundary
+## Runtime evidence checkpoint
 
-The new runtime is deliberately separated from Social moderation OCR and from Labs interpretation:
+Hermes verification after #254 showed that the only existing backend deployment is production. Labs readiness correctly returned unready with processing, private storage and Gemini configuration absent. No production Labs activation was attempted.
 
-- production Labs processing requires configured private object storage;
-- `LAB_EXTRACTION_PROVIDER=gemini` is the only configured extraction adapter in this branch;
-- Gemini receives only the uploaded document bytes plus a bounded extraction instruction and returns schema-constrained result rows;
-- extraction is transcription/normalization input only: diagnosis, treatment, medication dosing and inferred missing values are prohibited;
-- the normal API exposes processing capability only when the master switch, private storage and extraction provider are all ready;
-- `labs:processing-readiness` reports aggregate booleans only and makes no provider call;
-- `labs:processing-worker` is a bounded one-shot worker over the existing persisted job queue and omits job/document/user identifiers from process output;
-- production Compose now passes the already supported Coach/Labs/private-storage variables into the backend container;
-- Docker/systemd examples expose explicit readiness/one-shot processing, with a separately installable timer template;
-- `start:production` still does not schedule Labs processing automatically.
+The active infrastructure package adds an isolated non-production topology for the same Hermes host:
 
-Operational rollout and rollback are documented in [`docs/operations/labs-processing-rollout.md`](operations/labs-processing-rollout.md).
+- Compose project `smart-fitness-staging`;
+- dedicated staging PostgreSQL volume and private DB network;
+- backend ingress bound only to loopback port 3100 by default;
+- no Caddy and no host 80/443 listeners;
+- a separate backend egress network for staging-only storage/Gemini HTTPS;
+- independent untracked staging environment file and fresh auth/database secrets;
+- Push, Coach and Social provider surfaces disabled;
+- Labs processing disabled for initial boot;
+- source validation that locks these isolation invariants.
 
-## Active runtime work
+Runbook: [`docs/operations/isolated-staging.md`](operations/isolated-staging.md).
 
-Direct authorization has been recorded cross-repository to proceed with bounded staging/runtime evidence and required native/provider integration. Execution must preserve staged rollout, rollback capability, backend-only credentials, privacy boundaries and production-data safety.
+## Next runtime work
 
-Remaining work after this source package is validated includes:
-
-- configure non-production private storage + Gemini credentials and collect synthetic Labs processing evidence;
-- deploy the validated backend revision/migrations to the authorized environment;
-- validate model interpretation with the separately gated structured-model runtime;
-- finish mobile PDF picker dependency/native build rollout;
-- wire HealthKit/Health Connect against the existing Steps contract and collect physical-device evidence;
-- collect configured APNs/FCM and notification lifecycle evidence;
-- collect second-device/account/offline lifecycle evidence.
+1. merge the isolated staging topology only after Backend CI is green;
+2. create fresh staging-only secrets on Hermes without copying `.env.production`;
+3. boot the `smart-fitness-staging` Compose project with Labs disabled and verify loopback `/health`;
+4. configure staging-only private storage + Gemini credentials and require `labs:processing-readiness` to return ready;
+5. process one synthetic Labs fixture with one bounded worker pass and capture privacy-safe evidence;
+6. keep production credentials, production user data and production worker scheduling untouched during staging evidence.
 
 Reference surfaces:
 
 - detailed baseline: [`docs/project-context.md`](project-context.md);
+- isolated staging: [`docs/operations/isolated-staging.md`](operations/isolated-staging.md);
 - Labs rollout: [`docs/operations/labs-processing-rollout.md`](operations/labs-processing-rollout.md);
 - push rollout: [`docs/operations/push-delivery-rollout.md`](operations/push-delivery-rollout.md);
-- API inventory: [`docs/api-reference.md`](api-reference.md);
-- latest handoff: [`docs/handoffs/latest.md`](handoffs/latest.md);
-- cross-repository forward roadmap: mobile `docs/implementation-plan.md`.
+- latest handoff: [`docs/handoffs/latest.md`](handoffs/latest.md).

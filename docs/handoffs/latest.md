@@ -9,46 +9,43 @@ The canonical detailed backend baseline is [`../project-context.md`](../project-
 ## Restart checkpoint
 
 - repository: `ivangemini/smart-fitness-backend`;
-- latest merged runtime/source baseline before this branch: `3418898484686cbf50d79c453dd4ecdb11e9f3a1` (#253).
+- latest merged runtime/source baseline: `c88410455fa9428724910bfc66da5846f7c4070a` (#254).
 
-Phase 14 push source is prepared through concrete APNs/FCM transports, durable delivery, registration lifecycle hardening, privacy-safe readiness tooling and one-shot operational entrypoints. Remaining push work is configured-provider/device/deployment evidence and rollout.
+#254 merged the fail-closed Labs private-processing runtime: private storage + Gemini extraction composition, privacy-safe readiness, bounded worker entrypoints and rollout/rollback plumbing. Exact-head Backend CI, PostgreSQL CI and Account Deletion Receipt CI were green before merge.
 
-## Current Labs runtime package
+## Reproduced environment blocker
 
-#253 merged explicit fail-closed Labs interpretation composition. This branch completes the next authorized runtime slice for document processing:
+Hermes runtime inspection found no distinct staging backend. The existing Compose deployment at `/root/smart-fitness-backend` is production, so Labs was correctly left disabled. No production migrations, provider activation, worker scheduling or user-data mutation was performed during that evidence pass.
 
-- `LAB_PROCESSING_ENABLED=false` by default;
-- private object storage is mandatory when processing is enabled;
-- `LAB_EXTRACTION_PROVIDER=gemini` composes a dedicated Labs extraction adapter rather than reusing Social moderation OCR semantics;
-- the Gemini adapter accepts PDF/JPEG/PNG/HEIC document bytes and requests schema-constrained transcription of visible laboratory result rows only;
-- provider output is validated before it enters deterministic Labs normalization/review;
-- the existing persisted `LabProcessingWorker` remains the job owner;
-- normal API composition exposes processing only when storage + extraction are ready;
-- `labs:processing-readiness` performs no provider request and emits aggregate readiness only;
-- `labs:processing-worker` is one-shot and emits no user/document/job identifiers;
-- production Compose/env templates now carry the required Labs, structured-model and private-storage variables;
-- Docker/systemd examples provide explicit one-shot execution and an optional timer, without changing `start:production`.
+The current package removes that topology blocker at source level by defining an isolated staging project:
+
+- `deploy/docker-compose.staging.yml`;
+- `deploy/staging.env.example`;
+- `docs/operations/isolated-staging.md`;
+- `npm run staging:config-check` isolation validation.
+
+The staging backend is loopback-only, uses a dedicated PostgreSQL volume/network, has no Caddy or 80/443 listeners, and gets outbound provider/storage access through a separate egress network. Provider surfaces remain fail closed for initial boot.
 
 ## Invariants to preserve
 
-- extracted values remain drafts until explicit user review/confirmation;
-- raw document extraction and confirmed-result interpretation remain separate trust boundaries;
-- extraction must not diagnose, prescribe, infer absent values or change units;
-- model/provider activation remains explicit and server-side;
-- provider secrets and raw provider responses never enter mobile DTOs or ordinary worker output;
-- private object storage remains private and account-owned;
-- production data, buckets, database volumes and environment files must not be destructively modified;
-- push delivery remains staged, privacy-minimized and rollback-capable.
+- never copy `.env.production` wholesale into staging;
+- use fresh staging-only DB/auth secrets;
+- staging storage buckets/namespaces and provider credentials must be separate from production;
+- PostgreSQL must not join the egress network or expose a host port;
+- staging backend ingress remains loopback-only;
+- initial boot keeps `LAB_PROCESSING_ENABLED=false`;
+- extracted Labs values remain drafts until explicit confirmation;
+- synthetic fixtures only for provider evidence;
+- production data, volumes, environment files, credentials and schedulers remain untouched.
 
 ## Next work after merge
 
-1. configure non-production storage + Gemini credentials and run the readiness preflight;
-2. deploy the exact validated backend revision and any pending forward-safe migrations to the authorized environment;
-3. process a synthetic Labs fixture and capture lifecycle evidence through `review_required` without auto-confirmation;
-4. complete the mobile native dependency batch: PDF document picker + iOS HealthKit and Android Health Connect adapters;
-5. build/install the native app and collect physical-device Steps/Labs/push evidence;
-6. enable production workers/providers only after the corresponding staged evidence and rollback checks pass.
+1. fast-forward Hermes to the merged staging topology;
+2. create `/root/smart-fitness-staging.env` from the example with fresh generated staging secrets;
+3. boot `docker compose -p smart-fitness-staging ...` with Labs disabled;
+4. verify staging loopback `/health` and migration/startup success;
+5. configure staging-only private storage + Gemini values and require readiness `ready=true`;
+6. run exactly one Labs processing worker pass against a synthetic uploaded fixture;
+7. capture redaction/error/lifecycle evidence before any scheduler is enabled.
 
-Operational Labs instructions: [`../operations/labs-processing-rollout.md`](../operations/labs-processing-rollout.md).
-
-Direct authorization for these bounded runtime/native/deployment workstreams has been recorded cross-repository. Credentials remain backend-only and destructive production actions remain prohibited.
+Runbook: [`../operations/isolated-staging.md`](../operations/isolated-staging.md).

@@ -79,6 +79,9 @@ jobs:
             ) process.exit(1);
           })"
 
+      - name: Validate isolated staging topology
+        run: npm run staging:config-check
+
       - name: Test
         env:
           NODE_ENV: test
