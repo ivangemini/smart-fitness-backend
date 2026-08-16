@@ -74,6 +74,7 @@ services:
       retries: 20
     networks:
       - staging_internal
+      - staging_egress
 
 volumes:
   staging_postgres_data:
@@ -81,3 +82,5 @@ volumes:
 networks:
   staging_internal:
     internal: true
+  staging_egress:
+    driver: bridge
