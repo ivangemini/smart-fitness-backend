@@ -106,11 +106,7 @@ const readTextOutput = (value: unknown): string => {
   ) {
     throw new Error('LAB_GEMINI_RESPONSE_INVALID');
   }
-  for (
-    let stepIndex = value.steps.length - 1;
-    stepIndex >= 0;
-    stepIndex -= 1
-  ) {
+  for (let stepIndex = value.steps.length - 1; stepIndex >= 0; stepIndex -= 1) {
     const step = value.steps[stepIndex];
     if (
       !isRecord(step) ||
@@ -149,9 +145,7 @@ const buildPrompt = (): string =>
     'Exclude headings, narrative text, patient identifiers, addresses, accession numbers, and other non-result fields.',
   ].join(' ');
 
-export class GeminiLabDocumentExtractionProvider
-  implements LabDocumentExtractionProvider
-{
+export class GeminiLabDocumentExtractionProvider implements LabDocumentExtractionProvider {
   private readonly endpoint: string;
   private readonly apiKey: string;
   private readonly model: string;
