@@ -35,23 +35,29 @@ const interactionEnvelope = (text: string) => ({
 
 describe('GeminiLabDocumentExtractionProvider', () => {
   it('sends document bytes through the Gemini Interactions API and returns bounded structured rows', async () => {
-    const fetchImpl = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
-      const body = JSON.parse(String(init?.body)) as {
-        model: string;
-        input: Array<Record<string, unknown>>;
-      };
-      expect(body.model).toBe('gemini-labs-model');
-      expect(body.input[1]).toMatchObject({
-        type: 'document',
-        mime_type: 'application/pdf',
-        data: Buffer.from('pdf-bytes').toString('base64'),
-      });
-      expect(new Headers(init?.headers).get('x-goog-api-key')).toBe('secret-key');
-      return new Response(
-        JSON.stringify(interactionEnvelope(JSON.stringify({ results: extractedResults }))),
-        { status: 200 },
-      );
-    });
+    const fetchImpl = vi.fn(
+      async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body)) as {
+          model: string;
+          input: Array<Record<string, unknown>>;
+        };
+        expect(body.model).toBe('gemini-labs-model');
+        expect(body.input[1]).toMatchObject({
+          type: 'document',
+          mime_type: 'application/pdf',
+          data: Buffer.from('pdf-bytes').toString('base64'),
+        });
+        expect(new Headers(init?.headers).get('x-goog-api-key')).toBe(
+          'secret-key',
+        );
+        return new Response(
+          JSON.stringify(
+            interactionEnvelope(JSON.stringify({ results: extractedResults })),
+          ),
+          { status: 200 },
+        );
+      },
+    );
 
     const provider = new GeminiLabDocumentExtractionProvider({
       apiKey: 'secret-key',
@@ -69,16 +75,21 @@ describe('GeminiLabDocumentExtractionProvider', () => {
   });
 
   it('uses image input for supported image media', async () => {
-    const fetchImpl = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
-      const body = JSON.parse(String(init?.body)) as {
-        input: Array<Record<string, unknown>>;
-      };
-      expect(body.input[1]).toMatchObject({ type: 'image', mime_type: 'image/png' });
-      return new Response(
-        JSON.stringify(interactionEnvelope('{"results":[]}')),
-        { status: 200 },
-      );
-    });
+    const fetchImpl = vi.fn(
+      async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body)) as {
+          input: Array<Record<string, unknown>>;
+        };
+        expect(body.input[1]).toMatchObject({
+          type: 'image',
+          mime_type: 'image/png',
+        });
+        return new Response(
+          JSON.stringify(interactionEnvelope('{"results":[]}')),
+          { status: 200 },
+        );
+      },
+    );
     const provider = new GeminiLabDocumentExtractionProvider({
       apiKey: 'secret-key',
       model: 'gemini-labs-model',
@@ -144,7 +155,8 @@ describe('GeminiLabDocumentExtractionProvider', () => {
     const provider = new GeminiLabDocumentExtractionProvider({
       apiKey: 'secret-key',
       model: 'gemini-labs-model',
-      fetchImpl: async () => new Response('sensitive provider body', { status: 429 }),
+      fetchImpl: async () =>
+        new Response('sensitive provider body', { status: 429 }),
     });
     await expect(
       provider.extract({
