@@ -6,7 +6,9 @@ import {
 } from './lab-processing-worker.js';
 
 const resources = (
-  result: { processed: false } | { processed: true; status: 'succeeded' | 'failed' },
+  result:
+    | { processed: false }
+    | { processed: true; status: 'succeeded' | 'failed' },
 ): LabProcessingProcessResources => ({
   runOnce: vi.fn().mockResolvedValue(result),
   close: vi.fn().mockResolvedValue(undefined),
@@ -14,13 +16,10 @@ const resources = (
 
 describe('runLabProcessingProcess', () => {
   it('returns an aggregate-only successful summary', async () => {
-    const result = await runLabProcessingProcess(
-      {},
-      {
-        createResources: async () =>
-          resources({ processed: true, status: 'succeeded' }),
-      },
-    );
+    const result = await runLabProcessingProcess({}, {
+      createResources: async () =>
+        resources({ processed: true, status: 'succeeded' }),
+    });
     expect(result).toEqual({
       workerSchemaVersion: 1,
       worker: 'labs_processing',
@@ -34,12 +33,9 @@ describe('runLabProcessingProcess', () => {
 
   it('returns an idle summary without leaking identifiers', async () => {
     await expect(
-      runLabProcessingProcess(
-        {},
-        {
-          createResources: async () => resources({ processed: false }),
-        },
-      ),
+      runLabProcessingProcess({}, {
+        createResources: async () => resources({ processed: false }),
+      }),
     ).resolves.toEqual({
       workerSchemaVersion: 1,
       worker: 'labs_processing',
@@ -49,9 +45,7 @@ describe('runLabProcessingProcess', () => {
 
   it('always closes resources after worker failure', async () => {
     const runtime = resources({ processed: false });
-    vi.mocked(runtime.runOnce).mockRejectedValueOnce(
-      new Error('worker failed'),
-    );
+    vi.mocked(runtime.runOnce).mockRejectedValueOnce(new Error('worker failed'));
     await expect(
       runLabProcessingProcess({}, { createResources: async () => runtime }),
     ).rejects.toThrow('worker failed');
