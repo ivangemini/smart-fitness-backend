@@ -42,10 +42,17 @@ export const buildLabProcessingReadinessManifest = (
 
 const main = (): void => {
   try {
-    process.stdout.write(`${JSON.stringify(buildLabProcessingReadinessManifest())}\n`);
+    process.stdout.write(
+      `${JSON.stringify(buildLabProcessingReadinessManifest())}\n`,
+    );
   } catch {
     process.stderr.write(
-      `${JSON.stringify({ schemaVersion: LAB_PROCESSING_READINESS_SCHEMA_VERSION, feature: 'labs_processing', ready: false, code: 'not_ready' })}\n`,
+      `${JSON.stringify({
+        schemaVersion: LAB_PROCESSING_READINESS_SCHEMA_VERSION,
+        feature: 'labs_processing',
+        ready: false,
+        code: 'not_ready',
+      })}\n`,
     );
     process.exitCode = 69;
   }
