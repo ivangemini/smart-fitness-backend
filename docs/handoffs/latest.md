@@ -9,41 +9,46 @@ The canonical detailed backend baseline is [`../project-context.md`](../project-
 ## Restart checkpoint
 
 - repository: `ivangemini/smart-fitness-backend`;
-- latest merged runtime/source baseline before this branch: `b1643893fc42c57ceaaa54094a1c1c4e1e58b068` (#252).
+- latest merged runtime/source baseline before this branch: `3418898484686cbf50d79c453dd4ecdb11e9f3a1` (#253).
 
-Phase 14 push source is prepared through concrete APNs/FCM transports, durable delivery, registration lifecycle hardening, privacy-safe readiness tooling and one-shot operational entrypoints. Remaining push work is configured-provider/device/deployment evidence and rollout rather than another provider-neutral worker implementation.
+Phase 14 push source is prepared through concrete APNs/FCM transports, durable delivery, registration lifecycle hardening, privacy-safe readiness tooling and one-shot operational entrypoints. Remaining push work is configured-provider/device/deployment evidence and rollout.
 
 ## Current Labs runtime package
 
-This branch wires the already implemented structured Labs interpretation provider into normal application composition behind a new explicit gate:
+#253 merged explicit fail-closed Labs interpretation composition. This branch completes the next authorized runtime slice for document processing:
 
-- `LAB_INTERPRETATION_ENABLED=false` by default;
-- activation requires the existing configured `StructuredModelClient` runtime;
-- `createApp()` composes `StructuredModelLabInterpretationProvider` when explicitly enabled;
-- manual provider overrides continue to work for tests/specialized composition;
-- confirmed structured Labs context remains the only interpretation input;
-- interpretation output remains versioned, bounded and provenance-bearing.
-
-The branch does **not** activate Labs private storage, extraction/OCR processing, provider credentials, deployment, migrations or worker scheduling.
+- `LAB_PROCESSING_ENABLED=false` by default;
+- private object storage is mandatory when processing is enabled;
+- `LAB_EXTRACTION_PROVIDER=gemini` composes a dedicated Labs extraction adapter rather than reusing Social moderation OCR semantics;
+- the Gemini adapter accepts PDF/JPEG/PNG/HEIC document bytes and requests schema-constrained transcription of visible laboratory result rows only;
+- provider output is validated before it enters deterministic Labs normalization/review;
+- the existing persisted `LabProcessingWorker` remains the job owner;
+- normal API composition exposes processing only when storage + extraction are ready;
+- `labs:processing-readiness` performs no provider request and emits aggregate readiness only;
+- `labs:processing-worker` is one-shot and emits no user/document/job identifiers;
+- production Compose/env templates now carry the required Labs, structured-model and private-storage variables;
+- Docker/systemd examples provide explicit one-shot execution and an optional timer, without changing `start:production`.
 
 ## Invariants to preserve
 
-- Labs extracted values require user review before becoming confirmed health history;
-- interpretation consumes confirmed structured facts, not raw document bytes/OCR drafts;
+- extracted values remain drafts until explicit user review/confirmation;
+- raw document extraction and confirmed-result interpretation remain separate trust boundaries;
+- extraction must not diagnose, prescribe, infer absent values or change units;
 - model/provider activation remains explicit and server-side;
-- provider secrets and raw provider payloads never enter mobile DTOs;
-- automatic diagnosis, prescriptions, pharmacology protocols or medication dosing remain outside product scope;
-- push delivery remains staged, privacy-minimized and rollback-capable;
-- production data and environment files must not be destructively modified.
+- provider secrets and raw provider responses never enter mobile DTOs or ordinary worker output;
+- private object storage remains private and account-owned;
+- production data, buckets, database volumes and environment files must not be destructively modified;
+- push delivery remains staged, privacy-minimized and rollback-capable.
 
-## Next work
+## Next work after merge
 
-After this branch is green and merged:
+1. configure non-production storage + Gemini credentials and run the readiness preflight;
+2. deploy the exact validated backend revision and any pending forward-safe migrations to the authorized environment;
+3. process a synthetic Labs fixture and capture lifecycle evidence through `review_required` without auto-confirmation;
+4. complete the mobile native dependency batch: PDF document picker + iOS HealthKit and Android Health Connect adapters;
+5. build/install the native app and collect physical-device Steps/Labs/push evidence;
+6. enable production workers/providers only after the corresponding staged evidence and rollback checks pass.
 
-1. inspect and compose the Labs private-storage + extraction worker runtime without conflating moderation OCR with lab extraction semantics;
-2. add the mobile PDF picker through the normal Expo dependency/lockfile install path and native validation;
-3. wire iOS HealthKit / Android Health Connect adapters against the existing provider-neutral daily-step contract;
-4. collect configured-provider and physical-device evidence for push/Labs/Steps;
-5. update status/roadmap after each material runtime checkpoint.
+Operational Labs instructions: [`../operations/labs-processing-rollout.md`](../operations/labs-processing-rollout.md).
 
-Direct authorization for these bounded runtime/native/deployment workstreams has been recorded in the cross-repository roadmap. Credentials remain backend-only and destructive production actions remain prohibited.
+Direct authorization for these bounded runtime/native/deployment workstreams has been recorded cross-repository. Credentials remain backend-only and destructive production actions remain prohibited.
