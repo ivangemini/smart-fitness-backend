@@ -30,9 +30,7 @@ describe('isolated staging bootstrap source', () => {
       const source = await readFile(bootstrapPath, 'utf8');
 
       expect(source).toContain("grep -q '^LAB_PROCESSING_ENABLED=false$'");
-      expect(source).toContain(
-        "grep -q '^LAB_EXTRACTION_PROVIDER=unavailable$'",
-      );
+      expect(source).toContain("grep -q '^LAB_EXTRACTION_PROVIDER=unavailable$'");
       expect(source).toContain(
         "grep -q '^PRIVATE_OBJECT_STORAGE_PROVIDER=unavailable$'",
       );
