@@ -9,9 +9,9 @@ The canonical detailed backend baseline is [`../project-context.md`](../project-
 ## Restart checkpoint
 
 - repository: `ivangemini/smart-fitness-backend`;
-- latest verified Hermes staging source baseline: `e67e446c7819ae531da35f8a9a00c6c17eb50bad`.
+- latest merged runtime/operations baseline: `84dc828aacb1e030215447cc710c63aaa17c930c` (#257).
 
-The fail-closed Labs private-processing runtime and isolated Hermes staging topology are merged. Production Labs remains disabled.
+#257 merged the bounded fail-closed Labs staging evidence gate. Production Labs remains disabled.
 
 ## Hermes staging evidence
 
@@ -29,9 +29,19 @@ Verified runtime state:
 - no Labs worker/scheduler was enabled and no provider call was required for readiness;
 - production Compose, production environment, credentials and user data were not used by the staging bootstrap.
 
-The reusable initial entrypoint is `npm run staging:bootstrap`. The pre-credential source package also provides `npm run staging:labs-evidence` for the later configured-staging pass. That command refuses unsafe env paths, requires mode `0600`, checks only that required provider fields are populated without printing values, requires exact Labs readiness with `ready=true` and interpretation disabled, then invokes exactly one processing worker pass and emits only aggregate state.
+The reusable initial entrypoint is `npm run staging:bootstrap`. #257 also provides `npm run staging:labs-evidence` for the later configured-staging pass. That command refuses unsafe env paths, requires mode `0600`, checks only that required provider fields are populated without printing values, requires exact Labs readiness with `ready=true` and interpretation disabled, then invokes exactly one processing worker pass and emits only aggregate state.
 
-The evidence runner does not configure credentials, create storage, upload a fixture, enable a scheduler or touch production.
+## Provider prerequisite probe
+
+Temporary evidence-only PR #258 probed prerequisite presence on the authoritative Hermes runner and was closed without merge. The only retained result is:
+
+```text
+env_file=true provider_fields=false activation_flags=false
+```
+
+This confirms the dedicated staging env exists, but staging-only private-storage/Gemini fields and activation flags are not currently configured. The probe did not print secret values, call Gemini/storage, invoke the Labs worker, mutate staging state or touch production.
+
+Therefore the next Labs step cannot be executed safely until staging-only provider prerequisites are supplied. No additional autonomous source refactor is required to cross that boundary.
 
 ## Invariants to preserve
 
@@ -46,12 +56,13 @@ The evidence runner does not configure credentials, create storage, upload a fix
 
 ## Next work
 
-1. obtain/configure staging-only private object-storage credentials and namespace;
+1. obtain/configure staging-only HTTPS S3-compatible private object-storage credentials and namespace;
 2. obtain/configure staging-only Gemini credential/model;
 3. enable Labs processing only in the staging environment and recreate only the staging backend;
-4. upload one synthetic Labs fixture through the normal staging flow;
-5. run `npm run staging:labs-evidence` for the single bounded worker pass;
-6. capture privacy-safe success, failure, redaction and lifecycle evidence;
-7. keep periodic scheduling disabled until that evidence is complete.
+4. require exact Labs readiness `ready=true` with interpretation disabled;
+5. upload one synthetic Labs fixture through the normal staging flow;
+6. run `npm run staging:labs-evidence` for the single bounded worker pass;
+7. capture privacy-safe success, failure, redaction and lifecycle evidence;
+8. keep periodic scheduling disabled until that evidence is complete.
 
 Runbook: [`../operations/isolated-staging.md`](../operations/isolated-staging.md).
