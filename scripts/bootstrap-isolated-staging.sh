@@ -15,6 +15,7 @@ command -v docker >/dev/null 2>&1 || fail "docker is unavailable"
 docker compose version >/dev/null 2>&1 || fail "docker compose is unavailable"
 command -v openssl >/dev/null 2>&1 || fail "openssl is unavailable"
 command -v curl >/dev/null 2>&1 || fail "curl is unavailable"
+command -v node >/dev/null 2>&1 || fail "node is unavailable"
 
 [[ -f "$COMPOSE_FILE" ]] || fail "run from the repository root"
 [[ "$PROJECT_NAME" == "smart-fitness-staging" ]] || fail "unexpected Compose project"
@@ -81,12 +82,43 @@ docker compose \
   ps
 
 HEALTH_URL="http://127.0.0.1:${HOST_PORT}/health"
+HEALTH_READY=false
 for _ in $(seq 1 30); do
   if curl --fail --silent --show-error "$HEALTH_URL" >/dev/null; then
-    printf 'staging bootstrap OK: project=%s health=%s env=%s\n' "$PROJECT_NAME" "$HEALTH_URL" "$ENV_FILE"
-    exit 0
+    HEALTH_READY=true
+    break
   fi
   sleep 2
 done
 
-fail "staging health check did not become ready"
+[[ "$HEALTH_READY" == "true" ]] || fail "staging health check did not become ready"
+
+READINESS_JSON="$(
+  docker compose \
+    -p "$PROJECT_NAME" \
+    --env-file "$ENV_FILE" \
+    -f "$COMPOSE_FILE" \
+    exec -T backend node dist/scripts/lab-processing-readiness.js
+)"
+
+node --input-type=module -e '
+  const manifest = JSON.parse(process.argv[1]);
+  const expected = {
+    schemaVersion: 1,
+    feature: "labs_processing",
+    enabled: false,
+    storageReady: false,
+    extractionReady: false,
+    interpretationEnabled: false,
+    ready: false,
+  };
+  for (const [key, value] of Object.entries(expected)) {
+    if (manifest[key] !== value) {
+      process.stderr.write(`unexpected Labs readiness ${key}: ${String(manifest[key])}\n`);
+      process.exit(1);
+    }
+  }
+' "$READINESS_JSON" || fail "Labs readiness is not fail-closed"
+
+printf 'staging Labs readiness OK: enabled=false storageReady=false extractionReady=false interpretationEnabled=false ready=false\n'
+printf 'staging bootstrap OK: project=%s health=%s env=%s\n' "$PROJECT_NAME" "$HEALTH_URL" "$ENV_FILE"
