@@ -1,7 +1,14 @@
 import { z } from 'zod';
 
 const parseBoolean = (value: unknown): boolean => {
-  if (value === true || value === 'true' || value === '1' || value === 1) return true;
+  if (
+    value === true ||
+    value === 'true' ||
+    value === '1' ||
+    value === 1
+  ) {
+    return true;
+  }
   if (
     value === false ||
     value === 'false' ||
@@ -55,21 +62,24 @@ const schema = z
       context.addIssue({
         code: 'custom',
         path: ['LAB_EXTRACTION_PROVIDER'],
-        message: 'LAB_PROCESSING_ENABLED requires LAB_EXTRACTION_PROVIDER=gemini',
+        message:
+          'LAB_PROCESSING_ENABLED requires LAB_EXTRACTION_PROVIDER=gemini',
       });
     }
     if (!value.LAB_GEMINI_API_KEY) {
       context.addIssue({
         code: 'custom',
         path: ['LAB_GEMINI_API_KEY'],
-        message: 'LAB_GEMINI_API_KEY is required when Labs processing is enabled',
+        message:
+          'LAB_GEMINI_API_KEY is required when Labs processing is enabled',
       });
     }
     if (!value.LAB_GEMINI_MODEL) {
       context.addIssue({
         code: 'custom',
         path: ['LAB_GEMINI_MODEL'],
-        message: 'LAB_GEMINI_MODEL is required when Labs processing is enabled',
+        message:
+          'LAB_GEMINI_MODEL is required when Labs processing is enabled',
       });
     }
   });
