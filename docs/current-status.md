@@ -9,49 +9,53 @@ The canonical detailed backend baseline is [`docs/project-context.md`](project-c
 ## Checkpoint
 
 - repository: `ivangemini/smart-fitness-backend`;
-- latest merged runtime/source baseline before this branch: `b1643893fc42c57ceaaa54094a1c1c4e1e58b068` (#252);
+- latest merged runtime/source baseline before this branch: `3418898484686cbf50d79c453dd4ecdb11e9f3a1` (#253);
 - routine CI: `[self-hosted, linux, x64, hermes-backend-ci]`.
-
-Recent Phase 14 push source includes the durable PostgreSQL outbox/worker, Story enqueue/cancellation, registration freshness lease, APNs/FCM transports, atomic refresh rotation, privacy-safe readiness tooling and one-shot rollout entrypoints. Provider credentials and provider delivery remain environment-dependent.
 
 ## Current state
 
 - **Push source:** source/CI preparation is complete for the currently authorized architecture. Remaining work is configured-provider/device/deployment evidence and rollout.
-- **Labs:** provider-neutral upload/review/history/comparison/interpretation contracts are complete. This branch opens one explicitly authorized runtime composition slice: model-backed interpretation can be enabled with `LAB_INTERPRETATION_ENABLED=true` only when the existing structured model runtime is configured. The default remains disabled.
-- **Labs import/processing:** private storage, extraction/OCR worker composition and deployed runtime evidence remain separate from interpretation composition and must not be inferred from this branch.
+- **Labs interpretation:** #253 added explicit fail-closed model-backed interpretation composition behind `LAB_INTERPRETATION_ENABLED`; it remains disabled by default and consumes confirmed structured facts only.
+- **Labs document processing:** this branch adds the missing configured runtime for private-storage-backed upload processing and Gemini document extraction. `LAB_PROCESSING_ENABLED=false` remains the default.
+- **Labs lifecycle:** extracted rows remain review drafts and do not become health history until explicit user confirmation.
 - **Stories:** S10 source remains merged; remaining work is runtime/deployment/device evidence or bounded reproduced defects.
 
-## Labs interpretation activation boundary
+## Labs processing runtime boundary
 
-The normal application composition previously exposed Labs interpretation only when a provider was injected manually. This branch adds an explicit server-side activation gate while preserving fail-closed behavior:
+The new runtime is deliberately separated from Social moderation OCR and from Labs interpretation:
 
-- `LAB_INTERPRETATION_ENABLED` defaults to `false`;
-- enabling it requires the configured provider-neutral `StructuredModelClient` runtime;
-- normal `createApp()` composes `StructuredModelLabInterpretationProvider` only when that gate is enabled;
-- explicit provider overrides remain available for tests/specialized composition;
-- the existing confirmed-structured-facts-only Labs interpretation context/output contracts remain unchanged;
-- no provider secret, model payload, hidden prompt or raw document/OCR data is exposed to mobile DTOs.
+- production Labs processing requires configured private object storage;
+- `LAB_EXTRACTION_PROVIDER=gemini` is the only configured extraction adapter in this branch;
+- Gemini receives only the uploaded document bytes plus a bounded extraction instruction and returns schema-constrained result rows;
+- extraction is transcription/normalization input only: diagnosis, treatment, medication dosing and inferred missing values are prohibited;
+- the normal API exposes processing capability only when the master switch, private storage and extraction provider are all ready;
+- `labs:processing-readiness` reports aggregate booleans only and makes no provider call;
+- `labs:processing-worker` is a bounded one-shot worker over the existing persisted job queue and omits job/document/user identifiers from process output;
+- production Compose now passes the already supported Coach/Labs/private-storage variables into the backend container;
+- Docker/systemd examples expose explicit readiness/one-shot processing, with a separately installable timer template;
+- `start:production` still does not schedule Labs processing automatically.
 
-This source change does not itself deploy the backend, add credentials, activate OCR, schedule a worker, run migrations or enable interpretation in any environment.
+Operational rollout and rollback are documented in [`docs/operations/labs-processing-rollout.md`](operations/labs-processing-rollout.md).
 
 ## Active runtime work
 
-Direct authorization has been recorded cross-repository to proceed with bounded staging/runtime evidence and required native/provider integration. Execution must still preserve staged rollout, rollback capability, backend-only credentials, privacy boundaries and production-data safety.
+Direct authorization has been recorded cross-repository to proceed with bounded staging/runtime evidence and required native/provider integration. Execution must preserve staged rollout, rollback capability, backend-only credentials, privacy boundaries and production-data safety.
 
-Remaining work includes:
+Remaining work after this source package is validated includes:
 
-- configured non-production APNs/FCM runtime evidence;
-- physical-device notification and native-health evidence;
-- Labs private-storage/extraction worker composition and provider evidence;
-- Labs model interpretation provider evidence after explicit environment activation;
-- PDF native picker dependency/build rollout;
-- second-device/account/offline lifecycle evidence;
-- deployment/migration execution only in the specifically authorized environment and without destructive cleanup.
+- configure non-production private storage + Gemini credentials and collect synthetic Labs processing evidence;
+- deploy the validated backend revision/migrations to the authorized environment;
+- validate model interpretation with the separately gated structured-model runtime;
+- finish mobile PDF picker dependency/native build rollout;
+- wire HealthKit/Health Connect against the existing Steps contract and collect physical-device evidence;
+- collect configured APNs/FCM and notification lifecycle evidence;
+- collect second-device/account/offline lifecycle evidence.
 
 Reference surfaces:
 
 - detailed baseline: [`docs/project-context.md`](project-context.md);
-- push rollout runbook: [`docs/operations/push-delivery-rollout.md`](operations/push-delivery-rollout.md);
+- Labs rollout: [`docs/operations/labs-processing-rollout.md`](operations/labs-processing-rollout.md);
+- push rollout: [`docs/operations/push-delivery-rollout.md`](operations/push-delivery-rollout.md);
 - API inventory: [`docs/api-reference.md`](api-reference.md);
 - latest handoff: [`docs/handoffs/latest.md`](handoffs/latest.md);
 - cross-repository forward roadmap: mobile `docs/implementation-plan.md`.
