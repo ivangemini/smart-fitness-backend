@@ -155,6 +155,10 @@ const baseEnvSchema = z.object({
     .min(256)
     .max(8_192)
     .default(1_200),
+  LAB_INTERPRETATION_ENABLED: z.preprocess(
+    (value: unknown) => parseBoolean(value),
+    z.boolean().default(false),
+  ),
   SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED: z.preprocess(
     (value: unknown) => parseBoolean(value),
     z.boolean().default(false),
@@ -211,6 +215,14 @@ const envSchema = baseEnvSchema
           });
         }
       }
+    }
+    if (value.LAB_INTERPRETATION_ENABLED && !value.COACH_MODEL_ENABLED) {
+      context.addIssue({
+        code: 'custom',
+        path: ['LAB_INTERPRETATION_ENABLED'],
+        message:
+          'LAB_INTERPRETATION_ENABLED requires COACH_MODEL_ENABLED=true and a configured structured model client',
+      });
     }
     if (
       value.NODE_ENV === 'production' &&
