@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Smart Fitness Labs processing worker periodically
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=10s
+Persistent=true
+Unit=smart-fitness-labs-processing.service
+
+[Install]
+WantedBy=timers.target
