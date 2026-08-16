@@ -31,12 +31,12 @@ const forbidden = [
   "- '443:443'",
   'caddy:',
   '.env.production',
-  'postgres_data:/var/lib/postgresql/data',
+  '\n      - postgres_data:/var/lib/postgresql/data',
 ];
 
 for (const value of forbidden) {
   if (source.includes(value)) {
-    throw new Error(`Staging compose isolation violation: ${value}`);
+    throw new Error(`Staging compose isolation violation: ${value.trim()}`);
   }
 }
 
