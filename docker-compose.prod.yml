@@ -11,14 +11,14 @@ services:
     healthcheck:
       test:
         [
-          "CMD-SHELL",
-          "pg_isready -U ${POSTGRES_USER:-smart_fitness} -d ${POSTGRES_DB:-smart_fitness_backend}",
+          'CMD-SHELL',
+          'pg_isready -U ${POSTGRES_USER:-smart_fitness} -d ${POSTGRES_DB:-smart_fitness_backend}',
         ]
       interval: 10s
       timeout: 5s
       retries: 10
     expose:
-      - "5432"
+      - '5432'
     networks:
       - backend_internal
 
@@ -62,12 +62,12 @@ services:
       PUSH_FCM_CLIENT_EMAIL: ${PUSH_FCM_CLIENT_EMAIL:-}
       PUSH_FCM_PRIVATE_KEY: ${PUSH_FCM_PRIVATE_KEY:-}
     extra_hosts:
-      - "oauth.fatsecret.com:54.236.165.9"
-      - "oauth.fatsecret.com:3.223.162.41"
-      - "platform.fatsecret.com:54.236.165.9"
-      - "platform.fatsecret.com:3.223.162.41"
+      - 'oauth.fatsecret.com:54.236.165.9'
+      - 'oauth.fatsecret.com:3.223.162.41'
+      - 'platform.fatsecret.com:54.236.165.9'
+      - 'platform.fatsecret.com:3.223.162.41'
     expose:
-      - "3000"
+      - '3000'
     healthcheck:
       test:
         - CMD-SHELL
@@ -96,8 +96,8 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     ports:
-      - "80:80"
-      - "443:443"
+      - '80:80'
+      - '443:443'
     networks:
       - backend_internal
       - caddy_external
