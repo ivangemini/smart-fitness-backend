@@ -27,6 +27,14 @@ services:
     <<: *worker-defaults
     command: ["npm", "run", "push:delivery-worker", "--", "--batch-size", "25"]
 
+  labs-processing-readiness:
+    <<: *worker-defaults
+    command: ["npm", "run", "labs:processing-readiness"]
+
+  labs-processing-once:
+    <<: *worker-defaults
+    command: ["npm", "run", "labs:processing-worker"]
+
   media-cleanup-once:
     <<: *worker-defaults
     command:

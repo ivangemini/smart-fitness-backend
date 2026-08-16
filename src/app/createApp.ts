@@ -1,6 +1,10 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 
 import { loadEnv, type AppConfig } from '../config/env.js';
+import {
+  readLabProcessingConfig,
+  type LabProcessingConfig,
+} from '../config/labs-processing-env.js';
 import type { Database } from '../db/client.js';
 import {
   createConfiguredStructuredModelClient,
@@ -10,6 +14,7 @@ import {
   createConfiguredContentModerationProvider,
   type ContentModerationProvider,
 } from '../modules/content-moderation/index.js';
+import type { LabDocumentExtractionProvider } from '../modules/labs/index.js';
 import type { ManagedMediaDeliveryProvider } from '../modules/media-delivery/index.js';
 import type {
   MediaClassifierProvider,
@@ -48,6 +53,7 @@ import { registerSocialReportRoutes } from '../routes/social/report-routes.js';
 import { registerSyncRoutes } from '../routes/sync/index.js';
 import type { PasswordResetDelivery } from '../services/auth/index.js';
 import type { LabInterpretationExecutionProvider } from '../services/labs/index.js';
+import { createConfiguredLabExtractionProvider } from './lab-extraction-runtime.js';
 import { createConfiguredLabInterpretationProvider } from './lab-interpretation-runtime.js';
 import { createProviderRuntime } from './provider-runtime.js';
 
@@ -58,6 +64,8 @@ export type CreateAppOptions = {
   contentModerationProvider?: ContentModerationProvider;
   objectStorageProvider?: PrivateObjectStorageProvider;
   labObjectStorageProvider?: PrivateObjectStorageProvider;
+  labProcessingConfig?: LabProcessingConfig;
+  labExtractionProvider?: LabDocumentExtractionProvider;
   labProcessingAvailable?: boolean;
   labInterpretationProvider?: LabInterpretationExecutionProvider;
   mediaDeliveryProvider?: ManagedMediaDeliveryProvider;
@@ -125,6 +133,32 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
       ? { passwordResetDelivery: options.passwordResetDelivery }
       : {}),
   });
+
+  const labProcessingConfig =
+    options.labProcessingConfig ??
+    readLabProcessingConfig(options.config ? {} : process.env);
+  const labExtractionProvider = createConfiguredLabExtractionProvider({
+    config: labProcessingConfig,
+    ...(options.labExtractionProvider
+      ? { providerOverride: options.labExtractionProvider }
+      : {}),
+  });
+  const labObjectStorageProvider =
+    options.labObjectStorageProvider ??
+    (labProcessingConfig.LAB_PROCESSING_ENABLED
+      ? providerRuntime.objectStorageProvider
+      : undefined);
+  if (labProcessingConfig.LAB_PROCESSING_ENABLED && !labObjectStorageProvider) {
+    throw new Error(
+      'LAB_PROCESSING_ENABLED requires configured private object storage',
+    );
+  }
+  const labProcessingAvailable =
+    options.labProcessingAvailable ??
+    (labProcessingConfig.LAB_PROCESSING_ENABLED &&
+      labObjectStorageProvider !== undefined &&
+      labExtractionProvider !== undefined);
+
   const socialMediaImageValidator =
     options.socialMediaImageValidator ??
     new SocialMediaImageValidator(decodeHeicImage);
@@ -149,9 +183,7 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
     ...(providerRuntime.objectStorageProvider
       ? { objectStorageProvider: providerRuntime.objectStorageProvider }
       : {}),
-    ...(options.labObjectStorageProvider
-      ? { labObjectStorageProvider: options.labObjectStorageProvider }
-      : {}),
+    ...(labObjectStorageProvider ? { labObjectStorageProvider } : {}),
     ...(providerRuntime.mediaDeliveryProvider
       ? { mediaDeliveryProvider: providerRuntime.mediaDeliveryProvider }
       : {}),
@@ -170,10 +202,9 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   }
   registerCoachRoutes(app, modelClient ? { modelClient } : {});
   registerFoodRoutes(app);
-  const labProcessingAvailable = options.labProcessingAvailable === true;
   registerLabRoutes(app, {
-    ...(options.labObjectStorageProvider
-      ? { objectStorageProvider: options.labObjectStorageProvider }
+    ...(labObjectStorageProvider
+      ? { objectStorageProvider: labObjectStorageProvider }
       : {}),
     processingAvailable: labProcessingAvailable,
   });
