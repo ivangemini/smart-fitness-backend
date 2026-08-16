@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "targetEnvironment": "staging-or-production",
+  "changeId": "replace-me",
+  "release": {
+    "backendSha": "replace-with-full-green-sha",
+    "mobileSha": "replace-with-full-green-sha",
+    "rollbackBackendSha": "replace-with-full-green-sha",
+    "rollbackMobileSha": "replace-with-full-green-sha",
+    "nativeBuildIdentity": "replace-if-device-evidence-required"
+  },
+  "roles": {
+    "rolloutOwner": "replace-me",
+    "rollbackOwner": "replace-me",
+    "observer": "replace-me"
+  },
+  "preflight": {
+    "exactRefsGreen": false,
+    "migrationInventoryReviewed": false,
+    "databaseBackupRecordedExternally": false,
+    "rollbackOwnerReady": false,
+    "observerReady": false,
+    "providerCredentialsStoredExternally": false,
+    "readinessManifestCaptured": false
+  },
+  "providerReadiness": {
+    "apns": {
+      "selected": false,
+      "credentialFieldsPresent": false,
+      "configurationValid": false
+    },
+    "fcm": {
+      "selected": false,
+      "credentialFieldsPresent": false,
+      "configurationValid": false
+    },
+    "providerConfigurationReady": false,
+    "masterDeliveryInitiallyDisabled": true
+  },
+  "deployment": {
+    "migrationsApplied": false,
+    "migrationIdempotencyVerified": false,
+    "backendDeployedWithDeliveryDisabled": false,
+    "healthVerified": false,
+    "oneShotWorkerVerified": false,
+    "productionSchedulingEnabled": false
+  },
+  "providerEvidence": {
+    "success": false,
+    "transientFailure": false,
+    "permanentFailure": false,
+    "timeout": false,
+    "restartRecovery": false,
+    "redaction": false
+  },
+  "deviceEvidence": {
+    "permission": false,
+    "nativeToken": false,
+    "foreground": false,
+    "background": false,
+    "terminatedApp": false,
+    "authenticatedTap": false,
+    "loggedOutTapFailClosed": false
+  },
+  "isolationEvidence": {
+    "secondDevice": false,
+    "accountHandoff": false,
+    "offlineLogoutFreshnessExpiry": false,
+    "authenticatedFreshnessRenewal": false
+  },
+  "privacyEvidence": {
+    "genericExternalTitleBody": false,
+    "noCredentialMaterial": false,
+    "noRawProviderPayload": false,
+    "noUserContentInOperationalEvidence": false
+  },
+  "rollback": {
+    "masterDeliveryDisableVerified": false,
+    "providerSwitchesDisabled": false,
+    "schedulingStopped": false,
+    "durableJobsPreserved": false,
+    "schemaCompatibleRollbackRefVerified": false
+  }
+}

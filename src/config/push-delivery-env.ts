@@ -20,6 +20,24 @@ export type PushDeliveryConfig = {
   registrationLeaseMs?: number;
 };
 
+export type PushProviderReadiness = {
+  selected: boolean;
+  credentialFieldsPresent: boolean;
+  configurationValid: boolean;
+};
+
+export type PushDeliveryEnvironmentReadiness = {
+  enabled: boolean;
+  registrationLeaseMs?: number;
+  providers: {
+    apns: PushProviderReadiness;
+    fcm: PushProviderReadiness;
+  };
+  selectedProviderCount: number;
+  providerConfigurationReady: boolean;
+  readyToDeliver: boolean;
+};
+
 type Env = Record<string, string | undefined>;
 
 const enabled = (value: string | undefined): boolean =>
@@ -40,6 +58,68 @@ const optionalPositiveInteger = (env: Env, key: string): number | undefined => {
   }
   return value;
 };
+
+const present = (value: string | undefined): boolean => Boolean(value?.trim());
+
+const providerReadiness = (
+  selected: boolean,
+  requiredValues: (string | undefined)[],
+  extraValid = true,
+): PushProviderReadiness => {
+  const credentialFieldsPresent = requiredValues.every(present);
+  return {
+    selected,
+    credentialFieldsPresent,
+    configurationValid: !selected || (credentialFieldsPresent && extraValid),
+  };
+};
+
+export function readPushDeliveryEnvironmentReadiness(
+  env: Env,
+): PushDeliveryEnvironmentReadiness {
+  const deliveryEnabled = enabled(env.PUSH_DELIVERY_ENABLED);
+  const apnsSelected = enabled(env.PUSH_APNS_ENABLED);
+  const fcmSelected = enabled(env.PUSH_FCM_ENABLED);
+  const registrationLeaseMs = optionalPositiveInteger(
+    env,
+    'PUSH_REGISTRATION_LEASE_MS',
+  );
+  const apnsEnvironment = env.PUSH_APNS_ENVIRONMENT?.trim().toLowerCase();
+  const apnsEnvironmentValid =
+    !apnsEnvironment ||
+    apnsEnvironment === 'development' ||
+    apnsEnvironment === 'production';
+
+  const apns = providerReadiness(
+    apnsSelected,
+    [
+      env.PUSH_APNS_TEAM_ID,
+      env.PUSH_APNS_KEY_ID,
+      env.PUSH_APNS_BUNDLE_ID,
+      env.PUSH_APNS_PRIVATE_KEY,
+    ],
+    apnsEnvironmentValid,
+  );
+  const fcm = providerReadiness(fcmSelected, [
+    env.PUSH_FCM_PROJECT_ID,
+    env.PUSH_FCM_CLIENT_EMAIL,
+    env.PUSH_FCM_PRIVATE_KEY,
+  ]);
+  const selectedProviderCount = Number(apnsSelected) + Number(fcmSelected);
+  const providerConfigurationReady =
+    selectedProviderCount > 0 &&
+    (!apnsSelected || apns.configurationValid) &&
+    (!fcmSelected || fcm.configurationValid);
+
+  return {
+    enabled: deliveryEnabled,
+    ...(registrationLeaseMs === undefined ? {} : { registrationLeaseMs }),
+    providers: { apns, fcm },
+    selectedProviderCount,
+    providerConfigurationReady,
+    readyToDeliver: deliveryEnabled && providerConfigurationReady,
+  };
+}
 
 export function readPushDeliveryConfig(env: Env): PushDeliveryConfig {
   if (!enabled(env.PUSH_DELIVERY_ENABLED)) {

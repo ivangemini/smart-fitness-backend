@@ -19,6 +19,10 @@ services:
     <<: *worker-defaults
     command: ["npm", "run", "social:media-worker-readiness"]
 
+  push-delivery-readiness:
+    <<: *worker-defaults
+    command: ["npm", "run", "push:delivery-readiness"]
+
   push-delivery-once:
     <<: *worker-defaults
     command: ["npm", "run", "push:delivery-worker", "--", "--batch-size", "25"]

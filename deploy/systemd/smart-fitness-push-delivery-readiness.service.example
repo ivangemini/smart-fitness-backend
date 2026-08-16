@@ -1,0 +1,18 @@
+[Unit]
+Description=Smart Fitness push delivery readiness check
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=smart-fitness
+Group=smart-fitness
+WorkingDirectory=/opt/smart-fitness/backend
+EnvironmentFile=/etc/smart-fitness/backend.env
+ExecStart=/usr/bin/npm run push:delivery-readiness
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
