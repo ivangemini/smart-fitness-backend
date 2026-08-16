@@ -9,11 +9,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test:
-        [
-          'CMD-SHELL',
-          'pg_isready -U ${POSTGRES_USER:-smart_fitness} -d ${POSTGRES_DB:-smart_fitness_backend}',
-        ]
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-smart_fitness} -d ${POSTGRES_DB:-smart_fitness_backend}']
       interval: 10s
       timeout: 5s
       retries: 10
