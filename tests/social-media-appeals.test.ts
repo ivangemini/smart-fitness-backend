@@ -44,7 +44,7 @@ runTests('Social media owner appeals', () => {
   ): Promise<RejectedAsset> => {
     const assetId = randomUUID();
     const stateVersion = 5;
-    const now = options?.createdAt ?? new Date('2026-08-02T08:00:00.000Z');
+    const now = options?.createdAt ?? new Date();
     const retainedUntil =
       options?.retainedUntil ?? new Date(now.getTime() + 14 * DAY_MS);
     const manual = options?.manual ?? false;
@@ -221,9 +221,10 @@ runTests('Social media owner appeals', () => {
 
   it('rejects expired or cleaned evidence and enforces one appeal per asset', async () => {
     const owner = await fixture.register('appeal_expired');
+    const now = new Date();
     const expired = await createRejectedAsset(owner.user.id, {
-      createdAt: new Date('2026-07-18T08:00:00.000Z'),
-      retainedUntil: new Date('2026-08-01T08:00:00.000Z'),
+      createdAt: new Date(now.getTime() - 15 * DAY_MS),
+      retainedUntil: new Date(now.getTime() - DAY_MS),
     });
     const expiredResponse = await submitAppeal(owner.accessToken, expired);
     expect(expiredResponse.statusCode).toBe(410);
