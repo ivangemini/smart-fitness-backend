@@ -1,6 +1,6 @@
 # Latest Handoff
 
-Updated: 2026-08-16
+Updated: 2026-08-17
 
 Exact source, migrations, tests and Git history override prose if this handoff becomes stale.
 
@@ -9,13 +9,13 @@ The canonical detailed backend baseline is [`../project-context.md`](../project-
 ## Restart checkpoint
 
 - repository: `ivangemini/smart-fitness-backend`;
-- latest merged runtime/source baseline: `0ab06b98fc1941911d9fcc8f39af588a86cb25e5` (#255).
+- latest verified Hermes staging source baseline: `e67e446c7819ae531da35f8a9a00c6c17eb50bad`.
 
-#254 merged the fail-closed Labs private-processing runtime. #255 merged the isolated Hermes staging topology. Production Labs remains disabled.
+The fail-closed Labs private-processing runtime and isolated Hermes staging topology are merged. Production Labs remains disabled.
 
 ## Hermes staging evidence
 
-A bounded PR-only action on the authoritative `hermes-backend-ci-01` runner successfully bootstrapped and then revalidated the isolated staging project.
+A bounded action on the authoritative `hermes-backend-ci-01` runner successfully bootstrapped and revalidated the isolated staging project.
 
 Verified runtime state:
 
@@ -29,7 +29,9 @@ Verified runtime state:
 - no Labs worker/scheduler was enabled and no provider call was required for readiness;
 - production Compose, production environment, credentials and user data were not used by the staging bootstrap.
 
-The temporary PR-only CI hook used to obtain Hermes runtime evidence has been removed. The bounded reusable entrypoint is `npm run staging:bootstrap`; it validates source isolation, initial fail-closed staging env values, loopback health and Labs readiness.
+The reusable initial entrypoint is `npm run staging:bootstrap`. The pre-credential source package also provides `npm run staging:labs-evidence` for the later configured-staging pass. That command refuses unsafe env paths, requires mode `0600`, checks only that required provider fields are populated without printing values, requires exact Labs readiness with `ready=true` and interpretation disabled, then invokes exactly one processing worker pass and emits only aggregate state.
+
+The evidence runner does not configure credentials, create storage, upload a fixture, enable a scheduler or touch production.
 
 ## Invariants to preserve
 
@@ -46,9 +48,10 @@ The temporary PR-only CI hook used to obtain Hermes runtime evidence has been re
 
 1. obtain/configure staging-only private object-storage credentials and namespace;
 2. obtain/configure staging-only Gemini credential/model;
-3. enable Labs processing only in the staging environment and require readiness `ready=true`;
-4. upload/process one synthetic Labs fixture and run exactly one bounded processing worker pass;
-5. capture privacy-safe success, failure, redaction and lifecycle evidence;
-6. keep periodic scheduling disabled until that evidence is complete.
+3. enable Labs processing only in the staging environment and recreate only the staging backend;
+4. upload one synthetic Labs fixture through the normal staging flow;
+5. run `npm run staging:labs-evidence` for the single bounded worker pass;
+6. capture privacy-safe success, failure, redaction and lifecycle evidence;
+7. keep periodic scheduling disabled until that evidence is complete.
 
 Runbook: [`../operations/isolated-staging.md`](../operations/isolated-staging.md).
