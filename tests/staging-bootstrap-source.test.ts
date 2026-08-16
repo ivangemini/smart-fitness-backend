@@ -24,24 +24,34 @@ describe('isolated staging bootstrap source', () => {
     },
   );
 
-  it('requires fail-closed Labs and private storage before bootstrap', async () => {
-    const source = await readFile(bootstrapPath, 'utf8');
+  it(
+    'requires fail-closed Labs and private storage before bootstrap',
+    async () => {
+      const source = await readFile(bootstrapPath, 'utf8');
 
-    expect(source).toContain("grep -q '^LAB_PROCESSING_ENABLED=false$'");
-    expect(source).toContain("grep -q '^LAB_EXTRACTION_PROVIDER=unavailable$'");
-    expect(source).toContain(
-      "grep -q '^PRIVATE_OBJECT_STORAGE_PROVIDER=unavailable$'",
-    );
-  });
+      expect(source).toContain("grep -q '^LAB_PROCESSING_ENABLED=false$'");
+      expect(source).toContain(
+        "grep -q '^LAB_EXTRACTION_PROVIDER=unavailable$'",
+      );
+      expect(source).toContain(
+        "grep -q '^PRIVATE_OBJECT_STORAGE_PROVIDER=unavailable$'",
+      );
+    },
+  );
 
-  it('requires loopback health and the privacy-safe unready Labs manifest', async () => {
-    const source = await readFile(bootstrapPath, 'utf8');
+  it(
+    'requires loopback health and the privacy-safe unready Labs manifest',
+    async () => {
+      const source = await readFile(bootstrapPath, 'utf8');
 
-    expect(source).toContain('HEALTH_URL="http://127.0.0.1:${HOST_PORT}/health"');
-    expect(source).toContain('enabled: false');
-    expect(source).toContain('storageReady: false');
-    expect(source).toContain('extractionReady: false');
-    expect(source).toContain('interpretationEnabled: false');
-    expect(source).toContain('ready: false');
-  });
+      expect(source).toContain(
+        'HEALTH_URL="http://127.0.0.1:${HOST_PORT}/health"',
+      );
+      expect(source).toContain('enabled: false');
+      expect(source).toContain('storageReady: false');
+      expect(source).toContain('extractionReady: false');
+      expect(source).toContain('interpretationEnabled: false');
+      expect(source).toContain('ready: false');
+    },
+  );
 });
