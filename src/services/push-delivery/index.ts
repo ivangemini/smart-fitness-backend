@@ -16,14 +16,27 @@ export * from './configured-transports.js';
 export * from './fcm-transport.js';
 export * from './push-delivery-worker.js';
 
+export type CreatePushDeliveryWorkerOptions = PushDeliveryWorkerOptions & {
+  registrationLeaseMs?: number;
+};
+
 export const createPushDeliveryWorker = (
   db: RepositoryDb,
   transports: ReadonlyMap<PushProvider, PushDeliveryTransport>,
-  options: PushDeliveryWorkerOptions = {},
-): PushDeliveryWorker =>
-  new PushDeliveryWorker(
+  options: CreatePushDeliveryWorkerOptions = {},
+): PushDeliveryWorker => {
+  const { registrationLeaseMs, ...workerOptions } = options;
+  const registrationStoreOptions = {
+    ...(registrationLeaseMs === undefined
+      ? {}
+      : { leaseMs: registrationLeaseMs }),
+    ...(options.now === undefined ? {} : { now: options.now }),
+  };
+
+  return new PushDeliveryWorker(
     new PushDeliveryOutboxRepository(db),
-    createPushDeviceRegistrationStore(db),
+    createPushDeviceRegistrationStore(db, registrationStoreOptions),
     transports,
-    options,
+    workerOptions,
   );
+};

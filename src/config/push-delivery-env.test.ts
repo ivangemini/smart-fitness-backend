@@ -47,6 +47,40 @@ describe('readPushDeliveryConfig', () => {
     });
   });
 
+  it('parses an explicit registration freshness lease', () => {
+    expect(
+      readPushDeliveryConfig({
+        PUSH_DELIVERY_ENABLED: 'true',
+        PUSH_REGISTRATION_LEASE_MS: '900000',
+        PUSH_APNS_ENABLED: 'true',
+        PUSH_APNS_TEAM_ID: 'team',
+        PUSH_APNS_KEY_ID: 'key',
+        PUSH_APNS_BUNDLE_ID: 'com.example.app',
+        PUSH_APNS_PRIVATE_KEY: 'secret',
+      }),
+    ).toMatchObject({
+      enabled: true,
+      registrationLeaseMs: 900000,
+    });
+  });
+
+  it.each(['0', '-1', '1.5', 'Infinity', 'not-a-number'])(
+    'rejects invalid registration freshness lease %s',
+    (registrationLeaseMs) => {
+      expect(() =>
+        readPushDeliveryConfig({
+          PUSH_DELIVERY_ENABLED: 'true',
+          PUSH_REGISTRATION_LEASE_MS: registrationLeaseMs,
+          PUSH_APNS_ENABLED: 'true',
+          PUSH_APNS_TEAM_ID: 'team',
+          PUSH_APNS_KEY_ID: 'key',
+          PUSH_APNS_BUNDLE_ID: 'com.example.app',
+          PUSH_APNS_PRIVATE_KEY: 'secret',
+        }),
+      ).toThrow('invalid_push_config_push_registration_lease_ms');
+    },
+  );
+
   it('requires all enabled FCM credentials', () => {
     expect(() =>
       readPushDeliveryConfig({
