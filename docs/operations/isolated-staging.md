@@ -10,7 +10,7 @@ Use all of these boundaries together:
 
 - Compose project name: `smart-fitness-staging`;
 - Compose file: `deploy/docker-compose.staging.yml`;
-- dedicated untracked environment file, for example `/root/smart-fitness-staging.env`;
+- dedicated untracked environment file outside the repository;
 - dedicated `staging_postgres_data` volume inside the staging Compose project;
 - PostgreSQL is reachable only on the staging internal Docker network;
 - backend ingress is bound only to `127.0.0.1:${STAGING_HOST_PORT:-3100}`;
@@ -21,9 +21,28 @@ Use all of these boundaries together:
 
 Never copy `.env.production` wholesale into staging. Create fresh staging-only database/auth secrets and use staging-only provider storage namespaces/credentials.
 
-## Prepare the environment
+## Bounded bootstrap command
 
-Start from `deploy/staging.env.example` and write an untracked environment file outside the repository. Generate independent random values for:
+The preferred initial bootstrap/update entrypoint is:
+
+```bash
+npm run staging:bootstrap
+```
+
+It performs the following bounded checks/actions:
+
+- validates the staging Compose isolation contract;
+- creates an independent environment at `${HOME}/.smart-fitness/staging.env` when one does not already exist, with mode `0600` and fresh staging-only database/auth secrets;
+- refuses initial bootstrap unless Labs processing, extraction and private storage remain fail-closed;
+- builds/recreates only the `smart-fitness-staging` Compose project;
+- waits for loopback `/health`;
+- verifies the privacy-safe Labs readiness manifest remains `enabled=false`, `storageReady=false`, `extractionReady=false`, `interpretationEnabled=false`, `ready=false` before provider credentials are configured.
+
+Set `SMART_FITNESS_STAGING_ENV_FILE` only when a different dedicated staging env path is required. Never point it at `.env.production`.
+
+## Prepare the environment manually
+
+If the bounded bootstrap command cannot be used, start from `deploy/staging.env.example` and write an untracked environment file outside the repository. Generate independent random values for:
 
 - `POSTGRES_PASSWORD`;
 - `AUTH_ACCESS_TOKEN_SECRET`;
@@ -45,9 +64,9 @@ Validate the source topology before starting containers:
 npm run staging:config-check
 ```
 
-## Initial staging boot
+## Manual initial staging boot
 
-From the repository root:
+From the repository root, using a dedicated staging env file such as `/root/smart-fitness-staging.env`:
 
 ```bash
 docker compose \
@@ -117,10 +136,9 @@ For a newer validated backend SHA:
 
 1. fast-forward the clean repository checkout;
 2. keep the staging env file outside the repository;
-3. run `npm run staging:config-check`;
-4. rebuild/recreate only the `smart-fitness-staging` project;
-5. verify loopback `/health` and Labs readiness;
-6. leave the production Compose project untouched.
+3. run `npm run staging:bootstrap` while Labs remains fail-closed, or perform the equivalent manual checks;
+4. verify loopback `/health` and Labs readiness;
+5. leave the production Compose project untouched.
 
 ## Stop without deleting data
 

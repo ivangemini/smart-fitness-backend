@@ -9,43 +9,46 @@ The canonical detailed backend baseline is [`../project-context.md`](../project-
 ## Restart checkpoint
 
 - repository: `ivangemini/smart-fitness-backend`;
-- latest merged runtime/source baseline: `c88410455fa9428724910bfc66da5846f7c4070a` (#254).
+- latest merged runtime/source baseline: `0ab06b98fc1941911d9fcc8f39af588a86cb25e5` (#255).
 
-#254 merged the fail-closed Labs private-processing runtime: private storage + Gemini extraction composition, privacy-safe readiness, bounded worker entrypoints and rollout/rollback plumbing. Exact-head Backend CI, PostgreSQL CI and Account Deletion Receipt CI were green before merge.
+#254 merged the fail-closed Labs private-processing runtime. #255 merged the isolated Hermes staging topology. Production Labs remains disabled.
 
-## Reproduced environment blocker
+## Hermes staging evidence
 
-Hermes runtime inspection found no distinct staging backend. The existing Compose deployment at `/root/smart-fitness-backend` is production, so Labs was correctly left disabled. No production migrations, provider activation, worker scheduling or user-data mutation was performed during that evidence pass.
+A bounded PR-only action on the authoritative `hermes-backend-ci-01` runner successfully bootstrapped and then revalidated the isolated staging project.
 
-The current package removes that topology blocker at source level by defining an isolated staging project:
+Verified runtime state:
 
-- `deploy/docker-compose.staging.yml`;
-- `deploy/staging.env.example`;
-- `docs/operations/isolated-staging.md`;
-- `npm run staging:config-check` isolation validation.
+- project `smart-fitness-staging`;
+- backend `smart-fitness-staging-backend-1` bound only to `127.0.0.1:3100`;
+- PostgreSQL `smart-fitness-staging-postgres-1` has no host port;
+- staging uses its dedicated PostgreSQL volume/private network and separate provider egress network;
+- staging secrets are generated independently and stored in a separate runner-owned `0600` environment file;
+- loopback `/health` succeeds;
+- Labs readiness is explicitly fail-closed: `enabled=false`, `storageReady=false`, `extractionReady=false`, `interpretationEnabled=false`, `ready=false`;
+- no Labs worker/scheduler was enabled and no provider call was required for readiness;
+- production Compose, production environment, credentials and user data were not used by the staging bootstrap.
 
-The staging backend is loopback-only, uses a dedicated PostgreSQL volume/network, has no Caddy or 80/443 listeners, and gets outbound provider/storage access through a separate egress network. Provider surfaces remain fail closed for initial boot.
+The temporary PR-only CI hook used to obtain Hermes runtime evidence has been removed. The bounded reusable entrypoint is `npm run staging:bootstrap`; it validates source isolation, initial fail-closed staging env values, loopback health and Labs readiness.
 
 ## Invariants to preserve
 
-- never copy `.env.production` wholesale into staging;
-- use fresh staging-only DB/auth secrets;
-- staging storage buckets/namespaces and provider credentials must be separate from production;
-- PostgreSQL must not join the egress network or expose a host port;
-- staging backend ingress remains loopback-only;
-- initial boot keeps `LAB_PROCESSING_ENABLED=false`;
+- never copy `.env.production` into staging;
+- keep fresh staging-only DB/auth secrets;
+- use a staging-only private-storage bucket/namespace and provider credentials;
+- PostgreSQL must not join provider egress or expose a host port;
+- backend ingress remains loopback-only unless a separately reviewed staging-access design is introduced;
 - extracted Labs values remain drafts until explicit confirmation;
 - synthetic fixtures only for provider evidence;
 - production data, volumes, environment files, credentials and schedulers remain untouched.
 
-## Next work after merge
+## Next work
 
-1. fast-forward Hermes to the merged staging topology;
-2. create `/root/smart-fitness-staging.env` from the example with fresh generated staging secrets;
-3. boot `docker compose -p smart-fitness-staging ...` with Labs disabled;
-4. verify staging loopback `/health` and migration/startup success;
-5. configure staging-only private storage + Gemini values and require readiness `ready=true`;
-6. run exactly one Labs processing worker pass against a synthetic uploaded fixture;
-7. capture redaction/error/lifecycle evidence before any scheduler is enabled.
+1. obtain/configure staging-only private object-storage credentials and namespace;
+2. obtain/configure staging-only Gemini credential/model;
+3. enable Labs processing only in the staging environment and require readiness `ready=true`;
+4. upload/process one synthetic Labs fixture and run exactly one bounded processing worker pass;
+5. capture privacy-safe success, failure, redaction and lifecycle evidence;
+6. keep periodic scheduling disabled until that evidence is complete.
 
 Runbook: [`../operations/isolated-staging.md`](../operations/isolated-staging.md).
