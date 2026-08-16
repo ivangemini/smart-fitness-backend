@@ -1,6 +1,6 @@
 # Isolated Hermes Staging
 
-Updated: 2026-08-16
+Updated: 2026-08-17
 
 This runbook creates a non-production Smart Fitness backend on the same Hermes host without reusing the production Docker Compose project, PostgreSQL volume, ports or environment file.
 
@@ -118,7 +118,17 @@ Recreate only the staging backend container and require readiness `ready=true` b
 
 ## Bounded evidence
 
-Use a synthetic laboratory document only. Run exactly one bounded processing pass:
+Use a synthetic laboratory document only. After the synthetic fixture has been uploaded through the normal staging Labs flow, the preferred evidence command is:
+
+```bash
+npm run staging:labs-evidence
+```
+
+The command is deliberately credential-blind: it reads only the dedicated staging env path, checks that the required staging-only configuration fields are non-empty without printing their values, requires mode `0600`, rejects production/repository env paths, validates `ready=true` with Labs interpretation still disabled, and invokes exactly one processing worker pass. Its output is limited to privacy-safe readiness and aggregate worker state.
+
+It does **not** create credentials, create buckets, upload a document, enable a scheduler, modify production, or retry the worker. If readiness is not exact, it exits before the worker invocation.
+
+The equivalent manual worker command remains:
 
 ```bash
 docker compose \
