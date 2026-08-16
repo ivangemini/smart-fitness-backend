@@ -38,6 +38,10 @@ export {
   type LabReviewReason,
 } from './draft.js';
 export {
+  GeminiLabDocumentExtractionProvider,
+  type GeminiLabExtractionProviderOptions,
+} from './gemini-extraction-provider.js';
+export {
   LAB_INTERPRETATION_CONTEXT_VERSION,
   type LabInterpretationComparisonFact,
   type LabInterpretationContext,
