@@ -89,6 +89,4 @@ jobs:
 
       - name: Bootstrap isolated Hermes staging
         if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'ops/hermes-staging-bootstrap'
-        env:
-          SMART_FITNESS_STAGING_ENV_FILE: ${{ runner.temp }}/smart-fitness-staging.env
         run: npm run staging:bootstrap
