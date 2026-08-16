@@ -91,24 +91,24 @@ export type GeminiLabExtractionProviderOptions = {
   fetchImpl?: typeof fetch;
 };
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 const readTextOutput = (value: unknown): string => {
-  if (!value || typeof value !== 'object') {
+  if (!isRecord(value) || value.status !== 'completed' || !Array.isArray(value.steps)) {
     throw new Error('LAB_GEMINI_RESPONSE_INVALID');
   }
-  const record = value as Record<string, unknown>;
-  const outputs = record.outputs;
-  if (!Array.isArray(outputs)) {
-    throw new Error('LAB_GEMINI_RESPONSE_INVALID');
-  }
-  for (const output of outputs) {
-    if (
-      output &&
-      typeof output === 'object' &&
-      (output as Record<string, unknown>).type === 'text' &&
-      typeof (output as Record<string, unknown>).text === 'string'
-    ) {
-      const text = ((output as Record<string, unknown>).text as string).trim();
-      if (text) return text;
+  for (let stepIndex = value.steps.length - 1; stepIndex >= 0; stepIndex -= 1) {
+    const step = value.steps[stepIndex];
+    if (!isRecord(step) || step.type !== 'model_output' || !Array.isArray(step.content)) {
+      continue;
+    }
+    for (let contentIndex = step.content.length - 1; contentIndex >= 0; contentIndex -= 1) {
+      const content = step.content[contentIndex];
+      if (isRecord(content) && content.type === 'text' && typeof content.text === 'string') {
+        const text = content.text.trim();
+        if (text) return text;
+      }
     }
   }
   throw new Error('LAB_GEMINI_RESPONSE_INVALID');
@@ -202,7 +202,7 @@ export class GeminiLabDocumentExtractionProvider
         results: output.results,
       };
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
+      if (error instanceof Error && error.name === 'AbortError') {
         throw new Error('LAB_GEMINI_TIMEOUT');
       }
       throw error;
