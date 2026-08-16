@@ -6,7 +6,8 @@ import {
 } from './lab-processing-worker.js';
 
 const resources = (
-  result: { processed: false } | { processed: true; status: 'succeeded' | 'failed' },
+  result:
+    { processed: false } | { processed: true; status: 'succeeded' | 'failed' },
 ): LabProcessingProcessResources => ({
   runOnce: vi.fn().mockResolvedValue(result),
   close: vi.fn().mockResolvedValue(undefined),
