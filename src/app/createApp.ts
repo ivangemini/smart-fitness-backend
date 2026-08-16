@@ -48,6 +48,7 @@ import { registerSocialReportRoutes } from '../routes/social/report-routes.js';
 import { registerSyncRoutes } from '../routes/sync/index.js';
 import type { PasswordResetDelivery } from '../services/auth/index.js';
 import type { LabInterpretationExecutionProvider } from '../services/labs/index.js';
+import { createConfiguredLabInterpretationProvider } from './lab-interpretation-runtime.js';
 import { createProviderRuntime } from './provider-runtime.js';
 
 export type CreateAppOptions = {
@@ -97,6 +98,13 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
 
   const modelClient =
     options.modelClient ?? createConfiguredStructuredModelClient(config);
+  const labInterpretationProvider = createConfiguredLabInterpretationProvider({
+    config,
+    ...(modelClient ? { modelClient } : {}),
+    ...(options.labInterpretationProvider
+      ? { providerOverride: options.labInterpretationProvider }
+      : {}),
+  });
   const contentModerationProvider =
     options.contentModerationProvider ??
     createConfiguredContentModerationProvider(config);
@@ -174,9 +182,7 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
     processingAvailable: labProcessingAvailable,
   });
   registerLabInterpretationRoutes(app, {
-    ...(options.labInterpretationProvider
-      ? { provider: options.labInterpretationProvider }
-      : {}),
+    ...(labInterpretationProvider ? { provider: labInterpretationProvider } : {}),
   });
   registerPushRoutes(app);
   registerSocialRoutes(app, {
