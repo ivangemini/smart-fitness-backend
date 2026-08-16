@@ -1,3 +1,4 @@
+import type { PushDeliveryMessage } from '../../modules/push-delivery/contracts.js';
 import { createPushDeviceRegistrationStore } from '../../modules/push-delivery/registration-store.js';
 import {
   storyInteractionPushDestination,
@@ -15,6 +16,18 @@ export type SocialStoryPushDeliveryOptions = {
 };
 
 export const storyPushIdempotencyKey = storyInteractionPushIdempotencyKey;
+
+export const createStoryInteractionPushMessage = (input: {
+  notificationId: string;
+  userId: string;
+  storyId: string;
+}): PushDeliveryMessage => ({
+  idempotencyKey: storyPushIdempotencyKey(input.notificationId),
+  userId: input.userId,
+  title: STORY_PUSH_TITLE,
+  body: STORY_PUSH_BODY,
+  destination: storyInteractionPushDestination(input.storyId),
+});
 
 export const enqueueStoryInteractionPush = async (
   repositories: RepositoryLayer,
@@ -34,18 +47,16 @@ export const enqueueStoryInteractionPush = async (
     repositories.db,
   ).listActiveForUser(notification.userId);
   const now = options.now?.() ?? new Date();
-  const idempotencyKey = storyPushIdempotencyKey(notification.id);
+  const message = createStoryInteractionPushMessage({
+    notificationId: notification.id,
+    userId: notification.userId,
+    storyId,
+  });
 
   for (const registration of registrations) {
     await repositories.pushDeliveryOutbox.enqueue({
       deviceId: registration.deviceId,
-      message: {
-        idempotencyKey,
-        userId: notification.userId,
-        title: STORY_PUSH_TITLE,
-        body: STORY_PUSH_BODY,
-        destination: storyInteractionPushDestination(storyId),
-      },
+      message,
       now,
     });
   }
