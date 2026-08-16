@@ -4,6 +4,8 @@ Updated: 2026-08-16
 
 Exact source, migrations, tests and Git history override prose if this handoff becomes stale.
 
+The canonical detailed backend baseline is [`../project-context.md`](../project-context.md). This handoff contains the restart checkpoint and next-action boundaries.
+
 ## Restart checkpoint
 
 - repository: `ivangemini/smart-fitness-backend`;
