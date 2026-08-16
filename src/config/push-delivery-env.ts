@@ -59,8 +59,7 @@ const optionalPositiveInteger = (env: Env, key: string): number | undefined => {
   return value;
 };
 
-const present = (value: string | undefined): boolean =>
-  Boolean(value?.trim());
+const present = (value: string | undefined): boolean => Boolean(value?.trim());
 
 const providerReadiness = (
   selected: boolean,
