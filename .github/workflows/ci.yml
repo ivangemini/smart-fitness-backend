@@ -82,6 +82,38 @@ jobs:
       - name: Validate isolated staging topology
         run: npm run staging:config-check
 
+      - name: Probe staging provider prerequisites
+        if: github.event_name == 'pull_request' && github.head_ref == 'ops/probe-staging-provider-prereqs'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ENV_FILE="${HOME}/.smart-fitness/staging.env"
+          if [[ ! -f "$ENV_FILE" ]]; then
+            printf 'staging_provider_prereqs env_file=false provider_fields=false activation_flags=false\n'
+            exit 0
+          fi
+
+          provider_fields=true
+          for key in \
+            LAB_GEMINI_API_KEY \
+            LAB_GEMINI_MODEL \
+            PRIVATE_OBJECT_STORAGE_ENDPOINT_URL \
+            PRIVATE_OBJECT_STORAGE_REGION \
+            PRIVATE_OBJECT_STORAGE_BUCKET \
+            PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID \
+            PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY; do
+            if ! grep -Eq "^${key}=.+$" "$ENV_FILE"; then
+              provider_fields=false
+            fi
+          done
+
+          activation_flags=true
+          grep -q '^LAB_PROCESSING_ENABLED=true$' "$ENV_FILE" || activation_flags=false
+          grep -q '^LAB_EXTRACTION_PROVIDER=gemini$' "$ENV_FILE" || activation_flags=false
+          grep -q '^PRIVATE_OBJECT_STORAGE_PROVIDER=s3_compatible$' "$ENV_FILE" || activation_flags=false
+
+          printf 'staging_provider_prereqs env_file=true provider_fields=%s activation_flags=%s\n' "$provider_fields" "$activation_flags"
+
       - name: Test
         env:
           NODE_ENV: test
