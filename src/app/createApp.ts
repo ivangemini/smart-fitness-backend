@@ -148,10 +148,7 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
     (labProcessingConfig.LAB_PROCESSING_ENABLED
       ? providerRuntime.objectStorageProvider
       : undefined);
-  if (
-    labProcessingConfig.LAB_PROCESSING_ENABLED &&
-    !labObjectStorageProvider
-  ) {
+  if (labProcessingConfig.LAB_PROCESSING_ENABLED && !labObjectStorageProvider) {
     throw new Error(
       'LAB_PROCESSING_ENABLED requires configured private object storage',
     );
