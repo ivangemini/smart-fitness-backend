@@ -17,12 +17,12 @@ export type LabFieldConfidence = {
   marker: number;
   value: number;
   unit: number;
-  referenceInterval?: number;
+  referenceInterval?: number | undefined;
 };
 
 export type LabReferenceInterval = {
-  low?: number;
-  high?: number;
+  low?: number | undefined;
+  high?: number | undefined;
   unit: string;
   source: 'laboratory_report';
 };
@@ -31,8 +31,8 @@ export type LabExtractedResultDraft = {
   sourceLabel: string;
   sourceValue: number;
   sourceUnit: string;
-  sourceReferenceText?: string;
-  referenceInterval?: LabReferenceInterval;
+  sourceReferenceText?: string | undefined;
+  referenceInterval?: LabReferenceInterval | undefined;
   confidence: LabFieldConfidence;
 };
 
