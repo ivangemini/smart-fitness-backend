@@ -36,7 +36,9 @@ export const buildLabProcessingReadinessManifest = (
     extractionReady,
     interpretationEnabled: appConfig.LAB_INTERPRETATION_ENABLED === true,
     ready:
-      processingConfig.LAB_PROCESSING_ENABLED && storageReady && extractionReady,
+      processingConfig.LAB_PROCESSING_ENABLED &&
+      storageReady &&
+      extractionReady,
   };
 };
 
