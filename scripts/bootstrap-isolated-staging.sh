@@ -5,6 +5,7 @@ PROJECT_NAME="smart-fitness-staging"
 COMPOSE_FILE="deploy/docker-compose.staging.yml"
 ENV_FILE="${SMART_FITNESS_STAGING_ENV_FILE:-${HOME}/.smart-fitness/staging.env}"
 HOST_PORT="${STAGING_HOST_PORT:-3100}"
+REPO_ROOT="$(pwd -P)"
 
 fail() {
   printf 'staging bootstrap failed: %s\n' "$1" >&2
@@ -20,11 +21,23 @@ command -v node >/dev/null 2>&1 || fail "node is unavailable"
 [[ -f "$COMPOSE_FILE" ]] || fail "run from the repository root"
 [[ "$PROJECT_NAME" == "smart-fitness-staging" ]] || fail "unexpected Compose project"
 [[ "$HOST_PORT" =~ ^[0-9]+$ ]] || fail "STAGING_HOST_PORT must be numeric"
+[[ "$ENV_FILE" == /* ]] || fail "staging env path must be absolute"
+
+ENV_BASENAME="$(basename "$ENV_FILE")"
+case "$ENV_BASENAME" in
+  .env.production|.env.production.*)
+    fail "staging env path must not target production env"
+    ;;
+esac
+
+ENV_DIR="$(dirname "$ENV_FILE")"
+mkdir -p "$ENV_DIR"
+chmod 700 "$ENV_DIR"
+ENV_DIR_REAL="$(cd "$ENV_DIR" && pwd -P)"
+ENV_FILE="${ENV_DIR_REAL}/${ENV_BASENAME}"
+[[ "$ENV_FILE" != "$REPO_ROOT" && "$ENV_FILE" != "$REPO_ROOT/"* ]] || fail "staging env must live outside the repository"
 
 npm run staging:config-check
-
-mkdir -p "$(dirname "$ENV_FILE")"
-chmod 700 "$(dirname "$ENV_FILE")"
 
 if [[ ! -f "$ENV_FILE" ]]; then
   umask 077
