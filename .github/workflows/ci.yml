@@ -86,7 +86,3 @@ jobs:
         env:
           NODE_ENV: test
         run: npm test
-
-      - name: Bootstrap isolated Hermes staging
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'ops/hermes-staging-bootstrap'
-        run: npm run staging:bootstrap
