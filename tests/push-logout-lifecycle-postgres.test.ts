@@ -107,7 +107,9 @@ runDbTests('push registration lifecycle', () => {
 
   it('moves a reused provider token to the latest account', async () => {
     const token = `handoff-test-${randomUUID()}`;
-    const registerAccount = async (label: string): Promise<RegisterResponse> => {
+    const registerAccount = async (
+      label: string,
+    ): Promise<RegisterResponse> => {
       const response = await app.inject({
         method: 'POST',
         url: '/v1/auth/register',
