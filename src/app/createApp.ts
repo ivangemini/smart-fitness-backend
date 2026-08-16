@@ -186,9 +186,7 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
     ...(providerRuntime.objectStorageProvider
       ? { objectStorageProvider: providerRuntime.objectStorageProvider }
       : {}),
-    ...(labObjectStorageProvider
-      ? { labObjectStorageProvider }
-      : {}),
+    ...(labObjectStorageProvider ? { labObjectStorageProvider } : {}),
     ...(providerRuntime.mediaDeliveryProvider
       ? { mediaDeliveryProvider: providerRuntime.mediaDeliveryProvider }
       : {}),
