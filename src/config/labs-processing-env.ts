@@ -1,12 +1,7 @@
 import { z } from 'zod';
 
 const parseBoolean = (value: unknown): boolean => {
-  if (
-    value === true ||
-    value === 'true' ||
-    value === '1' ||
-    value === 1
-  ) {
+  if (value === true || value === 'true' || value === '1' || value === 1) {
     return true;
   }
   if (
@@ -78,8 +73,7 @@ const schema = z
       context.addIssue({
         code: 'custom',
         path: ['LAB_GEMINI_MODEL'],
-        message:
-          'LAB_GEMINI_MODEL is required when Labs processing is enabled',
+        message: 'LAB_GEMINI_MODEL is required when Labs processing is enabled',
       });
     }
   });
