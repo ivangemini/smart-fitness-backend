@@ -9,17 +9,20 @@ const bootstrapPath = path.join(
 );
 
 describe('isolated staging bootstrap source', () => {
-  it('locks the bootstrap to the isolated staging project and external env path', async () => {
-    const source = await readFile(bootstrapPath, 'utf8');
+  it(
+    'locks the bootstrap to the isolated staging project and external env path',
+    async () => {
+      const source = await readFile(bootstrapPath, 'utf8');
 
-    expect(source).toContain('PROJECT_NAME="smart-fitness-staging"');
-    expect(source).toContain('[[ "$ENV_FILE" == /* ]]');
-    expect(source).toContain('.env.production|.env.production.*)');
-    expect(source).toContain('ENV_DIR_REAL="$(cd "$ENV_DIR" && pwd -P)"');
-    expect(source).toContain(
-      '[[ "$ENV_FILE" != "$REPO_ROOT" && "$ENV_FILE" != "$REPO_ROOT/"* ]]',
-    );
-  });
+      expect(source).toContain('PROJECT_NAME="smart-fitness-staging"');
+      expect(source).toContain('[[ "$ENV_FILE" == /* ]]');
+      expect(source).toContain('.env.production|.env.production.*)');
+      expect(source).toContain('ENV_DIR_REAL="$(cd "$ENV_DIR" && pwd -P)"');
+      expect(source).toContain(
+        '[[ "$ENV_FILE" != "$REPO_ROOT" && "$ENV_FILE" != "$REPO_ROOT/"* ]]',
+      );
+    },
+  );
 
   it('requires fail-closed Labs and private storage before bootstrap', async () => {
     const source = await readFile(bootstrapPath, 'utf8');
