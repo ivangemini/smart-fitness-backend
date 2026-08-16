@@ -71,7 +71,11 @@ const extractionJsonSchema = {
               marker: { type: 'number', minimum: 0, maximum: 1 },
               value: { type: 'number', minimum: 0, maximum: 1 },
               unit: { type: 'number', minimum: 0, maximum: 1 },
-              referenceInterval: { type: 'number', minimum: 0, maximum: 1 },
+              referenceInterval: {
+                type: 'number',
+                minimum: 0,
+                maximum: 1,
+              },
             },
             required: ['marker', 'value', 'unit'],
           },
@@ -95,17 +99,37 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const readTextOutput = (value: unknown): string => {
-  if (!isRecord(value) || value.status !== 'completed' || !Array.isArray(value.steps)) {
+  if (
+    !isRecord(value) ||
+    value.status !== 'completed' ||
+    !Array.isArray(value.steps)
+  ) {
     throw new Error('LAB_GEMINI_RESPONSE_INVALID');
   }
-  for (let stepIndex = value.steps.length - 1; stepIndex >= 0; stepIndex -= 1) {
+  for (
+    let stepIndex = value.steps.length - 1;
+    stepIndex >= 0;
+    stepIndex -= 1
+  ) {
     const step = value.steps[stepIndex];
-    if (!isRecord(step) || step.type !== 'model_output' || !Array.isArray(step.content)) {
+    if (
+      !isRecord(step) ||
+      step.type !== 'model_output' ||
+      !Array.isArray(step.content)
+    ) {
       continue;
     }
-    for (let contentIndex = step.content.length - 1; contentIndex >= 0; contentIndex -= 1) {
+    for (
+      let contentIndex = step.content.length - 1;
+      contentIndex >= 0;
+      contentIndex -= 1
+    ) {
       const content = step.content[contentIndex];
-      if (isRecord(content) && content.type === 'text' && typeof content.text === 'string') {
+      if (
+        isRecord(content) &&
+        content.type === 'text' &&
+        typeof content.text === 'string'
+      ) {
         const text = content.text.trim();
         if (text) return text;
       }
@@ -140,10 +164,14 @@ export class GeminiLabDocumentExtractionProvider
     if (!this.apiKey || !this.model) {
       throw new Error('Gemini Labs extraction requires apiKey and model');
     }
-    this.endpoint = `${(options.baseUrl ?? 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '')}/interactions`;
+    this.endpoint = `${(
+      options.baseUrl ?? 'https://generativelanguage.googleapis.com/v1beta'
+    ).replace(/\/+$/, '')}/interactions`;
     this.timeoutMs = options.timeoutMs ?? 45_000;
     if (!Number.isInteger(this.timeoutMs) || this.timeoutMs < 1) {
-      throw new Error('Gemini Labs extraction timeout must be a positive integer');
+      throw new Error(
+        'Gemini Labs extraction timeout must be a positive integer',
+      );
     }
     this.fetchImpl = options.fetchImpl ?? fetch;
   }
@@ -165,7 +193,8 @@ export class GeminiLabDocumentExtractionProvider
           input: [
             { type: 'text', text: buildPrompt() },
             {
-              type: request.mediaType === 'application/pdf' ? 'document' : 'image',
+              type:
+                request.mediaType === 'application/pdf' ? 'document' : 'image',
               data: request.bytes.toString('base64'),
               mime_type: request.mediaType,
             },
