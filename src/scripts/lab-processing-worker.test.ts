@@ -17,7 +17,8 @@ const resources = (
 describe('runLabProcessingProcess', () => {
   it('returns an aggregate-only successful summary', async () => {
     const result = await runLabProcessingProcess({}, {
-      createResources: async () => resources({ processed: true, status: 'succeeded' }),
+      createResources: async () =>
+        resources({ processed: true, status: 'succeeded' }),
     });
     expect(result).toEqual({
       workerSchemaVersion: 1,
