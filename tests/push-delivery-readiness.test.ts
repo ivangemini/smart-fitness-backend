@@ -91,7 +91,9 @@ describe('push delivery rollout readiness', () => {
       PUSH_APNS_ENVIRONMENT: 'invalid',
     };
 
-    expect(readPushDeliveryEnvironmentReadiness(env).providers.apns).toMatchObject({
+    expect(
+      readPushDeliveryEnvironmentReadiness(env).providers.apns,
+    ).toMatchObject({
       selected: true,
       credentialFieldsPresent: true,
       configurationValid: false,
