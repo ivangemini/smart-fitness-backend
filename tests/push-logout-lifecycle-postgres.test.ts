@@ -24,7 +24,7 @@ type RegisterResponse = {
   accessToken: string;
 };
 
-runDbTests('push registration logout lifecycle', () => {
+runDbTests('push registration lifecycle', () => {
   const pool = new Pool({ connectionString: databaseUrl });
   const app = createApp({
     config: {
@@ -103,5 +103,79 @@ runDbTests('push registration logout lifecycle', () => {
     expect(afterLogout.rows[0]?.revoked_at).not.toBeNull();
 
     await pool.query('delete from users where id = $1;', [auth.user.id]);
+  });
+
+  it('moves a reused provider token to the latest account', async () => {
+    const token = `handoff-test-${randomUUID()}`;
+    const registerAccount = async (
+      label: string,
+    ): Promise<RegisterResponse> => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/v1/auth/register',
+        payload: {
+          email: `push-handoff-${label}-${randomUUID()}@example.com`,
+          password: 'StrongPass123!',
+          displayName: `Push Handoff ${label}`,
+          deviceName: `${label} iPhone`,
+          platform: 'ios',
+          appVersion: '1.0.0-test',
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+      return response.json() as RegisterResponse;
+    };
+    const registerPush = async (auth: RegisterResponse) => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/v1/push/registrations',
+        headers: { authorization: `Bearer ${auth.accessToken}` },
+        payload: {
+          platform: 'ios',
+          provider: 'apns',
+          token,
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+    };
+
+    const accountA = await registerAccount('A');
+    const accountB = await registerAccount('B');
+
+    await registerPush(accountA);
+    await registerPush(accountB);
+
+    const tokenOwners = await pool.query<{
+      user_id: string;
+      device_id: string;
+      invalidated_at: Date | null;
+    }>(
+      `select user_id, device_id, invalidated_at
+       from push_device_registrations
+       where provider = $1 and token = $2;`,
+      ['apns', token],
+    );
+
+    expect(tokenOwners.rows).toEqual([
+      {
+        user_id: accountB.user.id,
+        device_id: accountB.device.id,
+        invalidated_at: null,
+      },
+    ]);
+
+    const oldAccountRegistration = await pool.query<{ count: string }>(
+      `select count(*)::text as count
+       from push_device_registrations
+       where user_id = $1 and device_id = $2;`,
+      [accountA.user.id, accountA.device.id],
+    );
+    expect(oldAccountRegistration.rows[0]?.count).toBe('0');
+
+    await pool.query('delete from users where id = any($1::uuid[]);', [
+      [accountA.user.id, accountB.user.id],
+    ]);
   });
 });
