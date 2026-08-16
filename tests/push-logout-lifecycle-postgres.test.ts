@@ -105,7 +105,7 @@ runDbTests('push registration lifecycle', () => {
     await pool.query('delete from users where id = $1;', [auth.user.id]);
   });
 
-  it('transfers one provider token to the newly authenticated account without leaving the old account active', async () => {
+  it('moves a reused provider token to the latest account', async () => {
     const token = `handoff-test-${randomUUID()}`;
     const registerAccount = async (label: string): Promise<RegisterResponse> => {
       const response = await app.inject({
