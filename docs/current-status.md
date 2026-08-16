@@ -9,57 +9,49 @@ The canonical detailed backend baseline is [`docs/project-context.md`](project-c
 ## Checkpoint
 
 - repository: `ivangemini/smart-fitness-backend`;
-- latest runtime/source merge before this branch: `c7108f3fb98818cdb726c28a4e235ef642b7902d` (#245);
+- latest merged runtime/source baseline before this branch: `b1643893fc42c57ceaaa54094a1c1c4e1e58b068` (#252);
 - routine CI: `[self-hosted, linux, x64, hermes-backend-ci]`.
 
-Recent Phase 14 push source now includes:
-
-- #237 — durable PostgreSQL push outbox + provider-neutral delivery worker;
-- #238 — Story reply/like/reaction enqueue + source-removal cancellation;
-- #239 — expired sessions excluded from active-session/device listing;
-- #240 — Story push-preference opt-out cancellation + enqueue/opt-out serialization;
-- #244 — seven-day authenticated registration eligibility lease bounding stale offline-logout eligibility;
-- #242 — concrete APNs HTTP/2 and FCM HTTP v1 transports;
-- #245 — fail-closed provider composition requiring an explicit master switch, provider switch and complete credentials.
+Recent Phase 14 push source includes the durable PostgreSQL outbox/worker, Story enqueue/cancellation, registration freshness lease, APNs/FCM transports, atomic refresh rotation, privacy-safe readiness tooling and one-shot rollout entrypoints. Provider credentials and provider delivery remain environment-dependent.
 
 ## Current state
 
-- **Push source:** durable worker, Story enqueue/cancellation, bounded registration lease and concrete APNs/FCM transports are implemented. Provider configuration remains disabled by default.
-- **Push manual process boundary:** this branch adds an explicit one-shot `push:delivery-worker` command and disabled placeholder-only APNs/FCM templates. It does not modify `start:production`, schedule a worker, add credentials or execute a provider call.
-- **Labs:** provider-neutral source composition remains complete through confirmed-result interpretation; provider/native/deployment evidence remains gated.
+- **Push source:** source/CI preparation is complete for the currently authorized architecture. Remaining work is configured-provider/device/deployment evidence and rollout.
+- **Labs:** provider-neutral upload/review/history/comparison/interpretation contracts are complete. This branch opens one explicitly authorized runtime composition slice: model-backed interpretation can be enabled with `LAB_INTERPRETATION_ENABLED=true` only when the existing structured model runtime is configured. The default remains disabled.
+- **Labs import/processing:** private storage, extraction/OCR worker composition and deployed runtime evidence remain separate from interpretation composition and must not be inferred from this branch.
 - **Stories:** S10 source remains merged; remaining work is runtime/deployment/device evidence or bounded reproduced defects.
 
-## Push worker safety boundary
+## Labs interpretation activation boundary
 
-The manual delivery command is intended for future explicitly authorized configured-provider evidence only. It must fail `not_ready` when provider composition is disabled or empty rather than creating a worker with an empty transport map. Output is aggregate-only and must not contain device tokens, provider credentials, user IDs, Story IDs, notification content or raw provider responses.
+The normal application composition previously exposed Labs interpretation only when a provider was injected manually. This branch adds an explicit server-side activation gate while preserving fail-closed behavior:
 
-Production startup still starts the API only. No production push process, timer, cron, supervisor entry or container service is added by this branch.
+- `LAB_INTERPRETATION_ENABLED` defaults to `false`;
+- enabling it requires the configured provider-neutral `StructuredModelClient` runtime;
+- normal `createApp()` composes `StructuredModelLabInterpretationProvider` only when that gate is enabled;
+- explicit provider overrides remain available for tests/specialized composition;
+- the existing confirmed-structured-facts-only Labs interpretation context/output contracts remain unchanged;
+- no provider secret, model payload, hidden prompt or raw document/OCR data is exposed to mobile DTOs.
 
-## Active gates
+This source change does not itself deploy the backend, add credentials, activate OCR, schedule a worker, run migrations or enable interpretation in any environment.
 
-Do not infer runtime readiness from source CI alone. Still separately gated:
+## Active runtime work
+
+Direct authorization has been recorded cross-repository to proceed with bounded staging/runtime evidence and required native/provider integration. Execution must still preserve staged rollout, rollback capability, backend-only credentials, privacy boundaries and production-data safety.
+
+Remaining work includes:
 
 - configured non-production APNs/FCM runtime evidence;
-- provider credentials and production worker scheduling;
-- physical-device notification permission/token/background/terminated-app evidence;
-- second-device/account isolation evidence;
-- offline logout/reconnect runtime evidence against the merged seven-day registration lease;
-- production Labs providers/native picker runtime;
-- backend deployment and production migration execution;
-- production data access or destructive cleanup.
-
-## Current continuation rule
-
-Until an activation gate is explicitly opened, continue only bounded source preparation, documentation synchronization, read-only audits, evidence tooling and fixes for reproduced defects. Do not duplicate the durable outbox, provider transports or registration lease.
+- physical-device notification and native-health evidence;
+- Labs private-storage/extraction worker composition and provider evidence;
+- Labs model interpretation provider evidence after explicit environment activation;
+- PDF native picker dependency/build rollout;
+- second-device/account/offline lifecycle evidence;
+- deployment/migration execution only in the specifically authorized environment and without destructive cleanup.
 
 Reference surfaces:
 
 - detailed baseline: [`docs/project-context.md`](project-context.md);
-- push worker runbook: [`docs/operations/push-delivery-worker.md`](operations/push-delivery-worker.md);
+- push rollout runbook: [`docs/operations/push-delivery-rollout.md`](operations/push-delivery-rollout.md);
 - API inventory: [`docs/api-reference.md`](api-reference.md);
 - latest handoff: [`docs/handoffs/latest.md`](handoffs/latest.md);
 - cross-repository forward roadmap: mobile `docs/implementation-plan.md`.
-
-## Closed activation boundaries
-
-Without direct authorization, do not deploy backend code, execute production migrations, schedule/activate production push workers, configure/rotate APNs/FCM credentials, access/mutate production data, perform destructive production cleanup, change DNS, publish OTA/EAS or perform native build/install/release actions.
