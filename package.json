@@ -15,6 +15,7 @@
     "staging:config-check": "node scripts/check-staging-compose.mjs",
     "staging:bootstrap": "bash scripts/bootstrap-isolated-staging.sh",
     "staging:labs-evidence": "bash scripts/run-staging-labs-evidence.sh",
+    "staging:stories-evidence": "node dist/scripts/staging-stories-evidence.js",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:migrate": "drizzle-kit migrate",
