@@ -25,7 +25,7 @@ describe('staging Stories evidence source boundary', () => {
   it('uses synthetic identities, verifies fail-closed Stories access, and cleans up', async () => {
     const source = await readSource();
 
-    expect(source).toContain("@example.invalid");
+    expect(source).toContain('@example.invalid');
     expect(source).toContain("request('/v1/social/stories'");
     expect(source).toContain('unauthenticated.status === 401');
     expect(source).toContain('list.body.items.length === 0');
@@ -40,7 +40,11 @@ describe('staging Stories evidence source boundary', () => {
     expect(source).toContain("feature: 'stories_runtime'");
     expect(source).toContain("target: 'isolated_loopback_staging'");
     expect(source).toContain('JSON.stringify(evidence)');
-    expect(source).not.toMatch(/console\.log\([^)]*(email|password|accessToken|username)/);
-    expect(source).not.toMatch(/process\.stdout\.write\([^)]*(email|password|accessToken|username)/);
+    expect(source).not.toMatch(
+      /console\.log\([^)]*(email|password|accessToken|username)/,
+    );
+    expect(source).not.toMatch(
+      /process\.stdout\.write\([^)]*(email|password|accessToken|username)/,
+    );
   });
 });
