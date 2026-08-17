@@ -23,6 +23,46 @@ type Evidence = {
 const isRecord = (value: unknown): value is JsonRecord =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const readBoundedJson = async (response: Response): Promise<unknown> => {
+  const declaredLength = response.headers.get('content-length');
+  if (declaredLength !== null) {
+    const parsedLength = Number(declaredLength);
+    if (
+      !Number.isInteger(parsedLength) ||
+      parsedLength < 0 ||
+      parsedLength > MAX_RESPONSE_BYTES
+    ) {
+      throw new Error('response exceeds evidence bound');
+    }
+  }
+  if (!response.body) throw new Error('response body unavailable');
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value) continue;
+    totalBytes += value.byteLength;
+    if (totalBytes > MAX_RESPONSE_BYTES) {
+      await reader.cancel();
+      throw new Error('response exceeds evidence bound');
+    }
+    chunks.push(value);
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(
+    new TextDecoder('utf-8', { fatal: true }).decode(bytes),
+  ) as unknown;
+};
+
 const request = async (
   path: string,
   options: {
@@ -50,12 +90,7 @@ const request = async (
     });
 
     if (!options.captureJson) return { status: response.status };
-
-    const text = await response.text();
-    if (Buffer.byteLength(text, 'utf8') > MAX_RESPONSE_BYTES) {
-      throw new Error('response exceeds evidence bound');
-    }
-    return { status: response.status, body: JSON.parse(text) as unknown };
+    return { status: response.status, body: await readBoundedJson(response) };
   } finally {
     clearTimeout(timeout);
   }
