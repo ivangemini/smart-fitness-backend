@@ -82,6 +82,41 @@ jobs:
       - name: Validate isolated staging topology
         run: npm run staging:config-check
 
+      - name: Probe staging push prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          ENV_FILE="${HOME}/.smart-fitness/staging.env"
+          if [[ ! -f "$ENV_FILE" ]]; then
+            printf 'staging_push_prereqs env_file=false apns_fields=false fcm_fields=false provider_flags=false master_enabled=false\n'
+            exit 0
+          fi
+
+          apns_fields=true
+          for key in PUSH_APNS_TEAM_ID PUSH_APNS_KEY_ID PUSH_APNS_BUNDLE_ID PUSH_APNS_PRIVATE_KEY; do
+            if ! grep -Eq "^${key}=.+$" "$ENV_FILE"; then
+              apns_fields=false
+            fi
+          done
+
+          fcm_fields=true
+          for key in PUSH_FCM_PROJECT_ID PUSH_FCM_CLIENT_EMAIL PUSH_FCM_PRIVATE_KEY; do
+            if ! grep -Eq "^${key}=.+$" "$ENV_FILE"; then
+              fcm_fields=false
+            fi
+          done
+
+          provider_flags=false
+          if grep -q '^PUSH_APNS_ENABLED=true$' "$ENV_FILE" || grep -q '^PUSH_FCM_ENABLED=true$' "$ENV_FILE"; then
+            provider_flags=true
+          fi
+
+          master_enabled=false
+          grep -q '^PUSH_DELIVERY_ENABLED=true$' "$ENV_FILE" && master_enabled=true
+
+          printf 'staging_push_prereqs env_file=true apns_fields=%s fcm_fields=%s provider_flags=%s master_enabled=%s\n' \
+            "$apns_fields" "$fcm_fields" "$provider_flags" "$master_enabled"
+
       - name: Test
         env:
           NODE_ENV: test
