@@ -82,6 +82,13 @@ jobs:
       - name: Validate isolated staging topology
         run: npm run staging:config-check
 
+      - name: Probe isolated staging Stories runtime
+        if: github.event_name == 'pull_request' && github.head_ref == 'ops/probe-staging-stories-runtime'
+        run: |
+          set -euo pipefail
+          npm run staging:bootstrap
+          npm run staging:stories-evidence
+
       - name: Test
         env:
           NODE_ENV: test
