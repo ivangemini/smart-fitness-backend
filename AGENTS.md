@@ -37,6 +37,23 @@ Code, migrations, tests, and exact Git history override stale prose. When a chan
 
 Do not create duplicate broad architecture files when focused canonical documents already exist. Use `docs/architecture/README.md` as the backend architecture index.
 
+## Autonomous execution policy
+
+Default to parallel-first autonomous execution and maximize useful completed roadmap work per pass.
+
+- Partition approved work into independent workstreams and execute non-overlapping workstreams in parallel whenever safe.
+- Prefer large coherent batches over micro-PRs or repeated tiny inspect/edit/test cycles. Closely related demonstrated fixes that share one contract should normally be implemented and validated together.
+- CI, review latency, or an external blocker on one PR blocks only that PR. Continue other independent approved work instead of ending the pass.
+- Multiple simultaneous PRs are allowed when their changed files, migrations, API contracts, and generated artifacts do not overlap or depend on unmerged behavior.
+- Do not stop merely to report progress while another safe, approved, autonomous roadmap task is executable. Continue until available work is exhausted or a genuine authorization, product-decision, dependency, conflict, or environment blocker is reached.
+- After a dependency merges, rebase or rebuild dependent work from exact current `main` and revalidate the exact resulting head before merge.
+- Run validation at meaningful batch boundaries rather than after every microscopic edit, while preserving all required authoritative gates before merge.
+- Mobile and backend work may proceed concurrently when contracts are independent. Coordinated API/schema changes remain one dependency-aware workstream.
+- Read-only audits and preparation may continue while CI is queued or running.
+- Never manufacture refactors solely to keep busy. Work must remain roadmap-backed, source-demonstrated, or necessary to unblock an approved package.
+
+Parallel execution does not weaken safety, ownership, migration discipline, compatibility, or merge quality. Exact-head required CI must pass before source completion/merge where policy requires it, and operational actions requiring explicit authorization remain prohibited.
+
 ## CI runner and Actions cost policy
 
 This is a permanent cross-repository execution rule, not a temporary optimization note.
@@ -62,9 +79,10 @@ Before changes:
 3. Read the documentation source-of-truth set above.
 4. Inspect existing routes, services, repositories, schemas, migrations, and tests before adding abstractions.
 5. Preserve released mobile compatibility unless the task includes a coordinated migration.
-6. Work from a clean branch based on exact current `main`.
-7. Avoid overlapping an active pull request unless coordination is explicit.
-8. Keep changes small and bounded.
+6. Branch independent workstreams from exact current `main`.
+7. Avoid overlapping changed files/contracts across active PRs unless dependency coordination is explicit.
+8. Keep each workstream coherent and bounded by a reviewable contract, but do not split related work into artificial micro-batches.
+9. If one workstream is waiting on CI/review/external dependency, continue another independent approved workstream.
 
 After TypeScript changes, run:
 
@@ -376,7 +394,8 @@ The mutable priority order belongs in mobile `docs/implementation-plan.md`, back
 Default order:
 
 1. keep architecture, status, and handoff documentation accurate;
-2. continue only the currently approved roadmap package without overlapping active pull requests;
+2. continue the currently approved roadmap package across as many independent safe workstreams as practical;
 3. keep provider-backed capabilities, analytics collection, and export delivery fail closed until listed blockers and approvals are resolved;
 4. preserve deterministic guardrails, authenticated ownership, explicit confirmation, and mobile compatibility;
-5. execute deployment, provider, lifecycle, and physical evidence only with direct authorization.
+5. execute deployment, provider, lifecycle, and physical evidence only with direct authorization;
+6. while one workstream is blocked by CI/review/external dependency, continue another independent approved workstream instead of ending the pass.
