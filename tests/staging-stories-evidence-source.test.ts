@@ -18,6 +18,11 @@ describe('staging Stories evidence source boundary', () => {
     );
     expect(source).toContain('const REQUEST_TIMEOUT_MS = 10_000;');
     expect(source).toContain('const MAX_RESPONSE_BYTES = 128 * 1024;');
+    expect(source).toContain("response.headers.get('content-length')");
+    expect(source).toContain('response.body.getReader()');
+    expect(source).toContain('totalBytes > MAX_RESPONSE_BYTES');
+    expect(source).toContain('await reader.cancel()');
+    expect(source).not.toContain('response.text()');
     expect(source).not.toContain('process.env.STAGING_BASE_URL');
     expect(source).not.toContain('process.env.API_BASE_URL');
   });
