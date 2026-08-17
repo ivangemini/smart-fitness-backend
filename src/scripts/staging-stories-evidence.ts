@@ -36,7 +36,9 @@ const request = async (
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const headers: Record<string, string> = {};
-    if (options.accessToken) headers.authorization = `Bearer ${options.accessToken}`;
+    if (options.accessToken) {
+      headers.authorization = `Bearer ${options.accessToken}`;
+    }
     if (options.body) headers['content-type'] = 'application/json';
 
     const response = await fetch(new URL(path, STAGING_BASE_URL), {
@@ -98,8 +100,12 @@ const main = async (): Promise<void> => {
       throw new Error('synthetic registration failed');
     }
     accessToken =
-      typeof register.body.accessToken === 'string' ? register.body.accessToken : null;
-    if (!accessToken) throw new Error('synthetic registration response invalid');
+      typeof register.body.accessToken === 'string'
+        ? register.body.accessToken
+        : null;
+    if (!accessToken) {
+      throw new Error('synthetic registration response invalid');
+    }
     evidence.registered = true;
 
     const profile = await request('/v1/social/profile', {
@@ -107,14 +113,20 @@ const main = async (): Promise<void> => {
       accessToken,
       body: { username, displayName: 'Phase 14 Stories Evidence' },
     });
-    if (profile.status !== 200) throw new Error('synthetic social profile failed');
+    if (profile.status !== 200) {
+      throw new Error('synthetic social profile failed');
+    }
     evidence.profileReady = true;
 
     const list = await request('/v1/social/stories', {
       accessToken,
       captureJson: true,
     });
-    if (list.status !== 200 || !isRecord(list.body) || !Array.isArray(list.body.items)) {
+    if (
+      list.status !== 200 ||
+      !isRecord(list.body) ||
+      !Array.isArray(list.body.items)
+    ) {
       throw new Error('Stories list runtime contract failed');
     }
     evidence.authenticatedListReady = true;
@@ -139,7 +151,9 @@ const main = async (): Promise<void> => {
       deleted.status === 200 &&
       isRecord(deleted.body) &&
       deleted.body.success === true;
-    if (!evidence.accountDeleted) throw new Error('synthetic account cleanup failed');
+    if (!evidence.accountDeleted) {
+      throw new Error('synthetic account cleanup failed');
+    }
 
     const revoked = await request('/v1/auth/me', { accessToken });
     evidence.deletedSessionRejected = revoked.status === 401;
