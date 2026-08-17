@@ -9,69 +9,70 @@ The canonical detailed backend baseline is [`docs/project-context.md`](project-c
 ## Checkpoint
 
 - repository: `ivangemini/smart-fitness-backend`;
-- latest merged runtime/operations baseline: `84dc828aacb1e030215447cc710c63aaa17c930c` (#257);
+- latest merged runtime/operations baseline: `bd98b1184e0153b3c7b9dfda7a47f3365b6e208f` (#261);
 - routine CI: `[self-hosted, linux, x64, hermes-backend-ci]`.
 
 ## Current state
 
-- **Push:** source/CI complete for the reviewed architecture; configured-provider/device/deployment evidence remains. A Hermes prerequisite probe confirms staging APNs/FCM provider material is not currently configured and delivery remains disabled.
+- **Push:** source/CI complete for the reviewed architecture; configured-provider/device/deployment evidence remains. Hermes prerequisite probe #260 confirms staging APNs/FCM provider material is not currently configured and delivery remains disabled.
 - **Labs interpretation:** fail-closed model-backed interpretation composition is merged and disabled by default.
 - **Labs processing:** fail-closed private-storage + Gemini extraction composition, privacy-safe readiness and the bounded one-shot worker are implemented.
 - **Isolated staging:** the separate Hermes Compose topology has loopback-only backend ingress, a dedicated PostgreSQL volume/private network, separate egress and fail-closed providers.
-- **Staging Labs evidence:** #257 merged `npm run staging:labs-evidence`, a credential-blind exact-readiness gate that can run one worker pass only after staging-only provider prerequisites are configured. It does not activate providers or create credentials.
+- **Staging Labs evidence:** #257 merged `npm run staging:labs-evidence`, a credential-blind exact-readiness gate that can run one worker pass only after staging-only provider prerequisites are configured.
 - **Labs lifecycle:** extracted rows remain review drafts until explicit user confirmation.
-- **Stories:** source-complete; runtime/device/deployment evidence only unless a defect is reproduced.
+- **Stories:** source/CI plus isolated backend staging route/auth/account-lifecycle evidence are complete. Physical-device/mobile presentation and any media/provider-specific runtime evidence remain separate gates.
 
 ## Hermes staging runtime evidence
 
-The authoritative `hermes-backend-ci-01` self-hosted runner bootstrapped and revalidated the isolated staging topology without using the production Compose project or production environment file.
+The authoritative `hermes-backend-ci-01` self-hosted runner bootstrapped and revalidated the isolated staging topology without using production Compose, production credentials or production user data.
 
 Observed runtime invariants:
 
 - Compose project: `smart-fitness-staging`;
-- containers: `smart-fitness-staging-backend-1` and `smart-fitness-staging-postgres-1`;
-- backend host ingress: `127.0.0.1:3100 -> 3000/tcp` only;
+- backend ingress: `127.0.0.1:3100 -> 3000/tcp` only;
 - PostgreSQL: container `5432/tcp` only, with no host port;
-- dedicated staging volume/network topology remained in use;
-- staging environment is stored separately under the self-hosted runner account with mode `0600`;
-- loopback `/health` succeeded after startup;
-- privacy-safe Labs readiness passed with `enabled=false`, `storageReady=false`, `extractionReady=false`, `interpretationEnabled=false`, `ready=false`;
-- no Labs worker or scheduler was enabled;
-- production Compose, production credentials and production user data were not used by the bootstrap flow.
+- dedicated staging state/network topology remained in use;
+- staging environment remained separate under the runner account with mode `0600`;
+- loopback `/health` succeeded;
+- Labs readiness remained fail-closed: `enabled=false`, `storageReady=false`, `extractionReady=false`, `interpretationEnabled=false`, `ready=false`.
+
+After #261 merged the permanent bounded `npm run staging:stories-evidence` command, temporary evidence-only PR #262 ran it on Hermes and closed without merge. The retained privacy-safe result is:
+
+```text
+registered=true profileReady=true authenticatedListReady=true freshAccountIsolated=true unauthenticatedFailClosed=true accountDeleted=true deletedSessionRejected=true ready=true
+```
+
+The run created one synthetic account, initialized its Social profile, verified the authenticated empty Stories list and unauthenticated 401 behavior, deleted the account, and verified the deleted session was rejected. No media/provider call, scheduler, persistent fixture or production surface was used. The same exact-head Backend CI run passed lint, formatting, build, production-config validation, staging isolation validation and the full non-PostgreSQL suite (93 test files / 558 tests passed).
 
 ## External prerequisite probes
 
-Temporary evidence-only PR #258 ran a bounded Labs prerequisite-presence probe on the authoritative runner and was closed without merge after recording only privacy-safe booleans:
+Temporary evidence-only PR #258 recorded the Labs prerequisite boundary:
 
 ```text
 env_file=true provider_fields=false activation_flags=false
 ```
 
-Temporary evidence-only PR #260 then ran the equivalent Push prerequisite-presence probe and was also closed without merge after recording:
+Temporary evidence-only PR #260 recorded the Push prerequisite boundary:
 
 ```text
 env_file=true apns_fields=false fcm_fields=false provider_flags=false master_enabled=false
 ```
 
-The probes printed no credential values, invoked no external provider or worker, mutated no staging state and touched no production surface. They establish that the remaining configured-provider Labs and Push evidence is blocked specifically on staging-only provider material rather than missing backend source/runtime plumbing.
-
-The reusable `npm run staging:bootstrap` command remains the initial fail-closed operational entrypoint. Once staging-only storage/Gemini prerequisites exist and a synthetic fixture has been uploaded through the normal staging flow, `npm run staging:labs-evidence` is the bounded Labs evidence entrypoint. It requires exact `ready=true`, keeps interpretation disabled, invokes the worker once, and emits only aggregate state.
+These probes printed no credential values and made no provider call. They establish that the remaining configured-provider Labs and Push evidence is blocked on staging-only external material rather than missing backend source/runtime plumbing.
 
 Detailed privacy-safe evidence: [`docs/evidence/phase14-external-boundaries.md`](evidence/phase14-external-boundaries.md).
 
 Runbook: [`docs/operations/isolated-staging.md`](operations/isolated-staging.md).
 
-## Next runtime work
+## Remaining Phase 14 gates
 
-1. supply/configure a **staging-only** HTTPS S3-compatible private object-storage bucket/namespace and credentials;
-2. supply/configure a **staging-only** Gemini credential/model;
-3. enable Labs processing/provider flags only in the staging environment and recreate only the staging backend;
-4. require `labs:processing-readiness` to return exact `ready=true` while interpretation remains disabled;
-5. upload one synthetic Labs fixture through the normal staging flow;
-6. run `npm run staging:labs-evidence` and retain privacy-safe success/failure/redaction/lifecycle evidence;
-7. separately supply/configure staging-only APNs and/or FCM provider material, keep `PUSH_DELIVERY_ENABLED=false` through preflight, then run the existing push readiness contract before any bounded provider send;
-8. collect physical-device/native-build evidence for Push, Steps and Labs only through explicitly authorized native/device execution;
-9. keep production credentials, production user data, production Compose and production schedulers untouched.
+1. supply/configure staging-only **HTTPS** S3-compatible private object storage and Gemini material, then require Labs `ready=true` with interpretation disabled and run one synthetic `staging:labs-evidence` pass;
+2. supply/configure staging-only APNs and/or FCM material, keep master push delivery disabled through preflight, then perform bounded provider evidence;
+3. collect physical-device/native-build evidence for Push, Steps and Labs, including real permissions, reads/delivery and UI behavior;
+4. collect remaining mobile/device Stories evidence where applicable;
+5. keep production credentials, production user data, production Compose and production schedulers untouched until deliberate rollout.
+
+No additional ordinary autonomous backend source package is currently identified for Phase 14. Further source changes should be driven by a reproduced defect or a newly reviewed contract.
 
 Reference surfaces:
 
