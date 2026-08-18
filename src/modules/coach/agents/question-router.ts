@@ -25,12 +25,13 @@ export const QUESTION_ROUTER_SYSTEM_PROMPT = [
   'Never broaden scopes just because additional data could be interesting.',
 ].join('\n');
 
-export const createQuestionRouterAgentDefinition = (): StructuredSubagentDefinition<CoachQuestionRouterOutput> => ({
-  name: QUESTION_ROUTER_AGENT_NAME,
-  modelProfile: 'combined',
-  schemaVersion: QUESTION_ROUTER_OUTPUT_SCHEMA_VERSION,
-  promptVersion: QUESTION_ROUTER_PROMPT_VERSION,
-  systemPrompt: QUESTION_ROUTER_SYSTEM_PROMPT,
-  outputSchema: coachQuestionRouterOutputSchema,
-  maxAttempts: 2,
-});
+export const createQuestionRouterAgentDefinition =
+  (): StructuredSubagentDefinition<CoachQuestionRouterOutput> => ({
+    name: QUESTION_ROUTER_AGENT_NAME,
+    modelProfile: 'combined',
+    schemaVersion: QUESTION_ROUTER_OUTPUT_SCHEMA_VERSION,
+    promptVersion: QUESTION_ROUTER_PROMPT_VERSION,
+    systemPrompt: QUESTION_ROUTER_SYSTEM_PROMPT,
+    outputSchema: coachQuestionRouterOutputSchema,
+    maxAttempts: 2,
+  });
