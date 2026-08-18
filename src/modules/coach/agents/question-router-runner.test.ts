@@ -55,7 +55,9 @@ describe('routeCoachQuestion', () => {
 
   it('rejects empty or overlong questions before the model client is called', async () => {
     const client = new CapturingClient();
-    await expect(routeCoachQuestion({ client, question: '   ' })).rejects.toMatchObject({
+    await expect(
+      routeCoachQuestion({ client, question: '   ' }),
+    ).rejects.toMatchObject({
       code: 'COACH_INVALID_QUESTION',
     });
     await expect(
