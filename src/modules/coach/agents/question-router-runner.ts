@@ -43,7 +43,9 @@ export const routeCoachQuestion = async (input: {
   availableScopes?: readonly CoachQuestionScope[];
 }): Promise<RouteCoachQuestionResult> => {
   const question = normalizeQuestion(input.question);
-  const availableScopes = [...(input.availableScopes ?? DEFAULT_COACH_QUESTION_SCOPES)];
+  const availableScopes = [
+    ...(input.availableScopes ?? DEFAULT_COACH_QUESTION_SCOPES),
+  ];
   const result = await runStructuredSubagent({
     client: input.client,
     definition: createQuestionRouterAgentDefinition(),
