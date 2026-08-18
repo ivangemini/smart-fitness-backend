@@ -19,6 +19,28 @@ export {
   NUTRITION_AGENT_SYSTEM_PROMPT,
 } from './nutrition-agent.js';
 export {
+  COACH_QUESTION_MAX_LENGTH,
+  DEFAULT_COACH_QUESTION_SCOPES,
+  routeCoachQuestion,
+  type RouteCoachQuestionResult,
+} from './question-router-runner.js';
+export {
+  coachQuestionIntentSchema,
+  coachQuestionRouterOutputSchema,
+  coachQuestionScopeSchema,
+  coachQuestionUnsupportedReasonSchema,
+  QUESTION_ROUTER_OUTPUT_SCHEMA_VERSION,
+  QUESTION_ROUTER_PROMPT_VERSION,
+  type CoachQuestionIntent,
+  type CoachQuestionRouterOutput,
+  type CoachQuestionScope,
+} from './question-router.contract.js';
+export {
+  createQuestionRouterAgentDefinition,
+  QUESTION_ROUTER_AGENT_NAME,
+  QUESTION_ROUTER_SYSTEM_PROMPT,
+} from './question-router.js';
+export {
   buildStrengthAgentContext,
   STRENGTH_AGENT_MAXIMUM_REPS_DELTA,
   STRENGTH_AGENT_MAXIMUM_WEIGHT_DECREASE_PERCENT,
