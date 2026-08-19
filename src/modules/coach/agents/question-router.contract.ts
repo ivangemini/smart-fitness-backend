@@ -1,14 +1,15 @@
 import { z } from 'zod';
 
 export const QUESTION_ROUTER_OUTPUT_SCHEMA_VERSION =
-  'coach-question-router-v1' as const;
+  'coach-question-router-v2' as const;
 export const QUESTION_ROUTER_PROMPT_VERSION =
-  'coach-question-router-prompt-v1' as const;
+  'coach-question-router-prompt-v2' as const;
 
 export const coachQuestionScopeSchema = z.enum([
   'strength',
   'nutrition',
   'safety_recovery',
+  'labs',
 ]);
 
 export const coachQuestionIntentSchema = z.enum([
@@ -17,12 +18,13 @@ export const coachQuestionIntentSchema = z.enum([
   'nutrition_pattern',
   'recovery_readiness',
   'nutrition_recovery',
+  'labs_overview',
+  'labs_marker_history',
   'cross_domain_review',
   'unsupported',
 ]);
 
 export const coachQuestionUnsupportedReasonSchema = z.enum([
-  'labs_context_not_available',
   'body_metrics_context_not_available',
   'outside_coach_scope',
   'insufficient_question_detail',
@@ -32,8 +34,13 @@ export const coachQuestionRouterOutputSchema = z
   .object({
     schemaVersion: z.literal(QUESTION_ROUTER_OUTPUT_SCHEMA_VERSION),
     intent: coachQuestionIntentSchema,
-    scopes: z.array(coachQuestionScopeSchema).max(3),
+    scopes: z.array(coachQuestionScopeSchema).max(4),
     exerciseQuery: z.string().trim().min(1).max(200).nullable(),
+    labMarkerId: z
+      .string()
+      .trim()
+      .regex(/^[a-z0-9_]{1,128}$/u)
+      .nullable(),
     unsupportedReason: coachQuestionUnsupportedReasonSchema.nullable(),
     rationaleCodes: z
       .array(
@@ -41,10 +48,11 @@ export const coachQuestionRouterOutputSchema = z
           'strength_only',
           'nutrition_only',
           'safety_only',
+          'labs_only',
           'nutrition_and_safety',
           'cross_domain',
           'exercise_named',
-          'labs_required',
+          'lab_marker_named',
           'body_metrics_required',
           'question_too_ambiguous',
           'outside_supported_scope',
@@ -79,6 +87,13 @@ export const coachQuestionRouterOutputSchema = z
           message: 'unsupportedReason is required for unsupported questions',
         });
       }
+      if (value.labMarkerId !== null) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['labMarkerId'],
+          message: 'unsupported questions must not request a Lab marker',
+        });
+      }
       return;
     }
 
@@ -94,6 +109,20 @@ export const coachQuestionRouterOutputSchema = z
         code: z.ZodIssueCode.custom,
         path: ['unsupportedReason'],
         message: 'supported questions must not set unsupportedReason',
+      });
+    }
+    if (value.intent === 'labs_marker_history' && value.labMarkerId === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['labMarkerId'],
+        message: 'labs_marker_history requires a canonical Lab marker id',
+      });
+    }
+    if (!value.scopes.includes('labs') && value.labMarkerId !== null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['labMarkerId'],
+        message: 'labMarkerId requires the labs scope',
       });
     }
   });
