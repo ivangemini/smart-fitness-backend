@@ -79,6 +79,15 @@ const candidate = (): KnowledgePublicationCandidate => ({
   ],
 });
 
+const withDisallowedSource = (
+  fixture: KnowledgePublicationCandidate,
+): KnowledgePublicationCandidate => ({
+  ...fixture,
+  sources: fixture.sources.map((source, index) =>
+    index === 0 ? { ...source, allowlisted: false } : source,
+  ),
+});
+
 const trainingCandidate = (): KnowledgePublicationCandidate => {
   const fixture = candidate();
   fixture.article = {
@@ -126,8 +135,7 @@ describe('KnowledgeReaderService', () => {
   });
 
   it('filters after publication validation and only then applies the requested limit', async () => {
-    const invalid = candidate();
-    invalid.sources[0] = { ...invalid.sources[0]!, allowlisted: false };
+    const invalid = withDisallowedSource(candidate());
     const matching = trainingCandidate();
     const listPublishedCandidates = vi
       .fn()
@@ -161,8 +169,7 @@ describe('KnowledgeReaderService', () => {
   });
 
   it('fails closed when evidence is not publication-eligible', async () => {
-    const fixture = candidate();
-    fixture.sources[0] = { ...fixture.sources[0]!, allowlisted: false };
+    const fixture = withDisallowedSource(candidate());
     const service = new KnowledgeReaderService({
       listPublishedCandidates: vi.fn().mockResolvedValue([fixture]),
       getPublishedCandidateBySlug: vi.fn().mockResolvedValue(fixture),
