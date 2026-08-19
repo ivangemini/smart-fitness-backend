@@ -29,7 +29,12 @@ const evidencePack = (
   learningObjectives: [
     'Explain what dietary protein supplies and why that matters.',
   ],
-  requiredSections: ['overview', 'evidence', 'practical_application', 'summary'],
+  requiredSections: [
+    'overview',
+    'evidence',
+    'practical_application',
+    'summary',
+  ],
   sources: [
     {
       schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
@@ -67,12 +72,14 @@ const draft = (): KnowledgeEditorialArticleDraft => ({
     {
       kind: 'evidence',
       heading: 'What the evidence shows',
-      bodyMarkdown: 'Reviewed evidence supports this basic physiological role.',
+      bodyMarkdown:
+        'Reviewed evidence supports this basic physiological role.',
     },
     {
       kind: 'practical_application',
       heading: 'What this means in practice',
-      bodyMarkdown: 'Use total daily protein intake as the primary planning variable.',
+      bodyMarkdown:
+        'Use total daily protein intake as the primary planning variable.',
     },
     {
       kind: 'summary',
@@ -133,32 +140,41 @@ const client = (input?: {
   quiz?: KnowledgeEditorialQuizDraft;
   quizValidations?: KnowledgeEditorialQuizValidation[];
 }): KnowledgeEditorialModelClient => ({
-  generateArticleDraft: vi.fn().mockResolvedValue(input?.articleDraft ?? draft()),
-  verifyClaims: vi.fn().mockResolvedValue(input?.claimVerifications ?? verifications()),
+  generateArticleDraft: vi
+    .fn()
+    .mockResolvedValue(input?.articleDraft ?? draft()),
+  verifyClaims: vi
+    .fn()
+    .mockResolvedValue(input?.claimVerifications ?? verifications()),
   generateQuiz: vi.fn().mockResolvedValue(input?.quiz ?? quizDraft()),
-  validateQuiz: vi.fn().mockResolvedValue(input?.quizValidations ?? quizValidations()),
+  validateQuiz: vi
+    .fn()
+    .mockResolvedValue(input?.quizValidations ?? quizValidations()),
 });
 
 describe('runKnowledgeEditorialPipeline', () => {
-  it('produces review-ready output without creating canonical approval authority', async () => {
-    const modelClient = client();
-    const result = await runKnowledgeEditorialPipeline({
-      modelClient,
-      evidencePack: evidencePack(),
-    });
+  it(
+    'produces review-ready output without creating canonical approval authority',
+    async () => {
+      const modelClient = client();
+      const result = await runKnowledgeEditorialPipeline({
+        modelClient,
+        evidencePack: evidencePack(),
+      });
 
-    expect(result.decision).toEqual({
-      status: 'review_ready',
-      humanReviewRequired: false,
-      issues: [],
-    });
-    expect(result.draft).not.toHaveProperty('reviewState');
-    expect(result.draft).not.toHaveProperty('publishedAt');
-    expect(modelClient.generateArticleDraft).toHaveBeenCalledTimes(1);
-    expect(modelClient.verifyClaims).toHaveBeenCalledTimes(1);
-    expect(modelClient.generateQuiz).toHaveBeenCalledTimes(1);
-    expect(modelClient.validateQuiz).toHaveBeenCalledTimes(1);
-  });
+      expect(result.decision).toEqual({
+        status: 'review_ready',
+        humanReviewRequired: false,
+        issues: [],
+      });
+      expect(result.draft).not.toHaveProperty('reviewState');
+      expect(result.draft).not.toHaveProperty('publishedAt');
+      expect(modelClient.generateArticleDraft).toHaveBeenCalledTimes(1);
+      expect(modelClient.verifyClaims).toHaveBeenCalledTimes(1);
+      expect(modelClient.generateQuiz).toHaveBeenCalledTimes(1);
+      expect(modelClient.validateQuiz).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('blocks a draft that omits a required editorial section', async () => {
     const incompleteDraft = draft();
@@ -178,27 +194,30 @@ describe('runKnowledgeEditorialPipeline', () => {
     });
   });
 
-  it('blocks unsupported claims even when downstream quiz validation says valid', async () => {
-    const result = await runKnowledgeEditorialPipeline({
-      modelClient: client({
-        claimVerifications: [
-          {
-            claimId: 'claim_1',
-            verdict: 'unsupported',
-            supportingSourceIds: [],
-            issueCodes: ['insufficient_evidence'],
-          },
-        ],
-      }),
-      evidencePack: evidencePack(),
-    });
+  it(
+    'blocks unsupported claims even when downstream quiz validation says valid',
+    async () => {
+      const result = await runKnowledgeEditorialPipeline({
+        modelClient: client({
+          claimVerifications: [
+            {
+              claimId: 'claim_1',
+              verdict: 'unsupported',
+              supportingSourceIds: [],
+              issueCodes: ['insufficient_evidence'],
+            },
+          ],
+        }),
+        evidencePack: evidencePack(),
+      });
 
-    expect(result.decision.status).toBe('blocked');
-    expect(result.decision.issues).toContainEqual({
-      code: 'claim_unsupported',
-      referenceId: 'claim_1',
-    });
-  });
+      expect(result.decision.status).toBe('blocked');
+      expect(result.decision.issues).toContainEqual({
+        code: 'claim_unsupported',
+        referenceId: 'claim_1',
+      });
+    },
+  );
 
   it('rejects non-allowlisted evidence before the first model call', async () => {
     const pack = evidencePack();
@@ -217,29 +236,35 @@ describe('runKnowledgeEditorialPipeline', () => {
     expect(modelClient.validateQuiz).not.toHaveBeenCalled();
   });
 
-  it('marks Tier-3 material as requiring human review even when automated checks pass', async () => {
-    const result = await runKnowledgeEditorialPipeline({
-      modelClient: client(),
-      evidencePack: evidencePack({ riskTier: 'tier_3' }),
-    });
+  it(
+    'marks Tier-3 material as requiring human review even when automated checks pass',
+    async () => {
+      const result = await runKnowledgeEditorialPipeline({
+        modelClient: client(),
+        evidencePack: evidencePack({ riskTier: 'tier_3' }),
+      });
 
-    expect(result.decision).toEqual({
-      status: 'review_ready',
-      humanReviewRequired: true,
-      issues: [],
-    });
-  });
+      expect(result.decision).toEqual({
+        status: 'review_ready',
+        humanReviewRequired: true,
+        issues: [],
+      });
+    },
+  );
 
-  it('rejects duplicate claim verification identities at the provider boundary', async () => {
-    await expect(
-      runKnowledgeEditorialPipeline({
-        modelClient: client({
-          claimVerifications: [...verifications(), ...verifications()],
+  it(
+    'rejects duplicate claim verification identities at the provider boundary',
+    async () => {
+      await expect(
+        runKnowledgeEditorialPipeline({
+          modelClient: client({
+            claimVerifications: [...verifications(), ...verifications()],
+          }),
+          evidencePack: evidencePack(),
         }),
-        evidencePack: evidencePack(),
-      }),
-    ).rejects.toThrow();
-  });
+      ).rejects.toThrow();
+    },
+  );
 
   it('rejects malformed generated quiz output at the provider boundary', async () => {
     const malformedQuiz = quizDraft();
