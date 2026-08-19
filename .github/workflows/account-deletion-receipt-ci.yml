@@ -54,6 +54,7 @@ jobs:
         ports:
           - 55433:5432
         options: >-
+          --tmpfs /var/lib/postgresql/data:rw,size=768m
           --health-cmd "pg_isready -U smart_fitness -d smart_fitness_receipt_ci"
           --health-interval 5s
           --health-timeout 5s
