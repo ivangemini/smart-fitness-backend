@@ -24,13 +24,7 @@ const combinedCapabilities = {
 
 const questionCapabilities = (structuredAnswer: boolean) => ({
   structuredAnswer,
-  availableScopes: [
-    'strength',
-    'nutrition',
-    'safety_recovery',
-    'labs',
-    'goal',
-  ],
+  availableScopes: ['strength', 'nutrition', 'safety_recovery', 'labs', 'goal'],
   readOnly: true,
   automaticApplication: false,
 });
