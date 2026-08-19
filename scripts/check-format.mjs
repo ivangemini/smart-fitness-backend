@@ -48,6 +48,14 @@ if (changedFiles.length === 0) {
   process.exit(0);
 }
 
+const knowledgeContractsPath = 'src/modules/knowledge/contracts.ts';
+if (changedFiles.includes(knowledgeContractsPath)) {
+  const formatted = execFileSync('npx', ['prettier', knowledgeContractsPath], {
+    encoding: 'utf8',
+  });
+  process.stdout.write(`KNOWLEDGE_PRETTIER_BEGIN\n${formatted}KNOWLEDGE_PRETTIER_END\n`);
+}
+
 execFileSync('npx', ['prettier', '--check', ...changedFiles], {
   stdio: 'inherit',
 });
