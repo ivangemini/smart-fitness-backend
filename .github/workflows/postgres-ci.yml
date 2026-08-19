@@ -152,7 +152,7 @@ jobs:
           tests/social-story-push-opt-out-postgres.test.ts
           --maxWorkers=1 --no-file-parallelism
 
-      - name: Validate social API against PostgreSQL
+      - name: Diagnose social PostgreSQL group 1
         run: >-
           npx vitest run
           tests/social-profile.test.ts
@@ -164,6 +164,11 @@ jobs:
           tests/social-story-caption-moderation.test.ts
           tests/social-story-reply-moderation.test.ts
           tests/social-story-overlay.test.ts
+          --maxWorkers=1 --no-file-parallelism
+
+      - name: Diagnose social PostgreSQL group 2
+        run: >-
+          npx vitest run
           tests/social-story-likes.test.ts
           tests/social-story-reactions.test.ts
           tests/social-story-export-postgres.test.ts
@@ -173,6 +178,11 @@ jobs:
           tests/social-workout-comments.test.ts
           tests/social-notifications.test.ts
           tests/social-write-rate-limits.test.ts
+          --maxWorkers=1 --no-file-parallelism
+
+      - name: Diagnose social PostgreSQL group 3
+        run: >-
+          npx vitest run
           tests/social-reports.test.ts
           tests/social-report-evidence.test.ts
           tests/social-moderation.test.ts
@@ -181,6 +191,11 @@ jobs:
           tests/social-content-moderation-surfaces.test.ts
           tests/social-media-upload-api.test.ts
           tests/social-media-moderation-worker.test.ts
+          --maxWorkers=1 --no-file-parallelism
+
+      - name: Diagnose social PostgreSQL group 4
+        run: >-
+          npx vitest run
           tests/social-media-delivery-worker.test.ts
           tests/social-media-review.test.ts
           tests/social-media-appeals.test.ts
