@@ -33,6 +33,7 @@ import { createFastifyLoggerOptions } from '../plugins/logger.js';
 import { registerAuthRoutes } from '../routes/auth/index.js';
 import { registerCapabilityRoutes } from '../routes/capabilities.js';
 import { registerCoachRoutes } from '../routes/coach/index.js';
+import { registerCoachQuestionRoutes } from '../routes/coach/questions.js';
 import { registerFoodRoutes } from '../routes/foods/index.js';
 import { registerHealthRoutes } from '../routes/health.js';
 import { registerLabComparisonRoutes } from '../routes/labs/comparison-routes.js';
@@ -200,6 +201,7 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
       options.dataAccessExportDeliveryRuntime,
     );
   }
+  registerCoachQuestionRoutes(app, modelClient ? { modelClient } : {});
   registerCoachRoutes(app, modelClient ? { modelClient } : {});
   registerFoodRoutes(app);
   registerLabRoutes(app, {
