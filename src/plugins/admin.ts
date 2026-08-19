@@ -5,7 +5,7 @@ import { AppError } from '../lib/errors.js';
 import { requireAuth } from './auth.js';
 
 type RequestServerWithConfig = {
-  config: AppConfig;
+  config: Partial<AppConfig>;
 };
 
 const normalizeEmail = (value: string): string => value.trim().toLowerCase();
@@ -29,8 +29,11 @@ export const requireAdmin = async (request: FastifyRequest): Promise<void> => {
 
   const config = (request.server as unknown as RequestServerWithConfig).config;
   if (
-    !config.ADMIN_CONSOLE_ENABLED ||
-    !isConfiguredAdminEmail(request.auth.user.email, config.ADMIN_USER_EMAILS)
+    config.ADMIN_CONSOLE_ENABLED !== true ||
+    !isConfiguredAdminEmail(
+      request.auth.user.email,
+      config.ADMIN_USER_EMAILS ?? [],
+    )
   ) {
     throw new AppError(403, 'ADMIN_FORBIDDEN', 'Admin access is not allowed');
   }
