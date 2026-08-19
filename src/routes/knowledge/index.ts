@@ -55,7 +55,15 @@ export const registerKnowledgeRoutes = (app: FastifyInstance): void => {
     async (request) => {
       const query = knowledgeListQuerySchema.parse(request.query);
       return publishedKnowledgeArticleListSchema.parse(
-        await service.list(query),
+        await service.list({
+          locale: query.locale,
+          ...(query.category === undefined ? {} : { category: query.category }),
+          ...(query.conceptId === undefined
+            ? {}
+            : { conceptId: query.conceptId }),
+          ...(query.query === undefined ? {} : { query: query.query }),
+          ...(query.limit === undefined ? {} : { limit: query.limit }),
+        }),
       );
     },
   );
