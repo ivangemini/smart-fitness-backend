@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { coachQuestionScopeSchema } from './question-router.contract.js';
 
 export const QUESTION_ANSWER_OUTPUT_SCHEMA_VERSION =
-  'coach-question-answer-v2' as const;
+  'coach-question-answer-v3' as const;
 export const QUESTION_ANSWER_PROMPT_VERSION =
   'coach-question-answer-prompt-v3' as const;
 
