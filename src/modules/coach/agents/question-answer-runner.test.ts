@@ -21,9 +21,12 @@ class AnswerClient implements StructuredModelClient {
       latencyMs: 4,
       output: {
         schemaVersion: QUESTION_ANSWER_OUTPUT_SCHEMA_VERSION,
-        answer: 'Your recorded strength evidence is limited, so I would not call this a confirmed plateau yet.',
+        answer:
+          'Your recorded strength evidence is limited, so I would not call this a confirmed plateau yet.',
         evidenceScopes: this.scopes,
-        evidenceSummary: ['One bounded strength-history slice was available.'],
+        evidenceSummary: [
+          'One bounded strength-history slice was available.',
+        ],
         caveatCodes: ['limited_history'],
         dataQuality: 'limited',
         confidence: 0.55,
@@ -84,7 +87,9 @@ describe('answerCoachQuestion', () => {
       },
       evidence,
     });
-    expect(JSON.stringify(client.requests[0]?.input)).not.toContain('rationaleCodes');
+    expect(JSON.stringify(client.requests[0]?.input)).not.toContain(
+      'rationaleCodes',
+    );
   });
 
   it('rejects an evidence-scope mismatch before calling the model', async () => {
@@ -96,7 +101,9 @@ describe('answerCoachQuestion', () => {
         route,
         evidence: { schemaVersion: 1, scopes: [] },
       }),
-    ).rejects.toMatchObject({ code: 'COACH_QUESTION_EVIDENCE_SCOPE_MISMATCH' });
+    ).rejects.toMatchObject({
+      code: 'COACH_QUESTION_EVIDENCE_SCOPE_MISMATCH',
+    });
     expect(client.requests).toHaveLength(0);
   });
 
