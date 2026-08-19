@@ -76,7 +76,9 @@ export default function DashboardPage() {
       </header>
 
       {error ? <p className="error">{error}</p> : null}
-      {!dashboard && !error ? <p className="loading">Loading dashboard…</p> : null}
+      {!dashboard && !error ? (
+        <p className="loading">Loading dashboard…</p>
+      ) : null}
 
       {dashboard
         ? metricGroups(dashboard).map((group) => (
