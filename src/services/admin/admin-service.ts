@@ -1,8 +1,11 @@
 import type { Database } from '../../db/client.js';
+import { AppError } from '../../lib/errors.js';
 import {
   getAdminDashboardSnapshot,
+  getAdminUserDetail,
   listAdminUsers,
   type AdminDashboardSnapshot,
+  type AdminUserDetail,
   type AdminUserPage,
 } from '../../repositories/admin.js';
 
@@ -16,6 +19,11 @@ export type AdminUsersResponse = AdminUserPage & {
   offset: number;
   query: string | null;
   schemaVersion: 2;
+};
+
+export type AdminUserDetailResponse = AdminUserDetail & {
+  generatedAt: string;
+  schemaVersion: 1;
 };
 
 export class AdminService {
@@ -42,6 +50,18 @@ export class AdminService {
       offset: input.offset,
       query: input.query?.trim() || null,
       ...page,
+    };
+  }
+
+  async getUser(userId: string, now = new Date()): Promise<AdminUserDetailResponse> {
+    const user = await getAdminUserDetail(this.db, userId, now);
+    if (!user) {
+      throw new AppError(404, 'ADMIN_USER_NOT_FOUND', 'Admin user lookup did not match an account');
+    }
+    return {
+      schemaVersion: 1,
+      generatedAt: now.toISOString(),
+      ...user,
     };
   }
 }
