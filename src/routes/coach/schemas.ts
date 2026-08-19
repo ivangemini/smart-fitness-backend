@@ -1,9 +1,21 @@
 import { z } from 'zod';
 
+import { COACH_QUESTION_MAX_LENGTH } from '../../modules/coach/agents/index.js';
+
+export const askCoachQuestionBodySchema = z
+  .object({
+    question: z.string().trim().min(1).max(COACH_QUESTION_MAX_LENGTH),
+  })
+  .strict();
+
 export const startStrengthCoachRunBodySchema = z
   .object({
     requestType: z
-      .enum(['session_review', 'next_workout_proposal', 'strength_strategy_proposal'])
+      .enum([
+        'session_review',
+        'next_workout_proposal',
+        'strength_strategy_proposal',
+      ])
       .default('next_workout_proposal'),
     requestedSessionId: z.string().uuid().optional(),
     historyLimit: z.coerce.number().int().min(1).max(20).optional(),
@@ -27,7 +39,9 @@ export const startNutritionCoachRunBodySchema = z
 
 export const startSafetyRecoveryRunBodySchema = z
   .object({
-    requestType: z.literal('safety_recovery_review').default('safety_recovery_review'),
+    requestType: z
+      .literal('safety_recovery_review')
+      .default('safety_recovery_review'),
     lookbackDays: z.coerce.number().int().min(1).max(31).optional(),
     idempotencyKey: z.string().trim().min(1).max(200).optional(),
   })
@@ -55,8 +69,12 @@ export const coachRunParamsSchema = z
 export const coachRunHistoryQuerySchema = z
   .object({
     limit: z.coerce.number().int().min(1).max(100).default(30),
-    domain: z.enum(['strength', 'nutrition', 'safety_recovery', 'combined']).optional(),
-    status: z.enum(['queued', 'running', 'completed', 'rejected', 'failed']).optional(),
+    domain: z
+      .enum(['strength', 'nutrition', 'safety_recovery', 'combined'])
+      .optional(),
+    status: z
+      .enum(['queued', 'running', 'completed', 'rejected', 'failed'])
+      .optional(),
   })
   .strip();
 
@@ -66,10 +84,19 @@ export const confirmCoachRunBodySchema = z
   })
   .strip();
 
-export type StartStrengthCoachRunBody = z.infer<typeof startStrengthCoachRunBodySchema>;
-export type StartNutritionCoachRunBody = z.infer<typeof startNutritionCoachRunBodySchema>;
-export type StartSafetyRecoveryRunBody = z.infer<typeof startSafetyRecoveryRunBodySchema>;
-export type StartCombinedCoachRunBody = z.infer<typeof startCombinedCoachRunBodySchema>;
+export type AskCoachQuestionBody = z.infer<typeof askCoachQuestionBodySchema>;
+export type StartStrengthCoachRunBody = z.infer<
+  typeof startStrengthCoachRunBodySchema
+>;
+export type StartNutritionCoachRunBody = z.infer<
+  typeof startNutritionCoachRunBodySchema
+>;
+export type StartSafetyRecoveryRunBody = z.infer<
+  typeof startSafetyRecoveryRunBodySchema
+>;
+export type StartCombinedCoachRunBody = z.infer<
+  typeof startCombinedCoachRunBodySchema
+>;
 export type CoachRunParams = z.infer<typeof coachRunParamsSchema>;
 export type CoachRunHistoryQuery = z.infer<typeof coachRunHistoryQuerySchema>;
 export type ConfirmCoachRunBody = z.infer<typeof confirmCoachRunBodySchema>;
