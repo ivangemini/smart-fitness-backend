@@ -100,7 +100,9 @@ export default function UsersPage() {
       </form>
 
       {error ? <p className="error">{error}</p> : null}
-      {!page && !error ? <p className="loading">Loading users…</p> : null}
+      {!page && !error ? (
+        <p className="loading">Loading users…</p>
+      ) : null}
 
       {page ? (
         <section className="panel users-panel">
