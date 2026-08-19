@@ -69,7 +69,12 @@ const uniqueStringArray = (
 export const knowledgeConceptSchema = z
   .object({
     schemaVersion: z.literal(KNOWLEDGE_SCHEMA_VERSION),
-    id: z.string().trim().min(1).max(80).regex(/^[a-z0-9_]+$/),
+    id: z
+      .string()
+      .trim()
+      .min(1)
+      .max(80)
+      .regex(/^[a-z0-9_]+$/),
     category: knowledgeCategorySchema,
     editorialLabel: z.string().trim().min(1).max(160),
   })
@@ -134,7 +139,10 @@ export const knowledgeArticleVersionSchema = z
     id: z.string().uuid(),
     articleId: z.string().uuid(),
     locale: knowledgeLocaleSchema,
-    conceptIds: z.array(z.string().trim().min(1).max(80)).min(1).max(24),
+    conceptIds: z
+      .array(z.string().trim().min(1).max(80))
+      .min(1)
+      .max(24),
     version: z.number().int().positive(),
     title: z.string().trim().min(1).max(240),
     summary: z.string().trim().min(1).max(800),
