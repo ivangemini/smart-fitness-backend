@@ -102,10 +102,11 @@ export default function DashboardPage() {
           <h2>Read-only operations surface</h2>
         </div>
         <p className="muted">
-          Metrics are derived from production-authoritative tables without exposing
-          password hashes, refresh-token hashes, raw Labs documents, provider
-          credentials or hidden model payloads. Mutating admin operations remain
-          disabled until persisted roles and durable audit semantics are introduced.
+          Metrics are derived from production-authoritative tables without
+          exposing password hashes, refresh-token hashes, raw Labs documents,
+          provider credentials or hidden model payloads. Mutating admin operations
+          remain disabled until persisted roles and durable audit semantics are
+          introduced.
         </p>
       </section>
     </>
