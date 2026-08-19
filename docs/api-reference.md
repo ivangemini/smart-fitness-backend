@@ -1,6 +1,6 @@
 # Backend API Reference
 
-Updated: 2026-08-15
+Updated: 2026-08-19
 
 This is the current source-checked Fastify route inventory. Exact request/response shapes, authentication guards, validation and error codes remain defined in `src/routes/**/*.ts`, route schemas and services.
 
@@ -12,6 +12,7 @@ Important current exceptions/boundaries:
 - most account-owned `/v1/*` routes require authenticated ownership; inspect the handler for the exact guard;
 - data-access export preparation routes are only registered when an explicit runtime option is supplied; delivery routes are additionally gated by `DATA_ACCESS_EXPORT_DELIVERY_ENABLED` and a runtime implementation;
 - Labs/provider-backed and managed-media capabilities may be registered but fail closed when their provider/runtime dependency is unavailable;
+- Coach question answering is authenticated, read-only, provider-backed, and fail-closed when the structured model client is unavailable;
 - route presence is not production deployment or provider activation evidence.
 
 ## Inventory
@@ -60,6 +61,7 @@ Important current exceptions/boundaries:
 
 - `GET /v1/coach/capabilities`
 - `GET /v1/coach/runs`
+- `POST /v1/coach/questions`
 - `POST /v1/coach/strength/runs`
 - `POST /v1/coach/nutrition/runs`
 - `POST /v1/coach/safety/runs`
