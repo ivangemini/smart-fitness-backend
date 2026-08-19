@@ -1,6 +1,6 @@
 # Smart Fitness Backend Project Context
 
-Updated: 2026-08-15
+Updated: 2026-08-19
 
 ## Role and documentation contract
 
@@ -12,134 +12,42 @@ Repositories:
 - mobile: `ivangemini/smart-fitness-app`;
 - production API: `https://api.peptonio.com`.
 
-**This file is the canonical detailed backend baseline.** Keep exact source, migration, API, data-model, ownership, privacy, provider-gating and source-completion facts here. `docs/current-status.md`, `docs/handoffs/latest.md` and cross-repository roadmap files should remain short and link back here instead of copying this baseline.
+**This file is the canonical detailed backend baseline.** Keep exact source, migration, API, data-model, ownership, privacy, provider-gating and source-completion facts here. `docs/current-status.md`, `docs/handoffs/latest.md` and cross-repository roadmap files should stay shorter and link back here.
 
-Exact code, migrations, tests and current Git history override this document if it becomes stale. The canonical forward roadmap remains mobile `docs/implementation-plan.md`.
+Exact code, migrations, tests and current Git history override this document if it becomes stale. The canonical forward roadmap is mobile `docs/implementation-plan.md`.
 
 ## Verified source baseline
 
-Current runtime/source checkpoint:
+Current verified backend `main`:
 
 - repository: `ivangemini/smart-fitness-backend`;
-- runtime/source merge: `37cd865ef94bfc9b2eef4c554ba83e3179726541` (#240);
-- open backend runtime/source PRs at the 2026-08-15 checkpoint: none;
-- routine backend CI runner class: `[self-hosted, linux, x64, hermes-backend-ci]`.
+- source checkpoint: `eebca930893f3b2a5bcc4e2293873695d1bbb3c6` (#271);
+- routine backend CI runner: `[self-hosted, linux, x64, hermes-backend-ci]`.
 
-Recent merged source sequence relevant to the active cross-repository program:
+Important merged sequence after the earlier Push/Stories/Labs source baseline includes:
 
-- #229 — Stories S10 backend source;
-- #230 — Phase 12 Labs backend source;
-- #231 — provider-neutral push delivery contracts;
-- #232 — persistent authenticated push registrations/API;
-- #233 — current-device push-registration cleanup during authenticated logout;
-- #234 — remote-session and revoke-others registration cleanup;
-- #237 — durable PostgreSQL push delivery outbox and provider-neutral worker;
-- #238 — transactional Story reply/like/reaction enqueue and source-removal cancellation;
-- #239 — expired, non-revoked sessions excluded from the active-session/device list;
-- #240 — Story push-preference opt-out cancellation plus enqueue/opt-out race serialization.
+- provider-neutral Push registration/outbox/session lifecycle and Story interaction delivery work through the Phase 14 source program;
+- isolated staging and bounded Labs/Stories evidence tooling;
+- #266 — minimal structured Coach question router;
+- #267 — minimized question evidence and strict answer boundary;
+- #269 — authenticated read-only `POST /v1/coach/questions` composition;
+- #270 — bounded confirmed structured Labs overview/marker-history question evidence;
+- #271 — dedicated bounded `goal` scope / `goal_progress` intent and capabilities schema v13.
 
-A merge to `main` is source state only. It does not prove deployment, production migration execution, configured provider behavior, worker scheduling, physical-device behavior or release activation.
+A merge to `main` is source state only. It does not prove deployment, production migration execution, configured provider behavior, worker scheduling, physical-device behavior, editorial publication or release activation.
 
-## Push delivery baseline
+## Authentication, sessions and ownership
 
-### Registration and session lifecycle
+The backend owns account/session/device authority. Client payloads do not choose ownership identifiers.
 
-Backend source owns authenticated push-registration state by account and authenticated session device. Client payloads do not select push-registration ownership/device authority.
+Core rules:
 
-Merged behavior includes:
-
-- persistent `pushDeviceRegistrations` ownership by authenticated user/device;
-- authenticated register/unregister routes;
-- platform/provider validation;
-- atomic provider-token/account handoff;
-- normal responses that do not echo reusable provider credentials;
-- current-device registration invalidation on authenticated logout (#233);
-- remote-session deletion and revoke-others cleanup (#234);
-- active-session listing that excludes expired sessions (#239).
-
-#239 changes active-list presentation semantics only. Cleanup/revocation remains intentionally broader and may still revoke an expired-but-unrevoked owned session and invalidate its device registration.
-
-### Durable outbox and worker — #237
-
-Migration `0052_push_delivery_outbox` and the Drizzle schema add durable account/device delivery jobs.
-
-The provider-neutral worker/source boundary includes:
-
-- idempotent enqueue;
-- atomic claim/lease semantics;
-- stale-worker fencing by claim identity;
-- bounded retry/backoff using the existing push retry policy;
-- injected APNs/FCM transport contracts rather than embedded provider activation;
-- no raw reusable APNs/FCM credential copied into ordinary outbox payloads;
-- exact attempted-registration invalid-token handling;
-- credential-rotation race protection so delayed provider feedback cannot invalidate a newer token;
-- terminal handling for missing registration/provider or exhausted attempts;
-- PostgreSQL lifecycle evidence for idempotency, stale claims, token rotation, invalidation and account cascade.
-
-### Story interaction composition — #238
-
-Persisted Story replies, likes and reactions can transactionally enqueue one durable job per eligible active registration when the explicit delivery-availability seam and owner preference allow delivery.
-
-Merged source also cancels undelivered Story jobs when their source interaction is removed or the owning Story is deleted/expired. Generic privacy-safe copy and the reviewed mobile destination `/social/story/:storyId` are used by the source contract.
-
-Current application composition remains fail closed unless provider availability is explicitly supplied.
-
-### Story preference convergence — #240
-
-Story interaction enqueue and preference changes serialize on the PostgreSQL preference row.
-
-When the owner disables Story interaction push:
-
-- only matching Story interaction jobs are targeted;
-- pending, retryable and claimed matches are terminalized in the same transaction;
-- stale claim/provider bookkeeping is cleared;
-- a stale claimed worker cannot later finalize or retry the terminalized row;
-- PostgreSQL coverage proves both serialization orders of the enqueue-versus-opt-out race.
-
-Database cancellation cannot retract an external provider send that already started. That is a runtime/provider boundary, not a database guarantee.
-
-### External activation remains closed
-
-The source baseline above does **not** activate real external push delivery. Still separately gated:
-
-- concrete APNs/FCM adapters;
-- provider credentials;
-- configured-environment provider evidence;
-- production worker scheduling;
-- native permission UX;
-- native device-token acquisition/rotation and synchronization;
-- offline logout/reconnect server convergence without retaining reusable auth credentials;
-- final external notification content/privacy policy;
-- physical-device and second-account/device isolation evidence;
-- backend deployment and production migration execution.
-
-## Labs / Analyses baseline
-
-Phase 12 Labs source is a private, server-authoritative domain separate from private revisioned `AppState` synchronization.
-
-Backend source includes:
-
-- owner-scoped lab documents, extraction drafts, confirmed results and processing jobs;
-- private upload/provider seams that fail closed when unavailable;
-- review-before-confirmation;
-- confirmed marker reads and history;
-- panel comparison using descriptive classification movement only;
-- confirmed-document interpretation context, bounded structured output and audit/provenance;
-- account deletion/privacy/export lifecycle controls.
-
-Provider-backed storage/OCR/model execution remains capability-gated. The Labs → Coach/model contract is confirmed-structured-facts-only: raw document bytes, OCR/full extracted text, object-storage internals and provider payloads are prohibited at that boundary and unknown contract fields fail closed. See `docs/architecture/labs-model-exposure-policy.md`. Source composition does not authorize production provider activation, deployment, migrations or unrestricted raw-document model access.
-
-Mobile confirmed-result interpretation presentation is already source-complete. Do not build a duplicate backend interpretation state layer merely because provider/native/runtime evidence remains gated.
-
-## Social, Stories and managed media baseline
-
-Social, Stories and managed media are server-authoritative domains separate from private revisioned sync.
-
-The backend owns authenticated profile/relationship/feed/Story/notification/report state, moderation boundaries, managed-media lifecycle, Story visibility, Close Friends, viewer activity, replies, Archive/Highlights and interaction lifecycle.
-
-Provider-backed moderation, classifier, OCR, storage and delivery capabilities remain environment-dependent and fail closed when required dependencies are not configured.
-
-Raw provider payloads, secrets, private object keys, hidden prompts and hidden reasoning must not cross public contracts.
+- every user-owned query/mutation is authenticated and user-scoped;
+- refresh tokens are stored only as hashes;
+- session/device ownership checks remain explicit;
+- provider tokens/credentials remain backend-only;
+- remote-session/logout/account-deletion paths invalidate applicable server-owned device/provider state;
+- current-password re-verification, where required, is bounded to the operation rather than minted as reusable authorization state.
 
 ## Synchronization baseline
 
@@ -159,9 +67,11 @@ Ownership-safe revisioned synchronization exists for:
 - meal templates;
 - Nutrition library items.
 
-Required invariants include stable entity IDs, schema-versioned payloads, ISO timestamps, idempotency, authoritative server revisions, tombstones, persisted conflicts, ownership enforcement and deterministic retry/replay behavior.
+Required invariants include stable entity IDs, schema-versioned payloads, ISO timestamps, per-operation idempotency, authoritative server revisions, tombstones, persisted conflicts, ownership enforcement and deterministic retry/replay behavior.
 
-Source-level hardening is complete for the current contracts. Physical standalone-runtime and real second-device conflict/reconciliation evidence remain operational tasks.
+Source-level hardening is complete for current contracts. Physical standalone-runtime and real second-device conflict/reconciliation evidence remain operational tasks.
+
+Canonical Knowledge content introduced by Phase 18 is **not** another private fitness sync entity family. It is shared backend-authoritative content. Future user learning state requires its own reviewed account ownership/deletion/export/privacy contract.
 
 ## AI Coach baseline
 
@@ -176,9 +86,141 @@ Fastify endpoint
 → PostgreSQL / Drizzle
 ```
 
-Implemented backend categories include Nutrition, Strength, Safety & Recovery, Combined Review and Combined Proposal with explicit confirmation/application boundaries, persisted run history, provenance and trust state.
+Implemented backend categories include:
+
+- deterministic Nutrition review/metrics and structured strategy proposal/confirmation;
+- deterministic Strength review/metrics and structured strategy proposal/confirmation;
+- deterministic Safety & Recovery review;
+- read-only Combined Review and Combined Proposal with effective Safety-capped Strength;
+- persisted run history/provenance/trust state;
+- Phase 15 read-only question orchestration with minimal scopes and minimized evidence;
+- confirmed structured Labs question evidence;
+- Phase 17 bounded goal-progress question evidence and capabilities v13.
+
+Question architecture:
+
+`question → minimal structured route → only approved user-scoped contexts → minimized evidence → strict structured answer`.
+
+Goal-only evidence reads the existing fitness profile, bounded weight history and bounded completed-session history. It does not widen into food logs/workout sets or expose notes/session payloads. Current server goal training-day evidence is UTC-day bucketed; no server-side user timezone authority exists yet.
 
 Deterministic workers own authoritative calculations and hard guardrails. Provider-backed structured-model execution is server-only and capability-gated. Automatic application is prohibited and hidden chain-of-thought is never persisted.
+
+## Phase 18 Knowledge & Learning baseline
+
+Phase 18 is an approved successor product domain. The backend will own canonical shared educational content and the editorial publication boundary.
+
+Cross-repository architecture: mobile `docs/architecture/phase18-knowledge-learning-system.md`.
+Backend foundation: `docs/architecture/knowledge-content-foundation.md`.
+
+Reviewed product loop:
+
+`bounded user evidence → deterministic Coach finding → allowlisted Knowledge mapping → canonical article → validated quiz → informational learning state`.
+
+Reviewed editorial pipeline:
+
+`topic → curated evidence pack → AI-assisted draft → claim extraction → claim/source verification → quiz generation → quiz validation/review → explicit published article version`.
+
+### Permanent Knowledge rules
+
+- no Knowledge gamification: no XP, levels, streaks, badges, leaderboards, ranks, reward loops or punishment mechanics;
+- canonical scientific/educational articles are generated/reviewed ahead of end-user consumption rather than invented live and treated as canonical;
+- model/provider output alone is never publication authority;
+- published article versions are stable and material factual changes create a new version;
+- every material factual claim must remain traceable to reviewed source records;
+- quiz items bind to exact article versions and reviewed claims; ambiguous answer keys fail closed;
+- Tier-3 Labs/medical-adjacent education requires human review and never grants diagnosis/treatment/prescribing authority;
+- canonical article/source/claim/quiz records contain no private user evidence;
+- raw Labs documents/extraction drafts/provider payloads remain outside ordinary Knowledge generation/recommendation context;
+- future Coach→Learn selection uses typed findings + allowlisted mappings; a model may explain bounded relevance but not invent unpublished canonical content;
+- reading/testing never automatically mutates workouts, nutrition, goals, Labs, recovery or safety state;
+- later outcome changes are not attributed causally to reading.
+
+### P18-A current source direction
+
+The first source package creates `src/modules/knowledge/` with strict `knowledge-v1` Zod contracts for concepts, sources, claims, article versions and quiz items plus deterministic publication eligibility.
+
+The contract package intentionally precedes persistence/provider/API work. Before a schema migration is added, P18-A must define:
+
+- stable concept/article/source identity and uniqueness;
+- immutable article-version semantics;
+- claim/source and quiz/claim relationships;
+- editorial ownership/authorization;
+- publication/deprecation transitions;
+- editorial-only versus end-user published DTO fields;
+- indexing and bounded reads;
+- technical data inventory/privacy/export classification.
+
+## Labs / Analyses baseline
+
+Labs is a private server-authoritative domain separate from private revisioned `AppState` sync.
+
+Backend source includes:
+
+- owner-scoped lab documents, extraction drafts, confirmed results and processing jobs;
+- private upload/provider seams that fail closed when unavailable;
+- review-before-confirmation;
+- confirmed marker reads and history;
+- panel comparison using descriptive classification movement only;
+- confirmed-document interpretation context, bounded structured output and audit/provenance;
+- account deletion/privacy/export lifecycle controls;
+- bounded confirmed structured Labs question evidence inside the ordinary Coach read-only boundary.
+
+Provider-backed storage/OCR/model execution remains capability-gated. The Labs → Coach/model contract is confirmed-structured-facts-only: raw document bytes, OCR/full extracted text, object-storage internals and provider payloads are prohibited at that boundary and unknown contract fields fail closed. See `docs/architecture/labs-model-exposure-policy.md`.
+
+The same raw-document exclusion applies to ordinary Phase 18 Knowledge generation/recommendation.
+
+No reviewed Labs or Knowledge contract authorizes diagnosis, emergency triage, prescribing, medication/supplement dosing or causal clinical claims.
+
+## Push delivery baseline
+
+Backend source owns authenticated push-registration state by account/session device and a durable provider-neutral delivery outbox/worker boundary.
+
+Source-level behaviors include:
+
+- authenticated persistent device registration;
+- provider-token/account handoff and lifecycle cleanup;
+- durable idempotent outbox jobs;
+- claim/lease semantics and stale-worker fencing;
+- bounded retry/backoff;
+- injected APNs/FCM transport contracts;
+- invalid-token handling and credential-rotation race protection;
+- transactional eligible Story interaction enqueue/cancellation and preference convergence.
+
+Real external APNs/FCM delivery remains separately gated by configured staging material, provider evidence, native permission/token behavior and deliberate deployment/rollout. Source support is not activation evidence.
+
+## Social, Stories and managed media baseline
+
+Social, Stories and managed media are server-authoritative domains separate from private revisioned sync.
+
+The backend owns authenticated profile/relationship/feed/Story/notification/report state, moderation boundaries, managed-media lifecycle, Story visibility, Close Friends, viewer activity, replies, Archive/Highlights and interaction lifecycle.
+
+Provider-backed moderation, classifier, OCR, storage and delivery capabilities remain environment-dependent and fail closed when required dependencies are not configured.
+
+Raw provider payloads, secrets, private object keys, hidden prompts and hidden reasoning must not cross public contracts.
+
+## Isolated staging / Phase 14 evidence
+
+The isolated Hermes staging topology remains separate from production and supports bounded evidence work.
+
+Retained evidence established:
+
+- loopback-only staging backend ingress;
+- staging PostgreSQL without public host exposure;
+- dedicated staging state/networking;
+- `/health` success;
+- Labs readiness fail closed without configured storage/model prerequisites;
+- a bounded synthetic Stories account/auth/account-deletion lifecycle;
+- credential-blind prerequisite probes showing missing staging-only Labs storage/Gemini and Push APNs/FCM material.
+
+Remaining Phase 14 gates are external/provider/device-oriented:
+
+- staging-only HTTPS S3-compatible storage + Gemini material for configured Labs evidence;
+- staging-only APNs/FCM material for Push provider evidence;
+- signed physical-device/native evidence for Push, Steps and Labs;
+- remaining mobile/device Stories evidence;
+- deliberate deployment/production rollout only when separately warranted.
+
+Phase 18 source work proceeds independently and does not relax these controls.
 
 ## Stack and layering
 
@@ -205,6 +247,8 @@ routes
 
 Routes authenticate/authorize, validate trust-boundary input and invoke services. SQL, provider prompts and business calculations do not belong in route handlers.
 
+Phase 18 follows the same layering. Editorial model adapters remain behind provider-neutral application interfaces; publication rules belong in deterministic domain/application workers, not route handlers or provider prompts.
+
 ## Backend authority and privacy
 
 The backend owns:
@@ -215,12 +259,15 @@ The backend owns:
 - provider credentials and provider calls;
 - Social, Stories and managed-media authority;
 - Labs server authority;
+- canonical shared Knowledge content and editorial publication state;
 - account deletion and durable recovery receipts;
 - technical data inventory, retention and export-source policy.
 
 Ownership identifiers from client payloads are never trusted as authority.
 
-Source controls do not by themselves prove provider deletion, backup expiry, CDN invalidation, worker scheduling, deployed-route activation, secure export delivery or legal compliance.
+Shared Knowledge content must not absorb private user evidence. Future account-scoped learning state must explicitly define deletion/export/privacy behavior before persistence ships.
+
+Source controls do not by themselves prove provider deletion, backup expiry, CDN invalidation, worker scheduling, deployed-route activation, secure export delivery, editorial quality or legal compliance.
 
 ## Current reference surfaces
 
@@ -229,6 +276,7 @@ Use these checked references rather than reconstructing contracts from old mobil
 - `docs/api-reference.md` — current literal Fastify route inventory;
 - `docs/data-model.md` — current exported Drizzle schema/table inventory and ownership map;
 - `docs/architecture/README.md` — focused architecture index;
+- `docs/architecture/knowledge-content-foundation.md` — Phase 18 P18-A backend boundary;
 - `docs/privacy/` — privacy, export and lifecycle contracts;
 - `docs/operations/` — operational controls and recovery;
 - `docs/deployment.md` — deployment composition.
@@ -251,6 +299,6 @@ Permanent execution rules belong in `AGENTS.md`.
 
 ## Change discipline
 
-A pull request that changes supported routes, exported schema keys, data ownership, privacy classification, source-completion state, provider gates or deployment boundaries must update the corresponding canonical reference in the same change.
+A pull request that changes supported routes, exported schema keys, data ownership, privacy classification, source-completion state, provider gates, Knowledge publication semantics or deployment boundaries must update the corresponding canonical reference in the same change.
 
 Do not recreate backend architecture/API/database copies inside the mobile repository. Do not copy the detailed baseline into status, handoff or roadmap files; link to this document and record only the delta/current action there.
