@@ -2,8 +2,10 @@ import { z } from 'zod';
 
 import { coachQuestionScopeSchema } from './question-router.contract.js';
 
-export const QUESTION_ANSWER_OUTPUT_SCHEMA_VERSION = 'coach-question-answer-v1' as const;
-export const QUESTION_ANSWER_PROMPT_VERSION = 'coach-question-answer-prompt-v1' as const;
+export const QUESTION_ANSWER_OUTPUT_SCHEMA_VERSION =
+  'coach-question-answer-v1' as const;
+export const QUESTION_ANSWER_PROMPT_VERSION =
+  'coach-question-answer-prompt-v1' as const;
 
 export const coachQuestionAnswerOutputSchema = z
   .object({
@@ -42,4 +44,6 @@ export const coachQuestionAnswerOutputSchema = z
     }
   });
 
-export type CoachQuestionAnswerOutput = z.infer<typeof coachQuestionAnswerOutputSchema>;
+export type CoachQuestionAnswerOutput = z.infer<
+  typeof coachQuestionAnswerOutputSchema
+>;
