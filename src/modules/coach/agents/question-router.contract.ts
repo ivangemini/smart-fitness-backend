@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const QUESTION_ROUTER_OUTPUT_SCHEMA_VERSION =
-  'coach-question-router-v2' as const;
+  'coach-question-router-v1' as const;
 export const QUESTION_ROUTER_PROMPT_VERSION =
   'coach-question-router-prompt-v2' as const;
 
@@ -25,6 +25,7 @@ export const coachQuestionIntentSchema = z.enum([
 ]);
 
 export const coachQuestionUnsupportedReasonSchema = z.enum([
+  'labs_context_not_available',
   'body_metrics_context_not_available',
   'outside_coach_scope',
   'insufficient_question_detail',
@@ -40,7 +41,8 @@ export const coachQuestionRouterOutputSchema = z
       .string()
       .trim()
       .regex(/^[a-z0-9_]{1,128}$/u)
-      .nullable(),
+      .nullable()
+      .optional(),
     unsupportedReason: coachQuestionUnsupportedReasonSchema.nullable(),
     rationaleCodes: z
       .array(
@@ -53,6 +55,7 @@ export const coachQuestionRouterOutputSchema = z
           'cross_domain',
           'exercise_named',
           'lab_marker_named',
+          'labs_required',
           'body_metrics_required',
           'question_too_ambiguous',
           'outside_supported_scope',
@@ -87,7 +90,7 @@ export const coachQuestionRouterOutputSchema = z
           message: 'unsupportedReason is required for unsupported questions',
         });
       }
-      if (value.labMarkerId !== null) {
+      if (value.labMarkerId != null) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['labMarkerId'],
@@ -111,14 +114,14 @@ export const coachQuestionRouterOutputSchema = z
         message: 'supported questions must not set unsupportedReason',
       });
     }
-    if (value.intent === 'labs_marker_history' && value.labMarkerId === null) {
+    if (value.intent === 'labs_marker_history' && !value.labMarkerId) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['labMarkerId'],
         message: 'labs_marker_history requires a canonical Lab marker id',
       });
     }
-    if (!value.scopes.includes('labs') && value.labMarkerId !== null) {
+    if (!value.scopes.includes('labs') && value.labMarkerId != null) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['labMarkerId'],
