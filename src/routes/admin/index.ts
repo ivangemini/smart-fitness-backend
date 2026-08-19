@@ -4,7 +4,7 @@ import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import { requireAdmin } from '../../plugins/admin.js';
 import { AdminService } from '../../services/admin/index.js';
-import { adminUsersQuerySchema } from './schemas.js';
+import { adminUserParamsSchema, adminUsersQuerySchema } from './schemas.js';
 
 type RequestWithDb = { db: Database };
 
@@ -48,4 +48,13 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
     const query = adminUsersQuerySchema.parse(request.query);
     return new AdminService(getDb(request.server)).listUsers(query);
   });
+
+  app.get(
+    '/v1/admin/users/:userId',
+    { preHandler: requireAdmin },
+    async (request) => {
+      const { userId } = adminUserParamsSchema.parse(request.params);
+      return new AdminService(getDb(request.server)).getUser(userId);
+    },
+  );
 };
