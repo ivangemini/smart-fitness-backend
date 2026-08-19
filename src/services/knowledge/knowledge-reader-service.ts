@@ -45,7 +45,9 @@ const toArticle = (
   const summary = toSummary(candidate);
   if (!summary) return null;
 
-  const sourceById = new Map(candidate.sources.map((source) => [source.id, source]));
+  const sourceById = new Map(
+    candidate.sources.map((source) => [source.id, source]),
+  );
 
   return publishedKnowledgeArticleSchema.parse({
     ...summary,
