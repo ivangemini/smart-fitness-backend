@@ -1,5 +1,13 @@
 import { z } from 'zod';
 
+import { COACH_QUESTION_MAX_LENGTH } from '../../modules/coach/agents/index.js';
+
+export const askCoachQuestionBodySchema = z
+  .object({
+    question: z.string().trim().min(1).max(COACH_QUESTION_MAX_LENGTH),
+  })
+  .strict();
+
 export const startStrengthCoachRunBodySchema = z
   .object({
     requestType: z
@@ -66,6 +74,7 @@ export const confirmCoachRunBodySchema = z
   })
   .strip();
 
+export type AskCoachQuestionBody = z.infer<typeof askCoachQuestionBodySchema>;
 export type StartStrengthCoachRunBody = z.infer<typeof startStrengthCoachRunBodySchema>;
 export type StartNutritionCoachRunBody = z.infer<typeof startNutritionCoachRunBodySchema>;
 export type StartSafetyRecoveryRunBody = z.infer<typeof startSafetyRecoveryRunBodySchema>;
