@@ -54,7 +54,9 @@ export const registerKnowledgeRoutes = (app: FastifyInstance): void => {
     { preHandler: requireAuth },
     async (request) => {
       const query = knowledgeListQuerySchema.parse(request.query);
-      return publishedKnowledgeArticleListSchema.parse(await service.list(query));
+      return publishedKnowledgeArticleListSchema.parse(
+        await service.list(query),
+      );
     },
   );
 
