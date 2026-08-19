@@ -8,6 +8,12 @@ import {
   ADMIN_REFRESH_COOKIE,
 } from '@/lib/session-cookies';
 
+const getEnvironment = (): 'Production' | 'Preview' | 'Local' => {
+  if (process.env.VERCEL_ENV === 'production') return 'Production';
+  if (process.env.VERCEL_ENV === 'preview') return 'Preview';
+  return process.env.NODE_ENV === 'production' ? 'Production' : 'Local';
+};
+
 export default async function ConsoleLayout({
   children,
 }: {
@@ -21,5 +27,5 @@ export default async function ConsoleLayout({
     redirect('/login');
   }
 
-  return <AdminShell>{children}</AdminShell>;
+  return <AdminShell environment={getEnvironment()}>{children}</AdminShell>;
 }
