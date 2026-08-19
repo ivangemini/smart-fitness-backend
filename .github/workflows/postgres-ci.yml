@@ -48,7 +48,7 @@ jobs:
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
       (github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'Merge pull request #'))
-    runs-on: [self-hosted, linux, x64, hermes-backend-ci]
+    runs-on: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'ci/hosted-fallback-') && 'ubuntu-latest' || 'hermes-backend-ci' }}
     timeout-minutes: 30
     services:
       postgres:
@@ -60,6 +60,7 @@ jobs:
         ports:
           - 55432:5432
         options: >-
+          --tmpfs /var/lib/postgresql/data:rw,size=768m
           --health-cmd "pg_isready -U smart_fitness -d smart_fitness_ci"
           --health-interval 5s
           --health-timeout 5s
