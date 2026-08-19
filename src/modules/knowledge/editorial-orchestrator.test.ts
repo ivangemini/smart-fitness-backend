@@ -25,6 +25,10 @@ const evidencePack = (
   riskTier: 'tier_1',
   primaryConceptId: 'protein_basics',
   conceptIds: ['protein_basics'],
+  learningObjectives: [
+    'Explain what dietary protein supplies and why that matters.',
+  ],
+  requiredSections: ['overview', 'evidence', 'practical_application', 'summary'],
   sources: [
     {
       schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
@@ -53,7 +57,28 @@ const draft = (): KnowledgeEditorialArticleDraft => ({
   schemaVersion: KNOWLEDGE_EDITORIAL_SCHEMA_VERSION,
   title: 'Protein basics',
   summary: 'A concise introduction to dietary protein.',
-  bodyMarkdown: '## Protein\n\nDietary protein supplies amino acids.',
+  sections: [
+    {
+      kind: 'overview',
+      heading: 'What protein is',
+      bodyMarkdown: 'Dietary protein supplies amino acids.',
+    },
+    {
+      kind: 'evidence',
+      heading: 'What the evidence shows',
+      bodyMarkdown: 'Reviewed evidence supports this basic physiological role.',
+    },
+    {
+      kind: 'practical_application',
+      heading: 'What this means in practice',
+      bodyMarkdown: 'Use total daily protein intake as the primary planning variable.',
+    },
+    {
+      kind: 'summary',
+      heading: 'Summary',
+      bodyMarkdown: 'Protein supplies amino acids and supports tissue needs.',
+    },
+  ],
   claims: [
     {
       id: 'claim_1',
@@ -102,7 +127,6 @@ const quizValidations = (): KnowledgeEditorialQuizValidation[] => [
 ];
 
 const client = (input?: {
-  evidence?: KnowledgeEditorialEvidencePack;
   articleDraft?: KnowledgeEditorialArticleDraft;
   claimVerifications?: KnowledgeEditorialClaimVerification[];
   quiz?: KnowledgeEditorialQuizDraft;
@@ -133,6 +157,24 @@ describe('runKnowledgeEditorialPipeline', () => {
     expect(modelClient.verifyClaims).toHaveBeenCalledTimes(1);
     expect(modelClient.generateQuiz).toHaveBeenCalledTimes(1);
     expect(modelClient.validateQuiz).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks a draft that omits a required editorial section', async () => {
+    const incompleteDraft = draft();
+    incompleteDraft.sections = incompleteDraft.sections.filter(
+      (section) => section.kind !== 'evidence',
+    );
+
+    const result = await runKnowledgeEditorialPipeline({
+      modelClient: client({ articleDraft: incompleteDraft }),
+      evidencePack: evidencePack(),
+    });
+
+    expect(result.decision.status).toBe('blocked');
+    expect(result.decision.issues).toContainEqual({
+      code: 'required_section_missing',
+      referenceId: 'evidence',
+    });
   });
 
   it('blocks unsupported claims even when downstream quiz validation says valid', async () => {
