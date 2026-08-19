@@ -22,6 +22,23 @@ const tokenResponseSchema = z.object({
   refreshToken: z.string().min(1),
 });
 
+const adminSessionResponseSchema = z.object({
+  schemaVersion: z.literal(1),
+  admin: z.object({
+    id: z.string().uuid(),
+    email: z.string().email(),
+    displayName: z.string().nullable(),
+    role: z.literal('admin'),
+  }),
+});
+
+const revokeIssuedSession = async (accessToken: string): Promise<void> => {
+  await backendFetch('/v1/auth/logout', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${accessToken}` },
+  }).catch(() => undefined);
+};
+
 export async function POST(request: Request) {
   const parsed = loginSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
@@ -40,13 +57,40 @@ export async function POST(request: Request) {
       platform: 'web-admin',
       appVersion: '0.1.0',
     }),
-  });
+  }).catch(() => null);
 
-  if (!loginResponse.ok) {
+  if (!loginResponse) {
+    return NextResponse.json(
+      { error: 'AUTH_UPSTREAM_UNAVAILABLE' },
+      { status: 502 },
+    );
+  }
+
+  if (loginResponse.status === 429) {
+    const retryAfter = loginResponse.headers.get('retry-after');
+    return NextResponse.json(
+      { error: 'LOGIN_RATE_LIMITED' },
+      {
+        status: 429,
+        ...(retryAfter ? { headers: { 'retry-after': retryAfter } } : {}),
+      },
+    );
+  }
+
+  if (loginResponse.status === 401 || loginResponse.status === 403) {
     return NextResponse.json({ error: 'INVALID_CREDENTIALS' }, { status: 401 });
   }
 
-  const tokens = tokenResponseSchema.safeParse(await loginResponse.json());
+  if (!loginResponse.ok) {
+    return NextResponse.json(
+      { error: 'AUTH_UPSTREAM_UNAVAILABLE' },
+      { status: 502 },
+    );
+  }
+
+  const tokens = tokenResponseSchema.safeParse(
+    await loginResponse.json().catch(() => null),
+  );
   if (!tokens.success) {
     return NextResponse.json(
       { error: 'AUTH_RESPONSE_INVALID' },
@@ -56,14 +100,38 @@ export async function POST(request: Request) {
 
   const adminResponse = await backendFetch('/v1/admin/session', {
     headers: { authorization: `Bearer ${tokens.data.accessToken}` },
-  });
+  }).catch(() => null);
+
+  if (!adminResponse) {
+    await revokeIssuedSession(tokens.data.accessToken);
+    return NextResponse.json(
+      { error: 'ADMIN_CHECK_UNAVAILABLE' },
+      { status: 502 },
+    );
+  }
+
+  if (adminResponse.status === 403) {
+    await revokeIssuedSession(tokens.data.accessToken);
+    return NextResponse.json({ error: 'ADMIN_FORBIDDEN' }, { status: 403 });
+  }
 
   if (!adminResponse.ok) {
-    await backendFetch('/v1/auth/logout', {
-      method: 'POST',
-      headers: { authorization: `Bearer ${tokens.data.accessToken}` },
-    }).catch(() => undefined);
-    return NextResponse.json({ error: 'ADMIN_FORBIDDEN' }, { status: 403 });
+    await revokeIssuedSession(tokens.data.accessToken);
+    return NextResponse.json(
+      { error: 'ADMIN_CHECK_UNAVAILABLE' },
+      { status: 502 },
+    );
+  }
+
+  const adminSession = adminSessionResponseSchema.safeParse(
+    await adminResponse.json().catch(() => null),
+  );
+  if (!adminSession.success) {
+    await revokeIssuedSession(tokens.data.accessToken);
+    return NextResponse.json(
+      { error: 'ADMIN_RESPONSE_INVALID' },
+      { status: 502 },
+    );
   }
 
   const cookieStore = await cookies();
@@ -78,5 +146,5 @@ export async function POST(request: Request) {
     refreshCookieOptions(),
   );
 
-  return NextResponse.json(await adminResponse.json());
+  return NextResponse.json(adminSession.data);
 }

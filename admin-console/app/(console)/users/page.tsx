@@ -1,17 +1,26 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import type { FormEvent } from 'react';
 import { useEffect, useState } from 'react';
 
 import type { AdminUsersPage } from '@/lib/admin-types';
 
 const PAGE_SIZE = 25;
+type UserSort = 'newest' | 'oldest';
 
 const shortId = (id: string): string => `${id.slice(0, 8)}…${id.slice(-4)}`;
+
+const formatOptionalDate = (value: string | null): string =>
+  value ? new Date(value).toLocaleString() : '—';
 
 export default function UsersPage() {
   const router = useRouter();
   const [offset, setOffset] = useState(0);
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<UserSort>('newest');
   const [page, setPage] = useState<AdminUsersPage | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,9 +29,14 @@ export default function UsersPage() {
     setPage(null);
     setError(null);
 
-    void fetch(`/api/admin/users?limit=${PAGE_SIZE}&offset=${offset}`, {
-      cache: 'no-store',
-    })
+    const params = new URLSearchParams({
+      limit: String(PAGE_SIZE),
+      offset: String(offset),
+      sort,
+    });
+    if (query) params.set('query', query);
+
+    void fetch(`/api/admin/users?${params.toString()}`, { cache: 'no-store' })
       .then(async (response) => {
         if (response.status === 401 || response.status === 403) {
           router.replace('/login');
@@ -41,7 +55,24 @@ export default function UsersPage() {
     return () => {
       active = false;
     };
-  }, [offset, router]);
+  }, [offset, query, router, sort]);
+
+  const applySearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setOffset(0);
+    setQuery(search.trim());
+  };
+
+  const clearSearch = () => {
+    setSearch('');
+    setQuery('');
+    setOffset(0);
+  };
+
+  const changeSort = (nextSort: UserSort) => {
+    setOffset(0);
+    setSort(nextSort);
+  };
 
   const hasPrevious = offset > 0;
   const hasNext = page ? offset + page.users.length < page.total : false;
@@ -49,71 +80,181 @@ export default function UsersPage() {
   return (
     <>
       <header className="page-header">
-        <div>
-          <p className="eyebrow">Accounts</p>
+        <div className="page-header-copy">
+          <p className="eyebrow">Account operations</p>
           <h1>Users</h1>
           <p className="muted">
-            Read-only account directory. Sensitive authentication data is
-            excluded.
+            Search production accounts and inspect bounded activity metadata
+            without exposing authentication secrets or private payloads.
           </p>
         </div>
-        {page ? <span className="muted">{page.total} total</span> : null}
+        <div className="page-header-actions">
+          {page ? (
+            <span className="status-badge">
+              {page.total} {query ? 'matching' : 'accounts'}
+            </span>
+          ) : null}
+        </div>
       </header>
 
-      {error ? <p className="error">{error}</p> : null}
-      {!page && !error ? <p className="loading">Loading users…</p> : null}
+      <section className="panel users-panel">
+        <div className="panel-header">
+          <div>
+            <p className="eyebrow">Directory</p>
+            <h2>Account search</h2>
+          </div>
+          <span className="status-badge">
+            {sort === 'newest' ? 'Newest first' : 'Oldest first'}
+          </span>
+        </div>
 
-      {page ? (
-        <section className="panel">
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">User</th>
-                  <th scope="col">Email</th>
-                  <th scope="col">Account ID</th>
-                  <th scope="col">Created</th>
-                </tr>
-              </thead>
-              <tbody>
-                {page.users.map((user) => (
-                  <tr key={user.id}>
-                    <td>{user.displayName || '—'}</td>
-                    <td>{user.email}</td>
-                    <td title={user.id}>{shortId(user.id)}</td>
-                    <td>{new Date(user.createdAt).toLocaleString()}</td>
+        <form className="search-bar" onSubmit={applySearch}>
+          <input
+            aria-label="Search users"
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search email or display name"
+            value={search}
+          />
+          <button className="primary" type="submit">
+            Search
+          </button>
+          {query ? (
+            <button className="secondary" onClick={clearSearch} type="button">
+              Clear
+            </button>
+          ) : null}
+          <button
+            aria-pressed={sort === 'newest'}
+            className={sort === 'newest' ? 'primary' : 'secondary'}
+            onClick={() => changeSort('newest')}
+            type="button"
+          >
+            Newest
+          </button>
+          <button
+            aria-pressed={sort === 'oldest'}
+            className={sort === 'oldest' ? 'primary' : 'secondary'}
+            onClick={() => changeSort('oldest')}
+            type="button"
+          >
+            Oldest
+          </button>
+        </form>
+
+        {error ? <p className="error">{error}</p> : null}
+        {!page && !error ? (
+          <div className="loading-stack" aria-label="Loading users">
+            <div className="skeleton" />
+          </div>
+        ) : null}
+
+        {page ? (
+          <>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Account</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Account ID</th>
+                    <th scope="col">Active sessions</th>
+                    <th scope="col">Workouts</th>
+                    <th scope="col">Latest active session</th>
+                    <th scope="col">Last workout</th>
+                    <th scope="col">Created</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {page.users.map((user) => (
+                    <tr key={user.id}>
+                      <td className="table-link-cell">
+                        <Link
+                          className="account-primary account-link"
+                          href={`/users/${user.id}`}
+                        >
+                          <strong>{user.displayName || user.email}</strong>
+                          <span>{user.email}</span>
+                        </Link>
+                      </td>
+                      <td>
+                        <span
+                          className={
+                            user.activeSessions > 0
+                              ? 'status-badge status-badge-live'
+                              : 'status-badge'
+                          }
+                        >
+                          <span
+                            className={
+                              user.activeSessions > 0
+                                ? 'status-dot status-dot-live'
+                                : 'status-dot'
+                            }
+                          />
+                          {user.activeSessions > 0
+                            ? 'Active'
+                            : 'No active session'}
+                        </span>
+                      </td>
+                      <td title={user.id}>{shortId(user.id)}</td>
+                      <td>{user.activeSessions}</td>
+                      <td>{user.completedWorkouts}</td>
+                      <td>{formatOptionalDate(user.lastSessionAt)}</td>
+                      <td>{formatOptionalDate(user.lastWorkoutAt)}</td>
+                      <td>{new Date(user.createdAt).toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-          <div className="pagination">
-            <button
-              className="secondary"
-              disabled={!hasPrevious}
-              onClick={() =>
-                setOffset((value) => Math.max(0, value - PAGE_SIZE))
-              }
-              type="button"
-            >
-              Previous
-            </button>
-            <span className="muted">
-              {page.total === 0 ? 0 : offset + 1}–{offset + page.users.length}{' '}
-              of {page.total}
-            </span>
-            <button
-              className="secondary"
-              disabled={!hasNext}
-              onClick={() => setOffset((value) => value + PAGE_SIZE)}
-              type="button"
-            >
-              Next
-            </button>
-          </div>
-        </section>
-      ) : null}
+            {page.users.length === 0 ? (
+              <div className="empty-state">
+                No accounts matched{' '}
+                {page.query ? `“${page.query}”` : 'this page'}.
+              </div>
+            ) : null}
+
+            <div className="pagination">
+              <button
+                className="secondary"
+                disabled={!hasPrevious}
+                onClick={() =>
+                  setOffset((value) => Math.max(0, value - PAGE_SIZE))
+                }
+                type="button"
+              >
+                Previous
+              </button>
+              <span className="muted small">
+                {page.total === 0 ? 0 : offset + 1}–{offset + page.users.length}{' '}
+                of {page.total}
+              </span>
+              <button
+                className="secondary"
+                disabled={!hasNext}
+                onClick={() => setOffset((value) => value + PAGE_SIZE)}
+                type="button"
+              >
+                Next
+              </button>
+            </div>
+          </>
+        ) : null}
+      </section>
+
+      <section className="panel boundary-panel">
+        <div>
+          <p className="eyebrow">Privacy</p>
+          <h2>Minimum operational metadata</h2>
+        </div>
+        <p className="muted">
+          The directory intentionally excludes password hashes, refresh-token
+          hashes, raw Labs content, Coach provider payloads and other private
+          domain records. Account-level mutation remains unavailable in this
+          read-only operations slice.
+        </p>
+      </section>
     </>
   );
 }
