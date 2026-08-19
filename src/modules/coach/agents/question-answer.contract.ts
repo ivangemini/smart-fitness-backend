@@ -3,15 +3,15 @@ import { z } from 'zod';
 import { coachQuestionScopeSchema } from './question-router.contract.js';
 
 export const QUESTION_ANSWER_OUTPUT_SCHEMA_VERSION =
-  'coach-question-answer-v1' as const;
+  'coach-question-answer-v2' as const;
 export const QUESTION_ANSWER_PROMPT_VERSION =
-  'coach-question-answer-prompt-v1' as const;
+  'coach-question-answer-prompt-v2' as const;
 
 export const coachQuestionAnswerOutputSchema = z
   .object({
     schemaVersion: z.literal(QUESTION_ANSWER_OUTPUT_SCHEMA_VERSION),
     answer: z.string().trim().min(1).max(1_200),
-    evidenceScopes: z.array(coachQuestionScopeSchema).min(1).max(3),
+    evidenceScopes: z.array(coachQuestionScopeSchema).min(1).max(4),
     evidenceSummary: z.array(z.string().trim().min(1).max(240)).min(1).max(6),
     caveatCodes: z
       .array(
@@ -22,6 +22,8 @@ export const coachQuestionAnswerOutputSchema = z
           'nutrition_logging_incomplete',
           'recovery_checkins_limited',
           'weight_data_limited',
+          'labs_history_limited',
+          'labs_reference_context_limited',
           'association_not_causation',
           'active_limitation_present',
         ]),
