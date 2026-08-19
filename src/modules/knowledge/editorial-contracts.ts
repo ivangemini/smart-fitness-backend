@@ -9,8 +9,7 @@ import {
   knowledgeSourceSchema,
 } from './contracts.js';
 
-export const KNOWLEDGE_EDITORIAL_SCHEMA_VERSION =
-  'knowledge-editorial-v1' as const;
+export const KNOWLEDGE_EDITORIAL_SCHEMA_VERSION = 'knowledge-editorial-v1' as const;
 
 const editorialLocalIdSchema = z
   .string()
@@ -125,8 +124,7 @@ export const knowledgeEditorialDraftSectionSchema = z
   })
   .strict();
 
-export const knowledgeEditorialArticleDraftSchema = z
-  .object({
+export const knowledgeEditorialArticleDraftSchema = z.object({
     schemaVersion: z.literal(KNOWLEDGE_EDITORIAL_SCHEMA_VERSION),
     title: z.string().trim().min(1).max(240),
     summary: z.string().trim().min(1).max(800),
@@ -147,7 +145,7 @@ export const knowledgeEditorialArticleDraftSchema = z
       ['claims'],
       'Editorial draft claim ids must be unique.',
     );
-  });
+});
 
 export const knowledgeEditorialClaimVerificationSchema = z
   .object({
@@ -189,8 +187,7 @@ export const knowledgeEditorialClaimVerificationSetSchema = z
     );
   });
 
-export const knowledgeEditorialQuizDraftItemSchema = z
-  .object({
+export const knowledgeEditorialQuizDraftItemSchema = z.object({
     id: editorialLocalIdSchema,
     conceptIds: z.array(z.string().trim().min(1).max(80)).min(1).max(8),
     claimIds: z.array(editorialLocalIdSchema).min(1).max(8),
@@ -232,7 +229,7 @@ export const knowledgeEditorialQuizDraftItemSchema = z
         message: 'Editorial quiz correct answer must reference an option.',
       });
     }
-  });
+});
 
 export const knowledgeEditorialQuizDraftSchema = z
   .object({
