@@ -280,15 +280,18 @@ export const prepareKnowledgeQuizBank = (
   const items = candidate.quizItems.map(freezeQuizItem);
   Object.freeze(items);
 
+  const bank: KnowledgeEligibleQuizBank = {
+    [eligibleKnowledgeQuizBankMarker]: true,
+    articleVersionId: candidate.version.id,
+    riskTier: candidate.article.riskTier,
+    items,
+  };
+  Object.freeze(bank);
+
   return {
     publicationDecision,
     quizDecision,
-    bank: Object.freeze({
-      [eligibleKnowledgeQuizBankMarker]: true,
-      articleVersionId: candidate.version.id,
-      riskTier: candidate.article.riskTier,
-      items,
-    }),
+    bank,
   };
 };
 
