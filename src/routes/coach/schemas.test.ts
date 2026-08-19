@@ -1,8 +1,31 @@
 import { describe, expect, it } from 'vitest';
 
-import { startCombinedCoachRunBodySchema } from './schemas.js';
+import {
+  askCoachQuestionBodySchema,
+  startCombinedCoachRunBodySchema,
+} from './schemas.js';
 
 const sessionId = '11111111-1111-4111-8111-111111111111';
+
+describe('Coach question request schema', () => {
+  it('accepts one trimmed bounded question and rejects injected context', () => {
+    expect(
+      askCoachQuestionBodySchema.parse({
+        question: '  How is my training going?  ',
+      }),
+    ).toEqual({ question: 'How is my training going?' });
+    expect(() => askCoachQuestionBodySchema.parse({ question: ' ' })).toThrow();
+    expect(() =>
+      askCoachQuestionBodySchema.parse({ question: 'x'.repeat(601) }),
+    ).toThrow();
+    expect(() =>
+      askCoachQuestionBodySchema.parse({
+        question: 'How is my training going?',
+        workoutHistory: [{ id: 'raw-session' }],
+      }),
+    ).toThrow();
+  });
+});
 
 describe('Combined Coach request schema', () => {
   it('applies the deterministic request type and accepts bounded selectors', () => {
@@ -64,7 +87,9 @@ describe('Combined Coach request schema', () => {
       startCombinedCoachRunBodySchema.parse({ requestType: 'combined_apply' }),
     ).toThrow();
     expect(() =>
-      startCombinedCoachRunBodySchema.parse({ idempotencyKey: 'x'.repeat(201) }),
+      startCombinedCoachRunBodySchema.parse({
+        idempotencyKey: 'x'.repeat(201),
+      }),
     ).toThrow();
   });
 });

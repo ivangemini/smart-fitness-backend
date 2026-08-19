@@ -1,7 +1,15 @@
-export const COACH_CAPABILITIES_SCHEMA_VERSION = 10 as const;
+import { DEFAULT_COACH_QUESTION_SCOPES } from '../../modules/coach/agents/index.js';
+
+export const COACH_CAPABILITIES_SCHEMA_VERSION = 11 as const;
 
 export type CoachCapabilities = {
   schemaVersion: typeof COACH_CAPABILITIES_SCHEMA_VERSION;
+  questions: {
+    structuredAnswer: boolean;
+    availableScopes: Array<(typeof DEFAULT_COACH_QUESTION_SCOPES)[number]>;
+    readOnly: true;
+    automaticApplication: false;
+  };
   nutrition: {
     deterministicReview: true;
     deterministicTargetProposal: true;
@@ -38,6 +46,14 @@ export const buildCoachCapabilities = (input: {
   strengthStructuredStrategyProposal: boolean;
 }): CoachCapabilities => ({
   schemaVersion: COACH_CAPABILITIES_SCHEMA_VERSION,
+  questions: {
+    structuredAnswer:
+      input.nutritionStructuredStrategyProposal ||
+      input.strengthStructuredStrategyProposal,
+    availableScopes: [...DEFAULT_COACH_QUESTION_SCOPES],
+    readOnly: true,
+    automaticApplication: false,
+  },
   nutrition: {
     deterministicReview: true,
     deterministicTargetProposal: true,

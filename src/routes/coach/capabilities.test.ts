@@ -22,8 +22,15 @@ const combinedCapabilities = {
   automaticApplication: false,
 } as const;
 
+const questionCapabilities = (structuredAnswer: boolean) => ({
+  structuredAnswer,
+  availableScopes: ['strength', 'nutrition', 'safety_recovery'],
+  readOnly: true,
+  automaticApplication: false,
+});
+
 describe('coach capabilities', () => {
-  it('keeps structured strategies disabled without a provider', () => {
+  it('keeps provider-backed capabilities disabled without a provider', () => {
     expect(
       buildCoachCapabilities({
         nutritionStructuredStrategyProposal: false,
@@ -31,6 +38,7 @@ describe('coach capabilities', () => {
       }),
     ).toEqual({
       schemaVersion: COACH_CAPABILITIES_SCHEMA_VERSION,
+      questions: questionCapabilities(false),
       nutrition: {
         deterministicReview: true,
         deterministicTargetProposal: true,
@@ -50,14 +58,15 @@ describe('coach capabilities', () => {
     });
   });
 
-  it('advertises reconciliation and separate Combined confirmations independently', () => {
+  it('advertises bounded read-only questions with a configured provider', () => {
     const capabilities = buildCoachCapabilities({
       nutritionStructuredStrategyProposal: true,
       strengthStructuredStrategyProposal: true,
     });
 
     expect(capabilities).toEqual({
-      schemaVersion: 10,
+      schemaVersion: 11,
+      questions: questionCapabilities(true),
       nutrition: {
         deterministicReview: true,
         deterministicTargetProposal: true,
@@ -75,11 +84,16 @@ describe('coach capabilities', () => {
       safety: safetyCapabilities,
       combined: combinedCapabilities,
     });
+    expect(capabilities.questions.availableScopes).toEqual([
+      'strength',
+      'nutrition',
+      'safety_recovery',
+    ]);
+    expect(capabilities.questions.readOnly).toBe(true);
+    expect(capabilities.questions.automaticApplication).toBe(false);
     expect(capabilities.combined.effectiveStrengthConfirmation).toBe(true);
     expect(capabilities.combined.nutritionConfirmation).toBe(true);
     expect(capabilities.combined.nutritionReconciliation).toBe(true);
-    expect(capabilities.combined.automaticApplication).toBe(false);
-    expect(capabilities.combined.proposalRequiresExplicitConfirmation).toBe(true);
     expect(JSON.stringify(capabilities)).not.toContain('apiKey');
     expect(JSON.stringify(capabilities)).not.toContain('model');
     expect(JSON.stringify(capabilities)).not.toContain('baseUrl');
