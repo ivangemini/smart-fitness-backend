@@ -39,7 +39,10 @@ export class KnowledgeReadRepository extends BaseRepository {
     locale: 'en' | 'ru';
     limit?: number;
   }): Promise<KnowledgePublicationCandidate[]> {
-    const limit = Math.min(Math.max(input.limit ?? 100, 1), 200);
+    const limit = Math.min(
+      Math.max(input.limit ?? 100, 1),
+      PUBLISHED_SCAN_LIMIT,
+    );
     const rows = await this.execute(
       () =>
         this.db
