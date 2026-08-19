@@ -30,6 +30,7 @@ import { registerCors } from '../plugins/cors.js';
 import { registerDatabase } from '../plugins/database.js';
 import { registerErrorHandling } from '../plugins/errors.js';
 import { createFastifyLoggerOptions } from '../plugins/logger.js';
+import { registerAdminRoutes } from '../routes/admin/index.js';
 import { registerAuthRoutes } from '../routes/auth/index.js';
 import { registerCapabilityRoutes } from '../routes/capabilities.js';
 import { registerCoachRoutes } from '../routes/coach/index.js';
@@ -189,6 +190,7 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
       ? { mediaDeliveryProvider: providerRuntime.mediaDeliveryProvider }
       : {}),
   });
+  registerAdminRoutes(app);
   if (options.dataAccessExportRoutes) {
     registerDataAccessExportRoutes(app, options.dataAccessExportRoutes);
   }
