@@ -1,8 +1,12 @@
 import type { FastifyRequest } from 'fastify';
 
-import { readAdminConfig } from '../config/admin-env.js';
+import type { AppConfig } from '../config/env.js';
 import { AppError } from '../lib/errors.js';
 import { requireAuth } from './auth.js';
+
+type RequestServerWithConfig = {
+  config: AppConfig;
+};
 
 const normalizeEmail = (value: string): string => value.trim().toLowerCase();
 
@@ -23,7 +27,7 @@ export const requireAdmin = async (request: FastifyRequest): Promise<void> => {
     throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
   }
 
-  const config = readAdminConfig();
+  const config = (request.server as unknown as RequestServerWithConfig).config;
   if (
     !config.ADMIN_CONSOLE_ENABLED ||
     !isConfiguredAdminEmail(request.auth.user.email, config.ADMIN_USER_EMAILS)
