@@ -7,6 +7,28 @@ import type { AdminDashboard } from '@/lib/admin-types';
 
 const number = new Intl.NumberFormat('en-US');
 
+const metricGroups = (dashboard: AdminDashboard) => [
+  {
+    label: 'Accounts',
+    metrics: [
+      ['Total users', dashboard.totalUsers],
+      ['New users · 7 days', dashboard.newUsersLast7Days],
+      ['New users · 30 days', dashboard.newUsersLast30Days],
+      ['Active accounts', dashboard.activeUsers],
+    ],
+  },
+  {
+    label: 'Product activity · 7 days',
+    metrics: [
+      ['Completed workouts', dashboard.completedWorkoutsLast7Days],
+      ['Food entries', dashboard.foodEntriesLast7Days],
+      ['Coach runs', dashboard.coachRunsLast7Days],
+      ['Lab documents', dashboard.labDocumentsLast7Days],
+      ['Social workout posts', dashboard.socialPostsLast7Days],
+    ],
+  },
+] as const;
+
 export default function DashboardPage() {
   const router = useRouter();
   const [dashboard, setDashboard] = useState<AdminDashboard | null>(null);
@@ -42,7 +64,9 @@ export default function DashboardPage() {
         <div>
           <p className="eyebrow">Operations</p>
           <h1>Dashboard</h1>
-          <p className="muted">Live read-only product and account signals.</p>
+          <p className="muted">
+            Live server-authoritative account and product activity signals.
+          </p>
         </div>
         {dashboard ? (
           <span className="muted">
@@ -52,47 +76,36 @@ export default function DashboardPage() {
       </header>
 
       {error ? <p className="error">{error}</p> : null}
-      {!dashboard && !error ? (
-        <p className="loading">Loading dashboard…</p>
-      ) : null}
+      {!dashboard && !error ? <p className="loading">Loading dashboard…</p> : null}
 
-      {dashboard ? (
-        <section className="grid" aria-label="Product metrics">
-          <article className="card">
-            <div className="card-label">Total users</div>
-            <div className="card-value">
-              {number.format(dashboard.totalUsers)}
-            </div>
-          </article>
-          <article className="card">
-            <div className="card-label">New users · 7 days</div>
-            <div className="card-value">
-              {number.format(dashboard.newUsersLast7Days)}
-            </div>
-          </article>
-          <article className="card">
-            <div className="card-label">Active accounts</div>
-            <div className="card-value">
-              {number.format(dashboard.activeUsers)}
-            </div>
-          </article>
-          <article className="card">
-            <div className="card-label">Completed workouts · 7 days</div>
-            <div className="card-value">
-              {number.format(dashboard.completedWorkoutsLast7Days)}
-            </div>
-          </article>
-        </section>
-      ) : null}
+      {dashboard
+        ? metricGroups(dashboard).map((group) => (
+            <section className="metric-section" key={group.label}>
+              <div className="section-heading">
+                <p className="eyebrow">{group.label}</p>
+              </div>
+              <div className="grid" aria-label={group.label}>
+                {group.metrics.map(([label, value]) => (
+                  <article className="card" key={label}>
+                    <div className="card-label">{label}</div>
+                    <div className="card-value">{number.format(value)}</div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ))
+        : null}
 
-      <section className="panel">
-        <p className="eyebrow">Foundation</p>
-        <h2>Admin console v1</h2>
+      <section className="panel boundary-panel">
+        <div>
+          <p className="eyebrow">Security boundary</p>
+          <h2>Read-only operations surface</h2>
+        </div>
         <p className="muted">
-          This first slice is intentionally read-only. Mutating operations,
-          moderation, feature flags, Knowledge publishing and Labs operations
-          require explicit privilege and audit contracts before they are enabled
-          here.
+          Metrics are derived from production-authoritative tables without exposing
+          password hashes, refresh-token hashes, raw Labs documents, provider
+          credentials or hidden model payloads. Mutating admin operations remain
+          disabled until persisted roles and durable audit semantics are introduced.
         </p>
       </section>
     </>

@@ -1,0 +1,77 @@
+.metric-section {
+  margin-bottom: 24px;
+}
+
+.section-heading {
+  margin-bottom: 10px;
+}
+
+.boundary-panel {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.7fr) minmax(0, 1.3fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.boundary-panel h2 {
+  margin-bottom: 0;
+}
+
+.search-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.search-bar input {
+  min-width: 0;
+  flex: 1;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 13px;
+  outline: none;
+  background: rgba(2, 8, 14, 0.48);
+  color: white;
+}
+
+.search-bar input:focus {
+  border-color: rgba(64, 161, 255, 0.72);
+  box-shadow: 0 0 0 3px rgba(36, 139, 255, 0.12);
+}
+
+.users-panel {
+  margin-top: 0;
+}
+
+.strong-cell {
+  color: #edf6ff;
+  font-weight: 650;
+}
+
+.empty-state {
+  padding: 28px 12px 12px;
+  color: #8fa3b6;
+  text-align: center;
+}
+
+.secondary:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+@media (max-width: 760px) {
+  .boundary-panel {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .search-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .search-bar input {
+    grid-column: 1 / -1;
+  }
+}
