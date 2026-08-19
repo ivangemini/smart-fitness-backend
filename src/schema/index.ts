@@ -35,6 +35,7 @@ export * from './fitness/index.js';
 export * from './catalog/index.js';
 export * from './sync/index.js';
 export * from './coach/index.js';
+export * from './knowledge/index.js';
 
 import { accountDeletionReceipts } from './account-deletion-receipts.js';
 import { dataAccessExportAttemptLimits } from './data-access-export-attempt-limits.js';
@@ -69,6 +70,18 @@ import {
   labResultDrafts,
   labResults,
 } from './labs.js';
+import {
+  knowledgeArticles,
+  knowledgeArticleVersionConcepts,
+  knowledgeArticleVersions,
+  knowledgeClaims,
+  knowledgeClaimSources,
+  knowledgeConcepts,
+  knowledgeQuizItemClaims,
+  knowledgeQuizItemConcepts,
+  knowledgeQuizItems,
+  knowledgeSources,
+} from './knowledge/index.js';
 import { pushDeliveryOutbox } from './push-delivery-outbox.js';
 import { pushDeviceRegistrations } from './push-device-registrations.js';
 import { sessions } from './sessions.js';
@@ -187,4 +200,14 @@ export const schema = {
   conflicts,
   coachRuns,
   coachAgentRuns,
+  knowledgeConcepts,
+  knowledgeArticles,
+  knowledgeArticleVersions,
+  knowledgeArticleVersionConcepts,
+  knowledgeSources,
+  knowledgeClaims,
+  knowledgeClaimSources,
+  knowledgeQuizItems,
+  knowledgeQuizItemClaims,
+  knowledgeQuizItemConcepts,
 } as const;
