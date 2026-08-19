@@ -9,6 +9,7 @@ import type {
 export type KnowledgeEditorialReadinessIssueCode =
   | 'primary_concept_missing'
   | 'duplicate_concept'
+  | 'required_section_missing'
   | 'source_not_allowlisted'
   | 'excerpt_source_missing'
   | 'claim_source_missing'
@@ -72,6 +73,15 @@ export const evaluateKnowledgeEditorialReadiness = (input: {
   }
   if (new Set(evidencePack.conceptIds).size !== evidencePack.conceptIds.length) {
     issues.push({ code: 'duplicate_concept' });
+  }
+  const draftSectionKinds = new Set(draft.sections.map((section) => section.kind));
+  for (const requiredSection of evidencePack.requiredSections) {
+    if (!draftSectionKinds.has(requiredSection)) {
+      issues.push({
+        code: 'required_section_missing',
+        referenceId: requiredSection,
+      });
+    }
   }
 
   const sourceById = new Map(evidencePack.sources.map((source) => [source.id, source]));
