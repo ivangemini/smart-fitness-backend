@@ -132,7 +132,10 @@ export class KnowledgeReadRepository extends BaseRepository {
           .select()
           .from(knowledgeArticleVersionConcepts)
           .where(
-            inArray(knowledgeArticleVersionConcepts.articleVersionId, versionIds),
+            inArray(
+              knowledgeArticleVersionConcepts.articleVersionId,
+              versionIds,
+            ),
           ),
       'Failed to load Knowledge article concepts',
     );
