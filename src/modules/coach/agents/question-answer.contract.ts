@@ -12,10 +12,7 @@ export const coachQuestionAnswerOutputSchema = z
     schemaVersion: z.literal(QUESTION_ANSWER_OUTPUT_SCHEMA_VERSION),
     answer: z.string().trim().min(1).max(1_200),
     evidenceScopes: z.array(coachQuestionScopeSchema).min(1).max(3),
-    evidenceSummary: z
-      .array(z.string().trim().min(1).max(240))
-      .min(1)
-      .max(6),
+    evidenceSummary: z.array(z.string().trim().min(1).max(240)).min(1).max(6),
     caveatCodes: z
       .array(
         z.enum([
