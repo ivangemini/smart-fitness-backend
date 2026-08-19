@@ -120,7 +120,13 @@ const normalizeExerciseName = (value: string) =>
   value.trim().toLocaleLowerCase().replace(/[\s_-]+/g, ' ');
 
 const estimatedOneRepMax = (weight: number, reps: number) => {
-  if (!Number.isFinite(weight) || !Number.isInteger(reps) || weight <= 0 || reps < 1 || reps > E1RM_MAX_REPS) {
+  if (
+    !Number.isFinite(weight) ||
+    !Number.isInteger(reps) ||
+    weight <= 0 ||
+    reps < 1 ||
+    reps > E1RM_MAX_REPS
+  ) {
     return null;
   }
   return round(weight * (1 + reps / 30));
@@ -140,56 +146,71 @@ const buildStrengthEvidence = (
   const canonicalNames = Array.from(
     new Set(
       context.sessions.flatMap((session) =>
-        session.sets.filter((set) => set.completed).map((set) => set.exerciseName),
+        session.sets
+          .filter((set) => set.completed)
+          .map((set) => set.exerciseName),
       ),
     ),
   ).sort((left, right) => left.localeCompare(right));
   const matchedCanonicalNames = normalizedQuery
-    ? canonicalNames.filter((name) => normalizeExerciseName(name) === normalizedQuery)
+    ? canonicalNames.filter(
+        (name) => normalizeExerciseName(name) === normalizedQuery,
+      )
     : canonicalNames;
   const allowedNames = new Set(matchedCanonicalNames.map(normalizeExerciseName));
 
-  const sessions = context.sessions.slice(0, MAX_STRENGTH_SESSIONS).map((session) => {
-    const grouped = new Map<
-      string,
-      { name: string; reps: number[]; weights: number[]; e1rm: number[]; rpe: number[] }
-    >();
-    session.sets.forEach((set) => {
-      if (!set.completed) return;
-      const normalizedName = normalizeExerciseName(set.exerciseName);
-      if (normalizedQuery && !allowedNames.has(normalizedName)) return;
-      const current = grouped.get(normalizedName) ?? {
-        name: set.exerciseName,
-        reps: [],
-        weights: [],
-        e1rm: [],
-        rpe: [],
+  const sessions = context.sessions
+    .slice(0, MAX_STRENGTH_SESSIONS)
+    .map((session) => {
+      const grouped = new Map<
+        string,
+        {
+          name: string;
+          reps: number[];
+          weights: number[];
+          e1rm: number[];
+          rpe: number[];
+        }
+      >();
+      session.sets.forEach((set) => {
+        if (!set.completed) return;
+        const normalizedName = normalizeExerciseName(set.exerciseName);
+        if (normalizedQuery && !allowedNames.has(normalizedName)) return;
+        const current = grouped.get(normalizedName) ?? {
+          name: set.exerciseName,
+          reps: [],
+          weights: [],
+          e1rm: [],
+          rpe: [],
+        };
+        current.reps.push(set.reps);
+        current.weights.push(set.weight);
+        const estimate = estimatedOneRepMax(set.weight, set.reps);
+        if (estimate !== null) current.e1rm.push(estimate);
+        if (set.actualRpe !== null) current.rpe.push(set.actualRpe);
+        grouped.set(normalizedName, current);
+      });
+      const exercises = Array.from(grouped.values())
+        .map((item): CoachQuestionStrengthExerciseEvidence => ({
+          exerciseName: item.name,
+          completedSets: item.reps.length,
+          totalReps: item.reps.reduce((sum, value) => sum + value, 0),
+          maxWeight: item.weights.length > 0 ? Math.max(...item.weights) : 0,
+          maxEstimatedOneRepMax:
+            item.e1rm.length > 0 ? Math.max(...item.e1rm) : null,
+          averageActualRpe: average(item.rpe),
+        }))
+        .sort((left, right) =>
+          left.exerciseName.localeCompare(right.exerciseName),
+        )
+        .slice(0, MAX_EXERCISES_PER_SESSION);
+      return {
+        workoutTitle: session.workoutTitle,
+        finishedAt: session.finishedAt,
+        durationMinutes: session.durationMinutes,
+        exercises,
       };
-      current.reps.push(set.reps);
-      current.weights.push(set.weight);
-      const estimate = estimatedOneRepMax(set.weight, set.reps);
-      if (estimate !== null) current.e1rm.push(estimate);
-      if (set.actualRpe !== null) current.rpe.push(set.actualRpe);
-      grouped.set(normalizedName, current);
     });
-    const exercises = Array.from(grouped.values())
-      .map((item): CoachQuestionStrengthExerciseEvidence => ({
-        exerciseName: item.name,
-        completedSets: item.reps.length,
-        totalReps: item.reps.reduce((sum, value) => sum + value, 0),
-        maxWeight: item.weights.length > 0 ? Math.max(...item.weights) : 0,
-        maxEstimatedOneRepMax: item.e1rm.length > 0 ? Math.max(...item.e1rm) : null,
-        averageActualRpe: average(item.rpe),
-      }))
-      .sort((left, right) => left.exerciseName.localeCompare(right.exerciseName))
-      .slice(0, MAX_EXERCISES_PER_SESSION);
-    return {
-      workoutTitle: session.workoutTitle,
-      finishedAt: session.finishedAt,
-      durationMinutes: session.durationMinutes,
-      exercises,
-    };
-  });
 
   return {
     period: {
@@ -199,7 +220,8 @@ const buildStrengthEvidence = (
     },
     exerciseResolution: {
       query,
-      matched: query === null ? canonicalNames.length > 0 : matchedCanonicalNames.length > 0,
+      matched:
+        query === null ? canonicalNames.length > 0 : matchedCanonicalNames.length > 0,
       canonicalNames: query === null ? canonicalNames : matchedCanonicalNames,
     },
     latestWeight: context.latestWeight,
@@ -210,7 +232,10 @@ const buildStrengthEvidence = (
 const buildNutritionEvidence = (
   context: NutritionCoachContext,
 ): CoachQuestionNutritionEvidence => {
-  const byDate = new Map<string, CoachQuestionNutritionEvidence['loggedDays'][number]>();
+  const byDate = new Map<
+    string,
+    CoachQuestionNutritionEvidence['loggedDays'][number]
+  >();
   context.entries.forEach((entry) => {
     const current = byDate.get(entry.date) ?? {
       date: entry.date,
@@ -236,14 +261,15 @@ const buildNutritionEvidence = (
       fats: round(day.fats),
     }))
     .sort((left, right) => right.date.localeCompare(left.date));
-  const weights = [...(context.weightHistory ?? [])].sort(
-    (left, right) => left.measuredAt.localeCompare(right.measuredAt),
+  const weights = [...(context.weightHistory ?? [])].sort((left, right) =>
+    left.measuredAt.localeCompare(right.measuredAt),
   );
   const earliest = weights[0] ?? null;
   const latest = weights.at(-1) ?? context.latestWeight;
-  const delta = earliest && latest && earliest.unit === latest.unit
-    ? round(latest.value - earliest.value)
-    : null;
+  const delta =
+    earliest && latest && earliest.unit === latest.unit
+      ? round(latest.value - earliest.value)
+      : null;
 
   return {
     period: context.period,
@@ -264,7 +290,8 @@ const buildNutritionEvidence = (
           trainingExperience: context.fitnessProfile.trainingExperience,
           trainingDaysPerWeek: context.fitnessProfile.trainingDaysPerWeek,
           targetWeightKg: context.fitnessProfile.targetWeightKg,
-          targetWeeklyWeightChangeKg: context.fitnessProfile.targetWeeklyWeightChangeKg,
+          targetWeeklyWeightChangeKg:
+            context.fitnessProfile.targetWeeklyWeightChangeKg,
         }
       : null,
     loggedDayCount: loggedDays.length,
@@ -293,16 +320,18 @@ const buildSafetyEvidence = (
     movementPatterns: [...item.movementPatterns],
     onsetDate: item.onsetDate,
   })),
-  recentCheckIns: context.recoveryCheckIns.slice(0, MAX_SAFETY_CHECK_INS).map((item) => ({
-    recordedAt: item.recordedAt,
-    sleepDurationHours: item.sleepDurationHours,
-    sleepQuality: item.sleepQuality,
-    fatigue: item.fatigue,
-    soreness: item.soreness,
-    stress: item.stress,
-    painInterference: item.painInterference,
-    readiness: item.readiness,
-  })),
+  recentCheckIns: context.recoveryCheckIns
+    .slice(0, MAX_SAFETY_CHECK_INS)
+    .map((item) => ({
+      recordedAt: item.recordedAt,
+      sleepDurationHours: item.sleepDurationHours,
+      sleepQuality: item.sleepQuality,
+      fatigue: item.fatigue,
+      soreness: item.soreness,
+      stress: item.stress,
+      painInterference: item.painInterference,
+      readiness: item.readiness,
+    })),
 });
 
 export const buildCoachQuestionEvidence = (input: {
@@ -325,7 +354,11 @@ export const buildCoachQuestionEvidence = (input: {
   for (const scope of input.route.scopes) {
     if (scope === 'strength') {
       if (!input.strengthContext) {
-        throw new AppError(500, 'COACH_QUESTION_CONTEXT_MISSING', 'Strength question context is missing');
+        throw new AppError(
+          500,
+          'COACH_QUESTION_CONTEXT_MISSING',
+          'Strength question context is missing',
+        );
       }
       evidence.strength = buildStrengthEvidence(
         input.strengthContext,
@@ -333,12 +366,20 @@ export const buildCoachQuestionEvidence = (input: {
       );
     } else if (scope === 'nutrition') {
       if (!input.nutritionContext) {
-        throw new AppError(500, 'COACH_QUESTION_CONTEXT_MISSING', 'Nutrition question context is missing');
+        throw new AppError(
+          500,
+          'COACH_QUESTION_CONTEXT_MISSING',
+          'Nutrition question context is missing',
+        );
       }
       evidence.nutrition = buildNutritionEvidence(input.nutritionContext);
     } else if (scope === 'safety_recovery') {
       if (!input.safetyContext) {
-        throw new AppError(500, 'COACH_QUESTION_CONTEXT_MISSING', 'Safety/recovery question context is missing');
+        throw new AppError(
+          500,
+          'COACH_QUESTION_CONTEXT_MISSING',
+          'Safety/recovery question context is missing',
+        );
       }
       evidence.safetyRecovery = buildSafetyEvidence(input.safetyContext);
     }
