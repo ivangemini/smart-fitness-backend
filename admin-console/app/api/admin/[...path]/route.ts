@@ -26,7 +26,8 @@ const safeAdminPath = (segments: string[]): string | null => {
 };
 
 const copyResponse = async (response: Response) => {
-  const contentType = response.headers.get('content-type') ?? 'application/json';
+  const contentType =
+    response.headers.get('content-type') ?? 'application/json';
   return new NextResponse(await response.text(), {
     status: response.status,
     headers: {

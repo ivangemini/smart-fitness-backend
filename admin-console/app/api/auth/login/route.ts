@@ -25,7 +25,10 @@ const tokenResponseSchema = z.object({
 export async function POST(request: Request) {
   const parsed = loginSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: 'INVALID_LOGIN_REQUEST' }, { status: 400 });
+    return NextResponse.json(
+      { error: 'INVALID_LOGIN_REQUEST' },
+      { status: 400 },
+    );
   }
 
   const loginResponse = await backendFetch('/v1/auth/login', {
@@ -45,7 +48,10 @@ export async function POST(request: Request) {
 
   const tokens = tokenResponseSchema.safeParse(await loginResponse.json());
   if (!tokens.success) {
-    return NextResponse.json({ error: 'AUTH_RESPONSE_INVALID' }, { status: 502 });
+    return NextResponse.json(
+      { error: 'AUTH_RESPONSE_INVALID' },
+      { status: 502 },
+    );
   }
 
   const adminResponse = await backendFetch('/v1/admin/session', {

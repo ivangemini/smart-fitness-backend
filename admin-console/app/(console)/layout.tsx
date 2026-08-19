@@ -8,7 +8,11 @@ import {
   ADMIN_REFRESH_COOKIE,
 } from '@/lib/session-cookies';
 
-export default async function ConsoleLayout({ children }: { children: ReactNode }) {
+export default async function ConsoleLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
   const cookieStore = await cookies();
   if (
     !cookieStore.has(ADMIN_ACCESS_COOKIE) ||

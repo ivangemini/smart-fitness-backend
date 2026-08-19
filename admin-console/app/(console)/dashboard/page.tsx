@@ -52,13 +52,17 @@ export default function DashboardPage() {
       </header>
 
       {error ? <p className="error">{error}</p> : null}
-      {!dashboard && !error ? <p className="loading">Loading dashboard…</p> : null}
+      {!dashboard && !error ? (
+        <p className="loading">Loading dashboard…</p>
+      ) : null}
 
       {dashboard ? (
         <section className="grid" aria-label="Product metrics">
           <article className="card">
             <div className="card-label">Total users</div>
-            <div className="card-value">{number.format(dashboard.totalUsers)}</div>
+            <div className="card-value">
+              {number.format(dashboard.totalUsers)}
+            </div>
           </article>
           <article className="card">
             <div className="card-label">New users · 7 days</div>
@@ -68,7 +72,9 @@ export default function DashboardPage() {
           </article>
           <article className="card">
             <div className="card-label">Active accounts</div>
-            <div className="card-value">{number.format(dashboard.activeUsers)}</div>
+            <div className="card-value">
+              {number.format(dashboard.activeUsers)}
+            </div>
           </article>
           <article className="card">
             <div className="card-label">Completed workouts · 7 days</div>
@@ -83,9 +89,10 @@ export default function DashboardPage() {
         <p className="eyebrow">Foundation</p>
         <h2>Admin console v1</h2>
         <p className="muted">
-          This first slice is intentionally read-only. Mutating operations, moderation,
-          feature flags, Knowledge publishing and Labs operations require explicit
-          privilege and audit contracts before they are enabled here.
+          This first slice is intentionally read-only. Mutating operations,
+          moderation, feature flags, Knowledge publishing and Labs operations
+          require explicit privilege and audit contracts before they are enabled
+          here.
         </p>
       </section>
     </>

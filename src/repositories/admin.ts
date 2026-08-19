@@ -44,14 +44,13 @@ export const getAdminDashboardSnapshot = async (
 
   const [totalUsersRows, newUsersRows, activeUsersRows, workoutRows] =
     await Promise.all([
+      db.select({ value: count() }).from(users).where(isNull(users.deletedAt)),
       db
         .select({ value: count() })
         .from(users)
-        .where(isNull(users.deletedAt)),
-      db
-        .select({ value: count() })
-        .from(users)
-        .where(and(isNull(users.deletedAt), gte(users.createdAt, sevenDaysAgo))),
+        .where(
+          and(isNull(users.deletedAt), gte(users.createdAt, sevenDaysAgo)),
+        ),
       db
         .select({ value: countDistinct(sessions.userId) })
         .from(sessions)
@@ -87,10 +86,7 @@ export const listAdminUsers = async (
   input: { limit: number; offset: number },
 ): Promise<AdminUserPage> => {
   const [totalRows, userRows] = await Promise.all([
-    db
-      .select({ value: count() })
-      .from(users)
-      .where(isNull(users.deletedAt)),
+    db.select({ value: count() }).from(users).where(isNull(users.deletedAt)),
     db
       .select({
         id: users.id,

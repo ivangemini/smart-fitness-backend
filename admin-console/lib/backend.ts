@@ -1,7 +1,8 @@
 const DEFAULT_BACKEND_BASE_URL = 'https://api.peptonio.com';
 
 export const getBackendBaseUrl = (): string => {
-  const raw = process.env.ADMIN_BACKEND_BASE_URL?.trim() || DEFAULT_BACKEND_BASE_URL;
+  const raw =
+    process.env.ADMIN_BACKEND_BASE_URL?.trim() || DEFAULT_BACKEND_BASE_URL;
   const url = new URL(raw);
   if (url.protocol !== 'https:' && process.env.NODE_ENV === 'production') {
     throw new Error('ADMIN_BACKEND_BASE_URL must use HTTPS in production');

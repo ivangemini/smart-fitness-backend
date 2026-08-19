@@ -23,9 +23,9 @@ export default function LoginPage() {
       });
 
       if (!response.ok) {
-        const payload = (await response.json().catch(() => null)) as
-          | { error?: string }
-          | null;
+        const payload = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
         setError(
           payload?.error === 'ADMIN_FORBIDDEN'
             ? 'This account does not have admin access.'

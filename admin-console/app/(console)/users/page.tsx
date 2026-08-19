@@ -53,7 +53,8 @@ export default function UsersPage() {
           <p className="eyebrow">Accounts</p>
           <h1>Users</h1>
           <p className="muted">
-            Read-only account directory. Sensitive authentication data is excluded.
+            Read-only account directory. Sensitive authentication data is
+            excluded.
           </p>
         </div>
         {page ? <span className="muted">{page.total} total</span> : null}
@@ -91,14 +92,16 @@ export default function UsersPage() {
             <button
               className="secondary"
               disabled={!hasPrevious}
-              onClick={() => setOffset((value) => Math.max(0, value - PAGE_SIZE))}
+              onClick={() =>
+                setOffset((value) => Math.max(0, value - PAGE_SIZE))
+              }
               type="button"
             >
               Previous
             </button>
             <span className="muted">
-              {page.total === 0 ? 0 : offset + 1}–{offset + page.users.length} of{' '}
-              {page.total}
+              {page.total === 0 ? 0 : offset + 1}–{offset + page.users.length}{' '}
+              of {page.total}
             </span>
             <button
               className="secondary"

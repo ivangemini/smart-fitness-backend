@@ -21,18 +21,22 @@ const requireAdminContext = (request: {
 };
 
 export const registerAdminRoutes = (app: FastifyInstance): void => {
-  app.get('/v1/admin/session', { preHandler: requireAdmin }, async (request) => {
-    const auth = requireAdminContext(request);
-    return {
-      schemaVersion: 1 as const,
-      admin: {
-        id: auth.user.id,
-        email: auth.user.email,
-        displayName: auth.user.displayName,
-        role: 'admin' as const,
-      },
-    };
-  });
+  app.get(
+    '/v1/admin/session',
+    { preHandler: requireAdmin },
+    async (request) => {
+      const auth = requireAdminContext(request);
+      return {
+        schemaVersion: 1 as const,
+        admin: {
+          id: auth.user.id,
+          email: auth.user.email,
+          displayName: auth.user.displayName,
+          role: 'admin' as const,
+        },
+      };
+    },
+  );
 
   app.get(
     '/v1/admin/dashboard',
