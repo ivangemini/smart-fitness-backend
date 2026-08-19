@@ -35,7 +35,9 @@ export const createQuestionAnswerAgentDefinition = (
   maxAttempts: 2,
   validateOutput: (output): StructuredModelValidationIssue[] => {
     const allowed = new Set(allowedScopes);
-    const disallowed = output.evidenceScopes.filter((scope) => !allowed.has(scope));
+    const disallowed = output.evidenceScopes.filter(
+      (scope) => !allowed.has(scope),
+    );
     return disallowed.length > 0
       ? [
           {
