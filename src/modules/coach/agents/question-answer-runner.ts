@@ -52,6 +52,7 @@ export const answerCoachQuestion = async (input: {
         intent: input.route.intent,
         scopes: input.route.scopes,
         exerciseQuery: input.route.exerciseQuery,
+        labMarkerId: input.route.labMarkerId,
       },
       evidence: input.evidence,
     },
