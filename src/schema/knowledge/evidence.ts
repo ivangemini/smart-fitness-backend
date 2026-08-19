@@ -103,7 +103,10 @@ export const knowledgeClaimSources = pgTable(
       name: 'knowledge_claim_sources_pk',
       columns: [table.claimId, table.sourceId],
     }),
-    index('knowledge_claim_sources_source_idx').on(table.sourceId, table.claimId),
+    index('knowledge_claim_sources_source_idx').on(
+      table.sourceId,
+      table.claimId,
+    ),
   ],
 );
 
