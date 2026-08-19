@@ -13,6 +13,7 @@ import {
 import { buildNutritionCoachContext } from '../../modules/coach/context/nutrition-context-builder.js';
 import { buildSafetyRecoveryContext } from '../../modules/coach/context/safety-recovery-context-builder.js';
 import { buildStrengthCoachContext } from '../../modules/coach/context/strength-context-builder.js';
+import { buildGoalQuestionEvidence } from '../../modules/coach/question-goal-evidence.js';
 import {
   buildLabsMarkerHistoryQuestionEvidence,
   buildLabsOverviewQuestionEvidence,
@@ -102,62 +103,75 @@ export const createCoachQuestionService = (
 
     const selectedScopes = new Set(routed.route.scopes);
     const generatedAt = now();
-    const [strengthContext, nutritionContext, safetyContext, labsEvidence] =
-      await Promise.all([
-        selectedScopes.has('strength')
-          ? buildStrengthCoachContext(
-              repositories.strengthContext,
-              { userId },
-              generatedAt,
-            )
-          : Promise.resolve(undefined),
-        selectedScopes.has('nutrition')
-          ? buildNutritionCoachContext(
-              repositories.nutritionContext,
-              { userId },
-              generatedAt,
-            )
-          : Promise.resolve(undefined),
-        selectedScopes.has('safety_recovery')
-          ? buildSafetyRecoveryContext(
-              {
-                listActiveLimitations: (requestedUserId) =>
-                  repositories.userLimitations.listActiveForUser(
-                    requestedUserId,
-                  ),
-                listRecentCheckIns: (requestedUserId, since, limit) =>
-                  repositories.recoveryCheckIns.listRecentForUser(
-                    requestedUserId,
-                    since,
-                    limit,
-                  ),
-              },
-              { userId },
-              generatedAt,
-            )
-          : Promise.resolve(undefined),
-        selectedScopes.has('labs')
-          ? routed.route.intent === 'labs_marker_history'
-            ? routed.route.labMarkerId
-              ? labs
-                  .getBiomarkerHistory({
-                    userId,
-                    markerId: routed.route.labMarkerId,
-                    limit: 50,
-                  })
-                  .then(buildLabsMarkerHistoryQuestionEvidence)
-              : Promise.reject(
-                  new AppError(
-                    502,
-                    'COACH_QUESTION_ROUTER_MISSING_LAB_MARKER',
-                    'Labs marker-history route omitted the marker id',
-                  ),
-                )
-            : labs
-                .getLabResults({ userId, limit: 50 })
-                .then(buildLabsOverviewQuestionEvidence)
-          : Promise.resolve(undefined),
-      ]);
+    const [
+      strengthContext,
+      nutritionContext,
+      safetyContext,
+      labsEvidence,
+      goalEvidence,
+    ] = await Promise.all([
+      selectedScopes.has('strength')
+        ? buildStrengthCoachContext(
+            repositories.strengthContext,
+            { userId },
+            generatedAt,
+          )
+        : Promise.resolve(undefined),
+      selectedScopes.has('nutrition')
+        ? buildNutritionCoachContext(
+            repositories.nutritionContext,
+            { userId },
+            generatedAt,
+          )
+        : Promise.resolve(undefined),
+      selectedScopes.has('safety_recovery')
+        ? buildSafetyRecoveryContext(
+            {
+              listActiveLimitations: (requestedUserId) =>
+                repositories.userLimitations.listActiveForUser(requestedUserId),
+              listRecentCheckIns: (requestedUserId, since, limit) =>
+                repositories.recoveryCheckIns.listRecentForUser(
+                  requestedUserId,
+                  since,
+                  limit,
+                ),
+            },
+            { userId },
+            generatedAt,
+          )
+        : Promise.resolve(undefined),
+      selectedScopes.has('labs')
+        ? routed.route.intent === 'labs_marker_history'
+          ? routed.route.labMarkerId
+            ? labs
+                .getBiomarkerHistory({
+                  userId,
+                  markerId: routed.route.labMarkerId,
+                  limit: 50,
+                })
+                .then(buildLabsMarkerHistoryQuestionEvidence)
+            : Promise.reject(
+                new AppError(
+                  502,
+                  'COACH_QUESTION_ROUTER_MISSING_LAB_MARKER',
+                  'Labs marker-history route omitted the marker id',
+                ),
+              )
+          : labs
+              .getLabResults({ userId, limit: 50 })
+              .then(buildLabsOverviewQuestionEvidence)
+        : Promise.resolve(undefined),
+      selectedScopes.has('goal')
+        ? buildGoalQuestionEvidence(
+            {
+              profileAndWeight: repositories.nutritionContext,
+              training: repositories.strengthContext,
+            },
+            userId,
+            generatedAt,
+          )
+        : Promise.resolve(undefined),
+    ]);
 
     const evidence = Object.assign(
       buildCoachQuestionEvidence({
@@ -167,6 +181,7 @@ export const createCoachQuestionService = (
         ...(safetyContext ? { safetyContext } : {}),
       }),
       labsEvidence ? { labs: labsEvidence } : {},
+      goalEvidence ? { goal: goalEvidence } : {},
     );
     const answered = await answerCoachQuestion({
       client: options.modelClient,

@@ -20,6 +20,34 @@ describe('coachQuestionRouterOutputSchema', () => {
     expect(coachQuestionRouterOutputSchema.parse(supported)).toEqual(supported);
   });
 
+  it('accepts the dedicated goal-progress route only with goal scope', () => {
+    expect(
+      coachQuestionRouterOutputSchema.parse({
+        ...supported,
+        intent: 'goal_progress',
+        scopes: ['goal'],
+        exerciseQuery: null,
+        rationaleCodes: ['goal_only'],
+      }),
+    ).toMatchObject({
+      intent: 'goal_progress',
+      scopes: ['goal'],
+      exerciseQuery: null,
+    });
+  });
+
+  it('rejects goal-progress routes broadened with another scope', () => {
+    expect(
+      coachQuestionRouterOutputSchema.safeParse({
+        ...supported,
+        intent: 'goal_progress',
+        scopes: ['goal', 'nutrition'],
+        exerciseQuery: null,
+        rationaleCodes: ['cross_domain'],
+      }).success,
+    ).toBe(false);
+  });
+
   it('accepts a bounded Labs marker-history route', () => {
     expect(
       coachQuestionRouterOutputSchema.parse({

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CoachQuestionRouterOutput } from './agents/question-router.contract.js';
+import {
+  QUESTION_ROUTER_OUTPUT_SCHEMA_VERSION,
+  type CoachQuestionRouterOutput,
+} from './agents/question-router.contract.js';
 import type { NutritionCoachContext } from './context/nutrition-context-builder.js';
 import type { SafetyRecoveryContext } from './context/safety-recovery-context-builder.js';
 import type { StrengthCoachContext } from './context/strength-context-builder.js';
@@ -193,10 +196,11 @@ const safetyContext: SafetyRecoveryContext = {
 const route = (
   patch: Partial<CoachQuestionRouterOutput> = {},
 ): CoachQuestionRouterOutput => ({
-  schemaVersion: 'coach-question-router-v1',
+  schemaVersion: QUESTION_ROUTER_OUTPUT_SCHEMA_VERSION,
   intent: 'strength_progress',
   scopes: ['strength'],
   exerciseQuery: 'Bench Press',
+  labMarkerId: null,
   unsupportedReason: null,
   rationaleCodes: ['strength_only', 'exercise_named'],
   ...patch,

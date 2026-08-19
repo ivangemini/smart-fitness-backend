@@ -46,7 +46,13 @@ describe('routeCoachQuestion', () => {
     expect(client.requests).toHaveLength(1);
     expect(client.requests[0]?.input).toEqual({
       question: 'Why have my pull-ups stalled?',
-      availableScopes: ['strength', 'nutrition', 'safety_recovery', 'labs'],
+      availableScopes: [
+        'strength',
+        'nutrition',
+        'safety_recovery',
+        'labs',
+        'goal',
+      ],
     });
     const serialized = JSON.stringify(client.requests[0]?.input);
     expect(serialized).not.toContain('userId');

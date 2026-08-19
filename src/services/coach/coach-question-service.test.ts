@@ -115,7 +115,13 @@ describe('createCoachQuestionService', () => {
     expect(client.requests).toHaveLength(2);
     expect(client.requests[0]?.input).toEqual({
       question: 'How has my strength been going?',
-      availableScopes: ['strength', 'nutrition', 'safety_recovery', 'labs'],
+      availableScopes: [
+        'strength',
+        'nutrition',
+        'safety_recovery',
+        'labs',
+        'goal',
+      ],
     });
     const answerInput = JSON.stringify(client.requests[1]?.input);
     expect(answerInput).not.toContain('private-user-id');
