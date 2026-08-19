@@ -74,7 +74,7 @@ jobs:
       - name: Validate receipt migration, runtime, and purge
         env:
           NODE_ENV: test
-          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55433/smart_fitness_receipt_ci
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_receipt_ci_password@127.0.0.1:55433/smart_fitness_receipt_ci
         run: >-
           npx vitest run
           src/scripts/account-deletion-receipt-purge-worker.test.ts
