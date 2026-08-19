@@ -1,8 +1,8 @@
 # Backend Data Model Reference
 
-Updated: 2026-08-15
+Updated: 2026-08-19
 
-This reference maps the current exported Drizzle schema surface and its ownership domains. Exact columns, types, constraints, indexes, foreign keys and migration history remain authoritative in `src/schema/**/*.ts` and `drizzle/`.
+This reference maps the current exported Drizzle schema surface and its ownership domains. Exact columns, types, constraints, indexes, foreign keys and migration history remain authoritative in `src/schema/**/*.ts` and `src/db/migrations/`.
 
 `tests/documentation-reference.test.ts` compares the inventory below with `Object.keys(schema)` from `src/schema/index.ts`, so schema additions/removals cannot silently drift from this document.
 
@@ -11,6 +11,7 @@ This reference maps the current exported Drizzle schema surface and its ownershi
 - account/auth/push, Labs, Social and Coach state is backend-owned;
 - private fitness entities use the revisioned synchronization contracts where applicable;
 - Social/Stories and Labs are server-authoritative domains outside private mobile `AppState` synchronization;
+- Knowledge canonical content is service-shared backend authority, not account-owned learning state or private fitness sync;
 - push delivery outbox rows are operational delivery state and must not expose reusable provider credentials;
 - catalog/cache tables are server data/provider normalization surfaces, not mobile ownership authority.
 
@@ -111,6 +112,19 @@ This reference maps the current exported Drizzle schema surface and its ownershi
 - `coachRuns`
 - `coachAgentRuns`
 
+### Knowledge canonical content
+
+- `knowledgeConcepts`
+- `knowledgeArticles`
+- `knowledgeArticleVersions`
+- `knowledgeArticleVersionConcepts`
+- `knowledgeSources`
+- `knowledgeClaims`
+- `knowledgeClaimSources`
+- `knowledgeQuizItems`
+- `knowledgeQuizItemClaims`
+- `knowledgeQuizItemConcepts`
+
 <!-- schema-inventory:end -->
 
 ## Persistent-domain notes
@@ -134,5 +148,9 @@ Workout, nutrition, profile/limitation/recovery, weight/measurement, program, cu
 ### Coach
 
 Coach run/agent-run rows persist typed execution history, provenance and trust state. Automatic proposal application remains prohibited; confirmation is explicit.
+
+### Knowledge
+
+Knowledge canonical content is service-shared backend state. Stable article identity is separated from immutable localized article versions. Concepts, claims, evidence sources and quiz references use relational identities; bounded quiz options remain JSONB because they have no independent query/ownership lifecycle. Draft/review/editorial state is not a mobile ownership domain and must not be exposed through the published-reader projection. Individual account deletion does not delete canonical Knowledge content. Future per-account learning state requires a separate account-owned schema and privacy/export/deletion contract.
 
 When adding/removing an exported table, update this reference in the same change. The documentation contract test must stay green.
