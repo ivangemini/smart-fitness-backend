@@ -1,84 +1,84 @@
 # Smart Fitness Backend Current Status
 
-Updated: 2026-08-17
+Updated: 2026-08-19
 
 Exact code, migrations, tests and current Git history override this checkpoint if it becomes stale.
 
-The canonical detailed backend baseline is [`docs/project-context.md`](project-context.md). This file records the current checkpoint, material deltas and active gates.
+The canonical detailed backend baseline is [`docs/project-context.md`](project-context.md). This file records the short current checkpoint, material deltas and active gates.
 
 ## Checkpoint
 
 - repository: `ivangemini/smart-fitness-backend`;
-- latest merged runtime/operations baseline: `bd98b1184e0153b3c7b9dfda7a47f3365b6e208f` (#261);
-- routine CI: `[self-hosted, linux, x64, hermes-backend-ci]`.
+- current verified `main`: `eebca930893f3b2a5bcc4e2293873695d1bbb3c6` (#271);
+- routine CI: `[self-hosted, linux, x64, hermes-backend-ci]`;
+- canonical cross-repository roadmap: mobile `docs/implementation-plan.md`.
 
 ## Current state
 
-- **Push:** source/CI complete for the reviewed architecture; configured-provider/device/deployment evidence remains. Hermes prerequisite probe #260 confirms staging APNs/FCM provider material is not currently configured and delivery remains disabled.
-- **Labs interpretation:** fail-closed model-backed interpretation composition is merged and disabled by default.
-- **Labs processing:** fail-closed private-storage + Gemini extraction composition, privacy-safe readiness and the bounded one-shot worker are implemented.
-- **Isolated staging:** the separate Hermes Compose topology has loopback-only backend ingress, a dedicated PostgreSQL volume/private network, separate egress and fail-closed providers.
-- **Staging Labs evidence:** #257 merged `npm run staging:labs-evidence`, a credential-blind exact-readiness gate that can run one worker pass only after staging-only provider prerequisites are configured.
-- **Labs lifecycle:** extracted rows remain review drafts until explicit user confirmation.
-- **Stories:** source/CI plus isolated backend staging route/auth/account-lifecycle evidence are complete. Physical-device/mobile presentation and any media/provider-specific runtime evidence remain separate gates.
+- **Coach questions:** authenticated read-only `/v1/coach/questions` uses minimal structured routing, minimized evidence and strict structured answers. Reviewed scopes include Strength, Nutrition, Safety/Recovery, confirmed structured Labs and bounded goal-progress evidence. #271 adds the `goal` scope/`goal_progress` intent and capabilities v13.
+- **Labs:** private server-authoritative source/runtime preparation remains complete for reviewed contracts. Raw documents/extraction drafts stay outside ordinary Coach/model context. Configured-provider/device evidence remains externally gated.
+- **Push:** source/CI complete for the reviewed provider-neutral architecture; configured APNs/FCM/device/deployment evidence remains externally gated.
+- **Stories:** source/CI plus isolated backend route/auth/account-lifecycle staging evidence are complete; remaining work is mobile/physical-device/runtime evidence or reproduced defects.
+- **Phase 17:** backend goal-aware question support is source/CI-complete through #271.
+- **Phase 18 — Knowledge & Learning:** newly approved and active. P18-A provider-neutral Knowledge/content/evidence foundation is the current autonomous backend source priority.
 
-## Hermes staging runtime evidence
+## Phase 18 P18-A active work
 
-The authoritative `hermes-backend-ci-01` self-hosted runner bootstrapped and revalidated the isolated staging topology without using production Compose, production credentials or production user data.
+Current workstream branch:
 
-Observed runtime invariants:
+`codex/phase18-knowledge-foundation-2026-08-19`
 
-- Compose project: `smart-fitness-staging`;
-- backend ingress: `127.0.0.1:3100 -> 3000/tcp` only;
-- PostgreSQL: container `5432/tcp` only, with no host port;
-- dedicated staging state/network topology remained in use;
-- staging environment remained separate under the runner account with mode `0600`;
-- loopback `/health` succeeded;
-- Labs readiness remained fail-closed: `enabled=false`, `storageReady=false`, `extractionReady=false`, `interpretationEnabled=false`, `ready=false`.
+The first package deliberately starts before database/API/provider composition:
 
-After #261 merged the permanent bounded `npm run staging:stories-evidence` command, temporary evidence-only PR #262 ran it on Hermes and closed without merge. The retained privacy-safe result is:
+- strict `knowledge-v1` Zod contracts for concepts, sources, claims, article versions and quiz items;
+- article risk/review metadata;
+- exact article-version/claim linkage for quiz items;
+- four unique options + one referenced correct option in single-select v1;
+- deterministic `evaluateKnowledgePublication()` gate;
+- fail-closed rejection for unapproved article/claims, missing or non-allowlisted evidence, missing/unapproved quiz evidence, invalid answer identity and Tier-3 material without human review;
+- backend-specific architecture documentation.
 
-```text
-registered=true profileReady=true authenticatedListReady=true freshAccountIsolated=true unauthenticatedFailClosed=true accountDeleted=true deletedSessionRejected=true ready=true
-```
+This package does **not** add a database migration, public route, model provider, article generation job or publication action. Those follow only after the domain/publication contract passes exact-head CI.
 
-The run created one synthetic account, initialized its Social profile, verified the authenticated empty Stories list and unauthenticated 401 behavior, deleted the account, and verified the deleted session was rejected. No media/provider call, scheduler, persistent fixture or production surface was used. The same exact-head Backend CI run passed lint, formatting, build, production-config validation, staging isolation validation and the full non-PostgreSQL suite (93 test files / 558 tests passed).
+## Phase 18 permanent boundaries
 
-## External prerequisite probes
+- Knowledge content is shared backend-authoritative canonical content, not private fitness sync state.
+- No Knowledge XP, levels, streaks, badges, leaderboards, competitive ranks or punitive mechanics.
+- Canonical articles are generated/reviewed ahead of user consumption; model output alone never publishes.
+- Material claims require reviewed source linkage.
+- Quiz answer keys are version/claim linked and ambiguity fails closed.
+- Tier-3 Labs/medical-adjacent educational content requires human review and remains non-diagnostic/non-prescriptive.
+- Canonical shared article/source/claim/quiz records must not contain private user evidence.
+- Future Coach→Learn selection uses typed findings + allowlisted content mappings.
+- Reading/quiz completion never automatically mutates workouts, nutrition, goals, Labs, recovery or safety.
+- Raw Labs documents/extraction drafts remain outside ordinary Knowledge generation/recommendation context.
 
-Temporary evidence-only PR #258 recorded the Labs prerequisite boundary:
+Focused architecture: [`docs/architecture/knowledge-content-foundation.md`](architecture/knowledge-content-foundation.md).
 
-```text
-env_file=true provider_fields=false activation_flags=false
-```
+## Phase 14 external evidence remains independent
 
-Temporary evidence-only PR #260 recorded the Push prerequisite boundary:
+The existing isolated Hermes staging topology and bounded evidence tooling remain valid. Remaining external prerequisites include:
 
-```text
-env_file=true apns_fields=false fcm_fields=false provider_flags=false master_enabled=false
-```
+1. staging-only HTTPS S3-compatible storage + Gemini material for configured Labs provider evidence;
+2. staging-only APNs and/or FCM material for bounded Push provider evidence;
+3. signed physical-device/native evidence for Push, Steps and Labs;
+4. remaining mobile/device Stories evidence;
+5. deliberate rollout/deployment only when separately warranted.
 
-These probes printed no credential values and made no provider call. They establish that the remaining configured-provider Labs and Push evidence is blocked on staging-only external material rather than missing backend source/runtime plumbing.
+Phase 18 source work does not relax these provider/device/production boundaries.
 
-Detailed privacy-safe evidence: [`docs/evidence/phase14-external-boundaries.md`](evidence/phase14-external-boundaries.md).
+## Next backend execution order
 
-Runbook: [`docs/operations/isolated-staging.md`](operations/isolated-staging.md).
-
-## Remaining Phase 14 gates
-
-1. supply/configure staging-only **HTTPS** S3-compatible private object storage and Gemini material, then require Labs `ready=true` with interpretation disabled and run one synthetic `staging:labs-evidence` pass;
-2. supply/configure staging-only APNs and/or FCM material, keep master push delivery disabled through preflight, then perform bounded provider evidence;
-3. collect physical-device/native-build evidence for Push, Steps and Labs, including real permissions, reads/delivery and UI behavior;
-4. collect remaining mobile/device Stories evidence where applicable;
-5. keep production credentials, production user data, production Compose and production schedulers untouched until deliberate rollout.
-
-No additional ordinary autonomous backend source package is currently identified for Phase 14. Further source changes should be driven by a reproduced defect or a newly reviewed contract.
+1. Validate the P18-A contract/publication package with exact-head Backend CI.
+2. Design P18-A relational ownership/versioning and minimum read API before creating a migration: stable identities, immutable article versions, publication/deprecation semantics, editorial-only fields, published mobile projection and privacy/export classification.
+3. Implement forward-safe schema/repositories/read API with `docs/data-model.md`, `docs/api-reference.md`, privacy inventory and documentation-reference tests updated in the same package.
+4. Only after that boundary is stable, begin P18-B provider-neutral editorial generation/verification orchestration; provider activation remains separate.
+5. Keep existing Phase 14 external evidence work independent and continue only when prerequisites exist.
 
 Reference surfaces:
 
 - detailed baseline: [`docs/project-context.md`](project-context.md);
-- isolated staging: [`docs/operations/isolated-staging.md`](operations/isolated-staging.md);
-- Labs rollout: [`docs/operations/labs-processing-rollout.md`](operations/labs-processing-rollout.md);
-- push rollout: [`docs/operations/push-delivery-rollout.md`](operations/push-delivery-rollout.md);
-- Phase 14 external boundaries: [`docs/evidence/phase14-external-boundaries.md`](evidence/phase14-external-boundaries.md);
+- Knowledge foundation: [`docs/architecture/knowledge-content-foundation.md`](architecture/knowledge-content-foundation.md);
+- API inventory: [`docs/api-reference.md`](api-reference.md);
+- schema inventory: [`docs/data-model.md`](data-model.md);
 - latest handoff: [`docs/handoffs/latest.md`](handoffs/latest.md).
