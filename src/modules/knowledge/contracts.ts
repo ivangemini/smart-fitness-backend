@@ -106,7 +106,16 @@ export const knowledgeSourceSchema = z
     doi: z.string().trim().min(1).max(200).nullable(),
     allowlisted: z.boolean(),
   })
-  .strict();
+  .strict()
+  .superRefine((source, ctx) => {
+    if (source.url === null && source.doi === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Knowledge source must include a URL or DOI.',
+        path: ['url'],
+      });
+    }
+  });
 
 export const knowledgeClaimSchema = z
   .object({
