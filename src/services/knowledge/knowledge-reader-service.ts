@@ -67,11 +67,12 @@ const toArticle = (
     quizItems: candidate.quizItems.map((item) => ({
       id: item.id,
       conceptIds: item.conceptIds,
-      claimIds: item.claimIds,
       questionType: item.questionType,
       question: item.question,
-      options: item.options,
-      correctOptionId: item.correctOptionId,
+      options: item.options.map((option) => ({
+        id: option.id,
+        label: option.label,
+      })),
     })),
   });
 };
@@ -92,7 +93,10 @@ export class KnowledgeReaderService {
     return publishedKnowledgeArticleListSchema.parse({
       articles: candidates
         .map(toSummary)
-        .filter((article): article is PublishedKnowledgeArticleSummary => article !== null),
+        .filter(
+          (article): article is PublishedKnowledgeArticleSummary =>
+            article !== null,
+        ),
     });
   }
 
