@@ -111,6 +111,14 @@ const baseEnvSchema = z.object({
     (value: unknown) => parseCsv(value),
     z.array(z.string().min(1)).default([]),
   ),
+  ADMIN_CONSOLE_ENABLED: z.preprocess(
+    (value: unknown) => parseBoolean(value),
+    z.boolean().default(false),
+  ),
+  ADMIN_USER_EMAILS: z.preprocess(
+    (value: unknown) => parseCsv(value).map((email) => email.toLowerCase()),
+    z.array(z.string().email()).default([]),
+  ),
   FATSECRET_CLIENT_ID: z.string().optional(),
   FATSECRET_CLIENT_SECRET: z.string().optional(),
   FATSECRET_SCOPE: z.string().default('basic'),

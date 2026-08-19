@@ -53,6 +53,20 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Install admin console dependencies
+        working-directory: admin-console
+        run: npm install --no-audit --no-fund
+
+      - name: Typecheck admin console
+        working-directory: admin-console
+        run: npm run typecheck
+
+      - name: Build admin console
+        working-directory: admin-console
+        env:
+          ADMIN_BACKEND_BASE_URL: https://api.peptonio.com
+        run: npm run build
+
       - name: Validate production configuration
         env:
           NODE_ENV: production
