@@ -6,7 +6,6 @@ import {
   knowledgeCategorySchema,
   knowledgeEvidenceStrengthSchema,
   knowledgeLocaleSchema,
-  knowledgeQuizOptionSchema,
   knowledgeRiskTierSchema,
   knowledgeSourceTypeSchema,
 } from './contracts.js';
@@ -32,11 +31,17 @@ export const publishedKnowledgeClaimSchema = z
   })
   .strict();
 
+export const publishedKnowledgeQuizOptionSchema = z
+  .object({
+    id: z.string().trim().min(1).max(16),
+    label: z.string().trim().min(1).max(500),
+  })
+  .strict();
+
 export const publishedKnowledgeQuizItemSchema = z
   .object({
     id: z.string().uuid(),
     conceptIds: z.array(z.string().trim().min(1).max(80)).min(1).max(8),
-    claimIds: z.array(z.string().uuid()).min(1).max(8),
     questionType: z.enum([
       'recall',
       'understanding',
@@ -44,8 +49,7 @@ export const publishedKnowledgeQuizItemSchema = z
       'misconception',
     ]),
     question: z.string().trim().min(1).max(1_000),
-    options: z.array(knowledgeQuizOptionSchema).length(4),
-    correctOptionId: z.string().trim().min(1).max(16),
+    options: z.array(publishedKnowledgeQuizOptionSchema).length(4),
   })
   .strict();
 
