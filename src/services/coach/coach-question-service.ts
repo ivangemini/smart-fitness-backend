@@ -128,9 +128,7 @@ export const createCoachQuestionService = (
         ? buildSafetyRecoveryContext(
             {
               listActiveLimitations: (requestedUserId) =>
-                repositories.userLimitations.listActiveForUser(
-                  requestedUserId,
-                ),
+                repositories.userLimitations.listActiveForUser(requestedUserId),
               listRecentCheckIns: (requestedUserId, since, limit) =>
                 repositories.recoveryCheckIns.listRecentForUser(
                   requestedUserId,
