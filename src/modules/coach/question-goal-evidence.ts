@@ -12,7 +12,7 @@ const DAY_MS = 86_400_000;
 type GoalQuestionReaders = {
   profileAndWeight: Pick<
     NutritionContextRepository,
-    'getFitnessProfile' | 'listWeightHistory'
+    'getFitnessProfile' | 'listWeightHistory',
   >;
   training: Pick<StrengthContextRepository, 'listRecentCompletedSessions'>;
 };
