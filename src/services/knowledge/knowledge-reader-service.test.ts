@@ -88,7 +88,10 @@ describe('KnowledgeReaderService', () => {
     });
 
     const list = await service.list({ locale: 'en' });
-    const detail = await service.getBySlug({ slug: 'protein-basics', locale: 'en' });
+    const detail = await service.getBySlug({
+      slug: 'protein-basics',
+      locale: 'en',
+    });
 
     expect(list.articles).toHaveLength(1);
     expect(detail?.slug).toBe('protein-basics');
@@ -96,6 +99,9 @@ describe('KnowledgeReaderService', () => {
     expect(detail).not.toHaveProperty('reviewState');
     expect(detail).not.toHaveProperty('humanReviewed');
     expect(detail?.claims[0]?.sources[0]).not.toHaveProperty('allowlisted');
+    expect(detail?.quizItems[0]).not.toHaveProperty('correctOptionId');
+    expect(detail?.quizItems[0]).not.toHaveProperty('claimIds');
+    expect(detail?.quizItems[0]?.options[0]).not.toHaveProperty('feedback');
   });
 
   it('fails closed when evidence is not publication-eligible', async () => {
@@ -106,7 +112,9 @@ describe('KnowledgeReaderService', () => {
       getPublishedCandidateBySlug: vi.fn().mockResolvedValue(fixture),
     });
 
-    await expect(service.list({ locale: 'en' })).resolves.toEqual({ articles: [] });
+    await expect(service.list({ locale: 'en' })).resolves.toEqual({
+      articles: [],
+    });
     await expect(
       service.getBySlug({ slug: 'protein-basics', locale: 'en' }),
     ).resolves.toBeNull();
