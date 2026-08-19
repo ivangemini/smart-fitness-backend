@@ -5,11 +5,94 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 const navItems = [
-  { href: '/dashboard', label: 'Dashboard' },
-  { href: '/users', label: 'Users' },
+  { href: '/dashboard', label: 'Overview', icon: 'overview' },
+  { href: '/users', label: 'Users', icon: 'users' },
+  { href: '/content', label: 'Content', icon: 'content' },
+  { href: '/ai', label: 'AI', icon: 'ai' },
+  { href: '/labs', label: 'Labs', icon: 'labs' },
+  { href: '/system', label: 'System', icon: 'system' },
 ] as const;
 
-export function AdminShell({ children }: { children: ReactNode }) {
+type IconName = (typeof navItems)[number]['icon'] | 'logout';
+
+const NavIcon = ({ name }: { name: IconName }) => {
+  if (name === 'users') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M16 20v-1.4a4.6 4.6 0 0 0-4.6-4.6H6.6A4.6 4.6 0 0 0 2 18.6V20" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 20v-1.4a4.6 4.6 0 0 0-3.4-4.44M16.2 3.15a4 4 0 0 1 0 7.7" />
+      </svg>
+    );
+  }
+
+  if (name === 'content') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z" />
+        <path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 11h6" />
+      </svg>
+    );
+  }
+
+  if (name === 'ai') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M12 3l1.2 3.8L17 8l-3.8 1.2L12 13l-1.2-3.8L7 8l3.8-1.2L12 3Z" />
+        <path d="M18.5 13l.7 2.3 2.3.7-2.3.7-.7 2.3-.7-2.3-2.3-.7 2.3-.7.7-2.3Z" />
+        <path d="M6 14l.8 2.5 2.5.8-2.5.8L6 20.5l-.8-2.4-2.5-.8 2.5-.8L6 14Z" />
+      </svg>
+    );
+  }
+
+  if (name === 'labs') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M9 3h6M10 3v6l-5.5 9.2A1.8 1.8 0 0 0 6 21h12a1.8 1.8 0 0 0 1.5-2.8L14 9V3" />
+        <path d="M7.2 15h9.6" />
+      </svg>
+    );
+  }
+
+  if (name === 'system') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <rect height="8" rx="2" width="18" x="3" y="3" />
+        <rect height="8" rx="2" width="18" x="3" y="13" />
+        <path d="M7 7h.01M7 17h.01M11 7h6M11 17h6" />
+      </svg>
+    );
+  }
+
+  if (name === 'logout') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M10 17l5-5-5-5M15 12H3" />
+        <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <rect height="8" rx="2" width="8" x="3" y="3" />
+      <rect height="8" rx="2" width="8" x="13" y="3" />
+      <rect height="8" rx="2" width="8" x="3" y="13" />
+      <rect height="8" rx="2" width="8" x="13" y="13" />
+    </svg>
+  );
+};
+
+const isActive = (pathname: string, href: string): boolean =>
+  pathname === href || pathname.startsWith(`${href}/`);
+
+export function AdminShell({
+  children,
+  environment,
+}: {
+  children: ReactNode;
+  environment: 'Production' | 'Preview' | 'Local';
+}) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -22,27 +105,99 @@ export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark">P</div>
-          <span>Peptonio Admin</span>
+        <div className="sidebar-main">
+          <Link className="brand brand-link" href="/dashboard">
+            <div className="brand-mark" aria-hidden="true">
+              P
+            </div>
+            <div className="brand-copy">
+              <strong>Peptonio</strong>
+              <span>Operations</span>
+            </div>
+          </Link>
+
+          <div
+            className="environment-pill"
+            title={`${environment} admin console`}
+          >
+            <span className="status-dot status-dot-live" />
+            {environment}
+          </div>
+
+          <nav className="nav" aria-label="Admin navigation">
+            <p className="nav-label">Workspace</p>
+            {navItems.map((item) => {
+              const active = isActive(pathname, item.href);
+              return (
+                <Link
+                  aria-current={active ? 'page' : undefined}
+                  className={active ? 'nav-link nav-link-active' : 'nav-link'}
+                  href={item.href}
+                  key={item.href}
+                >
+                  <span className="nav-icon">
+                    <NavIcon name={item.icon} />
+                  </span>
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
         </div>
-        <nav className="nav" aria-label="Admin navigation">
-          {navItems.map((item) => (
+
+        <div className="sidebar-footer">
+          <div className="sidebar-security">
+            <span className="security-dot" />
+            Server-authorized access
+          </div>
+          <button
+            className="nav-link nav-button"
+            onClick={logout}
+            type="button"
+          >
+            <span className="nav-icon">
+              <NavIcon name="logout" />
+            </span>
+            <span>Sign out</span>
+          </button>
+        </div>
+      </aside>
+
+      <div className="mobile-header">
+        <Link className="mobile-brand" href="/dashboard">
+          <span className="brand-mark brand-mark-small">P</span>
+          <span>Peptonio Admin</span>
+        </Link>
+        <span className="mobile-environment">
+          <span className="status-dot status-dot-live" />
+          {environment === 'Production' ? 'Prod' : environment}
+        </span>
+      </div>
+
+      <main className="content">{children}</main>
+
+      <nav className="mobile-nav" aria-label="Mobile admin navigation">
+        {navItems.map((item) => {
+          const active = isActive(pathname, item.href);
+          return (
             <Link
-              aria-current={pathname === item.href ? 'page' : undefined}
+              aria-current={active ? 'page' : undefined}
+              className={
+                active
+                  ? 'mobile-nav-link mobile-nav-link-active'
+                  : 'mobile-nav-link'
+              }
               href={item.href}
               key={item.href}
             >
-              {item.label}
+              <span className="nav-icon">
+                <NavIcon name={item.icon} />
+              </span>
+              <span>{item.label}</span>
             </Link>
-          ))}
-          <div className="nav-spacer" />
-          <button onClick={logout} type="button">
-            Sign out
-          </button>
-        </nav>
-      </aside>
-      <main className="content">{children}</main>
+          );
+        })}
+      </nav>
     </div>
   );
 }

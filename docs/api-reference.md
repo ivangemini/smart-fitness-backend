@@ -49,8 +49,13 @@ Important current exceptions/boundaries:
 - `GET /v1/admin/session`
 - `GET /v1/admin/dashboard`
 - `GET /v1/admin/users`
+- `GET /v1/admin/users/:userId`
+- `GET /v1/admin/content`
+- `GET /v1/admin/ai`
+- `GET /v1/admin/labs`
+- `GET /v1/admin/capabilities`
 
-The admin routes reuse normal access-token authentication, then require `ADMIN_CONSOLE_ENABLED=true` and an exact normalized account email in the server-only `ADMIN_USER_EMAILS` allowlist. The initial contract is read-only and does not expose password hashes, refresh-token hashes, provider credentials, raw Labs documents or other private provider payloads.
+The admin routes reuse normal access-token authentication, then require `ADMIN_CONSOLE_ENABLED=true` and an exact normalized account email in the server-only `ADMIN_USER_EMAILS` allowlist. The current contract is read-only. User detail exposes bounded account/session/device metadata; content and operational surfaces expose privacy-safe aggregates; runtime capabilities expose only selected booleans. The admin API does not expose password hashes, refresh-token hashes, provider credentials, raw Labs documents, user-authored content payloads or other private provider payloads.
 
 ### Food proxy
 

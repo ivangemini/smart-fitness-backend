@@ -1,15 +1,19 @@
 import type { FastifyInstance } from 'fastify';
 
+import type { AppConfig } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import { requireAdmin } from '../../plugins/admin.js';
 import { AdminService } from '../../services/admin/index.js';
-import { adminUsersQuerySchema } from './schemas.js';
+import { adminUserParamsSchema, adminUsersQuerySchema } from './schemas.js';
 
-type RequestWithDb = { db: Database };
+type RequestServerContext = {
+  config: Partial<AppConfig>;
+  db: Database;
+};
 
-const getDb = (server: unknown): Database =>
-  (server as unknown as RequestWithDb).db;
+const getServerContext = (server: unknown): RequestServerContext =>
+  server as unknown as RequestServerContext;
 
 const requireAdminContext = (request: {
   auth?: { user: { id: string; email: string; displayName: string | null } };
@@ -41,11 +45,64 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
   app.get(
     '/v1/admin/dashboard',
     { preHandler: requireAdmin },
-    async (request) => new AdminService(getDb(request.server)).getDashboard(),
+    async (request) =>
+      new AdminService(getServerContext(request.server).db).getDashboard(),
   );
 
   app.get('/v1/admin/users', { preHandler: requireAdmin }, async (request) => {
-    const query = adminUsersQuerySchema.parse(request.query);
-    return new AdminService(getDb(request.server)).listUsers(query);
+    const { limit, offset, query, sort } = adminUsersQuerySchema.parse(
+      request.query,
+    );
+    return new AdminService(getServerContext(request.server).db).listUsers({
+      limit,
+      offset,
+      sort,
+      ...(query === undefined ? {} : { query }),
+    });
   });
+
+  app.get(
+    '/v1/admin/users/:userId',
+    { preHandler: requireAdmin },
+    async (request) => {
+      const { userId } = adminUserParamsSchema.parse(request.params);
+      return new AdminService(getServerContext(request.server).db).getUser(
+        userId,
+      );
+    },
+  );
+
+  app.get('/v1/admin/ai', { preHandler: requireAdmin }, async (request) =>
+    new AdminService(getServerContext(request.server).db).getAiOperations(),
+  );
+
+  app.get('/v1/admin/labs', { preHandler: requireAdmin }, async (request) =>
+    new AdminService(getServerContext(request.server).db).getLabsOperations(),
+  );
+
+  app.get('/v1/admin/content', { preHandler: requireAdmin }, async (request) =>
+    new AdminService(getServerContext(request.server).db).getContentUsage(),
+  );
+
+  app.get(
+    '/v1/admin/capabilities',
+    { preHandler: requireAdmin },
+    async (request) => {
+      const config = getServerContext(request.server).config;
+      return {
+        schemaVersion: 1 as const,
+        generatedAt: new Date().toISOString(),
+        capabilities: {
+          adminConsoleEnabled: config.ADMIN_CONSOLE_ENABLED === true,
+          foodCacheEnabled: config.FOOD_CACHE_ENABLED === true,
+          coachModelEnabled: config.COACH_MODEL_ENABLED === true,
+          labInterpretationEnabled: config.LAB_INTERPRETATION_ENABLED === true,
+          socialModerationEnforced:
+            config.SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED === true,
+          dataExportDeliveryEnabled:
+            config.DATA_ACCESS_EXPORT_DELIVERY_ENABLED === true,
+        },
+      };
+    },
+  );
 };
