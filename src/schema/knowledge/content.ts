@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   integer,
@@ -89,9 +90,7 @@ export const knowledgeArticleVersions = pgTable(
     summary: varchar('summary', { length: 800 }).notNull(),
     bodyMarkdown: text('body_markdown').notNull(),
     reviewState: varchar('review_state', { length: 24 }).notNull(),
-    humanReviewed: varchar('human_reviewed', { length: 5 })
-      .notNull()
-      .default('false'),
+    humanReviewed: boolean('human_reviewed').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),
@@ -120,10 +119,6 @@ export const knowledgeArticleVersions = pgTable(
     check(
       'knowledge_article_versions_review_state_check',
       sql`${table.reviewState} in ('draft', 'review_ready', 'approved', 'rejected')`,
-    ),
-    check(
-      'knowledge_article_versions_human_reviewed_check',
-      sql`${table.humanReviewed} in ('true', 'false')`,
     ),
     check(
       'knowledge_article_versions_published_state_check',
