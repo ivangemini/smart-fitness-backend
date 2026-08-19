@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import process from 'node:process';
 
 const diagnosticTargets = [
   'src/modules/knowledge/editorial-contracts.ts',
