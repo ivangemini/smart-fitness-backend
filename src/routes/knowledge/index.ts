@@ -7,6 +7,7 @@ import {
   publishedKnowledgeArticleListSchema,
   publishedKnowledgeArticleSchema,
 } from '../../modules/knowledge/index.js';
+import { requireAuth } from '../../plugins/auth.js';
 import { KnowledgeReadRepository } from '../../repositories/knowledge-read-repository.js';
 import { KnowledgeReaderService } from '../../services/knowledge/knowledge-reader-service.js';
 
@@ -38,25 +39,33 @@ export const registerKnowledgeRoutes = (app: FastifyInstance): void => {
   const db = (app as FastifyInstance & { db: Database }).db;
   const service = new KnowledgeReaderService(new KnowledgeReadRepository(db));
 
-  app.get('/v1/knowledge/articles', async (request) => {
-    const query = knowledgeListQuerySchema.parse(request.query);
-    return publishedKnowledgeArticleListSchema.parse(await service.list(query));
-  });
+  app.get(
+    '/v1/knowledge/articles',
+    { preHandler: requireAuth },
+    async (request) => {
+      const query = knowledgeListQuerySchema.parse(request.query);
+      return publishedKnowledgeArticleListSchema.parse(await service.list(query));
+    },
+  );
 
-  app.get('/v1/knowledge/articles/:slug', async (request) => {
-    const params = knowledgeArticleParamsSchema.parse(request.params);
-    const query = knowledgeArticleQuerySchema.parse(request.query);
-    const article = await service.getBySlug({
-      slug: params.slug,
-      locale: query.locale,
-    });
-    if (!article) {
-      throw new AppError(
-        404,
-        'KNOWLEDGE_ARTICLE_NOT_FOUND',
-        'Knowledge article not found',
-      );
-    }
-    return publishedKnowledgeArticleSchema.parse(article);
-  });
+  app.get(
+    '/v1/knowledge/articles/:slug',
+    { preHandler: requireAuth },
+    async (request) => {
+      const params = knowledgeArticleParamsSchema.parse(request.params);
+      const query = knowledgeArticleQuerySchema.parse(request.query);
+      const article = await service.getBySlug({
+        slug: params.slug,
+        locale: query.locale,
+      });
+      if (!article) {
+        throw new AppError(
+          404,
+          'KNOWLEDGE_ARTICLE_NOT_FOUND',
+          'Knowledge article not found',
+        );
+      }
+      return publishedKnowledgeArticleSchema.parse(article);
+    },
+  );
 };
