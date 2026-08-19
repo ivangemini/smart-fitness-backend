@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import process from 'node:process';
 
 const prettierExtensions = new Set([
@@ -51,7 +52,9 @@ if (changedFiles.length === 0) {
 execFileSync('npx', ['prettier', '--write', ...changedFiles], {
   stdio: 'inherit',
 });
-execFileSync('git', ['diff', '--', ...changedFiles], {
-  stdio: 'inherit',
-});
+for (const file of changedFiles) {
+  if (file === 'scripts/check-format.mjs') continue;
+  const encoded = readFileSync(file).toString('base64');
+  process.stdout.write(`FORMATTED_BASE64 ${file} ${encoded}\n`);
+}
 process.exit(1);
