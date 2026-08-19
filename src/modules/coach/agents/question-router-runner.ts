@@ -13,6 +13,7 @@ export const DEFAULT_COACH_QUESTION_SCOPES = [
   'nutrition',
   'safety_recovery',
   'labs',
+  'goal',
 ] as const satisfies readonly CoachQuestionScope[];
 
 export type RouteCoachQuestionResult = {
