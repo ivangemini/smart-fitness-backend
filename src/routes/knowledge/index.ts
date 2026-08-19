@@ -5,11 +5,14 @@ import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import {
   knowledgeCategorySchema,
+  knowledgeQuizAnswerInputSchema,
+  knowledgeQuizAnswerResultSchema,
   publishedKnowledgeArticleListSchema,
   publishedKnowledgeArticleSchema,
 } from '../../modules/knowledge/index.js';
 import { requireAuth } from '../../plugins/auth.js';
 import { KnowledgeReadRepository } from '../../repositories/knowledge-read-repository.js';
+import { KnowledgeQuizService } from '../../services/knowledge/knowledge-quiz-service.js';
 import { KnowledgeReaderService } from '../../services/knowledge/knowledge-reader-service.js';
 
 export const knowledgeListQuerySchema = z
@@ -45,9 +48,17 @@ const knowledgeArticleParamsSchema = z
   })
   .strict();
 
+const knowledgeQuizParamsSchema = knowledgeArticleParamsSchema
+  .extend({
+    quizItemId: z.string().uuid(),
+  })
+  .strict();
+
 export const registerKnowledgeRoutes = (app: FastifyInstance): void => {
   const db = (app as FastifyInstance & { db: Database }).db;
-  const service = new KnowledgeReaderService(new KnowledgeReadRepository(db));
+  const reads = new KnowledgeReadRepository(db);
+  const readerService = new KnowledgeReaderService(reads);
+  const quizService = new KnowledgeQuizService(reads);
 
   app.get(
     '/v1/knowledge/articles',
@@ -55,7 +66,7 @@ export const registerKnowledgeRoutes = (app: FastifyInstance): void => {
     async (request) => {
       const query = knowledgeListQuerySchema.parse(request.query);
       return publishedKnowledgeArticleListSchema.parse(
-        await service.list(query),
+        await readerService.list(query),
       );
     },
   );
@@ -66,7 +77,7 @@ export const registerKnowledgeRoutes = (app: FastifyInstance): void => {
     async (request) => {
       const params = knowledgeArticleParamsSchema.parse(request.params);
       const query = knowledgeArticleQuerySchema.parse(request.query);
-      const article = await service.getBySlug({
+      const article = await readerService.getBySlug({
         slug: params.slug,
         locale: query.locale,
       });
@@ -78,6 +89,39 @@ export const registerKnowledgeRoutes = (app: FastifyInstance): void => {
         );
       }
       return publishedKnowledgeArticleSchema.parse(article);
+    },
+  );
+
+  app.post(
+    '/v1/knowledge/articles/:slug/quiz/:quizItemId/evaluate',
+    { preHandler: requireAuth },
+    async (request) => {
+      const params = knowledgeQuizParamsSchema.parse(request.params);
+      const query = knowledgeArticleQuerySchema.parse(request.query);
+      const body = knowledgeQuizAnswerInputSchema.parse(request.body);
+      const evaluation = await quizService.evaluateAnswer({
+        slug: params.slug,
+        locale: query.locale,
+        articleVersionId: body.articleVersionId,
+        quizItemId: params.quizItemId,
+        selectedOptionId: body.selectedOptionId,
+      });
+
+      if (evaluation.status === 'not_found') {
+        throw new AppError(
+          404,
+          'KNOWLEDGE_QUIZ_NOT_FOUND',
+          'Knowledge quiz item not found for this article version',
+        );
+      }
+      if (evaluation.status === 'invalid_option') {
+        throw new AppError(
+          400,
+          'KNOWLEDGE_QUIZ_OPTION_INVALID',
+          'Knowledge quiz option is invalid',
+        );
+      }
+      return knowledgeQuizAnswerResultSchema.parse(evaluation.result);
     },
   );
 };
