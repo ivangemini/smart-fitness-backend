@@ -1,6 +1,6 @@
 import { DEFAULT_COACH_QUESTION_SCOPES } from '../../modules/coach/agents/index.js';
 
-export const COACH_CAPABILITIES_SCHEMA_VERSION = 12 as const;
+export const COACH_CAPABILITIES_SCHEMA_VERSION = 13 as const;
 
 export type CoachCapabilities = {
   schemaVersion: typeof COACH_CAPABILITIES_SCHEMA_VERSION;
