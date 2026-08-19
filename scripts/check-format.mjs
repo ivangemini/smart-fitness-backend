@@ -56,4 +56,13 @@ execFileSync('git', ['diff', '--', ...changedFiles], {
   stdio: 'inherit',
 });
 
+for (const file of [
+  'src/modules/knowledge/quiz-bank.ts',
+  'src/modules/knowledge/quiz-bank.test.ts',
+]) {
+  process.stdout.write(`\n===== FORMATTED ${file} =====\n`);
+  process.stdout.write(read('cat', [file]));
+  process.stdout.write(`\n===== END ${file} =====\n`);
+}
+
 process.exit(1);
