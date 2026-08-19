@@ -1,7 +1,7 @@
 import { getTableName } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
-import { BACKEND_DATA_INVENTORY } from '../src/privacy/backend-data-inventory.js';
+import { BACKEND_DATA_INVENTORY } from '../src/privacy/backend-data-inventory-registry.js';
 import { schema } from '../src/schema/index.js';
 import { EXPECTED_PUBLIC_TABLES } from './helpers/expected-public-tables.js';
 
@@ -34,7 +34,7 @@ describe('backend technical data inventory', () => {
     }
   });
 
-  it('keeps exceptional retention and shared catalogs explicit', () => {
+  it('keeps exceptional retention and service-shared domains explicit', () => {
     const media = BACKEND_DATA_INVENTORY.find(
       (group) => group.id === 'social_media_governance',
     );
@@ -44,12 +44,18 @@ describe('backend technical data inventory', () => {
     const catalogs = BACKEND_DATA_INVENTORY.find(
       (group) => group.id === 'shared_catalogs_and_provider_cache',
     );
+    const knowledge = BACKEND_DATA_INVENTORY.find(
+      (group) => group.id === 'knowledge_canonical_content',
+    );
 
     expect(media?.tables).toContain('social_media_legal_holds');
     expect(media?.exceptionalRetention).toContain('expiry');
     expect(moderation?.ownership).toBe('mixed_policy_controlled');
     expect(catalogs?.ownership).toBe('service_shared');
     expect(catalogs?.deletion).toContain('rather than account deletion');
+    expect(knowledge?.ownership).toBe('service_shared');
+    expect(knowledge?.deletion).toContain('rather than account deletion');
+    expect(knowledge?.tables).toContain('knowledge_article_versions');
   });
 
   it('documents raw-data minimization in high-risk processing groups', () => {
