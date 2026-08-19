@@ -292,44 +292,56 @@ export const getAdminUserDetail = async (
 
   if (!user) return null;
 
-  const [sessionRows, workoutRows, foodRows, coachRows] = await Promise.all([
-    db
-      .select({
-        id: sessions.id,
-        deviceId: sessions.deviceId,
-        deviceName: devices.deviceName,
-        platform: devices.platform,
-        appVersion: devices.appVersion,
-        deviceLastSeenAt: devices.lastSeenAt,
-        createdAt: sessions.createdAt,
-        updatedAt: sessions.updatedAt,
-        expiresAt: sessions.expiresAt,
-        revokedAt: sessions.revokedAt,
-      })
-      .from(sessions)
-      .leftJoin(devices, eq(sessions.deviceId, devices.id))
-      .where(and(eq(sessions.userId, userId), isNull(sessions.deletedAt)))
-      .orderBy(desc(sessions.createdAt))
-      .limit(20),
-    db
-      .select({ value: count() })
-      .from(workoutSessions)
-      .where(
-        and(
-          eq(workoutSessions.userId, userId),
-          isNull(workoutSessions.deletedAt),
-          isNotNull(workoutSessions.endedAt),
+  const [sessionRows, activeSessionRows, workoutRows, foodRows, coachRows] =
+    await Promise.all([
+      db
+        .select({
+          id: sessions.id,
+          deviceId: sessions.deviceId,
+          deviceName: devices.deviceName,
+          platform: devices.platform,
+          appVersion: devices.appVersion,
+          deviceLastSeenAt: devices.lastSeenAt,
+          createdAt: sessions.createdAt,
+          updatedAt: sessions.updatedAt,
+          expiresAt: sessions.expiresAt,
+          revokedAt: sessions.revokedAt,
+        })
+        .from(sessions)
+        .leftJoin(devices, eq(sessions.deviceId, devices.id))
+        .where(and(eq(sessions.userId, userId), isNull(sessions.deletedAt)))
+        .orderBy(desc(sessions.createdAt))
+        .limit(20),
+      db
+        .select({ value: count() })
+        .from(sessions)
+        .where(
+          and(
+            eq(sessions.userId, userId),
+            isNull(sessions.deletedAt),
+            isNull(sessions.revokedAt),
+            gt(sessions.expiresAt, now),
+          ),
         ),
-      ),
-    db
-      .select({ value: count() })
-      .from(foodEntries)
-      .where(and(eq(foodEntries.userId, userId), isNull(foodEntries.deletedAt))),
-    db
-      .select({ value: count() })
-      .from(coachRuns)
-      .where(eq(coachRuns.userId, userId)),
-  ]);
+      db
+        .select({ value: count() })
+        .from(workoutSessions)
+        .where(
+          and(
+            eq(workoutSessions.userId, userId),
+            isNull(workoutSessions.deletedAt),
+            isNotNull(workoutSessions.endedAt),
+          ),
+        ),
+      db
+        .select({ value: count() })
+        .from(foodEntries)
+        .where(and(eq(foodEntries.userId, userId), isNull(foodEntries.deletedAt))),
+      db
+        .select({ value: count() })
+        .from(coachRuns)
+        .where(eq(coachRuns.userId, userId)),
+    ]);
 
   const normalizedSessions: AdminUserSessionSummary[] = sessionRows.map((session) => ({
     ...session,
@@ -342,7 +354,7 @@ export const getAdminUserDetail = async (
 
   return {
     ...user,
-    activeSessions: normalizedSessions.filter((session) => session.status === 'active').length,
+    activeSessions: countValue(activeSessionRows[0]?.value),
     completedWorkouts: countValue(workoutRows[0]?.value),
     foodEntries: countValue(foodRows[0]?.value),
     coachRuns: countValue(coachRows[0]?.value),
