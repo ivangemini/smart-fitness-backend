@@ -135,10 +135,7 @@ export const knowledgeArticleVersionSchema = z
     id: z.string().uuid(),
     articleId: z.string().uuid(),
     locale: knowledgeLocaleSchema,
-    conceptIds: z
-      .array(z.string().trim().min(1).max(80))
-      .min(1)
-      .max(24),
+    conceptIds: z.array(z.string().trim().min(1).max(80)).min(1).max(24),
     version: z.number().int().positive(),
     title: z.string().trim().min(1).max(240),
     summary: z.string().trim().min(1).max(800),
