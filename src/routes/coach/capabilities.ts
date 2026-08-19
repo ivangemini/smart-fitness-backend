@@ -6,7 +6,7 @@ export type CoachCapabilities = {
   schemaVersion: typeof COACH_CAPABILITIES_SCHEMA_VERSION;
   questions: {
     structuredAnswer: boolean;
-    availableScopes: [...typeof DEFAULT_COACH_QUESTION_SCOPES];
+    availableScopes: Array<(typeof DEFAULT_COACH_QUESTION_SCOPES)[number]>;
     readOnly: true;
     automaticApplication: false;
   };
@@ -42,13 +42,14 @@ export type CoachCapabilities = {
 };
 
 export const buildCoachCapabilities = (input: {
-  questionStructuredAnswer: boolean;
   nutritionStructuredStrategyProposal: boolean;
   strengthStructuredStrategyProposal: boolean;
 }): CoachCapabilities => ({
   schemaVersion: COACH_CAPABILITIES_SCHEMA_VERSION,
   questions: {
-    structuredAnswer: input.questionStructuredAnswer,
+    structuredAnswer:
+      input.nutritionStructuredStrategyProposal ||
+      input.strengthStructuredStrategyProposal,
     availableScopes: [...DEFAULT_COACH_QUESTION_SCOPES],
     readOnly: true,
     automaticApplication: false,
