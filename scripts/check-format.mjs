@@ -48,6 +48,22 @@ if (changedFiles.length === 0) {
   process.exit(0);
 }
 
-execFileSync('npx', ['prettier', '--check', ...changedFiles], {
+execFileSync('npx', ['prettier', '--write', ...changedFiles], {
   stdio: 'inherit',
 });
+
+execFileSync('git', ['diff', '--', ...changedFiles], {
+  stdio: 'inherit',
+});
+
+for (const file of [
+  'src/modules/knowledge/editorial-contracts.ts',
+  'src/modules/knowledge/editorial-orchestrator.test.ts',
+  'src/modules/knowledge/editorial-readiness.ts',
+]) {
+  process.stdout.write(`\n===== FORMATTED ${file} =====\n`);
+  process.stdout.write(read('cat', [file]));
+  process.stdout.write(`\n===== END ${file} =====\n`);
+}
+
+process.exit(1);
