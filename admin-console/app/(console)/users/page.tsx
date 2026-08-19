@@ -75,7 +75,8 @@ export default function UsersPage() {
           <p className="eyebrow">Accounts</p>
           <h1>Users</h1>
           <p className="muted">
-            Searchable read-only account directory with bounded activity metadata.
+            Searchable read-only account directory with bounded activity
+            metadata.
           </p>
         </div>
         {page ? <span className="muted">{page.total} matching</span> : null}
