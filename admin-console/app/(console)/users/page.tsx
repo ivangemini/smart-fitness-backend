@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { FormEvent } from 'react';
 import { useEffect, useState } from 'react';
@@ -120,8 +121,12 @@ export default function UsersPage() {
               <tbody>
                 {page.users.map((user) => (
                   <tr key={user.id}>
-                    <td>{user.displayName || '—'}</td>
-                    <td className="strong-cell">{user.email}</td>
+                    <td>
+                      <Link href={`/users/${user.id}`}>{user.displayName || 'View account'}</Link>
+                    </td>
+                    <td className="strong-cell">
+                      <Link href={`/users/${user.id}`}>{user.email}</Link>
+                    </td>
                     <td title={user.id}>{shortId(user.id)}</td>
                     <td>{user.activeSessions}</td>
                     <td>{user.completedWorkouts}</td>
