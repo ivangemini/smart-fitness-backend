@@ -46,7 +46,10 @@ export class KnowledgeReadRepository extends BaseRepository {
     const rows = await this.execute(
       () =>
         this.db
-          .select({ article: knowledgeArticles, version: knowledgeArticleVersions })
+          .select({
+            article: knowledgeArticles,
+            version: knowledgeArticleVersions,
+          })
           .from(knowledgeArticleVersions)
           .innerJoin(
             knowledgeArticles,
@@ -87,7 +90,10 @@ export class KnowledgeReadRepository extends BaseRepository {
     const rows = await this.execute(
       () =>
         this.db
-          .select({ article: knowledgeArticles, version: knowledgeArticleVersions })
+          .select({
+            article: knowledgeArticles,
+            version: knowledgeArticleVersions,
+          })
           .from(knowledgeArticleVersions)
           .innerJoin(
             knowledgeArticles,
@@ -196,10 +202,7 @@ export class KnowledgeReadRepository extends BaseRepository {
       append(conceptIdsByVersion, row.articleVersionId, row.conceptId);
     }
 
-    const claimsByVersion = new Map<
-      string,
-      (typeof claimRows)[number][]
-    >();
+    const claimsByVersion = new Map<string, (typeof claimRows)[number][]>();
     for (const claim of claimRows) {
       append(claimsByVersion, claim.articleVersionId, claim);
     }
