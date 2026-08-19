@@ -12,7 +12,7 @@ const DAY_MS = 86_400_000;
 type GoalQuestionReaders = {
   profileAndWeight: Pick<
     NutritionContextRepository,
-    'getFitnessProfile' | 'listWeightHistory',
+    'getFitnessProfile' | 'listWeightHistory'
   >;
   training: Pick<StrengthContextRepository, 'listRecentCompletedSessions'>;
 };
@@ -50,10 +50,8 @@ const round = (value: number, digits = 3) => {
 const startOfUtcDay = (value: Date) =>
   Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate());
 
-const sessionTimestamp = (session: {
-  startedAt: Date;
-  endedAt: Date | null;
-}) => (session.endedAt ?? session.startedAt).getTime();
+const sessionTimestamp = (session: { startedAt: Date; endedAt: Date | null }) =>
+  (session.endedAt ?? session.startedAt).getTime();
 
 export const buildGoalQuestionEvidence = async (
   readers: GoalQuestionReaders,
