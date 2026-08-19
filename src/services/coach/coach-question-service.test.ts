@@ -28,14 +28,16 @@ class QuestionClient implements StructuredModelClient {
               intent: 'unsupported',
               scopes: [],
               exerciseQuery: null,
-              unsupportedReason: 'labs_context_not_available',
-              rationaleCodes: ['labs_required'],
+              labMarkerId: null,
+              unsupportedReason: 'outside_coach_scope',
+              rationaleCodes: ['outside_supported_scope'],
             }
           : {
               schemaVersion: QUESTION_ROUTER_OUTPUT_SCHEMA_VERSION,
               intent: 'strength_progress',
               scopes: ['strength'],
               exerciseQuery: null,
+              labMarkerId: null,
               unsupportedReason: null,
               rationaleCodes: ['strength_only'],
             },
@@ -113,7 +115,7 @@ describe('createCoachQuestionService', () => {
     expect(client.requests).toHaveLength(2);
     expect(client.requests[0]?.input).toEqual({
       question: 'How has my strength been going?',
-      availableScopes: ['strength', 'nutrition', 'safety_recovery'],
+      availableScopes: ['strength', 'nutrition', 'safety_recovery', 'labs'],
     });
     const answerInput = JSON.stringify(client.requests[1]?.input);
     expect(answerInput).not.toContain('private-user-id');
@@ -130,11 +132,11 @@ describe('createCoachQuestionService', () => {
     });
 
     await expect(
-      service.askQuestion('private-user-id', 'What does my ferritin mean?'),
+      service.askQuestion('private-user-id', 'Tell me something unrelated.'),
     ).resolves.toEqual({
       schemaVersion: 1,
       status: 'unsupported',
-      reason: 'labs_context_not_available',
+      reason: 'outside_coach_scope',
     });
     expect(readUsers).toEqual([]);
     expect(client.requests).toHaveLength(1);
