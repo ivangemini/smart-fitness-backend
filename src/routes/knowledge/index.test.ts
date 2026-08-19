@@ -20,22 +20,19 @@ describe('Knowledge reader query', () => {
     });
   });
 
-  it(
-    'rejects unknown categories, invalid concept ids, oversized search, and unknown keys',
-    () => {
-      expect(() =>
-        knowledgeListQuerySchema.parse({ category: 'medical' }),
-      ).toThrow();
-      expect(() =>
-        knowledgeListQuerySchema.parse({ conceptId: 'RIR Basics' }),
-      ).toThrow();
-      expect(() =>
-        knowledgeListQuerySchema.parse({ query: 'x'.repeat(81) }),
-      ).toThrow();
-      expect(() => knowledgeListQuerySchema.parse({ limit: 201 })).toThrow();
-      expect(() =>
-        knowledgeListQuerySchema.parse({ arbitrary: 'value' }),
-      ).toThrow();
-    },
-  );
+  it('rejects unknown categories, invalid concept ids, oversized search, and unknown keys', () => {
+    expect(() =>
+      knowledgeListQuerySchema.parse({ category: 'medical' }),
+    ).toThrow();
+    expect(() =>
+      knowledgeListQuerySchema.parse({ conceptId: 'RIR Basics' }),
+    ).toThrow();
+    expect(() =>
+      knowledgeListQuerySchema.parse({ query: 'x'.repeat(81) }),
+    ).toThrow();
+    expect(() => knowledgeListQuerySchema.parse({ limit: 201 })).toThrow();
+    expect(() =>
+      knowledgeListQuerySchema.parse({ arbitrary: 'value' }),
+    ).toThrow();
+  });
 });
