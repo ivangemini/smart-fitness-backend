@@ -1,12 +1,13 @@
 import type { Database } from '../../db/client.js';
+import { AppError } from '../../lib/errors.js';
 import {
   DEFAULT_COACH_QUESTION_SCOPES,
   answerCoachQuestion,
   routeCoachQuestion,
   type CoachQuestionAnswerOutput,
   type CoachQuestionIntent,
+  type CoachQuestionRouterOutput,
   type CoachQuestionScope,
-  type CoachQuestionUnsupportedReason,
   type StructuredModelClient,
 } from '../../modules/coach/agents/index.js';
 import { buildNutritionCoachContext } from '../../modules/coach/context/nutrition-context-builder.js';
@@ -19,6 +20,10 @@ import {
 } from '../../repositories/index.js';
 
 export const COACH_QUESTION_RESPONSE_SCHEMA_VERSION = 1 as const;
+
+type CoachQuestionUnsupportedReason = NonNullable<
+  CoachQuestionRouterOutput['unsupportedReason']
+>;
 
 export type CoachQuestionResponse =
   | {
@@ -64,6 +69,13 @@ export const createCoachQuestionService = (
     });
 
     if (routed.route.intent === 'unsupported') {
+      if (!routed.route.unsupportedReason) {
+        throw new AppError(
+          502,
+          'COACH_QUESTION_ROUTER_INVALID_UNSUPPORTED_REASON',
+          'Question router omitted the unsupported reason',
+        );
+      }
       return {
         schemaVersion: COACH_QUESTION_RESPONSE_SCHEMA_VERSION,
         status: 'unsupported',
