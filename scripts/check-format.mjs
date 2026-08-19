@@ -48,6 +48,8 @@ if (changedFiles.length === 0) {
   process.exit(0);
 }
 
-execFileSync('npx', ['prettier', '--check', ...changedFiles], {
+execFileSync('npx', ['prettier', '--write', ...changedFiles], {
   stdio: 'inherit',
 });
+execFileSync('git', ['diff', '--', ...changedFiles], { stdio: 'inherit' });
+process.exit(1);
