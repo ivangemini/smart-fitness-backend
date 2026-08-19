@@ -76,7 +76,9 @@ export const evaluateKnowledgeEditorialReadiness = (input: {
   if (new Set(evidencePack.conceptIds).size !== evidencePack.conceptIds.length) {
     issues.push({ code: 'duplicate_concept' });
   }
-  const draftSectionKinds = new Set(draft.sections.map((section) => section.kind));
+  const draftSectionKinds = new Set(
+    draft.sections.map((section) => section.kind),
+  );
   for (const requiredSection of evidencePack.requiredSections) {
     if (!draftSectionKinds.has(requiredSection)) {
       issues.push({
@@ -86,8 +88,12 @@ export const evaluateKnowledgeEditorialReadiness = (input: {
     }
   }
 
-  const sourceById = new Map(evidencePack.sources.map((source) => [source.id, source]));
-  const excerptSourceIds = new Set(evidencePack.excerpts.map((excerpt) => excerpt.sourceId));
+  const sourceById = new Map(
+    evidencePack.sources.map((source) => [source.id, source]),
+  );
+  const excerptSourceIds = new Set(
+    evidencePack.excerpts.map((excerpt) => excerpt.sourceId),
+  );
   for (const source of evidencePack.sources) {
     if (!source.allowlisted) {
       issues.push({ code: 'source_not_allowlisted', referenceId: source.id });
@@ -133,11 +139,17 @@ export const evaluateKnowledgeEditorialReadiness = (input: {
   for (const claim of draft.claims) {
     const verifications = verificationsByClaim.get(claim.id) ?? [];
     if (verifications.length === 0) {
-      issues.push({ code: 'claim_verification_missing', referenceId: claim.id });
+      issues.push({
+        code: 'claim_verification_missing',
+        referenceId: claim.id,
+      });
       continue;
     }
     if (verifications.length > 1) {
-      issues.push({ code: 'claim_verification_duplicate', referenceId: claim.id });
+      issues.push({
+        code: 'claim_verification_duplicate',
+        referenceId: claim.id,
+      });
       continue;
     }
     const verification = verifications[0]!;
@@ -193,11 +205,17 @@ export const evaluateKnowledgeEditorialReadiness = (input: {
   for (const item of quizDraft.items) {
     const validations = validationsByQuiz.get(item.id) ?? [];
     if (validations.length === 0) {
-      issues.push({ code: 'quiz_validation_missing', referenceId: item.id });
+      issues.push({
+        code: 'quiz_validation_missing',
+        referenceId: item.id,
+      });
       continue;
     }
     if (validations.length > 1) {
-      issues.push({ code: 'quiz_validation_duplicate', referenceId: item.id });
+      issues.push({
+        code: 'quiz_validation_duplicate',
+        referenceId: item.id,
+      });
       continue;
     }
     const validation = validations[0]!;
