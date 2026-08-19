@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 export const KNOWLEDGE_SCHEMA_VERSION = 'knowledge-v1' as const;
 
+export const knowledgeLocaleSchema = z.enum(['en', 'ru']);
+
 export const knowledgeCategorySchema = z.enum([
   'training',
   'nutrition',
@@ -38,13 +40,56 @@ export const knowledgeEvidenceStrengthSchema = z.enum([
   'strong',
 ]);
 
+export const knowledgeSourceTypeSchema = z.enum([
+  'systematic_review',
+  'meta_analysis',
+  'position_statement',
+  'guideline',
+  'randomized_trial',
+  'observational_study',
+  'narrative_review',
+  'other',
+]);
+
+const uniqueStringArray = (
+  values: readonly string[],
+  ctx: z.RefinementCtx,
+  path: (string | number)[],
+  message: string,
+) => {
+  if (new Set(values).size !== values.length) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message,
+      path,
+    });
+  }
+};
+
 export const knowledgeConceptSchema = z
   .object({
     schemaVersion: z.literal(KNOWLEDGE_SCHEMA_VERSION),
     id: z.string().trim().min(1).max(80).regex(/^[a-z0-9_]+$/),
     category: knowledgeCategorySchema,
-    title: z.string().trim().min(1).max(160),
-    description: z.string().trim().min(1).max(600),
+    editorialLabel: z.string().trim().min(1).max(160),
+  })
+  .strict();
+
+export const knowledgeArticleSchema = z
+  .object({
+    schemaVersion: z.literal(KNOWLEDGE_SCHEMA_VERSION),
+    id: z.string().uuid(),
+    slug: z
+      .string()
+      .trim()
+      .min(1)
+      .max(120)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    primaryConceptId: z.string().trim().min(1).max(80),
+    category: knowledgeCategorySchema,
+    format: knowledgeArticleFormatSchema,
+    riskTier: knowledgeRiskTierSchema,
+    createdAt: z.string().datetime(),
   })
   .strict();
 
@@ -52,6 +97,7 @@ export const knowledgeSourceSchema = z
   .object({
     schemaVersion: z.literal(KNOWLEDGE_SCHEMA_VERSION),
     id: z.string().uuid(),
+    sourceType: knowledgeSourceTypeSchema,
     title: z.string().trim().min(1).max(500),
     publisher: z.string().trim().min(1).max(240),
     publishedAt: z.string().datetime().nullable(),
@@ -72,27 +118,41 @@ export const knowledgeClaimSchema = z
     sourceIds: z.array(z.string().uuid()).min(1).max(24),
     humanReviewed: z.boolean(),
   })
-  .strict();
+  .strict()
+  .superRefine((claim, ctx) => {
+    uniqueStringArray(
+      claim.sourceIds,
+      ctx,
+      ['sourceIds'],
+      'Claim source ids must be unique.',
+    );
+  });
 
 export const knowledgeArticleVersionSchema = z
   .object({
     schemaVersion: z.literal(KNOWLEDGE_SCHEMA_VERSION),
     id: z.string().uuid(),
     articleId: z.string().uuid(),
+    locale: knowledgeLocaleSchema,
     conceptIds: z.array(z.string().trim().min(1).max(80)).min(1).max(24),
     version: z.number().int().positive(),
     title: z.string().trim().min(1).max(240),
     summary: z.string().trim().min(1).max(800),
     bodyMarkdown: z.string().trim().min(1).max(80_000),
-    category: knowledgeCategorySchema,
-    format: knowledgeArticleFormatSchema,
-    riskTier: knowledgeRiskTierSchema,
     reviewState: knowledgeReviewStateSchema,
     humanReviewed: z.boolean(),
     createdAt: z.string().datetime(),
     publishedAt: z.string().datetime().nullable(),
   })
-  .strict();
+  .strict()
+  .superRefine((version, ctx) => {
+    uniqueStringArray(
+      version.conceptIds,
+      ctx,
+      ['conceptIds'],
+      'Article concept ids must be unique.',
+    );
+  });
 
 export const knowledgeQuizOptionSchema = z
   .object({
@@ -109,7 +169,12 @@ export const knowledgeQuizItemSchema = z
     articleVersionId: z.string().uuid(),
     conceptIds: z.array(z.string().trim().min(1).max(80)).min(1).max(8),
     claimIds: z.array(z.string().uuid()).min(1).max(8),
-    questionType: z.enum(['recall', 'understanding', 'application', 'misconception']),
+    questionType: z.enum([
+      'recall',
+      'understanding',
+      'application',
+      'misconception',
+    ]),
     question: z.string().trim().min(1).max(1_000),
     options: z.array(knowledgeQuizOptionSchema).length(4),
     correctOptionId: z.string().trim().min(1).max(16),
@@ -119,13 +184,24 @@ export const knowledgeQuizItemSchema = z
   .strict()
   .superRefine((item, ctx) => {
     const optionIds = item.options.map((option) => option.id);
-    if (new Set(optionIds).size !== optionIds.length) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Quiz option ids must be unique.',
-        path: ['options'],
-      });
-    }
+    uniqueStringArray(
+      optionIds,
+      ctx,
+      ['options'],
+      'Quiz option ids must be unique.',
+    );
+    uniqueStringArray(
+      item.conceptIds,
+      ctx,
+      ['conceptIds'],
+      'Quiz concept ids must be unique.',
+    );
+    uniqueStringArray(
+      item.claimIds,
+      ctx,
+      ['claimIds'],
+      'Quiz claim ids must be unique.',
+    );
     if (!optionIds.includes(item.correctOptionId)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -136,7 +212,10 @@ export const knowledgeQuizItemSchema = z
   });
 
 export type KnowledgeConcept = z.infer<typeof knowledgeConceptSchema>;
+export type KnowledgeArticle = z.infer<typeof knowledgeArticleSchema>;
 export type KnowledgeSource = z.infer<typeof knowledgeSourceSchema>;
 export type KnowledgeClaim = z.infer<typeof knowledgeClaimSchema>;
-export type KnowledgeArticleVersion = z.infer<typeof knowledgeArticleVersionSchema>;
+export type KnowledgeArticleVersion = z.infer<
+  typeof knowledgeArticleVersionSchema
+>;
 export type KnowledgeQuizItem = z.infer<typeof knowledgeQuizItemSchema>;
