@@ -11,6 +11,7 @@ Important current exceptions/boundaries:
 - food proxy routes remain under `/foods/*`; they are not silently renamed to `/v1/*`;
 - most account-owned `/v1/*` routes require authenticated ownership; inspect the handler for the exact guard;
 - `/v1/admin/*` routes require normal authentication plus the fail-closed admin console switch and server-side operator allowlist; the current admin slice is read-only;
+- Knowledge reader routes require normal authentication but read only service-shared canonical content; they do not read account fitness, nutrition, Labs, Coach or learning state. Only publication-eligible localized projections are returned, and editorial flags plus quiz answer keys/feedback remain backend-only;
 - data-access export preparation routes are only registered when an explicit runtime option is supplied; delivery routes are additionally gated by `DATA_ACCESS_EXPORT_DELIVERY_ENABLED` and a runtime implementation;
 - Labs/provider-backed and managed-media capabilities may be registered but fail closed when their provider/runtime dependency is unavailable;
 - Coach question answering is authenticated, read-only, provider-backed, and fail-closed when the structured model client is unavailable;
@@ -58,6 +59,13 @@ The admin routes reuse normal access-token authentication, then require `ADMIN_C
 - `POST /foods/barcode/:barcode/custom`
 - `GET /foods/barcode/:barcode`
 - `GET /foods/:id`
+
+### Knowledge / Learning
+
+- `GET /v1/knowledge/articles`
+- `GET /v1/knowledge/articles/:slug`
+
+These routes are authenticated but user-independent. They expose only the latest publication-eligible localized canonical article projection. Draft/review state, human-review flags, source allowlist state, quiz claim links, correct answer keys and per-option feedback remain backend-only.
 
 ### Revisioned synchronization
 
