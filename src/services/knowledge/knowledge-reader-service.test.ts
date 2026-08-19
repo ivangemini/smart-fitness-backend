@@ -1,0 +1,114 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  KNOWLEDGE_SCHEMA_VERSION,
+  type KnowledgePublicationCandidate,
+} from '../../modules/knowledge/index.js';
+import { KnowledgeReaderService } from './knowledge-reader-service.js';
+
+const candidate = (): KnowledgePublicationCandidate => ({
+  article: {
+    schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
+    id: '11111111-1111-4111-8111-111111111111',
+    slug: 'protein-basics',
+    primaryConceptId: 'protein_basics',
+    category: 'nutrition',
+    format: 'quick_lesson',
+    riskTier: 'tier_1',
+    createdAt: '2026-08-19T10:00:00.000Z',
+  },
+  version: {
+    schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
+    id: '22222222-2222-4222-8222-222222222222',
+    articleId: '11111111-1111-4111-8111-111111111111',
+    locale: 'en',
+    conceptIds: ['protein_basics'],
+    version: 1,
+    title: 'Protein basics',
+    summary: 'A concise introduction to dietary protein.',
+    bodyMarkdown: '## Protein\n\nProtein supplies amino acids.',
+    reviewState: 'approved',
+    humanReviewed: false,
+    createdAt: '2026-08-19T10:00:00.000Z',
+    publishedAt: '2026-08-19T11:00:00.000Z',
+  },
+  claims: [
+    {
+      schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
+      id: '33333333-3333-4333-8333-333333333333',
+      articleVersionId: '22222222-2222-4222-8222-222222222222',
+      text: 'Protein supplies amino acids.',
+      evidenceStrength: 'strong',
+      reviewState: 'approved',
+      sourceIds: ['44444444-4444-4444-8444-444444444444'],
+      humanReviewed: false,
+    },
+  ],
+  sources: [
+    {
+      schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
+      id: '44444444-4444-4444-8444-444444444444',
+      sourceType: 'systematic_review',
+      title: 'Protein review',
+      publisher: 'Example Journal',
+      publishedAt: '2025-01-01T00:00:00.000Z',
+      url: 'https://example.com/protein-review',
+      doi: null,
+      allowlisted: true,
+    },
+  ],
+  quizItems: [
+    {
+      schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
+      id: '55555555-5555-4555-8555-555555555555',
+      articleVersionId: '22222222-2222-4222-8222-222222222222',
+      conceptIds: ['protein_basics'],
+      claimIds: ['33333333-3333-4333-8333-333333333333'],
+      questionType: 'recall',
+      question: 'What does dietary protein supply?',
+      options: [
+        { id: 'a', label: 'Amino acids', feedback: 'Correct.' },
+        { id: 'b', label: 'Only glucose', feedback: 'Not correct.' },
+        { id: 'c', label: 'Only minerals', feedback: 'Not correct.' },
+        { id: 'd', label: 'Only water', feedback: 'Not correct.' },
+      ],
+      correctOptionId: 'a',
+      reviewState: 'approved',
+      humanReviewed: false,
+    },
+  ],
+});
+
+describe('KnowledgeReaderService', () => {
+  it('returns only the published projection for an eligible article', async () => {
+    const fixture = candidate();
+    const service = new KnowledgeReaderService({
+      listPublishedCandidates: vi.fn().mockResolvedValue([fixture]),
+      getPublishedCandidateBySlug: vi.fn().mockResolvedValue(fixture),
+    });
+
+    const list = await service.list({ locale: 'en' });
+    const detail = await service.getBySlug({ slug: 'protein-basics', locale: 'en' });
+
+    expect(list.articles).toHaveLength(1);
+    expect(detail?.slug).toBe('protein-basics');
+    expect(detail?.claims[0]?.sources[0]?.title).toBe('Protein review');
+    expect(detail).not.toHaveProperty('reviewState');
+    expect(detail).not.toHaveProperty('humanReviewed');
+    expect(detail?.claims[0]?.sources[0]).not.toHaveProperty('allowlisted');
+  });
+
+  it('fails closed when evidence is not publication-eligible', async () => {
+    const fixture = candidate();
+    fixture.sources[0] = { ...fixture.sources[0]!, allowlisted: false };
+    const service = new KnowledgeReaderService({
+      listPublishedCandidates: vi.fn().mockResolvedValue([fixture]),
+      getPublishedCandidateBySlug: vi.fn().mockResolvedValue(fixture),
+    });
+
+    await expect(service.list({ locale: 'en' })).resolves.toEqual({ articles: [] });
+    await expect(
+      service.getBySlug({ slug: 'protein-basics', locale: 'en' }),
+    ).resolves.toBeNull();
+  });
+});
