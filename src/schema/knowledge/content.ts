@@ -26,10 +26,7 @@ export const knowledgeConcepts = pgTable(
       .defaultNow(),
   },
   (table) => [
-    check(
-      'knowledge_concepts_id_check',
-      sql`${table.id} ~ '^[a-z0-9_]+$'`,
-    ),
+    check('knowledge_concepts_id_check', sql`${table.id} ~ '^[a-z0-9_]+$'`),
     check(
       'knowledge_concepts_category_check',
       sql`${table.category} in ('training', 'nutrition', 'physiology', 'recovery', 'body_composition', 'labs')`,
