@@ -9,6 +9,12 @@ import {
 } from '../../modules/knowledge/index.js';
 import type { KnowledgeReadRepository } from '../../repositories/knowledge-read-repository.js';
 
+const KNOWLEDGE_READER_SCAN_LIMIT = 500;
+const KNOWLEDGE_READER_DEFAULT_LIMIT = 100;
+const KNOWLEDGE_READER_MAX_LIMIT = 200;
+
+type KnowledgeCategory = KnowledgePublicationCandidate['article']['category'];
+
 const toSummary = (
   candidate: KnowledgePublicationCandidate,
 ): PublishedKnowledgeArticleSummary | null => {
@@ -77,6 +83,26 @@ const toArticle = (
   });
 };
 
+const matchesLibraryFilters = (
+  article: PublishedKnowledgeArticleSummary,
+  filters: {
+    category?: KnowledgeCategory;
+    conceptId?: string;
+    query?: string;
+  },
+): boolean => {
+  if (filters.category && article.category !== filters.category) return false;
+  if (filters.conceptId && !article.conceptIds.includes(filters.conceptId)) {
+    return false;
+  }
+  const normalizedQuery = filters.query?.trim().toLowerCase();
+  if (!normalizedQuery) return true;
+
+  return [article.title, article.summary, article.slug].some((value) =>
+    value.toLowerCase().includes(normalizedQuery),
+  );
+};
+
 export class KnowledgeReaderService {
   constructor(
     private readonly reads: Pick<
@@ -87,16 +113,29 @@ export class KnowledgeReaderService {
 
   async list(input: {
     locale: 'en' | 'ru';
+    category?: KnowledgeCategory;
+    conceptId?: string;
+    query?: string;
     limit?: number;
   }): Promise<{ articles: PublishedKnowledgeArticleSummary[] }> {
-    const candidates = await this.reads.listPublishedCandidates(input);
+    const candidates = await this.reads.listPublishedCandidates({
+      locale: input.locale,
+      limit: KNOWLEDGE_READER_SCAN_LIMIT,
+    });
+    const limit = Math.min(
+      Math.max(input.limit ?? KNOWLEDGE_READER_DEFAULT_LIMIT, 1),
+      KNOWLEDGE_READER_MAX_LIMIT,
+    );
+
     return publishedKnowledgeArticleListSchema.parse({
       articles: candidates
         .map(toSummary)
         .filter(
           (article): article is PublishedKnowledgeArticleSummary =>
             article !== null,
-        ),
+        )
+        .filter((article) => matchesLibraryFilters(article, input))
+        .slice(0, limit),
     });
   }
 
