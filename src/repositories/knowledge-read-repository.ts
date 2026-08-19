@@ -83,6 +83,40 @@ export class KnowledgeReadRepository extends BaseRepository {
     return this.loadCandidates(selected);
   }
 
+  async getPublishedCandidateByVersion(input: {
+    slug: string;
+    locale: 'en' | 'ru';
+    articleVersionId: string;
+  }): Promise<KnowledgePublicationCandidate | null> {
+    const rows = await this.execute(
+      () =>
+        this.db
+          .select({
+            article: knowledgeArticles,
+            version: knowledgeArticleVersions,
+          })
+          .from(knowledgeArticleVersions)
+          .innerJoin(
+            knowledgeArticles,
+            eq(knowledgeArticles.id, knowledgeArticleVersions.articleId),
+          )
+          .where(
+            and(
+              eq(knowledgeArticles.slug, input.slug),
+              eq(knowledgeArticleVersions.id, input.articleVersionId),
+              eq(knowledgeArticleVersions.locale, input.locale),
+              eq(knowledgeArticleVersions.reviewState, 'approved'),
+              isNotNull(knowledgeArticleVersions.publishedAt),
+            ),
+          )
+          .limit(1),
+      'Failed to load exact published Knowledge version',
+    );
+
+    const candidates = await this.loadCandidates(rows);
+    return candidates[0] ?? null;
+  }
+
   async getPublishedCandidateBySlug(input: {
     slug: string;
     locale: 'en' | 'ru';
