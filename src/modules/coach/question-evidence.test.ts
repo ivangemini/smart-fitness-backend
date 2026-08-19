@@ -12,7 +12,11 @@ const strengthContext: StrengthCoachContext = {
   userId: 'private-user-id',
   requestedSessionId: null,
   primarySessionId: 'private-session-id',
-  latestWeight: { value: 72, unit: 'kg', measuredAt: '2026-08-18T08:00:00.000Z' },
+  latestWeight: {
+    value: 72,
+    unit: 'kg',
+    measuredAt: '2026-08-18T08:00:00.000Z',
+  },
   history: {
     requestedLimit: 8,
     sessionCount: 1,
@@ -103,10 +107,22 @@ const nutritionContext: NutritionCoachContext = {
     fiber: 30,
     waterMl: 2500,
   },
-  latestWeight: { value: 72, unit: 'kg', measuredAt: '2026-08-18T08:00:00.000Z' },
+  latestWeight: {
+    value: 72,
+    unit: 'kg',
+    measuredAt: '2026-08-18T08:00:00.000Z',
+  },
   weightHistory: [
-    { value: 71, unit: 'kg', measuredAt: '2026-08-05T08:00:00.000Z' },
-    { value: 72, unit: 'kg', measuredAt: '2026-08-18T08:00:00.000Z' },
+    {
+      value: 71,
+      unit: 'kg',
+      measuredAt: '2026-08-05T08:00:00.000Z',
+    },
+    {
+      value: 72,
+      unit: 'kg',
+      measuredAt: '2026-08-18T08:00:00.000Z',
+    },
   ],
   entries: [
     {
@@ -174,7 +190,9 @@ const safetyContext: SafetyRecoveryContext = {
   ],
 };
 
-const route = (patch: Partial<CoachQuestionRouterOutput> = {}): CoachQuestionRouterOutput => ({
+const route = (
+  patch: Partial<CoachQuestionRouterOutput> = {},
+): CoachQuestionRouterOutput => ({
   schemaVersion: 'coach-question-router-v1',
   intent: 'strength_progress',
   scopes: ['strength'],
@@ -186,7 +204,10 @@ const route = (patch: Partial<CoachQuestionRouterOutput> = {}): CoachQuestionRou
 
 describe('buildCoachQuestionEvidence', () => {
   it('filters named strength questions before producing model-visible evidence', () => {
-    const evidence = buildCoachQuestionEvidence({ route: route(), strengthContext });
+    const evidence = buildCoachQuestionEvidence({
+      route: route(),
+      strengthContext,
+    });
 
     expect(evidence.strength?.exerciseResolution).toEqual({
       query: 'Bench Press',
@@ -283,7 +304,10 @@ describe('buildCoachQuestionEvidence', () => {
       movementPatterns: ['horizontal_push'],
       onsetDate: '2026-08-10',
     });
-    expect(evidence.safetyRecovery?.recentCheckIns[0]).toMatchObject({ readiness: 3, fatigue: 4 });
+    expect(evidence.safetyRecovery?.recentCheckIns[0]).toMatchObject({
+      readiness: 3,
+      fatigue: 4,
+    });
     const serialized = JSON.stringify(evidence);
     expect(serialized).not.toContain('private-limitation-id');
     expect(serialized).not.toContain('private-checkin-id');
