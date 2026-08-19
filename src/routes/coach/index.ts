@@ -19,6 +19,7 @@ import {
   createStrengthStrategyConfirmationService,
 } from '../../services/coach/index.js';
 import { buildCoachCapabilities } from './capabilities.js';
+import { registerCoachQuestionRoutes } from './questions.js';
 import {
   coachRunHistoryQuerySchema,
   coachRunParamsSchema,
@@ -47,6 +48,8 @@ export const registerCoachRoutes = (
   app: FastifyInstance,
   options: RegisterCoachRoutesOptions = {},
 ): void => {
+  registerCoachQuestionRoutes(app, options);
+
   app.get('/v1/coach/capabilities', { preHandler: requireAuth }, async (request) => {
     if (!request.auth) {
       throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid access token');
