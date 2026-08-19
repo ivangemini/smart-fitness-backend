@@ -1,4 +1,10 @@
 export {
+  createCoachQuestionService,
+  COACH_QUESTION_RESPONSE_SCHEMA_VERSION,
+  type CoachQuestionResponse,
+  type CoachQuestionService,
+} from './coach-question-service.js';
+export {
   createCoachRunTrustService,
   type CoachRunTrustEnvelope,
   type CoachRunTrustService,
