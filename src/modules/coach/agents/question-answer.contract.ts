@@ -5,13 +5,13 @@ import { coachQuestionScopeSchema } from './question-router.contract.js';
 export const QUESTION_ANSWER_OUTPUT_SCHEMA_VERSION =
   'coach-question-answer-v2' as const;
 export const QUESTION_ANSWER_PROMPT_VERSION =
-  'coach-question-answer-prompt-v2' as const;
+  'coach-question-answer-prompt-v3' as const;
 
 export const coachQuestionAnswerOutputSchema = z
   .object({
     schemaVersion: z.literal(QUESTION_ANSWER_OUTPUT_SCHEMA_VERSION),
     answer: z.string().trim().min(1).max(1_200),
-    evidenceScopes: z.array(coachQuestionScopeSchema).min(1).max(4),
+    evidenceScopes: z.array(coachQuestionScopeSchema).min(1).max(5),
     evidenceSummary: z.array(z.string().trim().min(1).max(240)).min(1).max(6),
     caveatCodes: z
       .array(
