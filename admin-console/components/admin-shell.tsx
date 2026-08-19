@@ -8,8 +8,10 @@ const navItems = [
   { href: '/dashboard', label: 'Overview', icon: 'overview' },
   { href: '/users', label: 'Users', icon: 'users' },
   { href: '/content', label: 'Content', icon: 'content' },
+  { href: '/knowledge', label: 'Knowledge', icon: 'knowledge' },
   { href: '/ai', label: 'AI', icon: 'ai' },
   { href: '/labs', label: 'Labs', icon: 'labs' },
+  { href: '/privacy', label: 'Privacy', icon: 'privacy' },
   { href: '/system', label: 'System', icon: 'system' },
 ] as const;
 
@@ -35,6 +37,15 @@ const NavIcon = ({ name }: { name: IconName }) => {
     );
   }
 
+  if (name === 'knowledge') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M4 5a3 3 0 0 1 3-3h5v18H7a3 3 0 0 0-3 2V5Z" />
+        <path d="M20 5a3 3 0 0 0-3-3h-5v18h5a3 3 0 0 1 3 2V5Z" />
+      </svg>
+    );
+  }
+
   if (name === 'ai') {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -50,6 +61,15 @@ const NavIcon = ({ name }: { name: IconName }) => {
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <path d="M9 3h6M10 3v6l-5.5 9.2A1.8 1.8 0 0 0 6 21h12a1.8 1.8 0 0 0 1.5-2.8L14 9V3" />
         <path d="M7.2 15h9.6" />
+      </svg>
+    );
+  }
+
+  if (name === 'privacy') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M12 3 4.5 6v5.2c0 4.8 3 8.1 7.5 9.8 4.5-1.7 7.5-5 7.5-9.8V6L12 3Z" />
+        <path d="m9 12 2 2 4-4" />
       </svg>
     );
   }

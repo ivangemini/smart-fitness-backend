@@ -130,3 +130,70 @@ export type AdminContentUsage = {
     kindCounts: AdminCountByKey[];
   };
 };
+
+export type AdminKnowledgeOperations = {
+  schemaVersion: 1;
+  generatedAt: string;
+  concepts: {
+    total: number;
+    categoryCounts: AdminCountByKey[];
+  };
+  articles: {
+    total: number;
+    categoryCounts: AdminCountByKey[];
+    formatCounts: AdminCountByKey[];
+    riskTierCounts: AdminCountByKey[];
+  };
+  versions: {
+    total: number;
+    published: number;
+    approvedUnpublished: number;
+    latestCreatedAt: string | null;
+    localeCounts: AdminCountByKey[];
+    reviewStateCounts: AdminCountByKey[];
+    tier3PublishedWithoutHumanReview: number;
+  };
+  sources: {
+    total: number;
+    allowlisted: number;
+    sourceTypeCounts: AdminCountByKey[];
+  };
+  claims: {
+    total: number;
+    reviewStateCounts: AdminCountByKey[];
+    evidenceStrengthCounts: AdminCountByKey[];
+  };
+  quizItems: {
+    total: number;
+    reviewStateCounts: AdminCountByKey[];
+    questionTypeCounts: AdminCountByKey[];
+  };
+};
+
+export type AdminPrivacyOperations = {
+  schemaVersion: 1;
+  generatedAt: string;
+  exportRequests: {
+    total: number;
+    last7Days: number;
+    latestCreatedAt: string | null;
+  };
+  exportArtifacts: {
+    total: number;
+    stateCounts: AdminCountByKey[];
+    failureCodeCounts: AdminCountByKey[];
+  };
+  activeDownloadGrants: number;
+  cleanup: {
+    statusCounts: AdminCountByKey[];
+    overdue: number;
+  };
+  deletionReceipts: {
+    total: number;
+    createdLast7Days: number;
+    completedLast7Days: number;
+    latestCreatedAt: string | null;
+    statusCounts: AdminCountByKey[];
+    blockerCodeCounts: AdminCountByKey[];
+  };
+};

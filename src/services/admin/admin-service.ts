@@ -1,6 +1,10 @@
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import {
+  getAdminKnowledgeOperationsSnapshot,
+  type AdminKnowledgeOperationsSnapshot,
+} from '../../repositories/admin-knowledge.js';
+import {
   getAdminAiOperationsSnapshot,
   getAdminContentUsageSnapshot,
   getAdminLabsOperationsSnapshot,
@@ -8,6 +12,10 @@ import {
   type AdminContentUsageSnapshot,
   type AdminLabsOperationsSnapshot,
 } from '../../repositories/admin-operations.js';
+import {
+  getAdminPrivacyOperationsSnapshot,
+  type AdminPrivacyOperationsSnapshot,
+} from '../../repositories/admin-privacy.js';
 import {
   getAdminActivityTrend,
   type AdminActivityTrendDay,
@@ -51,6 +59,17 @@ export type AdminLabsOperationsResponse = AdminLabsOperationsSnapshot & {
 };
 
 export type AdminContentUsageResponse = AdminContentUsageSnapshot & {
+  generatedAt: string;
+  schemaVersion: 1;
+};
+
+export type AdminKnowledgeOperationsResponse =
+  AdminKnowledgeOperationsSnapshot & {
+    generatedAt: string;
+    schemaVersion: 1;
+  };
+
+export type AdminPrivacyOperationsResponse = AdminPrivacyOperationsSnapshot & {
   generatedAt: string;
   schemaVersion: 1;
 };
@@ -128,6 +147,28 @@ export class AdminService {
 
   async getContentUsage(now = new Date()): Promise<AdminContentUsageResponse> {
     const snapshot = await getAdminContentUsageSnapshot(this.db);
+    return {
+      schemaVersion: 1,
+      generatedAt: now.toISOString(),
+      ...snapshot,
+    };
+  }
+
+  async getKnowledgeOperations(
+    now = new Date(),
+  ): Promise<AdminKnowledgeOperationsResponse> {
+    const snapshot = await getAdminKnowledgeOperationsSnapshot(this.db);
+    return {
+      schemaVersion: 1,
+      generatedAt: now.toISOString(),
+      ...snapshot,
+    };
+  }
+
+  async getPrivacyOperations(
+    now = new Date(),
+  ): Promise<AdminPrivacyOperationsResponse> {
+    const snapshot = await getAdminPrivacyOperationsSnapshot(this.db, now);
     return {
       schemaVersion: 1,
       generatedAt: now.toISOString(),

@@ -1,0 +1,22 @@
+@media (max-width: 860px) {
+  .content {
+    padding-bottom: calc(150px + env(safe-area-inset-bottom));
+  }
+
+  .mobile-nav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .mobile-nav-link {
+    min-width: 0;
+    padding-inline: 4px;
+  }
+
+  .mobile-nav-link > span:last-child {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
