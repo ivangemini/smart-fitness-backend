@@ -24,9 +24,7 @@ class AnswerClient implements StructuredModelClient {
         answer:
           'Your recorded strength evidence is limited, so I would not call this a confirmed plateau yet.',
         evidenceScopes: this.scopes,
-        evidenceSummary: [
-          'One bounded strength-history slice was available.',
-        ],
+        evidenceSummary: ['One bounded strength-history slice was available.'],
         caveatCodes: ['limited_history'],
         dataQuality: 'limited',
         confidence: 0.55,
