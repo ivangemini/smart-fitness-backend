@@ -32,3 +32,32 @@ export type AdminUsersPage = {
   query: string | null;
   users: AdminUserSummary[];
 };
+
+export type AdminUserSession = {
+  id: string;
+  deviceId: string;
+  deviceName: string | null;
+  platform: string | null;
+  appVersion: string | null;
+  deviceLastSeenAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+  status: 'active' | 'expired' | 'revoked';
+};
+
+export type AdminUserDetail = {
+  schemaVersion: 1;
+  generatedAt: string;
+  id: string;
+  email: string;
+  displayName: string | null;
+  createdAt: string;
+  updatedAt: string;
+  activeSessions: number;
+  completedWorkouts: number;
+  foodEntries: number;
+  coachRuns: number;
+  sessions: AdminUserSession[];
+};
