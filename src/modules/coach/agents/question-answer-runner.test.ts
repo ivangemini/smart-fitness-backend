@@ -7,7 +7,10 @@ import type {
 } from './structured-model-client.js';
 import { answerCoachQuestion } from './question-answer-runner.js';
 import { QUESTION_ANSWER_OUTPUT_SCHEMA_VERSION } from './question-answer.contract.js';
-import type { CoachQuestionRouterOutput } from './question-router.contract.js';
+import {
+  QUESTION_ROUTER_OUTPUT_SCHEMA_VERSION,
+  type CoachQuestionRouterOutput,
+} from './question-router.contract.js';
 
 class AnswerClient implements StructuredModelClient {
   requests: StructuredModelRequest[] = [];
@@ -34,10 +37,11 @@ class AnswerClient implements StructuredModelClient {
 }
 
 const route: CoachQuestionRouterOutput = {
-  schemaVersion: 'coach-question-router-v1',
+  schemaVersion: QUESTION_ROUTER_OUTPUT_SCHEMA_VERSION,
   intent: 'strength_progress',
   scopes: ['strength'],
   exerciseQuery: 'Pull-up',
+  labMarkerId: null,
   unsupportedReason: null,
   rationaleCodes: ['strength_only', 'exercise_named'],
 };
@@ -82,6 +86,7 @@ describe('answerCoachQuestion', () => {
         intent: 'strength_progress',
         scopes: ['strength'],
         exerciseQuery: 'Pull-up',
+        labMarkerId: null,
       },
       evidence,
     });
@@ -110,14 +115,15 @@ describe('answerCoachQuestion', () => {
     await expect(
       answerCoachQuestion({
         client,
-        question: 'What does my ferritin mean?',
+        question: 'Tell me something unrelated.',
         route: {
-          schemaVersion: 'coach-question-router-v1',
+          schemaVersion: QUESTION_ROUTER_OUTPUT_SCHEMA_VERSION,
           intent: 'unsupported',
           scopes: [],
           exerciseQuery: null,
-          unsupportedReason: 'labs_context_not_available',
-          rationaleCodes: ['labs_required'],
+          labMarkerId: null,
+          unsupportedReason: 'outside_coach_scope',
+          rationaleCodes: ['outside_supported_scope'],
         },
         evidence: { schemaVersion: 1, scopes: [] },
       }),

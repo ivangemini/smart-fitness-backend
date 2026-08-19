@@ -21,6 +21,7 @@ class CapturingClient implements StructuredModelClient {
         intent: 'strength_progress',
         scopes: ['strength'],
         exerciseQuery: 'Pull-up',
+        labMarkerId: null,
         unsupportedReason: null,
         rationaleCodes: ['strength_only', 'exercise_named'],
       },
@@ -40,17 +41,18 @@ describe('routeCoachQuestion', () => {
       intent: 'strength_progress',
       scopes: ['strength'],
       exerciseQuery: 'Pull-up',
+      labMarkerId: null,
     });
     expect(client.requests).toHaveLength(1);
     expect(client.requests[0]?.input).toEqual({
       question: 'Why have my pull-ups stalled?',
-      availableScopes: ['strength', 'nutrition', 'safety_recovery'],
+      availableScopes: ['strength', 'nutrition', 'safety_recovery', 'labs'],
     });
     const serialized = JSON.stringify(client.requests[0]?.input);
     expect(serialized).not.toContain('userId');
     expect(serialized).not.toContain('workoutSessions');
     expect(serialized).not.toContain('foodEntries');
-    expect(serialized).not.toContain('lab');
+    expect(serialized).not.toContain('labResults');
   });
 
   it('rejects empty or overlong questions before the model client is called', async () => {
