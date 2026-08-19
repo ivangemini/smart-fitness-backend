@@ -11,6 +11,21 @@
 - Reverse proxy: `deploy/Caddyfile`
 - Compose file: `docker-compose.prod.yml`
 
+## Peptonio domain allocation
+
+Current production authority:
+
+- `api.peptonio.com` — production Fastify API;
+- `peptonio.com` and `www.peptonio.com` — currently redirect through `deploy/Caddyfile` to `APP_DOMAIN`; they are not yet an independent public website.
+
+Reserved source target introduced by the admin-console package:
+
+- `admin.peptonio.com` — private web admin console, intended to be deployed independently from the backend with `admin-console` as the web-project root.
+
+A source merge does not change DNS, Caddy production configuration, hosting, certificates, backend environment values or admin authorization. `admin.peptonio.com` must be deliberately connected to its web deployment after source validation. The existing `api.peptonio.com` backend remains authoritative for admin data.
+
+The admin console uses a server-side BFF boundary. Browser requests terminate at the Next.js application; that server calls `api.peptonio.com`. Backend access and refresh tokens remain in `HttpOnly` cookies and are not exposed through browser-readable storage or public environment variables.
+
 ## Production env vars
 For Docker Compose deployments, copy `.env.production.example` to `.env.production` and fill in real values. For direct `npm run start:production` deployments, copy `.env.example` to `.env`.
 
@@ -35,6 +50,13 @@ Recommended production settings:
 - `AUTH_AUDIENCE`
 - `CORS_ALLOWLIST`
 - `TRUST_PROXY`
+
+Admin console backend access remains disabled unless both are deliberately configured:
+
+- `ADMIN_CONSOLE_ENABLED=true`;
+- `ADMIN_USER_EMAILS=<comma-separated existing operator accounts>`.
+
+The current admin gate is an initial server-side operator allowlist, not the final persisted multi-role RBAC model. Keep the switch false and the allowlist empty in environments where the console has not been explicitly activated.
 
 Notes:
 - Do **not** commit `.env.production`.
@@ -74,6 +96,8 @@ AUTH_ISSUER=smart-fitness-backend
 AUTH_AUDIENCE=smart-fitness-backend
 CORS_ALLOWLIST=
 TRUST_PROXY=true
+ADMIN_CONSOLE_ENABLED=false
+ADMIN_USER_EMAILS=
 ```
 
 Add FatSecret only after the required production values above are present:
@@ -116,6 +140,18 @@ The backend container starts with a production entrypoint that:
 2. runs `npm run db:migrate`;
 3. starts the Fastify server.
 
+## Admin console deployment
+
+The `admin-console/` directory is a standalone Next.js application. A web host such as Vercel should use that directory as its Root Directory rather than building the repository root as a Next.js application.
+
+Server-only console environment:
+
+```dotenv
+ADMIN_BACKEND_BASE_URL=https://api.peptonio.com
+```
+
+After the web build is validated, `admin.peptonio.com` can be attached to that deployment through the DNS/hosting provider. DNS mutation and production activation remain separate explicit operational actions; they are not performed by source merges.
+
 ## Health checks
 - `GET https://$APP_DOMAIN/health`
 - backend container healthcheck uses `/health`
@@ -126,6 +162,8 @@ The backend container starts with a production entrypoint that:
 - TLS certificate is issued by Caddy and renews automatically
 - `/health` returns `200`
 - register/login/me/refresh/logout still work over HTTPS
+- admin routes return `403` while the console switch is disabled
+- an enabled admin route still rejects authenticated accounts outside the allowlist
 - PostgreSQL port is not publicly reachable
 
 ## Firewall
