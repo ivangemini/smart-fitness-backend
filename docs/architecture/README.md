@@ -1,6 +1,6 @@
 # Backend Architecture Index
 
-Updated: 2026-08-15
+Updated: 2026-08-19
 
 This directory contains focused backend architecture evidence. Use this index instead of creating overlapping broad summaries.
 
@@ -21,6 +21,10 @@ Documentation roles:
 - `coach-proposal-confirmation.md` — explicit confirmation boundary.
 - `safety-recovery.md` — deterministic Safety & Recovery architecture.
 - `strength-strategy-confirmation.md` — Strength strategy confirmation evidence.
+
+## Knowledge & Learning
+
+- `knowledge-content-foundation.md` — Phase 18 P18-A provider-neutral versioned Knowledge contracts, evidence/quiz/publication boundaries, shared/private data separation and persistence/API direction.
 
 ## Labs
 
