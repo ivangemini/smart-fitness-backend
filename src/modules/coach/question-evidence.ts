@@ -117,7 +117,10 @@ const round = (value: number, digits = 2) => {
 };
 
 const normalizeExerciseName = (value: string) =>
-  value.trim().toLocaleLowerCase().replace(/[\s_-]+/g, ' ');
+  value
+    .trim()
+    .toLocaleLowerCase()
+    .replace(/[\s_-]+/g, ' ');
 
 const estimatedOneRepMax = (weight: number, reps: number) => {
   if (
@@ -157,7 +160,9 @@ const buildStrengthEvidence = (
         (name) => normalizeExerciseName(name) === normalizedQuery,
       )
     : canonicalNames;
-  const allowedNames = new Set(matchedCanonicalNames.map(normalizeExerciseName));
+  const allowedNames = new Set(
+    matchedCanonicalNames.map(normalizeExerciseName),
+  );
 
   const sessions = context.sessions
     .slice(0, MAX_STRENGTH_SESSIONS)
@@ -221,7 +226,9 @@ const buildStrengthEvidence = (
     exerciseResolution: {
       query,
       matched:
-        query === null ? canonicalNames.length > 0 : matchedCanonicalNames.length > 0,
+        query === null
+          ? canonicalNames.length > 0
+          : matchedCanonicalNames.length > 0,
       canonicalNames: query === null ? canonicalNames : matchedCanonicalNames,
     },
     latestWeight: context.latestWeight,
