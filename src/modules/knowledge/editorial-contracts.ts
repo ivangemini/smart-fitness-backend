@@ -58,10 +58,19 @@ export const knowledgeEditorialEvidencePackSchema = z
     riskTier: knowledgeRiskTierSchema,
     primaryConceptId: z.string().trim().min(1).max(80),
     conceptIds: z.array(z.string().trim().min(1).max(80)).min(1).max(24),
-    learningObjectives: z.array(z.string().trim().min(1).max(400)).min(1).max(8),
-    requiredSections: z.array(knowledgeEditorialSectionKindSchema).min(1).max(7),
+    learningObjectives: z
+      .array(z.string().trim().min(1).max(400))
+      .min(1)
+      .max(8),
+    requiredSections: z
+      .array(knowledgeEditorialSectionKindSchema)
+      .min(1)
+      .max(7),
     sources: z.array(knowledgeSourceSchema).min(1).max(48),
-    excerpts: z.array(knowledgeEditorialEvidenceExcerptSchema).min(1).max(96),
+    excerpts: z
+      .array(knowledgeEditorialEvidenceExcerptSchema)
+      .min(1)
+      .max(96),
   })
   .strict()
   .superRefine((pack, ctx) => {
