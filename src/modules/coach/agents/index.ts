@@ -19,6 +19,21 @@ export {
   NUTRITION_AGENT_SYSTEM_PROMPT,
 } from './nutrition-agent.js';
 export {
+  answerCoachQuestion,
+  type AnswerCoachQuestionResult,
+} from './question-answer-runner.js';
+export {
+  QUESTION_ANSWER_OUTPUT_SCHEMA_VERSION,
+  QUESTION_ANSWER_PROMPT_VERSION,
+  coachQuestionAnswerOutputSchema,
+  type CoachQuestionAnswerOutput,
+} from './question-answer.contract.js';
+export {
+  createQuestionAnswerAgentDefinition,
+  QUESTION_ANSWER_AGENT_NAME,
+  QUESTION_ANSWER_SYSTEM_PROMPT,
+} from './question-answer.js';
+export {
   COACH_QUESTION_MAX_LENGTH,
   DEFAULT_COACH_QUESTION_SCOPES,
   routeCoachQuestion,
