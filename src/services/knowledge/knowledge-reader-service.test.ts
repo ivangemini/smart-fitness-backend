@@ -79,6 +79,27 @@ const candidate = (): KnowledgePublicationCandidate => ({
   ],
 });
 
+const trainingCandidate = (): KnowledgePublicationCandidate => {
+  const fixture = candidate();
+  fixture.article = {
+    ...fixture.article,
+    slug: 'rir-basics',
+    primaryConceptId: 'rir',
+    category: 'training',
+  };
+  fixture.version = {
+    ...fixture.version,
+    conceptIds: ['rir'],
+    title: 'RIR basics',
+    summary: 'Understand repetitions in reserve and how to apply them.',
+  };
+  fixture.quizItems = fixture.quizItems.map((item) => ({
+    ...item,
+    conceptIds: ['rir'],
+  }));
+  return fixture;
+};
+
 describe('KnowledgeReaderService', () => {
   it('returns only the published projection for an eligible article', async () => {
     const fixture = candidate();
@@ -102,6 +123,41 @@ describe('KnowledgeReaderService', () => {
     expect(detail?.quizItems[0]).not.toHaveProperty('correctOptionId');
     expect(detail?.quizItems[0]).not.toHaveProperty('claimIds');
     expect(detail?.quizItems[0]?.options[0]).not.toHaveProperty('feedback');
+  });
+
+  it('filters after publication validation and only then applies the requested limit', async () => {
+    const invalid = candidate();
+    invalid.sources[0] = { ...invalid.sources[0]!, allowlisted: false };
+    const matching = trainingCandidate();
+    const listPublishedCandidates = vi
+      .fn()
+      .mockResolvedValue([invalid, matching]);
+    const service = new KnowledgeReaderService({
+      listPublishedCandidates,
+      getPublishedCandidateBySlug: vi.fn().mockResolvedValue(null),
+    });
+
+    await expect(
+      service.list({
+        locale: 'en',
+        category: 'training',
+        conceptId: 'rir',
+        query: 'RESERVE',
+        limit: 1,
+      }),
+    ).resolves.toEqual({
+      articles: [
+        expect.objectContaining({
+          slug: 'rir-basics',
+          category: 'training',
+          conceptIds: ['rir'],
+        }),
+      ],
+    });
+    expect(listPublishedCandidates).toHaveBeenCalledWith({
+      locale: 'en',
+      limit: 500,
+    });
   });
 
   it('fails closed when evidence is not publication-eligible', async () => {
