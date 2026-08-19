@@ -3,13 +3,14 @@ import { z } from 'zod';
 export const QUESTION_ROUTER_OUTPUT_SCHEMA_VERSION =
   'coach-question-router-v1' as const;
 export const QUESTION_ROUTER_PROMPT_VERSION =
-  'coach-question-router-prompt-v2' as const;
+  'coach-question-router-prompt-v3' as const;
 
 export const coachQuestionScopeSchema = z.enum([
   'strength',
   'nutrition',
   'safety_recovery',
   'labs',
+  'goal',
 ]);
 
 export const coachQuestionIntentSchema = z.enum([
@@ -20,6 +21,7 @@ export const coachQuestionIntentSchema = z.enum([
   'nutrition_recovery',
   'labs_overview',
   'labs_marker_history',
+  'goal_progress',
   'cross_domain_review',
   'unsupported',
 ]);
@@ -35,7 +37,7 @@ export const coachQuestionRouterOutputSchema = z
   .object({
     schemaVersion: z.literal(QUESTION_ROUTER_OUTPUT_SCHEMA_VERSION),
     intent: coachQuestionIntentSchema,
-    scopes: z.array(coachQuestionScopeSchema).max(4),
+    scopes: z.array(coachQuestionScopeSchema).max(5),
     exerciseQuery: z.string().trim().min(1).max(200).nullable(),
     labMarkerId: z
       .string()
@@ -51,6 +53,7 @@ export const coachQuestionRouterOutputSchema = z
           'nutrition_only',
           'safety_only',
           'labs_only',
+          'goal_only',
           'nutrition_and_safety',
           'cross_domain',
           'exercise_named',
@@ -127,6 +130,22 @@ export const coachQuestionRouterOutputSchema = z
         path: ['labMarkerId'],
         message: 'labMarkerId requires the labs scope',
       });
+    }
+    if (value.intent === 'goal_progress') {
+      if (value.scopes.length !== 1 || value.scopes[0] !== 'goal') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['scopes'],
+          message: 'goal_progress requires only the goal scope',
+        });
+      }
+      if (value.exerciseQuery !== null) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['exerciseQuery'],
+          message: 'goal_progress must not request an exercise selector',
+        });
+      }
     }
   });
 
