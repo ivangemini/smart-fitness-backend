@@ -167,6 +167,8 @@ Current source hardening includes:
 
 Remaining validation is operational and physical: matching standalone-runtime offline restart/reconnect and real second-device conflict/reconciliation.
 
+Phase 18 canonical Knowledge content is shared backend-authoritative content, not another private revisioned fitness-sync entity family. Future user learning state requires a separately reviewed account ownership/deletion/export/privacy contract.
+
 ## AI Coach baseline
 
 Implemented backend capabilities include:
@@ -183,22 +185,53 @@ Implemented backend capabilities include:
 - Combined Proposal with effective Safety-capped Strength;
 - separate explicit Strength-template and Nutrition-target confirmations;
 - immutable run history, provenance, before/after summaries, trust state, and privacy-safe coverage;
+- authenticated read-only Coach question routing through minimum approved scopes and minimized evidence;
+- confirmed structured Labs question evidence;
+- bounded goal-progress question evidence and capabilities v13;
 - provider-neutral `StructuredModelClient` and feature-gated provider adapters.
 
 Provider activation is environment-dependent and disabled or unavailable by default. Do not infer production activation from source capability.
 
 Automatic application is prohibited.
 
+## Knowledge & Learning baseline
+
+Phase 18 Knowledge & Learning is an approved backend-authoritative educational domain.
+
+Focused backend architecture: `docs/architecture/knowledge-content-foundation.md`.
+Cross-repository product contract: mobile `docs/architecture/phase18-knowledge-learning-system.md`.
+
+Permanent Knowledge rules:
+
+- no Knowledge gamification: no XP, levels, streaks, badges, leaderboards, competitive ranks, reward loops or punishment mechanics;
+- canonical educational articles are generated/reviewed ahead of end-user consumption, not invented live and treated as canonical per request;
+- AI/model providers may assist drafting/verification only inside a reviewed editorial pipeline over approved evidence packs;
+- provider/model output alone is never publication authority;
+- published article versions are stable; material factual changes create a new version;
+- every material factual claim requires reviewed source linkage before publication;
+- quizzes bind to exact article versions and reviewed claim IDs; ambiguous answer keys fail closed;
+- single-select v1 uses exactly four unique option identities and one valid referenced correct option;
+- Tier-3 Labs/medical-adjacent educational content requires human review before publication and remains non-diagnostic/non-prescriptive;
+- canonical article/source/claim/quiz data is shared content and must never contain private user evidence;
+- raw Labs documents, extraction drafts and provider payloads remain outside ordinary Knowledge generation/recommendation context;
+- future Coach→Learn recommendation uses typed deterministic findings + allowlisted content mappings; models may explain bounded relevance but cannot publish or select arbitrary unpublished canonical content;
+- future learning state is informational (`unseen`, `read`, `understood`, `refresh_useful`) and needs explicit ownership/deletion/export/privacy/version semantics before persistence ships;
+- reading or quiz completion must not automatically mutate workouts, nutrition, goals, Labs, recovery or safety state;
+- do not claim later fitness/health changes were caused by reading an article.
+
+P18-A starts provider-neutral with strict `knowledge-v1` contracts and a deterministic publication gate. Do not add a schema migration, public read route or provider adapter until the ownership/versioning/API/privacy design is reviewed in source and documented.
+
 ## API and contract rules
 
-- Use explicit versioned authenticated routes under `/v1`.
+- Use explicit versioned authenticated routes under `/v1` where authentication is required; public/shared content routes must still be explicit/versioned and publish-state filtered.
 - Validate request body, params, query, and external provider responses.
-- Do not expose raw food-provider, model-provider, moderation, classifier, OCR, storage, or email responses.
+- Do not expose raw food-provider, model-provider, moderation, classifier, OCR, storage, evidence/search or email responses.
 - Do not return secrets, internal stack traces, hidden prompts, or chain-of-thought.
 - Preserve stable error codes and typed failure states.
 - Use idempotency keys for retryable writes.
 - Use stable UUIDs and ISO timestamps.
 - Reject unknown critical fields at trust boundaries rather than silently stripping them.
+- Knowledge end-user DTOs must exclude editorial drafts, internal review notes, provider metadata and publication diagnostics.
 
 ## Authentication and ownership
 
@@ -208,6 +241,8 @@ Automatic application is prohibited.
 - Refresh tokens are stored only as hashes.
 - Preserve device and session ownership checks.
 - Current-password re-verification must occur inside the same bounded invocation when required; do not create reusable authorization proofs.
+
+Shared canonical Knowledge content is not user-owned. Editorial mutations require a separately reviewed administrative/editorial authorization contract before they become remotely callable. Do not infer admin authority from ordinary authenticated users.
 
 ## Synchronization invariants
 
@@ -269,6 +304,8 @@ Workers own:
 
 Models interpret validated facts and propose strategies. They cannot override deterministic workers.
 
+Phase 18 follows the same principle: source allowlisting, claim/source traceability, risk-tier rules, quiz structure and final publication eligibility are deterministic/reviewed boundaries that an editorial model cannot override.
+
 ### Orchestration order
 
 1. Authenticate and authorize.
@@ -286,7 +323,7 @@ Models interpret validated facts and propose strategies. They cannot override de
 
 ### Provider isolation
 
-Model providers are accessed only through `StructuredModelClient`.
+Model providers are accessed only through provider-neutral backend interfaces such as `StructuredModelClient`.
 
 Provider SDKs, model IDs, payloads, prompts, and secrets must not leak into:
 
@@ -296,6 +333,8 @@ Provider SDKs, model IDs, payloads, prompts, and secrets must not leak into:
 - mobile DTOs.
 
 Provider activation requires explicit server-side configuration. Safe disabled defaults remain mandatory.
+
+Phase 18 editorial model/search/evidence providers must follow the same isolation; no provider SDK or raw response becomes part of canonical Knowledge contracts.
 
 ### Retry policy
 
@@ -327,6 +366,8 @@ Persist:
 
 Do not persist chain-of-thought. Store only structured results and concise audit metadata.
 
+Knowledge editorial generation may persist reviewed provenance/structured generation metadata, but never hidden reasoning or raw provider payloads as canonical content.
+
 ## Background execution
 
 Multi-agent runs use persisted job state rather than holding a mobile request open indefinitely.
@@ -343,9 +384,11 @@ GET /v1/coach/runs/:runId
 
 Recovery, duplicate execution, cancellation, and idempotency behavior must be explicit.
 
+Future Phase 18 editorial generation jobs should likewise use persisted bounded job state rather than long-held end-user requests, but exact job/storage design belongs to P18-B after P18-A persistence authority is established.
+
 ## Safety scope
 
-The product may provide fitness and nutrition planning support. Do not implement diagnosis, emergency triage, prescriptions, pharmacology, hormone/SARM protocols, or medication dosing.
+The product may provide fitness and nutrition planning support and reviewed educational material. Do not implement diagnosis, emergency triage, prescriptions, pharmacology, hormone/SARM protocols, or medication dosing.
 
 Safety outputs distinguish:
 
@@ -357,14 +400,18 @@ Safety outputs distinguish:
 
 Unknown data remains unknown. Never infer absent injuries, conditions, age, sex, or contraindications.
 
+Knowledge material, including Labs education, does not grant clinical interpretation or treatment authority.
+
 ## Database rules
 
-- Prefer typed columns for queried analytics fields.
+- Prefer typed columns for queried analytics/core identity fields.
 - Use JSONB for genuinely variable or versioned payloads, not as a substitute for core relational modeling.
 - Workout analytics use normalized session, exercise, and set records.
 - Every user-owned table needs user indexes and ownership-safe repository methods.
 - Migrations must be forward-safe and reviewed before deployment.
 - Technical data inventory and export-policy classification must be updated when tables or ownership semantics change.
+
+For Phase 18, do not collapse articles, versions, sources, claims and quiz identity into one opaque JSONB blob. Core shared identity/version/publication/query relationships should be relationally explicit before migration creation.
 
 ## Privacy and export boundaries
 
@@ -375,6 +422,8 @@ Privacy work must remain fail closed.
 - Do not export raw database rows, secret fields, provider payloads, internal IDs, full idempotency keys, private object keys, hidden reasoning, or mixed-policy internal data.
 - Multi-surface assembly, archive generation, audit delivery, secure delivery, mobile UI, deployment, and production activation are separate scopes.
 - Product analytics, crash collection, performance telemetry, attribution, and advertising tracking remain disabled until all policy, consent, provider, persistence, disclosure, and regional requirements are resolved.
+
+Shared canonical Knowledge content and future private user learning state have different privacy/ownership semantics. Define them separately in technical data inventory/export policy before persistence ships.
 
 ## Deployment and secrets
 
@@ -387,6 +436,8 @@ Privacy work must remain fail closed.
 
 Do not perform or claim backend deployment, staging/provider activation, production migration execution, worker scheduling, destructive cleanup, credential changes, DNS changes, or production activation unless explicitly requested.
 
+Phase 18 source contracts/editorial interfaces do not imply editorial provider activation or publication rollout.
+
 ## Priority handling
 
 The mutable priority order belongs in mobile `docs/implementation-plan.md`, backend `docs/current-status.md`, and `docs/handoffs/latest.md`.
@@ -395,7 +446,7 @@ Default order:
 
 1. keep architecture, status, and handoff documentation accurate;
 2. continue the currently approved roadmap package across as many independent safe workstreams as practical;
-3. keep provider-backed capabilities, analytics collection, and export delivery fail closed until listed blockers and approvals are resolved;
-4. preserve deterministic guardrails, authenticated ownership, explicit confirmation, and mobile compatibility;
-5. execute deployment, provider, lifecycle, and physical evidence only with direct authorization;
+3. keep provider-backed capabilities, analytics collection, export delivery and editorial generation fail closed until listed blockers/approvals are resolved;
+4. preserve deterministic guardrails, authenticated ownership, explicit confirmation, publication evidence gates and mobile compatibility;
+5. execute deployment, provider, lifecycle, physical-device and publication rollout evidence only within their reviewed authorization boundaries;
 6. while one workstream is blocked by CI/review/external dependency, continue another independent approved workstream instead of ending the pass.
