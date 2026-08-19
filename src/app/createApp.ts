@@ -36,6 +36,7 @@ import { registerCoachRoutes } from '../routes/coach/index.js';
 import { registerCoachQuestionRoutes } from '../routes/coach/questions.js';
 import { registerFoodRoutes } from '../routes/foods/index.js';
 import { registerHealthRoutes } from '../routes/health.js';
+import { registerKnowledgeRoutes } from '../routes/knowledge/index.js';
 import { registerLabComparisonRoutes } from '../routes/labs/comparison-routes.js';
 import { registerLabInterpretationRoutes } from '../routes/labs/interpretation-routes.js';
 import { registerLabRoutes } from '../routes/labs/index.js';
@@ -204,6 +205,7 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
   registerCoachQuestionRoutes(app, modelClient ? { modelClient } : {});
   registerCoachRoutes(app, modelClient ? { modelClient } : {});
   registerFoodRoutes(app);
+  registerKnowledgeRoutes(app);
   registerLabRoutes(app, {
     ...(labObjectStorageProvider
       ? { objectStorageProvider: labObjectStorageProvider }
