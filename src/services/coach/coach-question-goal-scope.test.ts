@@ -37,7 +37,8 @@ class GoalQuestionClient implements StructuredModelClient {
       latencyMs: 1,
       output: {
         schemaVersion: QUESTION_ANSWER_OUTPUT_SCHEMA_VERSION,
-        answer: 'Your recorded weight has moved upward while you logged two active training days this week.',
+        answer:
+          'Your recorded weight has moved upward while you logged two active training days this week.',
         evidenceScopes: ['goal'],
         evidenceSummary: [
           'Saved goal: gain_muscle; target weight: 75 kg.',
