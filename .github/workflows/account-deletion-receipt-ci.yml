@@ -42,7 +42,7 @@ jobs:
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
       (github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'Merge pull request #'))
-    runs-on: [self-hosted, linux, x64, hermes-backend-ci]
+    runs-on: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'ci/hosted-fallback-') && 'ubuntu-latest' || 'hermes-backend-ci' }}
     timeout-minutes: 15
     services:
       postgres:
@@ -74,7 +74,7 @@ jobs:
       - name: Validate receipt migration, runtime, and purge
         env:
           NODE_ENV: test
-          DATABASE_URL: postgresql://smart_fitness:smart_fitness_receipt_ci_password@127.0.0.1:55433/smart_fitness_receipt_ci
+          DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55433/smart_fitness_receipt_ci
         run: >-
           npx vitest run
           src/scripts/account-deletion-receipt-purge-worker.test.ts
