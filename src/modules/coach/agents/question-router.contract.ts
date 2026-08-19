@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const QUESTION_ROUTER_OUTPUT_SCHEMA_VERSION =
-  'coach-question-router-v1' as const;
+  'coach-question-router-v2' as const;
 export const QUESTION_ROUTER_PROMPT_VERSION =
   'coach-question-router-prompt-v3' as const;
 
