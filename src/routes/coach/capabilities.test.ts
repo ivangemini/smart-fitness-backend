@@ -24,7 +24,7 @@ const combinedCapabilities = {
 
 const questionCapabilities = (structuredAnswer: boolean) => ({
   structuredAnswer,
-  availableScopes: ['strength', 'nutrition', 'safety_recovery'],
+  availableScopes: ['strength', 'nutrition', 'safety_recovery', 'labs'],
   readOnly: true,
   automaticApplication: false,
 });
@@ -65,7 +65,7 @@ describe('coach capabilities', () => {
     });
 
     expect(capabilities).toEqual({
-      schemaVersion: 11,
+      schemaVersion: 12,
       questions: questionCapabilities(true),
       nutrition: {
         deterministicReview: true,
@@ -88,6 +88,7 @@ describe('coach capabilities', () => {
       'strength',
       'nutrition',
       'safety_recovery',
+      'labs',
     ]);
     expect(capabilities.questions.readOnly).toBe(true);
     expect(capabilities.questions.automaticApplication).toBe(false);
