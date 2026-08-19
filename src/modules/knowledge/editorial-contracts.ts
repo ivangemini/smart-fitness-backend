@@ -19,6 +19,16 @@ const editorialLocalIdSchema = z
   .max(80)
   .regex(/^[a-z][a-z0-9_]*$/);
 
+export const knowledgeEditorialSectionKindSchema = z.enum([
+  'overview',
+  'mechanism',
+  'evidence',
+  'practical_application',
+  'uncertainty',
+  'misconceptions',
+  'summary',
+]);
+
 export const knowledgeEditorialEvidenceExcerptSchema = z
   .object({
     id: editorialLocalIdSchema,
@@ -37,10 +47,28 @@ export const knowledgeEditorialEvidencePackSchema = z
     riskTier: knowledgeRiskTierSchema,
     primaryConceptId: z.string().trim().min(1).max(80),
     conceptIds: z.array(z.string().trim().min(1).max(80)).min(1).max(24),
+    learningObjectives: z.array(z.string().trim().min(1).max(400)).min(1).max(8),
+    requiredSections: z.array(knowledgeEditorialSectionKindSchema).min(1).max(7),
     sources: z.array(knowledgeSourceSchema).min(1).max(48),
     excerpts: z.array(knowledgeEditorialEvidenceExcerptSchema).min(1).max(96),
   })
-  .strict();
+  .strict()
+  .superRefine((pack, ctx) => {
+    if (new Set(pack.conceptIds).size !== pack.conceptIds.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['conceptIds'],
+        message: 'Editorial concept ids must be unique.',
+      });
+    }
+    if (new Set(pack.requiredSections).size !== pack.requiredSections.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['requiredSections'],
+        message: 'Editorial required sections must be unique.',
+      });
+    }
+  });
 
 export const knowledgeEditorialDraftClaimSchema = z
   .object({
@@ -51,15 +79,33 @@ export const knowledgeEditorialDraftClaimSchema = z
   })
   .strict();
 
+export const knowledgeEditorialDraftSectionSchema = z
+  .object({
+    kind: knowledgeEditorialSectionKindSchema,
+    heading: z.string().trim().min(1).max(160),
+    bodyMarkdown: z.string().trim().min(1).max(20_000),
+  })
+  .strict();
+
 export const knowledgeEditorialArticleDraftSchema = z
   .object({
     schemaVersion: z.literal(KNOWLEDGE_EDITORIAL_SCHEMA_VERSION),
     title: z.string().trim().min(1).max(240),
     summary: z.string().trim().min(1).max(800),
-    bodyMarkdown: z.string().trim().min(1).max(80_000),
+    sections: z.array(knowledgeEditorialDraftSectionSchema).min(1).max(7),
     claims: z.array(knowledgeEditorialDraftClaimSchema).min(1).max(80),
   })
-  .strict();
+  .strict()
+  .superRefine((draft, ctx) => {
+    const kinds = draft.sections.map((section) => section.kind);
+    if (new Set(kinds).size !== kinds.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['sections'],
+        message: 'Editorial draft section kinds must be unique.',
+      });
+    }
+  });
 
 export const knowledgeEditorialClaimVerificationSchema = z
   .object({
@@ -141,6 +187,9 @@ export const knowledgeEditorialQuizValidationSchema = z
   })
   .strict();
 
+export type KnowledgeEditorialSectionKind = z.infer<
+  typeof knowledgeEditorialSectionKindSchema
+>;
 export type KnowledgeEditorialEvidencePack = z.infer<
   typeof knowledgeEditorialEvidencePackSchema
 >;
