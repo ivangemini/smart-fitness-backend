@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import {
+  knowledgeCategorySchema,
   publishedKnowledgeArticleListSchema,
   publishedKnowledgeArticleSchema,
 } from '../../modules/knowledge/index.js';
@@ -11,9 +12,18 @@ import { requireAuth } from '../../plugins/auth.js';
 import { KnowledgeReadRepository } from '../../repositories/knowledge-read-repository.js';
 import { KnowledgeReaderService } from '../../services/knowledge/knowledge-reader-service.js';
 
-const knowledgeListQuerySchema = z
+export const knowledgeListQuerySchema = z
   .object({
     locale: z.enum(['en', 'ru']).default('en'),
+    category: knowledgeCategorySchema.optional(),
+    conceptId: z
+      .string()
+      .trim()
+      .min(1)
+      .max(80)
+      .regex(/^[a-z0-9_]+$/)
+      .optional(),
+    query: z.string().trim().min(1).max(80).optional(),
     limit: z.coerce.number().int().min(1).max(200).optional(),
   })
   .strict();
