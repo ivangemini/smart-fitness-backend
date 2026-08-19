@@ -7,3 +7,9 @@ export const adminUsersQuerySchema = z
     query: z.string().trim().min(1).max(160).optional(),
   })
   .strict();
+
+export const adminUserParamsSchema = z
+  .object({
+    userId: z.string().uuid(),
+  })
+  .strict();
