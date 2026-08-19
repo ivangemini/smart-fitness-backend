@@ -25,6 +25,15 @@ import { BaseRepository } from './base.js';
 
 const PUBLISHED_SCAN_LIMIT = 500;
 
+type ArticleVersionPair = {
+  article: typeof knowledgeArticles.$inferSelect;
+  version: typeof knowledgeArticleVersions.$inferSelect;
+};
+
+const append = <T>(map: Map<string, T[]>, key: string, value: T): void => {
+  map.set(key, [...(map.get(key) ?? []), value]);
+};
+
 export class KnowledgeReadRepository extends BaseRepository {
   async listPublishedCandidates(input: {
     locale: 'en' | 'ru';
@@ -56,7 +65,7 @@ export class KnowledgeReadRepository extends BaseRepository {
       'Failed to load published Knowledge versions',
     );
 
-    const selected = [] as typeof rows;
+    const selected: ArticleVersionPair[] = [];
     const seenArticles = new Set<string>();
     for (const row of rows) {
       if (seenArticles.has(row.article.id)) continue;
@@ -65,9 +74,7 @@ export class KnowledgeReadRepository extends BaseRepository {
       if (selected.length >= limit) break;
     }
 
-    return Promise.all(
-      selected.map((row) => this.loadCandidate(row.article, row.version)),
-    );
+    return this.loadCandidates(selected);
   }
 
   async getPublishedCandidateBySlug(input: {
@@ -100,36 +107,43 @@ export class KnowledgeReadRepository extends BaseRepository {
       'Failed to load published Knowledge article',
     );
 
-    const row = rows[0];
-    return row ? this.loadCandidate(row.article, row.version) : null;
+    const candidates = await this.loadCandidates(rows);
+    return candidates[0] ?? null;
   }
 
-  private async loadCandidate(
-    articleRow: typeof knowledgeArticles.$inferSelect,
-    versionRow: typeof knowledgeArticleVersions.$inferSelect,
-  ): Promise<KnowledgePublicationCandidate> {
+  private async loadCandidates(
+    pairs: readonly ArticleVersionPair[],
+  ): Promise<KnowledgePublicationCandidate[]> {
+    if (pairs.length === 0) return [];
+
+    const versionIds = pairs.map((pair) => pair.version.id);
     const conceptRows = await this.execute(
       () =>
         this.db
-          .select({ conceptId: knowledgeArticleVersionConcepts.conceptId })
+          .select()
           .from(knowledgeArticleVersionConcepts)
           .where(
-            eq(
-              knowledgeArticleVersionConcepts.articleVersionId,
-              versionRow.id,
-            ),
+            inArray(knowledgeArticleVersionConcepts.articleVersionId, versionIds),
           ),
       'Failed to load Knowledge article concepts',
     );
-
     const claimRows = await this.execute(
       () =>
         this.db
           .select()
           .from(knowledgeClaims)
-          .where(eq(knowledgeClaims.articleVersionId, versionRow.id)),
+          .where(inArray(knowledgeClaims.articleVersionId, versionIds)),
       'Failed to load Knowledge claims',
     );
+    const quizRows = await this.execute(
+      () =>
+        this.db
+          .select()
+          .from(knowledgeQuizItems)
+          .where(inArray(knowledgeQuizItems.articleVersionId, versionIds)),
+      'Failed to load Knowledge quiz items',
+    );
+
     const claimIds = claimRows.map((claim) => claim.id);
     const claimSourceRows =
       claimIds.length === 0
@@ -150,24 +164,6 @@ export class KnowledgeReadRepository extends BaseRepository {
             'Failed to load Knowledge claim evidence',
           );
 
-    const sourceIdsByClaim = new Map<string, string[]>();
-    const sourceById = new Map<string, (typeof claimSourceRows)[number]['source']>();
-    for (const row of claimSourceRows) {
-      sourceIdsByClaim.set(row.claimId, [
-        ...(sourceIdsByClaim.get(row.claimId) ?? []),
-        row.source.id,
-      ]);
-      sourceById.set(row.source.id, row.source);
-    }
-
-    const quizRows = await this.execute(
-      () =>
-        this.db
-          .select()
-          .from(knowledgeQuizItems)
-          .where(eq(knowledgeQuizItems.articleVersionId, versionRow.id)),
-      'Failed to load Knowledge quiz items',
-    );
     const quizIds = quizRows.map((item) => item.id);
     const quizClaimRows =
       quizIds.length === 0
@@ -192,87 +188,124 @@ export class KnowledgeReadRepository extends BaseRepository {
             'Failed to load Knowledge quiz concept links',
           );
 
+    const conceptIdsByVersion = new Map<string, string[]>();
+    for (const row of conceptRows) {
+      append(conceptIdsByVersion, row.articleVersionId, row.conceptId);
+    }
+
+    const claimsByVersion = new Map<
+      string,
+      (typeof claimRows)[number][]
+    >();
+    for (const claim of claimRows) {
+      append(claimsByVersion, claim.articleVersionId, claim);
+    }
+
+    const sourceIdsByClaim = new Map<string, string[]>();
+    const sourceById = new Map<
+      string,
+      (typeof claimSourceRows)[number]['source']
+    >();
+    for (const row of claimSourceRows) {
+      append(sourceIdsByClaim, row.claimId, row.source.id);
+      sourceById.set(row.source.id, row.source);
+    }
+
+    const quizByVersion = new Map<string, (typeof quizRows)[number][]>();
+    for (const item of quizRows) {
+      append(quizByVersion, item.articleVersionId, item);
+    }
+
     const claimIdsByQuiz = new Map<string, string[]>();
     for (const row of quizClaimRows) {
-      claimIdsByQuiz.set(row.quizItemId, [
-        ...(claimIdsByQuiz.get(row.quizItemId) ?? []),
-        row.claimId,
-      ]);
+      append(claimIdsByQuiz, row.quizItemId, row.claimId);
     }
     const conceptIdsByQuiz = new Map<string, string[]>();
     for (const row of quizConceptRows) {
-      conceptIdsByQuiz.set(row.quizItemId, [
-        ...(conceptIdsByQuiz.get(row.quizItemId) ?? []),
-        row.conceptId,
-      ]);
+      append(conceptIdsByQuiz, row.quizItemId, row.conceptId);
     }
 
-    return {
-      article: knowledgeArticleSchema.parse({
-        schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
-        id: articleRow.id,
-        slug: articleRow.slug,
-        primaryConceptId: articleRow.primaryConceptId,
-        category: articleRow.category,
-        format: articleRow.format,
-        riskTier: articleRow.riskTier,
-        createdAt: articleRow.createdAt.toISOString(),
-      }),
-      version: knowledgeArticleVersionSchema.parse({
-        schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
-        id: versionRow.id,
-        articleId: versionRow.articleId,
-        locale: versionRow.locale,
-        conceptIds: conceptRows.map((row) => row.conceptId),
-        version: versionRow.version,
-        title: versionRow.title,
-        summary: versionRow.summary,
-        bodyMarkdown: versionRow.bodyMarkdown,
-        reviewState: versionRow.reviewState,
-        humanReviewed: versionRow.humanReviewed,
-        createdAt: versionRow.createdAt.toISOString(),
-        publishedAt: versionRow.publishedAt?.toISOString() ?? null,
-      }),
-      claims: claimRows.map((claim) =>
-        knowledgeClaimSchema.parse({
+    return pairs.map(({ article, version }) => {
+      const claims = claimsByVersion.get(version.id) ?? [];
+      const quizzes = quizByVersion.get(version.id) ?? [];
+      const relevantSourceIds = new Set(
+        claims.flatMap((claim) => sourceIdsByClaim.get(claim.id) ?? []),
+      );
+
+      return {
+        article: knowledgeArticleSchema.parse({
           schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
-          id: claim.id,
-          articleVersionId: claim.articleVersionId,
-          text: claim.text,
-          evidenceStrength: claim.evidenceStrength,
-          reviewState: claim.reviewState,
-          sourceIds: sourceIdsByClaim.get(claim.id) ?? [],
-          humanReviewed: claim.humanReviewed,
+          id: article.id,
+          slug: article.slug,
+          primaryConceptId: article.primaryConceptId,
+          category: article.category,
+          format: article.format,
+          riskTier: article.riskTier,
+          createdAt: article.createdAt.toISOString(),
         }),
-      ),
-      sources: [...sourceById.values()].map((source) =>
-        knowledgeSourceSchema.parse({
+        version: knowledgeArticleVersionSchema.parse({
           schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
-          id: source.id,
-          sourceType: source.sourceType,
-          title: source.title,
-          publisher: source.publisher,
-          publishedAt: source.sourcePublishedAt?.toISOString() ?? null,
-          url: source.url,
-          doi: source.doi,
-          allowlisted: source.allowlisted,
+          id: version.id,
+          articleId: version.articleId,
+          locale: version.locale,
+          conceptIds: conceptIdsByVersion.get(version.id) ?? [],
+          version: version.version,
+          title: version.title,
+          summary: version.summary,
+          bodyMarkdown: version.bodyMarkdown,
+          reviewState: version.reviewState,
+          humanReviewed: version.humanReviewed,
+          createdAt: version.createdAt.toISOString(),
+          publishedAt: version.publishedAt?.toISOString() ?? null,
         }),
-      ),
-      quizItems: quizRows.map((item) =>
-        knowledgeQuizItemSchema.parse({
-          schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
-          id: item.id,
-          articleVersionId: item.articleVersionId,
-          conceptIds: conceptIdsByQuiz.get(item.id) ?? [],
-          claimIds: claimIdsByQuiz.get(item.id) ?? [],
-          questionType: item.questionType,
-          question: item.question,
-          options: knowledgeQuizOptionSchema.array().length(4).parse(item.options),
-          correctOptionId: item.correctOptionId,
-          reviewState: item.reviewState,
-          humanReviewed: item.humanReviewed,
+        claims: claims.map((claim) =>
+          knowledgeClaimSchema.parse({
+            schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
+            id: claim.id,
+            articleVersionId: claim.articleVersionId,
+            text: claim.text,
+            evidenceStrength: claim.evidenceStrength,
+            reviewState: claim.reviewState,
+            sourceIds: sourceIdsByClaim.get(claim.id) ?? [],
+            humanReviewed: claim.humanReviewed,
+          }),
+        ),
+        sources: [...relevantSourceIds].map((sourceId) => {
+          const source = sourceById.get(sourceId);
+          if (!source) {
+            throw new Error(`Missing Knowledge source ${sourceId}`);
+          }
+          return knowledgeSourceSchema.parse({
+            schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
+            id: source.id,
+            sourceType: source.sourceType,
+            title: source.title,
+            publisher: source.publisher,
+            publishedAt: source.sourcePublishedAt?.toISOString() ?? null,
+            url: source.url,
+            doi: source.doi,
+            allowlisted: source.allowlisted,
+          });
         }),
-      ),
-    };
+        quizItems: quizzes.map((item) =>
+          knowledgeQuizItemSchema.parse({
+            schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
+            id: item.id,
+            articleVersionId: item.articleVersionId,
+            conceptIds: conceptIdsByQuiz.get(item.id) ?? [],
+            claimIds: claimIdsByQuiz.get(item.id) ?? [],
+            questionType: item.questionType,
+            question: item.question,
+            options: knowledgeQuizOptionSchema
+              .array()
+              .length(4)
+              .parse(item.options),
+            correctOptionId: item.correctOptionId,
+            reviewState: item.reviewState,
+            humanReviewed: item.humanReviewed,
+          }),
+        ),
+      };
+    });
   }
 }
