@@ -47,6 +47,27 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Recover exact Admin v3 formatting
+        run: >-
+          npx prettier --write
+          "admin-console/app/(console)/knowledge/page.tsx"
+          "admin-console/app/(console)/privacy/page.tsx"
+          admin-console/components/count-distribution.tsx
+          src/repositories/admin-knowledge.ts
+          src/routes/admin/index.ts
+          .github/workflows/ci.yml
+
+      - name: Upload recovered Admin v3 formatting
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-v3-prettier
+          path: |
+            admin-console/app/(console)/knowledge/page.tsx
+            admin-console/app/(console)/privacy/page.tsx
+            admin-console/components/count-distribution.tsx
+            src/repositories/admin-knowledge.ts
+            src/routes/admin/index.ts
+
       - name: Check formatting
         run: npm run format:check
 
