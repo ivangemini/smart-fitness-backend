@@ -119,7 +119,15 @@ export const getAdminProductAnalyticsSnapshot = async (
           gte(workoutSessions.startedAt, users.createdAt),
         ),
       ),
-    db.select({ value: max(workoutSessions.startedAt) }).from(workoutSessions),
+    db
+      .select({ value: max(workoutSessions.startedAt) })
+      .from(workoutSessions)
+      .where(
+        and(
+          isNull(workoutSessions.deletedAt),
+          isNotNull(workoutSessions.endedAt),
+        ),
+      ),
 
     db
       .select({ value: count() })
@@ -160,7 +168,10 @@ export const getAdminProductAnalyticsSnapshot = async (
           gte(foodEntries.consumedAt, users.createdAt),
         ),
       ),
-    db.select({ value: max(foodEntries.consumedAt) }).from(foodEntries),
+    db
+      .select({ value: max(foodEntries.consumedAt) })
+      .from(foodEntries)
+      .where(isNull(foodEntries.deletedAt)),
 
     db
       .select({ value: count() })
@@ -251,7 +262,10 @@ export const getAdminProductAnalyticsSnapshot = async (
           gte(socialWorkoutPosts.createdAt, users.createdAt),
         ),
       ),
-    db.select({ value: max(socialWorkoutPosts.createdAt) }).from(socialWorkoutPosts),
+    db
+      .select({ value: max(socialWorkoutPosts.createdAt) })
+      .from(socialWorkoutPosts)
+      .where(isNull(socialWorkoutPosts.deletedAt)),
   ]);
 
   return {
