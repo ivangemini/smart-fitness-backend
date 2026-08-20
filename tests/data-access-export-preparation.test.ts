@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { BACKEND_DATA_INVENTORY as BASE_BACKEND_DATA_INVENTORY } from '../src/privacy/backend-data-inventory.js';
+import {
+  BACKEND_DATA_INVENTORY as BASE_BACKEND_DATA_INVENTORY,
+} from '../src/privacy/backend-data-inventory.js';
 import {
   KNOWLEDGE_CANONICAL_DATA_INVENTORY,
   KNOWLEDGE_LEARNING_STATE_DATA_INVENTORY,
