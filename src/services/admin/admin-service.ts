@@ -1,6 +1,10 @@
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import {
+  getAdminDeliverySyncOperationsSnapshot,
+  type AdminDeliverySyncOperationsSnapshot,
+} from '../../repositories/admin-delivery-sync.js';
+import {
   getAdminKnowledgeOperationsSnapshot,
   type AdminKnowledgeOperationsSnapshot,
 } from '../../repositories/admin-knowledge.js';
@@ -16,6 +20,10 @@ import {
   getAdminPrivacyOperationsSnapshot,
   type AdminPrivacyOperationsSnapshot,
 } from '../../repositories/admin-privacy.js';
+import {
+  getAdminSocialOperationsSnapshot,
+  type AdminSocialOperationsSnapshot,
+} from '../../repositories/admin-social.js';
 import {
   getAdminActivityTrend,
   type AdminActivityTrendDay,
@@ -73,6 +81,17 @@ export type AdminPrivacyOperationsResponse = AdminPrivacyOperationsSnapshot & {
   generatedAt: string;
   schemaVersion: 1;
 };
+
+export type AdminSocialOperationsResponse = AdminSocialOperationsSnapshot & {
+  generatedAt: string;
+  schemaVersion: 1;
+};
+
+export type AdminDeliverySyncOperationsResponse =
+  AdminDeliverySyncOperationsSnapshot & {
+    generatedAt: string;
+    schemaVersion: 1;
+  };
 
 export class AdminService {
   constructor(private readonly db: Database) {}
@@ -169,6 +188,28 @@ export class AdminService {
     now = new Date(),
   ): Promise<AdminPrivacyOperationsResponse> {
     const snapshot = await getAdminPrivacyOperationsSnapshot(this.db, now);
+    return {
+      schemaVersion: 1,
+      generatedAt: now.toISOString(),
+      ...snapshot,
+    };
+  }
+
+  async getSocialOperations(
+    now = new Date(),
+  ): Promise<AdminSocialOperationsResponse> {
+    const snapshot = await getAdminSocialOperationsSnapshot(this.db, now);
+    return {
+      schemaVersion: 1,
+      generatedAt: now.toISOString(),
+      ...snapshot,
+    };
+  }
+
+  async getDeliverySyncOperations(
+    now = new Date(),
+  ): Promise<AdminDeliverySyncOperationsResponse> {
+    const snapshot = await getAdminDeliverySyncOperationsSnapshot(this.db, now);
     return {
       schemaVersion: 1,
       generatedAt: now.toISOString(),

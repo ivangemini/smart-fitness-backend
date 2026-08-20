@@ -131,6 +131,29 @@ Labs Operations shows pipeline-level aggregate state only:
 
 It excludes filenames, object keys, raw uploads, extraction drafts, marker names/values/reference intervals and interpretations.
 
+### Social & Moderation · schema v1
+
+Social & Moderation exposes trust-and-safety queue health without exposing reported content or evidence:
+
+- report totals, recent volume, status, reason and target-type distributions;
+- moderation-action totals and action distribution;
+- active moderation restrictions and aggregate target-type distribution;
+- automated text/media moderation volume, distinct accounts, average latency, decisions, terminal states, surfaces and bounded failure-code distribution over 7 days.
+
+The response excludes reporter/target account identifiers, report evidence snapshots, user-authored text, submission keys, content hashes, provider/model identifiers and moderator operator identities. The workspace has no report-resolution, restriction, restore, appeal or moderation-policy write controls.
+
+### Delivery & Sync · schema v1
+
+Delivery & Sync exposes reliability signals for push delivery and revisioned synchronization:
+
+- active push registration count, distinct accounts, platform and provider distributions;
+- push-outbox lifecycle state, recent created/delivered/terminal volume, due work and expired claim leases;
+- bounded recent push failure-code distribution;
+- recent sync-operation volume, applied operations, operations carrying error state and bounded status distribution;
+- unresolved/recent/resolved conflict counts plus bounded conflict status/type distributions.
+
+The response excludes push notification title/body/destination, provider message identifiers, push tokens, device IDs, idempotency keys, sync payload/error JSON, entity identifiers, conflict payloads/revisions/reasons and resolution request material. The workspace provides no delivery retry, token invalidation or conflict-resolution mutation controls.
+
 ### Privacy & Data Operations · schema v1
 
 Privacy & Data Operations exposes aggregate account-lifecycle health only:
@@ -170,7 +193,7 @@ Git build identity is operational metadata used to diagnose frontend/backend ver
 
 ## Mutation boundary
 
-The console remains read-only. User suspension/deletion, session revocation, export/grant/cleanup mutation, feature-flag writes, moderation, canonical editorial approval/publication, source allowlisting, notification operations and subscription actions require separately reviewed permissions and durable audit semantics before they may be exposed remotely.
+The console remains read-only. User suspension/deletion, session revocation, export/grant/cleanup mutation, push retry/token mutation, sync conflict resolution, feature-flag writes, moderation/report/restriction actions, canonical editorial approval/publication, source allowlisting, notification operations and subscription actions require separately reviewed permissions and durable audit semantics before they may be exposed remotely.
 
 Do not add a database-backed admin audit table or persisted feature-flag authority opportunistically. Those capabilities need an explicit migration, ownership, authorization and rollback package.
 

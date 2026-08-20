@@ -54,10 +54,12 @@ Important current exceptions/boundaries:
 - `GET /v1/admin/knowledge`
 - `GET /v1/admin/ai`
 - `GET /v1/admin/labs`
+- `GET /v1/admin/social`
+- `GET /v1/admin/delivery-sync`
 - `GET /v1/admin/privacy`
 - `GET /v1/admin/capabilities`
 
-The admin routes reuse normal access-token authentication, then require `ADMIN_CONSOLE_ENABLED=true` and an exact normalized account email in the server-only `ADMIN_USER_EMAILS` allowlist. The current contract is read-only. User detail exposes bounded account/session/device metadata; content and operational surfaces expose privacy-safe aggregates; runtime capabilities expose only selected booleans. Knowledge operations expose only canonical counts/review/publication/evidence/quiz distributions plus a Tier-3 human-review integrity signal. Privacy operations expose only aggregate export/deletion lifecycle state. The admin API does not expose password hashes, refresh-token hashes, provider credentials, raw Labs documents, user-authored content payloads, Knowledge article/claim/source/answer-key payloads, export object keys/tokens/hashes, or other private provider payloads.
+The admin routes reuse normal access-token authentication, then require `ADMIN_CONSOLE_ENABLED=true` and an exact normalized account email in the server-only `ADMIN_USER_EMAILS` allowlist. The current contract is read-only. User detail exposes bounded account/session/device metadata; content and operational surfaces expose privacy-safe aggregates; runtime capabilities expose only selected booleans. Knowledge operations expose only canonical counts/review/publication/evidence/quiz distributions plus a Tier-3 human-review integrity signal. Social operations expose aggregate report/restriction/moderation pipeline state without report evidence, user text, account identifiers, provider/model identifiers or operator identities. Delivery & Sync exposes only aggregate push-registration/outbox/synchronization/conflict lifecycle state, excluding push content/tokens/device identifiers and sync/conflict payloads. Privacy operations expose only aggregate export/deletion lifecycle state. The admin API does not expose password hashes, refresh-token hashes, provider credentials, raw Labs documents, user-authored content payloads, Knowledge article/claim/source/answer-key payloads, export object keys/tokens/hashes, or other private provider payloads.
 
 ### Food proxy
 
