@@ -89,6 +89,20 @@ This workspace exposes aggregate adoption for account-owned product content:
 
 These are private account-owned synchronization records, so the admin workspace deliberately does **not** expose their names, descriptions, JSON payloads or cross-account editing controls.
 
+### Product Analytics · schema v1
+
+Product Analytics exposes bounded aggregate adoption and activation signals across Workouts, Nutrition, Coach, Labs and Social:
+
+- total new accounts created over the last 30 days;
+- per-domain recorded event volume over 7 and 30 days;
+- per-domain distinct-account reach over 30 days;
+- per-domain new-account activation count, defined as an account created in the last 30 days that recorded at least one qualifying domain event after account creation;
+- latest qualifying activity timestamp for each domain.
+
+Workout activity counts only non-deleted completed sessions. Nutrition counts only non-deleted food entries. Social counts only non-deleted workout posts. The API never returns the underlying workout, nutrition, Coach, Labs or Social payloads and does not expose per-account behavioral profiles.
+
+Activation is an operational adoption signal only. It is not retention, adherence, workout quality, nutrition quality, health outcome, Coach usefulness, Labs status or a user score.
+
 ### Knowledge Operations · schema v1
 
 Knowledge Operations exposes aggregate health for service-shared canonical educational content:
