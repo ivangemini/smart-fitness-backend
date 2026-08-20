@@ -78,6 +78,9 @@ import {
   knowledgeClaimSources,
   knowledgeConcepts,
   knowledgeLearningStates,
+  knowledgePaths,
+  knowledgePathSteps,
+  knowledgePathVersions,
   knowledgeQuizItemClaims,
   knowledgeQuizItemConcepts,
   knowledgeQuizItems,
@@ -212,4 +215,7 @@ export const schema = {
   knowledgeQuizItemClaims,
   knowledgeQuizItemConcepts,
   knowledgeLearningStates,
+  knowledgePaths,
+  knowledgePathVersions,
+  knowledgePathSteps,
 } as const;
