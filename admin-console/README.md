@@ -89,6 +89,20 @@ This workspace exposes aggregate adoption for account-owned product content:
 
 These are private account-owned synchronization records, so the admin workspace deliberately does **not** expose their names, descriptions, JSON payloads or cross-account editing controls.
 
+### Knowledge Operations · schema v1
+
+Knowledge Operations exposes aggregate health for service-shared canonical educational content:
+
+- concepts and category distribution;
+- articles with category, format and risk-tier distributions;
+- article-version publication, locale and review-state aggregates;
+- evidence source totals/allowlist count and source-type distribution;
+- claim review-state/evidence-strength distributions;
+- quiz review-state/question-type distributions;
+- a deterministic integrity count for published Tier-3 article versions that are not marked human-reviewed.
+
+The workspace never returns article titles/bodies, claim text, source titles/URLs/DOIs, provider metadata, quiz questions/options, correct answer keys or per-option feedback. A non-zero Tier-3 integrity count is an attention signal only; this console cannot approve, reject, repair or publish canonical content.
+
 ### AI Operations · schema v1
 
 AI Operations aggregates Coach execution metadata only:
@@ -117,6 +131,18 @@ Labs Operations shows pipeline-level aggregate state only:
 
 It excludes filenames, object keys, raw uploads, extraction drafts, marker names/values/reference intervals and interpretations.
 
+### Privacy & Data Operations · schema v1
+
+Privacy & Data Operations exposes aggregate account-lifecycle health only:
+
+- total/recent data-access export requests and latest request timestamp;
+- export-artifact lifecycle and bounded failure-code distributions;
+- active unrevoked/unexpired download-grant count;
+- cleanup-operation statuses plus overdue non-completed operations;
+- account-deletion request/recent-completion counts, statuses and bounded blocker-code distribution.
+
+It deliberately excludes account identifiers, request references, requested surfaces, fingerprints, object keys, filenames, artifact hashes, download-token hashes, deletion status-secret hashes and raw cleanup error detail. It provides no deletion, grant, artifact or cleanup mutation controls.
+
 ### System
 
 System performs bounded server-side checks for:
@@ -144,7 +170,7 @@ Git build identity is operational metadata used to diagnose frontend/backend ver
 
 ## Mutation boundary
 
-The console remains read-only. User suspension/deletion, session revocation, feature-flag writes, moderation, canonical editorial publication, notification operations and subscription actions require separately reviewed permissions and durable audit semantics before they may be exposed remotely.
+The console remains read-only. User suspension/deletion, session revocation, export/grant/cleanup mutation, feature-flag writes, moderation, canonical editorial approval/publication, source allowlisting, notification operations and subscription actions require separately reviewed permissions and durable audit semantics before they may be exposed remotely.
 
 Do not add a database-backed admin audit table or persisted feature-flag authority opportunistically. Those capabilities need an explicit migration, ownership, authorization and rollback package.
 
