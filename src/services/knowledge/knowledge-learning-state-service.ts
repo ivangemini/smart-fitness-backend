@@ -131,11 +131,10 @@ export class KnowledgeLearningStateService {
       ];
       if (articleIds.length === 0) continue;
 
-      const published =
-        await this.reader.listPublishedCandidatesByArticleIds({
-          articleIds,
-          locale,
-        });
+      const published = await this.reader.listPublishedCandidatesByArticleIds({
+        articleIds,
+        locale,
+      });
       for (const candidate of published) {
         if (isPublicationEligible(candidate)) {
           latestByArticleLocale.set(
