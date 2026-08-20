@@ -87,9 +87,7 @@ export const knowledgeRecommendationRuleSchema = z
         message: 'Rule locales must be unique.',
       });
     }
-    if (
-      new Set(rule.allowedRiskTiers).size !== rule.allowedRiskTiers.length
-    ) {
+    if (new Set(rule.allowedRiskTiers).size !== rule.allowedRiskTiers.length) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['allowedRiskTiers'],
@@ -113,7 +111,9 @@ export const knowledgeRecommendationSelectionInputSchema = z
     findings: z.array(knowledgeNormalizedFindingSchema).min(1).max(64),
     rules: z.array(knowledgeRecommendationRuleSchema).max(1_000),
     learningStates: z.array(knowledgeLearningStateSchema).max(500),
-    deliveryHistory: z.array(knowledgeRecommendationDeliverySchema).max(1_000),
+    deliveryHistory: z
+      .array(knowledgeRecommendationDeliverySchema)
+      .max(1_000),
     limit: z.number().int().positive().max(10),
   })
   .strict()
