@@ -17,6 +17,7 @@ const navItems = [
   { href: '/social', label: 'Social', icon: 'social' },
   { href: '/delivery-sync', label: 'Delivery', icon: 'delivery' },
   { href: '/privacy', label: 'Privacy', icon: 'privacy' },
+  { href: '/security', label: 'Security', icon: 'security' },
   { href: '/system', label: 'System', icon: 'system' },
 ] as const;
 
@@ -124,6 +125,16 @@ const NavIcon = ({ name }: { name: IconName }) => {
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <path d="M12 3 4.5 6v5.2c0 4.8 3 8.1 7.5 9.8 4.5-1.7 7.5-5 7.5-9.8V6L12 3Z" />
         <path d="m9 12 2 2 4-4" />
+      </svg>
+    );
+  }
+
+  if (name === 'security') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M12 3 5 6v5c0 4.5 2.7 7.7 7 9.5 4.3-1.8 7-5 7-9.5V6l-7-3Z" />
+        <rect height="6" rx="1.5" width="8" x="8" y="10" />
+        <path d="M10 10V8.8a2 2 0 0 1 4 0V10" />
       </svg>
     );
   }

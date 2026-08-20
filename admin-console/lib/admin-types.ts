@@ -8,8 +8,30 @@ export type AdminActivityTrendDay = {
   socialPosts: number;
 };
 
+export type AdminCountByKey = {
+  key: string;
+  count: number;
+};
+
+export type AdminSecurityOperations = {
+  sessions: {
+    expiredUnrevoked: number;
+  };
+  devices: {
+    stale30Days: number;
+  };
+  passwordResets: {
+    createdLast7Days: number;
+    active: number;
+    activeUniqueUsers: number;
+    consumedLast7Days: number;
+    expiredUnused: number;
+    latestCreatedAt: string | null;
+  };
+};
+
 export type AdminDashboard = {
-  schemaVersion: 4;
+  schemaVersion: 5;
   generatedAt: string;
   totalUsers: number;
   newUsersLast7Days: number;
@@ -28,6 +50,7 @@ export type AdminDashboard = {
   revokedSessionsLast7Days: number;
   devicePlatformCounts: AdminCountByKey[];
   activityTrend: AdminActivityTrendDay[];
+  security: AdminSecurityOperations;
 };
 
 export type AdminUserSummary = {
@@ -91,11 +114,6 @@ export type AdminUserDetail = {
   mealTemplates: number;
   nutritionLibraryItems: number;
   sessions: AdminUserSession[];
-};
-
-export type AdminCountByKey = {
-  key: string;
-  count: number;
 };
 
 export type AdminCatalogOperations = {

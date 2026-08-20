@@ -29,6 +29,10 @@ import {
   type AdminProductAnalyticsSnapshot,
 } from '../../repositories/admin-product-analytics.js';
 import {
+  getAdminSecurityOperationsSnapshot,
+  type AdminSecurityOperationsSnapshot,
+} from '../../repositories/admin-security.js';
+import {
   getAdminSocialMediaGovernanceSnapshot,
   type AdminSocialMediaGovernanceSnapshot,
 } from '../../repositories/admin-social-media-governance.js';
@@ -60,7 +64,8 @@ import {
 export type AdminDashboardResponse = AdminDashboardSnapshot & {
   generatedAt: string;
   activityTrend: AdminActivityTrendDay[];
-  schemaVersion: 4;
+  security: AdminSecurityOperationsSnapshot;
+  schemaVersion: 5;
 };
 
 export type AdminUsersResponse = AdminUserPage & {
@@ -125,14 +130,16 @@ export class AdminService {
   constructor(private readonly db: Database) {}
 
   async getDashboard(now = new Date()): Promise<AdminDashboardResponse> {
-    const [snapshot, activityTrend] = await Promise.all([
+    const [snapshot, activityTrend, security] = await Promise.all([
       getAdminDashboardSnapshot(this.db, now),
       getAdminActivityTrend(this.db, now),
+      getAdminSecurityOperationsSnapshot(this.db, now),
     ]);
     return {
-      schemaVersion: 4,
+      schemaVersion: 5,
       generatedAt: now.toISOString(),
       activityTrend,
+      security,
       ...snapshot,
     };
   }
