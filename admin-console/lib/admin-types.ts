@@ -138,6 +138,56 @@ export type AdminCatalogOperations = {
   };
 };
 
+export type AdminCatalogBrowseKind = 'exercise' | 'food';
+export type AdminCatalogBrowseSort =
+  | 'name_asc'
+  | 'name_desc'
+  | 'updated_desc';
+
+export type AdminExerciseCatalogBrowseItem = {
+  kind: 'exercise';
+  id: string;
+  name: string;
+  category: string | null;
+  muscleGroup: string | null;
+  equipment: string | null;
+  movementPattern: string | null;
+  difficulty: string | null;
+  exerciseType: string | null;
+  isCustom: boolean;
+  updatedAt: string;
+};
+
+export type AdminFoodCatalogBrowseItem = {
+  kind: 'food';
+  id: string;
+  name: string;
+  brand: string | null;
+  barcode: string | null;
+  servingSize: number;
+  servingUnit: string;
+  calories: number;
+  proteinGrams: number;
+  carbsGrams: number;
+  fatGrams: number;
+  fiberGrams: number | null;
+  updatedAt: string;
+};
+
+export type AdminCatalogBrowseItem =
+  | AdminExerciseCatalogBrowseItem
+  | AdminFoodCatalogBrowseItem;
+
+export type AdminCatalogBrowser = {
+  kind: AdminCatalogBrowseKind;
+  total: number;
+  limit: number;
+  offset: number;
+  query: string | null;
+  sort: AdminCatalogBrowseSort;
+  items: AdminCatalogBrowseItem[];
+};
+
 export type AdminAiOperations = {
   schemaVersion: 2;
   generatedAt: string;
@@ -183,7 +233,7 @@ export type AdminLabsOperations = {
 };
 
 export type AdminContentUsage = {
-  schemaVersion: 2;
+  schemaVersion: 3;
   generatedAt: string;
   customExercises: {
     total: number;
@@ -204,6 +254,7 @@ export type AdminContentUsage = {
     kindCounts: AdminCountByKey[];
   };
   catalogs: AdminCatalogOperations;
+  catalogBrowser: AdminCatalogBrowser;
 };
 
 export type AdminProductDomainAnalytics = {

@@ -2,6 +2,10 @@ import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import {
   getAdminCatalogOperationsSnapshot,
+  listAdminCatalogItems,
+  type AdminCatalogBrowseKind,
+  type AdminCatalogBrowsePage,
+  type AdminCatalogBrowseSort,
   type AdminCatalogOperationsSnapshot,
 } from '../../repositories/admin-catalog.js';
 import {
@@ -96,10 +100,19 @@ export type AdminLabsOperationsResponse = AdminLabsOperationsSnapshot & {
   schemaVersion: 2;
 };
 
+export type AdminCatalogBrowseResponse = AdminCatalogBrowsePage & {
+  kind: AdminCatalogBrowseKind;
+  limit: number;
+  offset: number;
+  query: string | null;
+  sort: AdminCatalogBrowseSort;
+};
+
 export type AdminContentUsageResponse = AdminContentUsageSnapshot & {
   catalogs: AdminCatalogOperationsSnapshot;
+  catalogBrowser: AdminCatalogBrowseResponse;
   generatedAt: string;
-  schemaVersion: 2;
+  schemaVersion: 3;
 };
 
 export type AdminKnowledgeOperationsResponse =
@@ -209,16 +222,42 @@ export class AdminService {
     };
   }
 
-  async getContentUsage(now = new Date()): Promise<AdminContentUsageResponse> {
-    const [snapshot, catalogs] = await Promise.all([
+  async getContentUsage(
+    input: {
+      catalogKind: AdminCatalogBrowseKind;
+      catalogLimit: number;
+      catalogOffset: number;
+      catalogQuery?: string;
+      catalogSort: AdminCatalogBrowseSort;
+    },
+    now = new Date(),
+  ): Promise<AdminContentUsageResponse> {
+    const [snapshot, catalogs, catalogPage] = await Promise.all([
       getAdminContentUsageSnapshot(this.db),
       getAdminCatalogOperationsSnapshot(this.db, now),
+      listAdminCatalogItems(this.db, {
+        kind: input.catalogKind,
+        limit: input.catalogLimit,
+        offset: input.catalogOffset,
+        sort: input.catalogSort,
+        ...(input.catalogQuery === undefined
+          ? {}
+          : { query: input.catalogQuery }),
+      }),
     ]);
     return {
-      schemaVersion: 2,
+      schemaVersion: 3,
       generatedAt: now.toISOString(),
       ...snapshot,
       catalogs,
+      catalogBrowser: {
+        kind: input.catalogKind,
+        limit: input.catalogLimit,
+        offset: input.catalogOffset,
+        query: input.catalogQuery?.trim() || null,
+        sort: input.catalogSort,
+        ...catalogPage,
+      },
     };
   }
 

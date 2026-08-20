@@ -65,13 +65,19 @@ Reliability does not introduce a synthetic health/SLO/user score and does not in
 
 Directory supports server-side search, ordering, bounded pagination and activity filters before pagination. Account detail exposes bounded identity/session/device metadata and count-only support signals, now including exact-version Knowledge read/understood counts. Quiz evidence, article identities and domain payloads are excluded.
 
-### Content & Usage · schema v2
+### Content & Usage · schema v3
 
-Aggregate adoption for custom exercises, training programs, meal templates and saved nutrition-library items, plus the Catalog & Cache snapshot.
+Aggregate adoption for custom exercises, training programs, meal templates and saved nutrition-library items, plus the Catalog & Cache snapshot and one bounded catalog-browser page. Browser query parameters are strict and server-side: catalog kind, search text, sort, limit and offset.
 
 ### Catalog & Cache
 
-Aggregate exercise/food catalog coverage plus food-cache freshness, verification and provider/confidence distributions. Catalog content and writes are excluded.
+Aggregate exercise/food catalog coverage plus food-cache freshness, verification and provider/confidence distributions. The same workspace now includes a bounded read-only catalog browser:
+
+- Exercises: ID, name, category, muscle group, equipment, movement/type, difficulty, custom flag and update time.
+- Foods: ID, name, brand, barcode, serving amount/unit, calories, macro amounts and update time.
+- Search is limited to identification fields and pagination is capped at 100 rows per request.
+
+Exercise instructions/tips, food ingredients, metadata JSON, raw provider payloads, image/source payloads, sync authority fields and write controls remain excluded.
 
 ### Product Analytics · schema v1
 

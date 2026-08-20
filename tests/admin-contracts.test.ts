@@ -4,7 +4,10 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { isConfiguredAdminEmail } from '../src/plugins/admin.js';
-import { adminUsersQuerySchema } from '../src/routes/admin/schemas.js';
+import {
+  adminContentQuerySchema,
+  adminUsersQuerySchema,
+} from '../src/routes/admin/schemas.js';
 
 const repositoryRoot = resolve(process.cwd());
 const readUtf8 = (path: string) => readFile(path, 'utf8');
@@ -73,6 +76,49 @@ describe('admin console contracts', () => {
     expect(adminUsersQuerySchema.safeParse({ offset: -1 }).success).toBe(false);
     expect(
       adminUsersQuerySchema.safeParse({ unexpected: 'value' }).success,
+    ).toBe(false);
+  });
+
+  it('keeps catalog browser defaults bounded and explicit', () => {
+    expect(adminContentQuerySchema.parse({})).toEqual({
+      catalogKind: 'exercise',
+      catalogLimit: 25,
+      catalogOffset: 0,
+      catalogSort: 'name_asc',
+    });
+
+    expect(
+      adminContentQuerySchema.parse({
+        catalogKind: 'food',
+        catalogLimit: '50',
+        catalogOffset: '25',
+        catalogQuery: ' whey ',
+        catalogSort: 'updated_desc',
+      }),
+    ).toEqual({
+      catalogKind: 'food',
+      catalogLimit: 50,
+      catalogOffset: 25,
+      catalogQuery: 'whey',
+      catalogSort: 'updated_desc',
+    });
+  });
+
+  it('rejects malformed or unbounded catalog browser queries', () => {
+    expect(
+      adminContentQuerySchema.safeParse({ catalogKind: 'cache' }).success,
+    ).toBe(false);
+    expect(
+      adminContentQuerySchema.safeParse({ catalogLimit: 101 }).success,
+    ).toBe(false);
+    expect(
+      adminContentQuerySchema.safeParse({ catalogOffset: -1 }).success,
+    ).toBe(false);
+    expect(
+      adminContentQuerySchema.safeParse({ catalogQuery: '   ' }).success,
+    ).toBe(false);
+    expect(
+      adminContentQuerySchema.safeParse({ unexpected: 'value' }).success,
     ).toBe(false);
   });
 

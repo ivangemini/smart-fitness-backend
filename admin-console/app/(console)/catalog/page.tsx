@@ -1,11 +1,17 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { CountDistribution } from '@/components/count-distribution';
-import type { AdminContentUsage } from '@/lib/admin-types';
+import type {
+  AdminCatalogBrowseKind,
+  AdminCatalogBrowseSort,
+  AdminContentUsage,
+} from '@/lib/admin-types';
 
+const PAGE_SIZE = 25;
 const number = new Intl.NumberFormat('en-US');
 const percent = new Intl.NumberFormat('en-US', {
   style: 'percent',
@@ -15,35 +21,83 @@ const percent = new Intl.NumberFormat('en-US', {
 const coverage = (value: number, total: number): number =>
   total > 0 ? value / total : 0;
 
+const sortLabel = (sort: AdminCatalogBrowseSort): string => {
+  if (sort === 'name_desc') return 'Name Z–A';
+  if (sort === 'updated_desc') return 'Recently updated';
+  return 'Name A–Z';
+};
+
 export default function CatalogOperationsPage() {
   const router = useRouter();
+  const [kind, setKind] = useState<AdminCatalogBrowseKind>('exercise');
+  const [offset, setOffset] = useState(0);
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<AdminCatalogBrowseSort>('name_asc');
   const [data, setData] = useState<AdminContentUsage | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  useEffect(() => {
+    let active = true;
+    setData(null);
     setError(null);
 
-    try {
-      const response = await fetch('/api/admin/content', { cache: 'no-store' });
-      if (response.status === 401 || response.status === 403) {
-        router.replace('/login');
-        return;
-      }
-      if (!response.ok) throw new Error('catalog operations request failed');
-      setData((await response.json()) as AdminContentUsage);
-    } catch {
-      setError('Catalog operations data could not be loaded.');
-    } finally {
-      setLoading(false);
-    }
-  }, [router]);
+    const params = new URLSearchParams({
+      catalogKind: kind,
+      catalogLimit: String(PAGE_SIZE),
+      catalogOffset: String(offset),
+      catalogSort: sort,
+    });
+    if (query) params.set('catalogQuery', query);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+    void fetch(`/api/admin/content?${params.toString()}`, { cache: 'no-store' })
+      .then(async (response) => {
+        if (response.status === 401 || response.status === 403) {
+          router.replace('/login');
+          return null;
+        }
+        if (!response.ok) throw new Error('catalog operations request failed');
+        return (await response.json()) as AdminContentUsage;
+      })
+      .then((payload) => {
+        if (active && payload) setData(payload);
+      })
+      .catch(() => {
+        if (active) setError('Catalog operations data could not be loaded.');
+      });
 
+    return () => {
+      active = false;
+    };
+  }, [kind, offset, query, router, sort]);
+
+  const applySearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setOffset(0);
+    setQuery(search.trim());
+  };
+
+  const clearSearch = () => {
+    setSearch('');
+    setQuery('');
+    setOffset(0);
+  };
+
+  const changeKind = (nextKind: AdminCatalogBrowseKind) => {
+    setKind(nextKind);
+    setOffset(0);
+  };
+
+  const changeSort = (nextSort: AdminCatalogBrowseSort) => {
+    setSort(nextSort);
+    setOffset(0);
+  };
+
+  const browser = data?.catalogBrowser ?? null;
+  const hasPrevious = offset > 0;
+  const hasNext = browser
+    ? offset + browser.items.length < browser.total
+    : false;
   const cacheAttention = useMemo(
     () => data?.catalogs.foodCache.stale30Days ?? 0,
     [data],
@@ -56,20 +110,17 @@ export default function CatalogOperationsPage() {
           <p className="eyebrow">Catalog operations</p>
           <h1>Catalog & Cache</h1>
           <p className="muted">
-            Aggregate health for the shared exercise catalog, food catalog and
-            barcode food cache without returning names, ingredients or provider
-            payloads.
+            Search the shared exercise and food catalogs using bounded admin
+            projections while keeping instructions, ingredients, provider
+            payloads and synchronization internals outside the response.
           </p>
         </div>
         <div className="page-header-actions">
-          <button
-            className="secondary"
-            disabled={loading}
-            onClick={() => void load()}
-            type="button"
-          >
-            {loading ? 'Refreshing…' : 'Refresh'}
-          </button>
+          {browser ? (
+            <span className="status-badge">
+              {number.format(browser.total)} matching {browser.kind} records
+            </span>
+          ) : null}
         </div>
       </header>
 
@@ -86,7 +137,7 @@ export default function CatalogOperationsPage() {
         </div>
       ) : null}
 
-      {data ? (
+      {data && browser ? (
         <>
           <section className="dashboard-hero">
             <article className="panel hero-panel">
@@ -100,9 +151,8 @@ export default function CatalogOperationsPage() {
                   </div>
                 </div>
                 <p className="hero-caption">
-                  Non-deleted exercise and food catalog records. Cached provider
-                  records are tracked separately and are not counted in this
-                  canonical total.
+                  Non-deleted exercise and food records. Provider cache records
+                  are tracked separately from this canonical total.
                 </p>
               </div>
             </article>
@@ -131,7 +181,7 @@ export default function CatalogOperationsPage() {
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                Read-only catalog diagnostics
+                Browser remains read-only
               </div>
             </article>
           </section>
@@ -177,18 +227,191 @@ export default function CatalogOperationsPage() {
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Cache freshness</span>
-                <span className="card-icon">U</span>
+                <span className="card-label">Browse result</span>
+                <span className="status-badge">{sortLabel(browser.sort)}</span>
               </div>
-              <div className="card-value">
-                {data.catalogs.foodCache.latestUpdatedAt ? 'Live' : '—'}
-              </div>
+              <div className="card-value">{number.format(browser.total)}</div>
               <div className="card-detail">
-                {data.catalogs.foodCache.latestUpdatedAt
-                  ? `Latest ${new Date(data.catalogs.foodCache.latestUpdatedAt).toLocaleString()}`
-                  : 'No cache records'}
+                {query ? `Search: “${query}”` : `All ${kind} records`}
               </div>
             </article>
+          </section>
+
+          <section className="panel users-panel">
+            <div className="panel-header">
+              <div>
+                <p className="eyebrow">Catalog browser</p>
+                <h2>{kind === 'exercise' ? 'Exercises' : 'Foods'}</h2>
+              </div>
+              <span className="status-badge">
+                {sortLabel(sort)} · {number.format(browser.total)} total
+              </span>
+            </div>
+
+            <form className="search-bar" onSubmit={applySearch}>
+              <input
+                aria-label={`Search ${kind} catalog`}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={
+                  kind === 'exercise'
+                    ? 'Search name, category, muscle or equipment'
+                    : 'Search name, brand or barcode'
+                }
+                value={search}
+              />
+              <button className="primary" type="submit">
+                Search
+              </button>
+              {query ? (
+                <button className="secondary" onClick={clearSearch} type="button">
+                  Clear
+                </button>
+              ) : null}
+            </form>
+
+            <div className="search-bar" aria-label="Catalog kind and sort">
+              <button
+                aria-pressed={kind === 'exercise'}
+                className={kind === 'exercise' ? 'primary' : 'secondary'}
+                onClick={() => changeKind('exercise')}
+                type="button"
+              >
+                Exercises
+              </button>
+              <button
+                aria-pressed={kind === 'food'}
+                className={kind === 'food' ? 'primary' : 'secondary'}
+                onClick={() => changeKind('food')}
+                type="button"
+              >
+                Foods
+              </button>
+              <button
+                aria-pressed={sort === 'name_asc'}
+                className={sort === 'name_asc' ? 'primary' : 'secondary'}
+                onClick={() => changeSort('name_asc')}
+                type="button"
+              >
+                A–Z
+              </button>
+              <button
+                aria-pressed={sort === 'name_desc'}
+                className={sort === 'name_desc' ? 'primary' : 'secondary'}
+                onClick={() => changeSort('name_desc')}
+                type="button"
+              >
+                Z–A
+              </button>
+              <button
+                aria-pressed={sort === 'updated_desc'}
+                className={sort === 'updated_desc' ? 'primary' : 'secondary'}
+                onClick={() => changeSort('updated_desc')}
+                type="button"
+              >
+                Recently updated
+              </button>
+            </div>
+
+            <div className="table-wrap">
+              {kind === 'exercise' ? (
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Name</th>
+                      <th scope="col">Category</th>
+                      <th scope="col">Muscle</th>
+                      <th scope="col">Equipment</th>
+                      <th scope="col">Type</th>
+                      <th scope="col">Difficulty</th>
+                      <th scope="col">Updated</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {browser.items.map((item) =>
+                      item.kind === 'exercise' ? (
+                        <tr key={item.id}>
+                          <td>
+                            <strong>{item.name}</strong>
+                            {item.isCustom ? (
+                              <span className="status-badge">Custom</span>
+                            ) : null}
+                          </td>
+                          <td>{item.category || '—'}</td>
+                          <td>{item.muscleGroup || '—'}</td>
+                          <td>{item.equipment || '—'}</td>
+                          <td>{item.exerciseType || item.movementPattern || '—'}</td>
+                          <td>{item.difficulty || '—'}</td>
+                          <td>{new Date(item.updatedAt).toLocaleString()}</td>
+                        </tr>
+                      ) : null,
+                    )}
+                  </tbody>
+                </table>
+              ) : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Name</th>
+                      <th scope="col">Brand</th>
+                      <th scope="col">Barcode</th>
+                      <th scope="col">Serving</th>
+                      <th scope="col">Calories</th>
+                      <th scope="col">Protein</th>
+                      <th scope="col">Carbs</th>
+                      <th scope="col">Fat</th>
+                      <th scope="col">Updated</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {browser.items.map((item) =>
+                      item.kind === 'food' ? (
+                        <tr key={item.id}>
+                          <td><strong>{item.name}</strong></td>
+                          <td>{item.brand || '—'}</td>
+                          <td className="mono-value">{item.barcode || '—'}</td>
+                          <td>{item.servingSize} {item.servingUnit}</td>
+                          <td>{number.format(item.calories)}</td>
+                          <td>{number.format(item.proteinGrams)} g</td>
+                          <td>{number.format(item.carbsGrams)} g</td>
+                          <td>{number.format(item.fatGrams)} g</td>
+                          <td>{new Date(item.updatedAt).toLocaleString()}</td>
+                        </tr>
+                      ) : null,
+                    )}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            {browser.items.length === 0 ? (
+              <div className="empty-state">No catalog records match this filter.</div>
+            ) : null}
+
+            <div className="pagination-row">
+              <button
+                className="secondary"
+                disabled={!hasPrevious}
+                onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+                type="button"
+              >
+                Previous
+              </button>
+              <span className="muted small">
+                {browser.total === 0
+                  ? '0 results'
+                  : `${number.format(offset + 1)}–${number.format(
+                      offset + browser.items.length,
+                    )} of ${number.format(browser.total)}`}
+              </span>
+              <button
+                className="secondary"
+                disabled={!hasNext}
+                onClick={() => setOffset(offset + PAGE_SIZE)}
+                type="button"
+              >
+                Next
+              </button>
+            </div>
           </section>
 
           <section className="operations-split">
@@ -238,29 +461,17 @@ export default function CatalogOperationsPage() {
             </article>
           </section>
 
-          <article className="panel distribution-panel">
-            <div className="panel-header">
-              <div>
-                <p className="eyebrow">Food cache</p>
-                <h2>Confidence distribution</h2>
-              </div>
-            </div>
-            <CountDistribution
-              items={data.catalogs.foodCache.confidenceCounts}
-              emptyLabel="No cached confidence records."
-            />
-          </article>
-
           <article className="panel boundary-panel">
             <div>
               <p className="eyebrow">Data boundary</p>
-              <h2>Catalog health, not catalog contents</h2>
+              <h2>Bounded catalog projection</h2>
             </div>
             <p className="muted">
-              This workspace excludes exercise/food names, instructions,
-              ingredients, barcodes, brands, source IDs, raw provider payloads,
-              image URLs and nutrient JSON. Editing remains unavailable until a
-              reviewed catalog-write authority and audit model exists.
+              Browser rows expose only the fields needed to identify and inspect
+              catalog records. Exercise instructions/tips, food ingredients,
+              metadata JSON, provider source payloads, device/update authority
+              fields and write controls remain excluded. Editing still requires
+              a separately reviewed mutation, authorization and audit model.
             </p>
           </article>
 
