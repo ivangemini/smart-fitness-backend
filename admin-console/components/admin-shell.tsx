@@ -8,6 +8,7 @@ const navItems = [
   { href: '/dashboard', label: 'Overview', icon: 'overview' },
   { href: '/users', label: 'Users', icon: 'users' },
   { href: '/content', label: 'Content', icon: 'content' },
+  { href: '/product', label: 'Product', icon: 'product' },
   { href: '/knowledge', label: 'Knowledge', icon: 'knowledge' },
   { href: '/ai', label: 'AI', icon: 'ai' },
   { href: '/labs', label: 'Labs', icon: 'labs' },
@@ -35,6 +36,15 @@ const NavIcon = ({ name }: { name: IconName }) => {
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z" />
         <path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 11h6" />
+      </svg>
+    );
+  }
+
+  if (name === 'product') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M4 19V9M10 19V5M16 19v-7M22 19H2" />
+        <path d="m4 7 6-4 6 5 5-4" />
       </svg>
     );
   }
