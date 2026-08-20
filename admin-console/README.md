@@ -18,7 +18,7 @@ The browser talks only to the Next.js BFF. The BFF calls the backend server-to-s
 - tokens are never stored in `localStorage` or exposed through `NEXT_PUBLIC_*`;
 - login is accepted only after `/v1/admin/session` confirms admin authorization;
 - every `/v1/admin/*` request repeats authentication plus the server-side admin gate;
-- a 401 may trigger one bounded refresh-token rotation;
+- a missing/expired access cookie may trigger one bounded refresh-token rotation;
 - a 403 clears the web admin session;
 - protected multi-source reads are serialized when needed so the single-use refresh token cannot be raced by the console itself;
 - backend admin access remains fail-closed unless explicitly enabled.
@@ -134,7 +134,7 @@ Do not add a database-backed admin audit table or persisted feature-flag authori
 From `admin-console/`:
 
 ```bash
-npm install
+npm ci
 npm run typecheck
 npm run build
 ```

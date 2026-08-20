@@ -75,4 +75,22 @@ describe('admin console contracts', () => {
       adminUsersQuerySchema.safeParse({ unexpected: 'value' }).success,
     ).toBe(false);
   });
+
+  it('refreshes the BFF session when the short-lived access cookie is absent', async () => {
+    const source = await readUtf8(
+      resolve(
+        repositoryRoot,
+        'admin-console',
+        'app',
+        'api',
+        'admin',
+        '[...path]',
+        'route.ts',
+      ),
+    );
+
+    expect(source).not.toContain('if (!accessToken || !refreshToken)');
+    expect(source).toContain('if (!accessToken || response?.status === 401)');
+    expect(source).toContain('const refreshAttempt = await refreshAdminSession');
+  });
 });
