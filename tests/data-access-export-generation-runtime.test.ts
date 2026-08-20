@@ -11,6 +11,10 @@ import {
 } from '../src/privacy/data-access-export-generation-runtime.js';
 
 const RECORDED_AT = new Date('2026-08-08T12:00:00.000Z');
+const ARTICLE_ID = '11111111-1111-4111-8111-111111111111';
+const ARTICLE_VERSION_ID = '22222222-2222-4222-8222-222222222222';
+const LATEST_ARTICLE_VERSION_ID = '33333333-3333-4333-8333-333333333333';
+const QUIZ_ITEM_ID = '44444444-4444-4444-8444-444444444444';
 
 const createProjectionSources = (): DataAccessExportProjectionSources => ({
   profile: {
@@ -65,6 +69,39 @@ const createProjectionSources = (): DataAccessExportProjectionSources => ({
   coach: {
     loadForUser: vi.fn(async () => []),
   },
+  knowledgeLearning: {
+    loadForUser: vi.fn(async () => [
+      {
+        articleId: ARTICLE_ID,
+        articleVersionId: ARTICLE_VERSION_ID,
+        slug: 'protein-basics',
+        locale: 'en',
+        version: 1,
+        readAt: RECORDED_AT,
+        understoodAt: RECORDED_AT,
+        understoodQuizItemIds: [QUIZ_ITEM_ID],
+      },
+    ]),
+    listCurrentStatesForUser: vi.fn(async () => [
+      {
+        schemaVersion: 'knowledge-learning-state-v1',
+        articleId: ARTICLE_ID,
+        articleVersionId: ARTICLE_VERSION_ID,
+        locale: 'en',
+        version: 1,
+        state: 'refresh_useful',
+        evidenceState: 'understood',
+        readAt: RECORDED_AT.toISOString(),
+        understoodAt: RECORDED_AT.toISOString(),
+        understoodQuizItemIds: [QUIZ_ITEM_ID],
+        revision: 2,
+        contentAvailable: false,
+        latestArticleVersionId: LATEST_ARTICLE_VERSION_ID,
+        latestVersion: 2,
+        refreshReason: 'newer_published_version',
+      },
+    ]),
+  },
   social: {
     loadForUser: vi.fn(async () => ({
       profile: null,
@@ -103,7 +140,7 @@ const createConvergenceStore = (existing: unknown = null) => ({
 });
 
 describe('data-access export generation runtime composition', () => {
-  it('builds all eight candidate projection loaders from owner-scoped sources', async () => {
+  it('builds all nine candidate projection loaders from owner-scoped sources', async () => {
     const sources = createProjectionSources();
     const loaders = createDataAccessExportProjectionLoaders(sources);
 
@@ -117,7 +154,10 @@ describe('data-access export generation runtime composition', () => {
       const projection = await loader?.({ userId: 'owner-123' });
       expect(projection?.surfaceId).toBe(surfaceId);
       expect(projection?.schemaVersion).toBe(
-        surfaceId === 'social_relationships_and_account_activity' ? 2 : 1,
+        surfaceId === 'social_relationships_and_account_activity' ||
+          surfaceId === 'knowledge_learning_state_and_completion_evidence'
+          ? 2
+          : 1,
       );
     }
 
@@ -125,6 +165,45 @@ describe('data-access export generation runtime composition', () => {
       expect(source.loadForUser).toHaveBeenCalledOnce();
       expect(source.loadForUser).toHaveBeenCalledWith('owner-123');
     }
+    expect(
+      sources.knowledgeLearning.listCurrentStatesForUser,
+    ).toHaveBeenCalledOnce();
+    expect(
+      sources.knowledgeLearning.listCurrentStatesForUser,
+    ).toHaveBeenCalledWith('owner-123');
+  });
+
+  it('exports refresh_useful without relabeling retained exact-version evidence', async () => {
+    const sources = createProjectionSources();
+    const loaders = createDataAccessExportProjectionLoaders(sources);
+
+    const projection =
+      await loaders.knowledge_learning_state_and_completion_evidence?.({
+        userId: 'owner-123',
+      });
+
+    expect(projection).toEqual({
+      schemaVersion: 2,
+      surfaceId: 'knowledge_learning_state_and_completion_evidence',
+      states: [
+        {
+          articleId: ARTICLE_ID,
+          articleVersionId: ARTICLE_VERSION_ID,
+          slug: 'protein-basics',
+          locale: 'en',
+          version: 1,
+          state: 'refresh_useful',
+          evidenceState: 'understood',
+          readAt: RECORDED_AT.toISOString(),
+          understoodAt: RECORDED_AT.toISOString(),
+          understoodQuizItemIds: [QUIZ_ITEM_ID],
+          contentAvailable: false,
+          latestArticleVersionId: LATEST_ARTICLE_VERSION_ID,
+          latestVersion: 2,
+          refreshReason: 'newer_published_version',
+        },
+      ],
+    });
   });
 
   it('fails a loader when the ownership-safe source cannot resolve the owner', async () => {
