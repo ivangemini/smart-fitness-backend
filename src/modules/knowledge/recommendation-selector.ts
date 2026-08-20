@@ -154,7 +154,10 @@ const learningRankFor = (
 const deliveryPolicyAllows = (
   rule: KnowledgeRecommendationRule,
   articleVersionId: string,
-  deliveryHistory: readonly { articleVersionId: string; deliveredAt: string }[],
+  deliveryHistory: readonly {
+    articleVersionId: string;
+    deliveredAt: string;
+  }[],
   nowMs: number,
 ): boolean => {
   const ages = deliveryHistory
