@@ -57,44 +57,56 @@ const article = (input: {
       createdAt: '2026-08-01T00:00:00.000Z',
       publishedAt: '2026-08-10T00:00:00.000Z',
     },
-    claims: [{
-      schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
-      id: input.claimId,
-      articleVersionId: input.versionId,
-      text: 'Claim',
-      evidenceStrength: 'strong',
-      reviewState: 'approved',
-      sourceIds: [SOURCE],
-      humanReviewed,
-    }],
-    sources: [{
-      schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
-      id: SOURCE,
-      sourceType: 'systematic_review',
-      title: 'Source',
-      publisher: 'Publisher',
-      publishedAt: null,
-      url: 'https://example.com/source',
-      doi: null,
-      allowlisted: true,
-    }],
-    quizItems: [{
-      schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
-      id: input.quizId,
-      articleVersionId: input.versionId,
-      conceptIds: ['training_basics'],
-      claimIds: [input.claimId],
-      questionType: 'understanding',
-      question: 'Question?',
-      options: ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id, feedback: id })),
-      correctOptionId: 'a',
-      reviewState: 'approved',
-      humanReviewed,
-    }],
+    claims: [
+      {
+        schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
+        id: input.claimId,
+        articleVersionId: input.versionId,
+        text: 'Claim',
+        evidenceStrength: 'strong',
+        reviewState: 'approved',
+        sourceIds: [SOURCE],
+        humanReviewed,
+      },
+    ],
+    sources: [
+      {
+        schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
+        id: SOURCE,
+        sourceType: 'systematic_review',
+        title: 'Source',
+        publisher: 'Publisher',
+        publishedAt: null,
+        url: 'https://example.com/source',
+        doi: null,
+        allowlisted: true,
+      },
+    ],
+    quizItems: [
+      {
+        schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
+        id: input.quizId,
+        articleVersionId: input.versionId,
+        conceptIds: ['training_basics'],
+        claimIds: [input.claimId],
+        questionType: 'understanding',
+        question: 'Question?',
+        options: ['a', 'b', 'c', 'd'].map((id) => ({
+          id,
+          label: id,
+          feedback: id,
+        })),
+        correctOptionId: 'a',
+        reviewState: 'approved',
+        humanReviewed,
+      },
+    ],
   };
 };
 
-const pathCandidate = (overrides: Partial<KnowledgePathCandidate> = {}): KnowledgePathCandidate => ({
+const pathCandidate = (
+  overrides: Partial<KnowledgePathCandidate> = {},
+): KnowledgePathCandidate => ({
   path: {
     id: PATH,
     slug: 'training-fundamentals',
@@ -113,15 +125,39 @@ const pathCandidate = (overrides: Partial<KnowledgePathCandidate> = {}): Knowled
     publishedAt: new Date('2026-08-12T00:00:00.000Z'),
   },
   steps: [
-    { pathVersionId: PATH_VERSION, position: 1, articleId: ARTICLE_A, articleVersionId: VERSION_A1 },
-    { pathVersionId: PATH_VERSION, position: 2, articleId: ARTICLE_B, articleVersionId: VERSION_B1 },
+    {
+      pathVersionId: PATH_VERSION,
+      position: 1,
+      articleId: ARTICLE_A,
+      articleVersionId: VERSION_A1,
+    },
+    {
+      pathVersionId: PATH_VERSION,
+      position: 2,
+      articleId: ARTICLE_B,
+      articleVersionId: VERSION_B1,
+    },
   ],
   ...overrides,
 });
 
 const currentArticles = () => [
-  article({ articleId: ARTICLE_A, versionId: VERSION_A1, version: 1, slug: 'article-a', claimId: CLAIM_A, quizId: QUIZ_A }),
-  article({ articleId: ARTICLE_B, versionId: VERSION_B1, version: 1, slug: 'article-b', claimId: CLAIM_B, quizId: QUIZ_B }),
+  article({
+    articleId: ARTICLE_A,
+    versionId: VERSION_A1,
+    version: 1,
+    slug: 'article-a',
+    claimId: CLAIM_A,
+    quizId: QUIZ_A,
+  }),
+  article({
+    articleId: ARTICLE_B,
+    versionId: VERSION_B1,
+    version: 1,
+    slug: 'article-b',
+    claimId: CLAIM_B,
+    quizId: QUIZ_B,
+  }),
 ];
 
 describe('KnowledgePathService', () => {
@@ -130,13 +166,24 @@ describe('KnowledgePathService', () => {
       listPublishedCandidates: vi.fn(async () => [pathCandidate()]),
       getPublishedCandidateBySlug: vi.fn(async () => pathCandidate()),
     };
-    const articles = { listPublishedCandidatesByArticleIds: vi.fn(async () => currentArticles()) };
+    const articles = {
+      listPublishedCandidatesByArticleIds: vi.fn(async () => currentArticles()),
+    };
     const service = new KnowledgePathService(paths, articles);
 
-    const detail = await service.getBySlug({ slug: 'training-fundamentals', locale: 'en' });
+    const detail = await service.getBySlug({
+      slug: 'training-fundamentals',
+      locale: 'en',
+    });
 
-    expect(articles.listPublishedCandidatesByArticleIds).toHaveBeenCalledWith({ articleIds: [ARTICLE_A, ARTICLE_B], locale: 'en' });
-    expect(detail?.steps.map((step) => step.article.articleVersionId)).toEqual([VERSION_A1, VERSION_B1]);
+    expect(articles.listPublishedCandidatesByArticleIds).toHaveBeenCalledWith({
+      articleIds: [ARTICLE_A, ARTICLE_B],
+      locale: 'en',
+    });
+    expect(detail?.steps.map((step) => step.article.articleVersionId)).toEqual([
+      VERSION_A1,
+      VERSION_B1,
+    ]);
     expect(detail?.steps.map((step) => step.position)).toEqual([1, 2]);
   });
 
@@ -147,33 +194,78 @@ describe('KnowledgePathService', () => {
     };
     const articles = {
       listPublishedCandidatesByArticleIds: vi.fn(async () => [
-        article({ articleId: ARTICLE_A, versionId: VERSION_A2, version: 2, slug: 'article-a', claimId: CLAIM_A, quizId: QUIZ_A }),
+        article({
+          articleId: ARTICLE_A,
+          versionId: VERSION_A2,
+          version: 2,
+          slug: 'article-a',
+          claimId: CLAIM_A,
+          quizId: QUIZ_A,
+        }),
         currentArticles()[1]!,
       ]),
     };
     const service = new KnowledgePathService(paths, articles);
 
-    expect(await service.getBySlug({ slug: 'training-fundamentals', locale: 'en' })).toBeNull();
+    await expect(
+      service.getBySlug({ slug: 'training-fundamentals', locale: 'en' }),
+    ).resolves.toBeNull();
   });
 
   it('fails closed for gaps, duplicate article identities, or non-human-reviewed path versions', async () => {
     const invalidCandidates = [
-      pathCandidate({ steps: [
-        { pathVersionId: PATH_VERSION, position: 1, articleId: ARTICLE_A, articleVersionId: VERSION_A1 },
-        { pathVersionId: PATH_VERSION, position: 3, articleId: ARTICLE_B, articleVersionId: VERSION_B1 },
-      ] }),
-      pathCandidate({ steps: [
-        { pathVersionId: PATH_VERSION, position: 1, articleId: ARTICLE_A, articleVersionId: VERSION_A1 },
-        { pathVersionId: PATH_VERSION, position: 2, articleId: ARTICLE_A, articleVersionId: VERSION_A2 },
-      ] }),
-      pathCandidate({ version: { ...pathCandidate().version, humanReviewed: false } }),
+      pathCandidate({
+        steps: [
+          {
+            pathVersionId: PATH_VERSION,
+            position: 1,
+            articleId: ARTICLE_A,
+            articleVersionId: VERSION_A1,
+          },
+          {
+            pathVersionId: PATH_VERSION,
+            position: 3,
+            articleId: ARTICLE_B,
+            articleVersionId: VERSION_B1,
+          },
+        ],
+      }),
+      pathCandidate({
+        steps: [
+          {
+            pathVersionId: PATH_VERSION,
+            position: 1,
+            articleId: ARTICLE_A,
+            articleVersionId: VERSION_A1,
+          },
+          {
+            pathVersionId: PATH_VERSION,
+            position: 2,
+            articleId: ARTICLE_A,
+            articleVersionId: VERSION_A2,
+          },
+        ],
+      }),
+      pathCandidate({
+        version: { ...pathCandidate().version, humanReviewed: false },
+      }),
     ];
+
     for (const candidate of invalidCandidates) {
       const service = new KnowledgePathService(
-        { listPublishedCandidates: vi.fn(async () => [candidate]), getPublishedCandidateBySlug: vi.fn(async () => candidate) },
-        { listPublishedCandidatesByArticleIds: vi.fn(async () => currentArticles()) },
+        {
+          listPublishedCandidates: vi.fn(async () => [candidate]),
+          getPublishedCandidateBySlug: vi.fn(async () => candidate),
+        },
+        {
+          listPublishedCandidatesByArticleIds: vi.fn(async () =>
+            currentArticles(),
+          ),
+        },
       );
-      expect(await service.getBySlug({ slug: 'training-fundamentals', locale: 'en' })).toBeNull();
+      await expect(
+        service.getBySlug({ slug: 'training-fundamentals', locale: 'en' }),
+      ).resolves.toBeNull();
     }
   });
 
@@ -189,10 +281,20 @@ describe('KnowledgePathService', () => {
       humanReviewed: false,
     });
     const service = new KnowledgePathService(
-      { listPublishedCandidates: vi.fn(async () => [pathCandidate()]), getPublishedCandidateBySlug: vi.fn(async () => pathCandidate()) },
-      { listPublishedCandidatesByArticleIds: vi.fn(async () => [tier3, currentArticles()[1]!]) },
+      {
+        listPublishedCandidates: vi.fn(async () => [pathCandidate()]),
+        getPublishedCandidateBySlug: vi.fn(async () => pathCandidate()),
+      },
+      {
+        listPublishedCandidatesByArticleIds: vi.fn(async () => [
+          tier3,
+          currentArticles()[1]!,
+        ]),
+      },
     );
 
-    expect(await service.getBySlug({ slug: 'training-fundamentals', locale: 'en' })).toBeNull();
+    await expect(
+      service.getBySlug({ slug: 'training-fundamentals', locale: 'en' }),
+    ).resolves.toBeNull();
   });
 });

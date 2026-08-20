@@ -126,10 +126,73 @@ runDbTests('Knowledge paths PostgreSQL contract', () => {
         'delete from knowledge_article_versions where id = any($1::uuid[]);',
         [[articleVersionA, articleVersionB]],
       );
-      await pool.query('delete from knowledge_articles where id = any($1::uuid[]);', [
-        [articleA, articleB],
+      await pool.query(
+        'delete from knowledge_articles where id = any($1::uuid[]);',
+        [[articleA, articleB]],
+      );
+      await pool.query('delete from knowledge_concepts where id = $1;', [
+        conceptId,
       ]);
-      await pool.query('delete from knowledge_concepts where id = $1;', [conceptId]);
+    }
+  });
+
+  it('selects stable path identities before resolving latest versions', async () => {
+    const pathA = '00000000-0000-4000-8000-000000000001';
+    const pathB = 'ffffffff-ffff-4fff-bfff-fffffffffff1';
+    const slugSuffix = randomUUID();
+    const repository = new KnowledgePathRepository(db);
+
+    try {
+      await pool.query(
+        `insert into knowledge_paths (id, slug)
+         values ($1, $2), ($3, $4);`,
+        [
+          pathA,
+          `path-many-${slugSuffix}`,
+          pathB,
+          `path-single-${slugSuffix}`,
+        ],
+      );
+      await pool.query(
+        `insert into knowledge_path_versions
+           (id, path_id, locale, version, title, summary, review_state,
+            human_reviewed, published_at)
+         select
+           md5($2 || '-' || series)::uuid,
+           $1::uuid,
+           'en',
+           series,
+           'Many ' || series,
+           'Many historical versions',
+           'approved',
+           true,
+           now() - ((502 - series) * interval '1 minute')
+         from generate_series(1, 501) as series;`,
+        [pathA, slugSuffix],
+      );
+      await pool.query(
+        `insert into knowledge_path_versions
+           (id, path_id, locale, version, title, summary, review_state,
+            human_reviewed, published_at)
+         values ($1, $2, 'en', 1, 'Single', 'Single version', 'approved', true, now());`,
+        [randomUUID(), pathB],
+      );
+
+      const candidates = await repository.listPublishedCandidates({
+        locale: 'en',
+        limit: 2,
+      });
+      expect(candidates.map((candidate) => candidate.path.id)).toEqual([
+        pathA,
+        pathB,
+      ]);
+      expect(candidates[0]?.version.version).toBe(501);
+      expect(candidates[1]?.version.version).toBe(1);
+    } finally {
+      await pool.query(
+        'delete from knowledge_paths where id = any($1::uuid[]);',
+        [[pathA, pathB]],
+      );
     }
   });
 });

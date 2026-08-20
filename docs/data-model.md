@@ -11,7 +11,7 @@ This reference maps the current exported Drizzle schema surface and its ownershi
 - account/auth/push, Labs, Social, Coach and Knowledge learning state are backend-owned;
 - private fitness entities use the revisioned synchronization contracts where applicable;
 - Social/Stories, Labs and Knowledge learning state are server-authoritative domains outside private mobile `AppState` synchronization;
-- Knowledge canonical content is service-shared backend authority, while `knowledgeLearningStates` is private account-owned exact-version learning evidence;
+- Knowledge canonical articles and curriculum paths are service-shared backend authority, while `knowledgeLearningStates` is private account-owned exact-version learning evidence;
 - push delivery outbox rows are operational delivery state and must not expose reusable provider credentials;
 - catalog/cache tables are server data/provider normalization surfaces, not mobile ownership authority.
 
@@ -124,6 +124,9 @@ This reference maps the current exported Drizzle schema surface and its ownershi
 - `knowledgeQuizItems`
 - `knowledgeQuizItemClaims`
 - `knowledgeQuizItemConcepts`
+- `knowledgePaths`
+- `knowledgePathVersions`
+- `knowledgePathSteps`
 
 ### Knowledge account learning state
 
@@ -156,6 +159,8 @@ Coach run/agent-run rows persist typed execution history, provenance and trust s
 ### Knowledge
 
 Knowledge canonical content is service-shared backend state. Stable article identity is separated from immutable localized article versions. Concepts, claims, evidence sources and quiz references use relational identities; bounded quiz options remain JSONB because they have no independent query/ownership lifecycle. Draft/review/editorial state is not a mobile ownership domain and must not be exposed through the published-reader projection. Individual account deletion does not delete canonical Knowledge content.
+
+`knowledgePaths` provides stable shared curriculum identity. `knowledgePathVersions` stores immutable localized reviewed curriculum versions, and `knowledgePathSteps` stores bounded ordered references to stable article identity plus one exact article-version identity. A published path version is reader-eligible only while every required step still matches the currently publication-eligible article version for that stable article/locale; material article updates therefore require a newly reviewed path version rather than silently rewriting old curriculum. Path rows contain no account IDs, enrollment, completion, mastery, XP, streaks, ranks or other private progress authority and remain intact when an individual account is deleted.
 
 `knowledgeLearningStates` is a separate private account-owned domain keyed by authenticated user and exact article-version identity. It stores the minimum durable positive evidence required for informational `read`/`understood` state: read timestamp, optional understood timestamp, successful reviewed quiz-item identities, revision and audit timestamps. It does not store hidden answer keys, raw selected-answer text, provider payloads or model reasoning. The user foreign key cascades on account deletion; canonical article/article-version references are restricted so deleting one account never removes shared Knowledge. Database checks require a positive revision, array-shaped quiz evidence, non-empty quiz evidence for an understood row, and an understood timestamp no earlier than read evidence. The domain is outside revisioned fitness `AppState` sync and is included in the account data-access export projection.
 

@@ -10,8 +10,6 @@ import {
 } from '../schema/knowledge/index.js';
 import { BaseRepository } from './base.js';
 
-const PATH_VERSION_SCAN_LIMIT = 500;
-
 type PathVersionPair = {
   path: KnowledgePathRow;
   version: KnowledgePathVersionRow;
@@ -21,12 +19,33 @@ export type KnowledgePathCandidate = PathVersionPair & {
   steps: KnowledgePathStepRow[];
 };
 
+const publishedPathWhere = (locale: 'en' | 'ru') =>
+  and(
+    eq(knowledgePathVersions.locale, locale),
+    eq(knowledgePathVersions.reviewState, 'approved'),
+    eq(knowledgePathVersions.humanReviewed, true),
+    isNotNull(knowledgePathVersions.publishedAt),
+  );
+
 export class KnowledgePathRepository extends BaseRepository {
   async listPublishedCandidates(input: {
     locale: 'en' | 'ru';
     limit?: number;
   }): Promise<KnowledgePathCandidate[]> {
     const limit = Math.min(Math.max(input.limit ?? 100, 1), 100);
+    const identityRows = await this.execute(
+      () =>
+        this.db
+          .selectDistinct({ pathId: knowledgePathVersions.pathId })
+          .from(knowledgePathVersions)
+          .where(publishedPathWhere(input.locale))
+          .orderBy(asc(knowledgePathVersions.pathId))
+          .limit(limit),
+      'Failed to load published Knowledge path identities',
+    );
+    const pathIds = identityRows.map((row) => row.pathId);
+    if (pathIds.length === 0) return [];
+
     const rows = await this.execute(
       () =>
         this.db
@@ -38,20 +57,17 @@ export class KnowledgePathRepository extends BaseRepository {
           )
           .where(
             and(
-              eq(knowledgePathVersions.locale, input.locale),
-              eq(knowledgePathVersions.reviewState, 'approved'),
-              eq(knowledgePathVersions.humanReviewed, true),
-              isNotNull(knowledgePathVersions.publishedAt),
+              inArray(knowledgePathVersions.pathId, pathIds),
+              publishedPathWhere(input.locale),
             ),
           )
           .orderBy(
-            asc(knowledgePaths.id),
+            asc(knowledgePathVersions.pathId),
             desc(knowledgePathVersions.version),
             desc(knowledgePathVersions.publishedAt),
             desc(knowledgePathVersions.id),
-          )
-          .limit(PATH_VERSION_SCAN_LIMIT),
-      'Failed to load published Knowledge paths',
+          ),
+      'Failed to load current published Knowledge path versions',
     );
 
     const selected: PathVersionPair[] = [];
@@ -60,7 +76,6 @@ export class KnowledgePathRepository extends BaseRepository {
       if (seen.has(row.path.id)) continue;
       seen.add(row.path.id);
       selected.push(row);
-      if (selected.length >= limit) break;
     }
     return this.loadSteps(selected);
   }
@@ -81,10 +96,7 @@ export class KnowledgePathRepository extends BaseRepository {
           .where(
             and(
               eq(knowledgePaths.slug, input.slug),
-              eq(knowledgePathVersions.locale, input.locale),
-              eq(knowledgePathVersions.reviewState, 'approved'),
-              eq(knowledgePathVersions.humanReviewed, true),
-              isNotNull(knowledgePathVersions.publishedAt),
+              publishedPathWhere(input.locale),
             ),
           )
           .orderBy(

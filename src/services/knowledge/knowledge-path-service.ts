@@ -129,9 +129,14 @@ export class KnowledgePathService {
     candidates: readonly KnowledgePathCandidate[],
   ): Promise<PublishedKnowledgePath[]> {
     const articleIds = [
-      ...new Set(candidates.flatMap((path) => path.steps.map((step) => step.articleId))),
+      ...new Set(
+        candidates.flatMap((path) =>
+          path.steps.map((step) => step.articleId),
+        ),
+      ),
     ];
     if (articleIds.length === 0) return [];
+
     const locales = [...new Set(candidates.map((path) => path.version.locale))];
     if (locales.length !== 1 || (locales[0] !== 'en' && locales[0] !== 'ru')) {
       return [];
@@ -149,7 +154,10 @@ export class KnowledgePathService {
   async list(input: {
     locale: 'en' | 'ru';
     limit?: number;
-  }): Promise<{ schemaVersion: typeof KNOWLEDGE_PATH_SCHEMA_VERSION; paths: PublishedKnowledgePathSummary[] }> {
+  }): Promise<{
+    schemaVersion: typeof KNOWLEDGE_PATH_SCHEMA_VERSION;
+    paths: PublishedKnowledgePathSummary[];
+  }> {
     const limit = Math.min(
       Math.max(input.limit ?? PATH_DEFAULT_LIMIT, 1),
       PATH_MAX_LIMIT,
@@ -161,7 +169,9 @@ export class KnowledgePathService {
     const projected = await this.projectMany(candidates);
     return publishedKnowledgePathListSchema.parse({
       schemaVersion: KNOWLEDGE_PATH_SCHEMA_VERSION,
-      paths: projected.slice(0, limit).map(({ steps: _steps, ...summary }) => summary),
+      paths: projected
+        .slice(0, limit)
+        .map(({ steps: _steps, ...summary }) => summary),
     });
   }
 
