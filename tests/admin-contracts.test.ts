@@ -76,43 +76,51 @@ describe('admin console contracts', () => {
     ).toBe(false);
   });
 
-  it('refreshes the BFF session when the short-lived access cookie is absent', async () => {
-    const source = await readUtf8(
-      resolve(
-        repositoryRoot,
-        'admin-console',
-        'app',
-        'api',
-        'admin',
-        '[...path]',
-        'route.ts',
-      ),
-    );
-
-    expect(source).not.toContain('if (!accessToken || !refreshToken)');
-    expect(source).toContain('if (!accessToken || response?.status === 401)');
-    expect(source).toContain('const refreshAttempt = await refreshAdminSession');
-  });
-
-  it('keeps refresh-only sessions routable until the BFF validates them', async () => {
-    const [layoutSource, homeSource] = await Promise.all([
-      readUtf8(
+  it(
+    'refreshes the BFF session when the short-lived access cookie is absent',
+    async () => {
+      const source = await readUtf8(
         resolve(
           repositoryRoot,
           'admin-console',
           'app',
-          '(console)',
-          'layout.tsx',
+          'api',
+          'admin',
+          '[...path]',
+          'route.ts',
         ),
-      ),
-      readUtf8(resolve(repositoryRoot, 'admin-console', 'app', 'page.tsx')),
-    ]);
+      );
 
-    expect(layoutSource).toMatch(
-      /!cookieStore\.has\(ADMIN_ACCESS_COOKIE\)\s*&&\s*!cookieStore\.has\(ADMIN_REFRESH_COOKIE\)/u,
-    );
-    expect(homeSource).toMatch(
-      /cookieStore\.has\(ADMIN_ACCESS_COOKIE\)\s*\|\|\s*cookieStore\.has\(ADMIN_REFRESH_COOKIE\)/u,
-    );
-  });
+      expect(source).not.toContain('if (!accessToken || !refreshToken)');
+      expect(source).toContain('if (!accessToken || response?.status === 401)');
+      expect(source).toContain(
+        'const refreshAttempt = await refreshAdminSession',
+      );
+    },
+  );
+
+  it(
+    'keeps refresh-only sessions routable until the BFF validates them',
+    async () => {
+      const [layoutSource, homeSource] = await Promise.all([
+        readUtf8(
+          resolve(
+            repositoryRoot,
+            'admin-console',
+            'app',
+            '(console)',
+            'layout.tsx',
+          ),
+        ),
+        readUtf8(resolve(repositoryRoot, 'admin-console', 'app', 'page.tsx')),
+      ]);
+
+      expect(layoutSource).toMatch(
+        /!cookieStore\.has\(ADMIN_ACCESS_COOKIE\)\s*&&\s*!cookieStore\.has\(ADMIN_REFRESH_COOKIE\)/u,
+      );
+      expect(homeSource).toMatch(
+        /cookieStore\.has\(ADMIN_ACCESS_COOKIE\)\s*\|\|\s*cookieStore\.has\(ADMIN_REFRESH_COOKIE\)/u,
+      );
+    },
+  );
 });
