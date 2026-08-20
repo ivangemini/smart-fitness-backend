@@ -1,6 +1,6 @@
 # Backend Architecture Index
 
-Updated: 2026-08-19
+Updated: 2026-08-20
 
 This directory contains focused backend architecture evidence. Use this index instead of creating overlapping broad summaries.
 
@@ -24,7 +24,9 @@ Documentation roles:
 
 ## Knowledge & Learning
 
-- `knowledge-content-foundation.md` — Phase 18 P18-A provider-neutral versioned Knowledge contracts, evidence/quiz/publication boundaries, shared/private data separation and persistence/API direction.
+- `knowledge-content-foundation.md` — Phase 18 provider-neutral versioned Knowledge contracts, evidence/quiz/publication boundaries, shared/private data separation and persistence/API direction.
+- `knowledge-persistence-reader.md` — P18-A canonical Knowledge persistence, immutable localized versions and fail-closed published-reader boundary.
+- `knowledge-editorial-pipeline.md` — P18-B bounded provider-neutral editorial generation, independent verification/validation and review-readiness boundary.
 
 ## Labs
 
