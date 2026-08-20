@@ -1,9 +1,6 @@
 import { z } from 'zod';
 
-import {
-  knowledgeLocaleSchema,
-  knowledgeRiskTierSchema,
-} from './contracts.js';
+import { knowledgeLocaleSchema, knowledgeRiskTierSchema } from './contracts.js';
 import { knowledgeLearningStateSchema } from './learning-state.js';
 import { publishedKnowledgeArticleSummarySchema } from './reader-contracts.js';
 
@@ -111,9 +108,7 @@ export const knowledgeRecommendationSelectionInputSchema = z
     findings: z.array(knowledgeNormalizedFindingSchema).min(1).max(64),
     rules: z.array(knowledgeRecommendationRuleSchema).max(1_000),
     learningStates: z.array(knowledgeLearningStateSchema).max(500),
-    deliveryHistory: z
-      .array(knowledgeRecommendationDeliverySchema)
-      .max(1_000),
+    deliveryHistory: z.array(knowledgeRecommendationDeliverySchema).max(1_000),
     limit: z.number().int().positive().max(10),
   })
   .strict()
