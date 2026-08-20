@@ -93,4 +93,26 @@ describe('admin console contracts', () => {
     expect(source).toContain('if (!accessToken || response?.status === 401)');
     expect(source).toContain('const refreshAttempt = await refreshAdminSession');
   });
+
+  it('keeps refresh-only sessions routable until the BFF validates them', async () => {
+    const [layoutSource, homeSource] = await Promise.all([
+      readUtf8(
+        resolve(
+          repositoryRoot,
+          'admin-console',
+          'app',
+          '(console)',
+          'layout.tsx',
+        ),
+      ),
+      readUtf8(resolve(repositoryRoot, 'admin-console', 'app', 'page.tsx')),
+    ]);
+
+    expect(layoutSource).toMatch(
+      /!cookieStore\.has\(ADMIN_ACCESS_COOKIE\)\s*&&\s*!cookieStore\.has\(ADMIN_REFRESH_COOKIE\)/u,
+    );
+    expect(homeSource).toMatch(
+      /cookieStore\.has\(ADMIN_ACCESS_COOKIE\)\s*\|\|\s*cookieStore\.has\(ADMIN_REFRESH_COOKIE\)/u,
+    );
+  });
 });

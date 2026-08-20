@@ -21,7 +21,7 @@ export default async function ConsoleLayout({
 }) {
   const cookieStore = await cookies();
   if (
-    !cookieStore.has(ADMIN_ACCESS_COOKIE) ||
+    !cookieStore.has(ADMIN_ACCESS_COOKIE) &&
     !cookieStore.has(ADMIN_REFRESH_COOKIE)
   ) {
     redirect('/login');
