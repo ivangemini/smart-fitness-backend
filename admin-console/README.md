@@ -66,6 +66,20 @@ The client-fleet surface never returns device names, device IDs or app-version s
 
 The combined product-signal series is an operations-volume indicator, not an engagement, adherence, quality or health score.
 
+### Operations Center
+
+Operations Center consolidates existing privacy-safe admin DTOs into one read-only attention queue:
+
+- failed Coach runs over 7 days;
+- failed Labs documents and processing jobs;
+- received/reviewing Social reports and bounded moderation failures;
+- push records due now, expired push claim leases and unresolved sync conflicts;
+- overdue non-completed privacy cleanup operations.
+
+The displayed total is only the sum of those bounded queue/failure counts. It is not a severity, reliability, health or user score. Each signal links back to its detailed operations workspace rather than exposing underlying user payloads.
+
+Operations Center intentionally reads its five protected BFF sources in a fixed sequence instead of in parallel. If an access token expires, this prevents multiple simultaneous 401 responses from racing the single-use refresh-token rotation.
+
 ### Users · directory schema v2 + detail schema v1
 
 The Users surface supports bounded server-side search by email or display name, server-side newest/oldest ordering and bounded pagination. It returns only operational metadata:
