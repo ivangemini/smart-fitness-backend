@@ -27,6 +27,7 @@ Documentation roles:
 - `knowledge-content-foundation.md` — Phase 18 provider-neutral versioned Knowledge contracts, evidence/quiz/publication boundaries, shared/private data separation and persistence/API direction.
 - `knowledge-persistence-reader.md` — P18-A canonical Knowledge persistence, immutable localized versions and fail-closed published-reader boundary.
 - `knowledge-editorial-pipeline.md` — P18-B bounded provider-neutral editorial generation, independent verification/validation and review-readiness boundary.
+- `knowledge-quiz-bank.md` — P18-D exact-version quiz eligibility, opaque runtime authority, presentation-safe assembly and server-side evaluation boundary.
 
 ## Labs
 
