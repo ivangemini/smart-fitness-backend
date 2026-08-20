@@ -132,7 +132,9 @@ describe('KnowledgeLearningStateService', () => {
       states as never,
     );
 
-    await expect(service.list({ userId: 'owner-123', limit: 500 })).resolves.toEqual({
+    await expect(
+      service.list({ userId: 'owner-123', limit: 500 }),
+    ).resolves.toEqual({
       schemaVersion: 'knowledge-learning-state-v1',
       states: [
         expect.objectContaining({
