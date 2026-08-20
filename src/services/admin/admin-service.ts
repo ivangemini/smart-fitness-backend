@@ -13,6 +13,10 @@ import {
   type AdminKnowledgeOperationsSnapshot,
 } from '../../repositories/admin-knowledge.js';
 import {
+  getAdminNotificationOperationsSnapshot,
+  type AdminNotificationOperationsSnapshot,
+} from '../../repositories/admin-notifications.js';
+import {
   getAdminAiOperationsSnapshot,
   getAdminContentUsageSnapshot,
   getAdminLabsOperationsSnapshot,
@@ -122,8 +126,9 @@ export type AdminSocialOperationsResponse = AdminSocialOperationsSnapshot & {
 
 export type AdminDeliverySyncOperationsResponse =
   AdminDeliverySyncOperationsSnapshot & {
+    notifications: AdminNotificationOperationsSnapshot;
     generatedAt: string;
-    schemaVersion: 1;
+    schemaVersion: 2;
   };
 
 export class AdminService {
@@ -268,11 +273,15 @@ export class AdminService {
   async getDeliverySyncOperations(
     now = new Date(),
   ): Promise<AdminDeliverySyncOperationsResponse> {
-    const snapshot = await getAdminDeliverySyncOperationsSnapshot(this.db, now);
+    const [snapshot, notifications] = await Promise.all([
+      getAdminDeliverySyncOperationsSnapshot(this.db, now),
+      getAdminNotificationOperationsSnapshot(this.db, now),
+    ]);
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: now.toISOString(),
       ...snapshot,
+      notifications,
     };
   }
 }

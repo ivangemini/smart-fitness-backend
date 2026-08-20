@@ -338,8 +338,19 @@ export type AdminSocialOperations = {
   governance: AdminSocialMediaGovernance;
 };
 
+export type AdminNotificationOperations = {
+  total: number;
+  createdLast7Days: number;
+  uniqueRecipientsLast7Days: number;
+  readLast7Days: number;
+  unread: number;
+  latestCreatedAt: string | null;
+  typeCountsLast7Days: AdminCountByKey[];
+  unreadTypeCounts: AdminCountByKey[];
+};
+
 export type AdminDeliverySyncOperations = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   generatedAt: string;
   pushRegistrations: {
     active: number;
@@ -369,4 +380,5 @@ export type AdminDeliverySyncOperations = {
     statusCounts: AdminCountByKey[];
     typeCountsLast7Days: AdminCountByKey[];
   };
+  notifications: AdminNotificationOperations;
 };
