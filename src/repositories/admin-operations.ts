@@ -11,12 +11,19 @@ import {
 } from 'drizzle-orm';
 
 import type { Database } from '../db/client.js';
+import { coachAgentRuns } from '../schema/coach/coach-agent-runs.js';
 import { coachRuns } from '../schema/coach/coach-runs.js';
 import { customExercises } from '../schema/fitness/custom-exercises.js';
 import { mealTemplates } from '../schema/fitness/meal-templates.js';
 import { nutritionLibraryItems } from '../schema/fitness/nutrition-library-items.js';
 import { trainingPrograms } from '../schema/fitness/training-programs.js';
-import { labDocuments, labProcessingJobs } from '../schema/labs.js';
+import { labInterpretationRuns } from '../schema/lab-interpretation-runs.js';
+import {
+  labDocuments,
+  labProcessingJobs,
+  labResultDrafts,
+  labResults,
+} from '../schema/labs.js';
 
 export type AdminCountByKey = {
   key: string;
@@ -32,6 +39,14 @@ export type AdminAiOperationsSnapshot = {
   domainCounts: AdminCountByKey[];
   requestTypeCounts: AdminCountByKey[];
   failureCodeCounts: AdminCountByKey[];
+  agents: {
+    totalRunsLast7Days: number;
+    uniqueUsersLast7Days: number;
+    latestRunAt: Date | null;
+    withPolicyVersionLast7Days: number;
+    statusCountsLast7Days: AdminCountByKey[];
+    agentNameCountsLast7Days: AdminCountByKey[];
+  };
 };
 
 export type AdminLabsOperationsSnapshot = {
@@ -40,6 +55,19 @@ export type AdminLabsOperationsSnapshot = {
   latestDocumentAt: Date | null;
   documentStatusCounts: AdminCountByKey[];
   processingJobStatusCounts: AdminCountByKey[];
+  processingJobKindCounts: AdminCountByKey[];
+  drafts: {
+    total: number;
+    reviewStateCounts: AdminCountByKey[];
+  };
+  confirmedResults: number;
+  interpretation: {
+    totalRunsLast7Days: number;
+    latestRunAt: Date | null;
+    averageSucceededLatencyMs: number;
+    statusCountsLast7Days: AdminCountByKey[];
+    failureCodeCountsLast7Days: AdminCountByKey[];
+  };
 };
 
 export type AdminContentUsageSnapshot = {
@@ -96,6 +124,12 @@ export const getAdminAiOperationsSnapshot = async (
     domainRows,
     requestTypeRows,
     failureRows,
+    agentTotalRows,
+    agentUserRows,
+    agentLatestRows,
+    agentPolicyRows,
+    agentStatusRows,
+    agentNameRows,
   ] = await Promise.all([
     db
       .select({ value: count() })
@@ -142,6 +176,34 @@ export const getAdminAiOperationsSnapshot = async (
         ),
       )
       .groupBy(failureCode),
+    db
+      .select({ value: count() })
+      .from(coachAgentRuns)
+      .where(gte(coachAgentRuns.createdAt, sevenDaysAgo)),
+    db
+      .select({ value: countDistinct(coachAgentRuns.userId) })
+      .from(coachAgentRuns)
+      .where(gte(coachAgentRuns.createdAt, sevenDaysAgo)),
+    db.select({ value: max(coachAgentRuns.createdAt) }).from(coachAgentRuns),
+    db
+      .select({ value: count() })
+      .from(coachAgentRuns)
+      .where(
+        and(
+          gte(coachAgentRuns.createdAt, sevenDaysAgo),
+          isNotNull(coachAgentRuns.policyVersion),
+        ),
+      ),
+    db
+      .select({ key: coachAgentRuns.status, value: count() })
+      .from(coachAgentRuns)
+      .where(gte(coachAgentRuns.createdAt, sevenDaysAgo))
+      .groupBy(coachAgentRuns.status),
+    db
+      .select({ key: coachAgentRuns.agentName, value: count() })
+      .from(coachAgentRuns)
+      .where(gte(coachAgentRuns.createdAt, sevenDaysAgo))
+      .groupBy(coachAgentRuns.agentName),
   ]);
 
   return {
@@ -153,6 +215,14 @@ export const getAdminAiOperationsSnapshot = async (
     domainCounts: normalizeCounts(domainRows),
     requestTypeCounts: normalizeCounts(requestTypeRows),
     failureCodeCounts: normalizeCounts(failureRows),
+    agents: {
+      totalRunsLast7Days: countValue(agentTotalRows[0]?.value),
+      uniqueUsersLast7Days: countValue(agentUserRows[0]?.value),
+      latestRunAt: agentLatestRows[0]?.value ?? null,
+      withPolicyVersionLast7Days: countValue(agentPolicyRows[0]?.value),
+      statusCountsLast7Days: normalizeCounts(agentStatusRows),
+      agentNameCountsLast7Days: normalizeCounts(agentNameRows),
+    },
   };
 };
 
@@ -161,24 +231,86 @@ export const getAdminLabsOperationsSnapshot = async (
   now = new Date(),
 ): Promise<AdminLabsOperationsSnapshot> => {
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const interpretationFailureCode = sql<string>`case
+    when ${labInterpretationRuns.errorCode} ~ '^[A-Za-z0-9_.:-]{1,64}$'
+      then ${labInterpretationRuns.errorCode}
+    else 'unknown'
+  end`;
+  const interpretationLatencyMs = sql<number>`coalesce(avg(${labInterpretationRuns.latencyMs}), 0)::double precision`;
 
-  const [totalRows, recentRows, latestRows, documentStatusRows, jobStatusRows] =
-    await Promise.all([
-      db.select({ value: count() }).from(labDocuments),
-      db
-        .select({ value: count() })
-        .from(labDocuments)
-        .where(gte(labDocuments.createdAt, sevenDaysAgo)),
-      db.select({ value: max(labDocuments.createdAt) }).from(labDocuments),
-      db
-        .select({ key: labDocuments.status, value: count() })
-        .from(labDocuments)
-        .groupBy(labDocuments.status),
-      db
-        .select({ key: labProcessingJobs.status, value: count() })
-        .from(labProcessingJobs)
-        .groupBy(labProcessingJobs.status),
-    ]);
+  const [
+    totalRows,
+    recentRows,
+    latestRows,
+    documentStatusRows,
+    jobStatusRows,
+    jobKindRows,
+    draftTotalRows,
+    draftReviewRows,
+    confirmedResultRows,
+    interpretationTotalRows,
+    interpretationLatestRows,
+    interpretationLatencyRows,
+    interpretationStatusRows,
+    interpretationFailureRows,
+  ] = await Promise.all([
+    db.select({ value: count() }).from(labDocuments),
+    db
+      .select({ value: count() })
+      .from(labDocuments)
+      .where(gte(labDocuments.createdAt, sevenDaysAgo)),
+    db.select({ value: max(labDocuments.createdAt) }).from(labDocuments),
+    db
+      .select({ key: labDocuments.status, value: count() })
+      .from(labDocuments)
+      .groupBy(labDocuments.status),
+    db
+      .select({ key: labProcessingJobs.status, value: count() })
+      .from(labProcessingJobs)
+      .groupBy(labProcessingJobs.status),
+    db
+      .select({ key: labProcessingJobs.kind, value: count() })
+      .from(labProcessingJobs)
+      .groupBy(labProcessingJobs.kind),
+    db.select({ value: count() }).from(labResultDrafts),
+    db
+      .select({ key: labResultDrafts.reviewState, value: count() })
+      .from(labResultDrafts)
+      .groupBy(labResultDrafts.reviewState),
+    db.select({ value: count() }).from(labResults),
+    db
+      .select({ value: count() })
+      .from(labInterpretationRuns)
+      .where(gte(labInterpretationRuns.createdAt, sevenDaysAgo)),
+    db
+      .select({ value: max(labInterpretationRuns.createdAt) })
+      .from(labInterpretationRuns),
+    db
+      .select({ value: interpretationLatencyMs })
+      .from(labInterpretationRuns)
+      .where(
+        and(
+          gte(labInterpretationRuns.createdAt, sevenDaysAgo),
+          eq(labInterpretationRuns.status, 'succeeded'),
+          isNotNull(labInterpretationRuns.latencyMs),
+        ),
+      ),
+    db
+      .select({ key: labInterpretationRuns.status, value: count() })
+      .from(labInterpretationRuns)
+      .where(gte(labInterpretationRuns.createdAt, sevenDaysAgo))
+      .groupBy(labInterpretationRuns.status),
+    db
+      .select({ key: interpretationFailureCode, value: count() })
+      .from(labInterpretationRuns)
+      .where(
+        and(
+          gte(labInterpretationRuns.createdAt, sevenDaysAgo),
+          eq(labInterpretationRuns.status, 'failed'),
+        ),
+      )
+      .groupBy(interpretationFailureCode),
+  ]);
 
   return {
     totalDocuments: countValue(totalRows[0]?.value),
@@ -186,6 +318,19 @@ export const getAdminLabsOperationsSnapshot = async (
     latestDocumentAt: latestRows[0]?.value ?? null,
     documentStatusCounts: normalizeCounts(documentStatusRows),
     processingJobStatusCounts: normalizeCounts(jobStatusRows),
+    processingJobKindCounts: normalizeCounts(jobKindRows),
+    drafts: {
+      total: countValue(draftTotalRows[0]?.value),
+      reviewStateCounts: normalizeCounts(draftReviewRows),
+    },
+    confirmedResults: countValue(confirmedResultRows[0]?.value),
+    interpretation: {
+      totalRunsLast7Days: countValue(interpretationTotalRows[0]?.value),
+      latestRunAt: interpretationLatestRows[0]?.value ?? null,
+      averageSucceededLatencyMs: countValue(interpretationLatencyRows[0]?.value),
+      statusCountsLast7Days: normalizeCounts(interpretationStatusRows),
+      failureCodeCountsLast7Days: normalizeCounts(interpretationFailureRows),
+    },
   };
 };
 

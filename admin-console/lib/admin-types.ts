@@ -93,7 +93,7 @@ export type AdminUserSession = {
 };
 
 export type AdminUserDetail = {
-  schemaVersion: 2;
+  schemaVersion: 3;
   generatedAt: string;
   id: string;
   email: string;
@@ -110,6 +110,8 @@ export type AdminUserDetail = {
   trainingPrograms: number;
   mealTemplates: number;
   nutritionLibraryItems: number;
+  knowledgeReadVersions: number;
+  knowledgeUnderstoodVersions: number;
   sessions: AdminUserSession[];
 };
 
@@ -137,7 +139,7 @@ export type AdminCatalogOperations = {
 };
 
 export type AdminAiOperations = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   generatedAt: string;
   totalRunsLast7Days: number;
   uniqueUsersLast7Days: number;
@@ -147,16 +149,37 @@ export type AdminAiOperations = {
   domainCounts: AdminCountByKey[];
   requestTypeCounts: AdminCountByKey[];
   failureCodeCounts: AdminCountByKey[];
+  agents: {
+    totalRunsLast7Days: number;
+    uniqueUsersLast7Days: number;
+    latestRunAt: string | null;
+    withPolicyVersionLast7Days: number;
+    statusCountsLast7Days: AdminCountByKey[];
+    agentNameCountsLast7Days: AdminCountByKey[];
+  };
 };
 
 export type AdminLabsOperations = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   generatedAt: string;
   totalDocuments: number;
   documentsLast7Days: number;
   latestDocumentAt: string | null;
   documentStatusCounts: AdminCountByKey[];
   processingJobStatusCounts: AdminCountByKey[];
+  processingJobKindCounts: AdminCountByKey[];
+  drafts: {
+    total: number;
+    reviewStateCounts: AdminCountByKey[];
+  };
+  confirmedResults: number;
+  interpretation: {
+    totalRunsLast7Days: number;
+    latestRunAt: string | null;
+    averageSucceededLatencyMs: number;
+    statusCountsLast7Days: AdminCountByKey[];
+    failureCodeCountsLast7Days: AdminCountByKey[];
+  };
 };
 
 export type AdminContentUsage = {
@@ -203,7 +226,7 @@ export type AdminProductAnalytics = {
 };
 
 export type AdminKnowledgeOperations = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   generatedAt: string;
   concepts: {
     total: number;
@@ -238,6 +261,14 @@ export type AdminKnowledgeOperations = {
     total: number;
     reviewStateCounts: AdminCountByKey[];
     questionTypeCounts: AdminCountByKey[];
+  };
+  learning: {
+    totalStates: number;
+    uniqueLearners: number;
+    readsLast7Days: number;
+    understoodTotal: number;
+    understoodLast7Days: number;
+    latestActivityAt: string | null;
   };
 };
 

@@ -1,10 +1,11 @@
-import { and, count, eq, isNull } from 'drizzle-orm';
+import { and, count, eq, isNotNull, isNull } from 'drizzle-orm';
 
 import type { Database } from '../db/client.js';
 import { customExercises } from '../schema/fitness/custom-exercises.js';
 import { mealTemplates } from '../schema/fitness/meal-templates.js';
 import { nutritionLibraryItems } from '../schema/fitness/nutrition-library-items.js';
 import { trainingPrograms } from '../schema/fitness/training-programs.js';
+import { knowledgeLearningStates } from '../schema/knowledge/index.js';
 import { labDocuments } from '../schema/labs.js';
 import { socialWorkoutPosts } from '../schema/social-workout-posts.js';
 
@@ -15,6 +16,8 @@ export type AdminUserSupportSnapshot = {
   trainingPrograms: number;
   mealTemplates: number;
   nutritionLibraryItems: number;
+  knowledgeReadVersions: number;
+  knowledgeUnderstoodVersions: number;
 };
 
 const countValue = (value: unknown): number => Number(value ?? 0);
@@ -30,6 +33,8 @@ export const getAdminUserSupportSnapshot = async (
     trainingProgramRows,
     mealTemplateRows,
     nutritionLibraryRows,
+    knowledgeReadRows,
+    knowledgeUnderstoodRows,
   ] = await Promise.all([
     db
       .select({ value: count() })
@@ -77,6 +82,19 @@ export const getAdminUserSupportSnapshot = async (
           isNull(nutritionLibraryItems.deletedAt),
         ),
       ),
+    db
+      .select({ value: count() })
+      .from(knowledgeLearningStates)
+      .where(eq(knowledgeLearningStates.userId, userId)),
+    db
+      .select({ value: count() })
+      .from(knowledgeLearningStates)
+      .where(
+        and(
+          eq(knowledgeLearningStates.userId, userId),
+          isNotNull(knowledgeLearningStates.understoodAt),
+        ),
+      ),
   ]);
 
   return {
@@ -86,5 +104,7 @@ export const getAdminUserSupportSnapshot = async (
     trainingPrograms: countValue(trainingProgramRows[0]?.value),
     mealTemplates: countValue(mealTemplateRows[0]?.value),
     nutritionLibraryItems: countValue(nutritionLibraryRows[0]?.value),
+    knowledgeReadVersions: countValue(knowledgeReadRows[0]?.value),
+    knowledgeUnderstoodVersions: countValue(knowledgeUnderstoodRows[0]?.value),
   };
 };

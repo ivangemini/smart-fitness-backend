@@ -83,17 +83,17 @@ export type AdminUsersResponse = AdminUserPage & {
 export type AdminUserDetailResponse = AdminUserDetail &
   AdminUserSupportSnapshot & {
     generatedAt: string;
-    schemaVersion: 2;
+    schemaVersion: 3;
   };
 
 export type AdminAiOperationsResponse = AdminAiOperationsSnapshot & {
   generatedAt: string;
-  schemaVersion: 1;
+  schemaVersion: 2;
 };
 
 export type AdminLabsOperationsResponse = AdminLabsOperationsSnapshot & {
   generatedAt: string;
-  schemaVersion: 1;
+  schemaVersion: 2;
 };
 
 export type AdminContentUsageResponse = AdminContentUsageSnapshot & {
@@ -105,7 +105,7 @@ export type AdminContentUsageResponse = AdminContentUsageSnapshot & {
 export type AdminKnowledgeOperationsResponse =
   AdminKnowledgeOperationsSnapshot & {
     generatedAt: string;
-    schemaVersion: 1;
+    schemaVersion: 2;
   };
 
 export type AdminPrivacyOperationsResponse = AdminPrivacyOperationsSnapshot & {
@@ -182,7 +182,7 @@ export class AdminService {
     }
     const support = await getAdminUserSupportSnapshot(this.db, userId);
     return {
-      schemaVersion: 2,
+      schemaVersion: 3,
       generatedAt: now.toISOString(),
       ...user,
       ...support,
@@ -192,7 +192,7 @@ export class AdminService {
   async getAiOperations(now = new Date()): Promise<AdminAiOperationsResponse> {
     const snapshot = await getAdminAiOperationsSnapshot(this.db, now);
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: now.toISOString(),
       ...snapshot,
     };
@@ -203,7 +203,7 @@ export class AdminService {
   ): Promise<AdminLabsOperationsResponse> {
     const snapshot = await getAdminLabsOperationsSnapshot(this.db, now);
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: now.toISOString(),
       ...snapshot,
     };
@@ -236,9 +236,9 @@ export class AdminService {
   async getKnowledgeOperations(
     now = new Date(),
   ): Promise<AdminKnowledgeOperationsResponse> {
-    const snapshot = await getAdminKnowledgeOperationsSnapshot(this.db);
+    const snapshot = await getAdminKnowledgeOperationsSnapshot(this.db, now);
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: now.toISOString(),
       ...snapshot,
     };

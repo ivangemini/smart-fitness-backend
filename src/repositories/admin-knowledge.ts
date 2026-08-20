@@ -1,4 +1,13 @@
-import { and, count, eq, isNotNull, isNull, max } from 'drizzle-orm';
+import {
+  and,
+  count,
+  countDistinct,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  max,
+} from 'drizzle-orm';
 
 import type { Database } from '../db/client.js';
 import {
@@ -6,6 +15,7 @@ import {
   knowledgeArticleVersions,
   knowledgeClaims,
   knowledgeConcepts,
+  knowledgeLearningStates,
   knowledgeQuizItems,
   knowledgeSources,
 } from '../schema/knowledge/index.js';
@@ -46,6 +56,14 @@ export type AdminKnowledgeOperationsSnapshot = {
     reviewStateCounts: AdminCountByKey[];
     questionTypeCounts: AdminCountByKey[];
   };
+  learning: {
+    totalStates: number;
+    uniqueLearners: number;
+    readsLast7Days: number;
+    understoodTotal: number;
+    understoodLast7Days: number;
+    latestActivityAt: Date | null;
+  };
 };
 
 const countValue = (value: unknown): number => Number(value ?? 0);
@@ -62,7 +80,9 @@ const normalizeCounts = (
 
 export const getAdminKnowledgeOperationsSnapshot = async (
   db: Database,
+  now = new Date(),
 ): Promise<AdminKnowledgeOperationsSnapshot> => {
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const [
     conceptTotalRows,
     conceptCategoryRows,
@@ -86,6 +106,12 @@ export const getAdminKnowledgeOperationsSnapshot = async (
     quizTotalRows,
     quizReviewStateRows,
     quizQuestionTypeRows,
+    learningTotalRows,
+    learningUserRows,
+    learningRecentReadRows,
+    learningUnderstoodRows,
+    learningRecentUnderstoodRows,
+    learningLatestRows,
   ] = await Promise.all([
     db.select({ value: count() }).from(knowledgeConcepts),
     db
@@ -171,6 +197,25 @@ export const getAdminKnowledgeOperationsSnapshot = async (
       .select({ key: knowledgeQuizItems.questionType, value: count() })
       .from(knowledgeQuizItems)
       .groupBy(knowledgeQuizItems.questionType),
+    db.select({ value: count() }).from(knowledgeLearningStates),
+    db
+      .select({ value: countDistinct(knowledgeLearningStates.userId) })
+      .from(knowledgeLearningStates),
+    db
+      .select({ value: count() })
+      .from(knowledgeLearningStates)
+      .where(gte(knowledgeLearningStates.readAt, sevenDaysAgo)),
+    db
+      .select({ value: count() })
+      .from(knowledgeLearningStates)
+      .where(isNotNull(knowledgeLearningStates.understoodAt)),
+    db
+      .select({ value: count() })
+      .from(knowledgeLearningStates)
+      .where(gte(knowledgeLearningStates.understoodAt, sevenDaysAgo)),
+    db
+      .select({ value: max(knowledgeLearningStates.updatedAt) })
+      .from(knowledgeLearningStates),
   ]);
 
   return {
@@ -209,6 +254,14 @@ export const getAdminKnowledgeOperationsSnapshot = async (
       total: countValue(quizTotalRows[0]?.value),
       reviewStateCounts: normalizeCounts(quizReviewStateRows),
       questionTypeCounts: normalizeCounts(quizQuestionTypeRows),
+    },
+    learning: {
+      totalStates: countValue(learningTotalRows[0]?.value),
+      uniqueLearners: countValue(learningUserRows[0]?.value),
+      readsLast7Days: countValue(learningRecentReadRows[0]?.value),
+      understoodTotal: countValue(learningUnderstoodRows[0]?.value),
+      understoodLast7Days: countValue(learningRecentUnderstoodRows[0]?.value),
+      latestActivityAt: learningLatestRows[0]?.value ?? null,
     },
   };
 };
