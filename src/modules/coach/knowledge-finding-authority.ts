@@ -190,25 +190,32 @@ const expectedResultKind = (
     : 'combined-coach-proposal-run-rejected';
 };
 
+const readPersistedRun = (value: unknown): Record<string, unknown> | null => {
+  if (!isRecord(value) || !isRecord(value.run)) return null;
+  if (!Array.isArray(value.agentRuns)) return null;
+  return value.run;
+};
+
 export const deriveCoachKnowledgeFindings = (
   value: unknown,
 ): CoachKnowledgeFinding[] => {
-  if (!isRecord(value)) return [];
-  if (typeof value.id !== 'string' || !UUID_PATTERN.test(value.id)) return [];
-  if (value.domain !== 'combined' || !isRequestType(value.requestType)) {
+  const run = readPersistedRun(value);
+  if (!run) return [];
+  if (typeof run.id !== 'string' || !UUID_PATTERN.test(run.id)) return [];
+  if (run.domain !== 'combined' || !isRequestType(run.requestType)) {
     return [];
   }
-  if (value.status !== 'completed' && value.status !== 'rejected') return [];
-  if (!isRecord(value.policyVersions) || !isRecord(value.result)) return [];
+  if (run.status !== 'completed' && run.status !== 'rejected') return [];
+  if (!isRecord(run.policyVersions) || !isRecord(run.result)) return [];
 
-  const requestType = value.requestType;
+  const requestType = run.requestType;
   const sourcePolicyVersion = SOURCE_POLICY_BY_REQUEST_TYPE[requestType];
-  if (value.policyVersions.finalGuardrail !== sourcePolicyVersion) return [];
-  if (value.result.kind !== expectedResultKind(requestType, value.status)) {
+  if (run.policyVersions.finalGuardrail !== sourcePolicyVersion) return [];
+  if (run.result.kind !== expectedResultKind(requestType, run.status)) {
     return [];
   }
-  if (!isRecord(value.result.review)) return [];
-  const review = value.result.review;
+  if (!isRecord(run.result.review)) return [];
+  const review = run.result.review;
   if (
     review.policyVersion !== sourcePolicyVersion ||
     !Array.isArray(review.issues)
@@ -235,11 +242,11 @@ export const deriveCoachKnowledgeFindings = (
     seen.add(issue.code);
     findings.push({
       schemaVersion: COACH_KNOWLEDGE_FINDING_SCHEMA_VERSION,
-      findingId: `${value.id}:${definition.findingCode}`,
+      findingId: `${run.id}:${definition.findingCode}`,
       findingCode: definition.findingCode,
       findingPolicyVersion: COACH_KNOWLEDGE_FINDING_POLICY_VERSION,
       priority: definition.priority,
-      sourceRunId: value.id,
+      sourceRunId: run.id,
       sourcePolicyVersion,
       sourceIssueCode: issue.code,
       domain: definition.domain,
