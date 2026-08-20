@@ -102,11 +102,17 @@ export default function PrivacyOperationsPage() {
               </div>
               <div className="content-boundary-item">
                 <span
-                  className={data.cleanup.overdue === 0 ? 'status-dot status-dot-live' : 'security-dot'}
+                  className={
+                    data.cleanup.overdue === 0
+                      ? 'status-dot status-dot-live'
+                      : 'security-dot'
+                  }
                 />
                 {number.format(data.cleanup.overdue)} overdue cleanup operations
               </div>
-              <p className={data.cleanup.overdue === 0 ? 'muted small' : 'error'}>
+              <p
+                className={data.cleanup.overdue === 0 ? 'muted small' : 'error'}
+              >
                 {data.cleanup.overdue === 0
                   ? 'No overdue non-completed export cleanup operation is visible.'
                   : 'Attention required: one or more cleanup operations are past due.'}
@@ -114,14 +120,21 @@ export default function PrivacyOperationsPage() {
             </article>
           </section>
 
-          <section className="grid metric-section" aria-label="Privacy operations summary">
+          <section
+            className="grid metric-section"
+            aria-label="Privacy operations summary"
+          >
             <article className="card">
               <div className="card-topline">
                 <span className="card-label">Export requests</span>
                 <span className="card-icon">R</span>
               </div>
-              <div className="card-value">{number.format(data.exportRequests.total)}</div>
-              <div className="card-detail">All persisted preparation receipts</div>
+              <div className="card-value">
+                {number.format(data.exportRequests.total)}
+              </div>
+              <div className="card-detail">
+                All persisted preparation receipts
+              </div>
             </article>
 
             <article className="card">
@@ -129,8 +142,12 @@ export default function PrivacyOperationsPage() {
                 <span className="card-label">Export artifacts</span>
                 <span className="card-icon">A</span>
               </div>
-              <div className="card-value">{number.format(data.exportArtifacts.total)}</div>
-              <div className="card-detail">Lifecycle records, not artifact contents</div>
+              <div className="card-value">
+                {number.format(data.exportArtifacts.total)}
+              </div>
+              <div className="card-detail">
+                Lifecycle records, not artifact contents
+              </div>
             </article>
 
             <article className="card">
@@ -138,8 +155,12 @@ export default function PrivacyOperationsPage() {
                 <span className="card-label">Active download grants</span>
                 <span className="card-icon">G</span>
               </div>
-              <div className="card-value">{number.format(data.activeDownloadGrants)}</div>
-              <div className="card-detail">Unrevoked grants that have not expired</div>
+              <div className="card-value">
+                {number.format(data.activeDownloadGrants)}
+              </div>
+              <div className="card-detail">
+                Unrevoked grants that have not expired
+              </div>
             </article>
 
             <article className="card">
@@ -151,7 +172,8 @@ export default function PrivacyOperationsPage() {
                 {number.format(data.deletionReceipts.createdLast7Days)}
               </div>
               <div className="card-detail">
-                {number.format(data.deletionReceipts.completedLast7Days)} completed in 7 days
+                {number.format(data.deletionReceipts.completedLast7Days)}{' '}
+                completed in 7 days
               </div>
             </article>
           </section>

@@ -31,7 +31,9 @@ export function CountDistribution({
           </div>
           <div className="distribution-track">
             <span
-              style={{ width: `${Math.max(4, (item.count / maxCount) * 100)}%` }}
+              style={{
+                width: `${Math.max(4, (item.count / maxCount) * 100)}%`,
+              }}
             />
           </div>
         </div>

@@ -19,7 +19,9 @@ export default function KnowledgeOperationsPage() {
     setError(null);
 
     try {
-      const response = await fetch('/api/admin/knowledge', { cache: 'no-store' });
+      const response = await fetch('/api/admin/knowledge', {
+        cache: 'no-store',
+      });
       if (response.status === 401 || response.status === 403) {
         router.replace('/login');
         return;
@@ -63,7 +65,10 @@ export default function KnowledgeOperationsPage() {
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Loading Knowledge operations">
+        <div
+          className="loading-stack"
+          aria-label="Loading Knowledge operations"
+        >
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -108,8 +113,8 @@ export default function KnowledgeOperationsPage() {
                       : 'security-dot'
                   }
                 />
-                {number.format(data.versions.tier3PublishedWithoutHumanReview)}
-                {' '}published Tier-3 versions without human review
+                {number.format(data.versions.tier3PublishedWithoutHumanReview)}{' '}
+                published Tier-3 versions without human review
               </div>
               <p
                 className={
@@ -125,13 +130,18 @@ export default function KnowledgeOperationsPage() {
             </article>
           </section>
 
-          <section className="grid metric-section" aria-label="Knowledge summary">
+          <section
+            className="grid metric-section"
+            aria-label="Knowledge summary"
+          >
             <article className="card">
               <div className="card-topline">
                 <span className="card-label">Concepts</span>
                 <span className="card-icon">C</span>
               </div>
-              <div className="card-value">{number.format(data.concepts.total)}</div>
+              <div className="card-value">
+                {number.format(data.concepts.total)}
+              </div>
               <div className="card-detail">Stable educational concepts</div>
             </article>
 
@@ -140,7 +150,9 @@ export default function KnowledgeOperationsPage() {
                 <span className="card-label">Articles</span>
                 <span className="card-icon">A</span>
               </div>
-              <div className="card-value">{number.format(data.articles.total)}</div>
+              <div className="card-value">
+                {number.format(data.articles.total)}
+              </div>
               <div className="card-detail">
                 {number.format(data.versions.total)} localized versions
               </div>
@@ -151,7 +163,9 @@ export default function KnowledgeOperationsPage() {
                 <span className="card-label">Evidence sources</span>
                 <span className="card-icon">S</span>
               </div>
-              <div className="card-value">{number.format(data.sources.total)}</div>
+              <div className="card-value">
+                {number.format(data.sources.total)}
+              </div>
               <div className="card-detail">
                 {number.format(data.sources.allowlisted)} allowlisted
               </div>
@@ -162,7 +176,9 @@ export default function KnowledgeOperationsPage() {
                 <span className="card-label">Quiz items</span>
                 <span className="card-icon">Q</span>
               </div>
-              <div className="card-value">{number.format(data.quizItems.total)}</div>
+              <div className="card-value">
+                {number.format(data.quizItems.total)}
+              </div>
               <div className="card-detail">
                 {number.format(data.claims.total)} linked claim records
               </div>

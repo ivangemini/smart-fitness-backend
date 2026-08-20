@@ -1,11 +1,4 @@
-import {
-  and,
-  count,
-  eq,
-  isNotNull,
-  isNull,
-  max,
-} from 'drizzle-orm';
+import { and, count, eq, isNotNull, isNull, max } from 'drizzle-orm';
 
 import type { Database } from '../db/client.js';
 import {
