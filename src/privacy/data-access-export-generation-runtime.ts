@@ -51,7 +51,7 @@ export type DataAccessExportProjectionSources = {
   health: Pick<DataAccessExportHealthRepository, 'loadForUser'>;
   labs: Pick<DataAccessExportLabsRepository, 'loadForUser'>;
   coach: Pick<DataAccessExportCoachRepository, 'loadForUser'>;
-  knowledgeLearning: DataAccessExportKnowledgeLearningSource;
+  knowledgeLearning?: DataAccessExportKnowledgeLearningSource;
   social: Pick<DataAccessExportSocialCompleteRepository, 'loadForUser'>;
 };
 
@@ -93,14 +93,25 @@ export const createDataAccessExportProjectionLoaders = (
     projectDataAccessExportCoach(
       requireOwnedRecords(await sources.coach.loadForUser(userId)),
     ),
-  knowledge_learning_state_and_completion_evidence: async ({ userId }) => {
-    const records = requireOwnedRecords(
-      await sources.knowledgeLearning.loadForUser(userId),
-    );
-    const currentStates =
-      await sources.knowledgeLearning.listCurrentStatesForUser(userId);
-    return projectDataAccessExportKnowledgeLearning(records, currentStates);
-  },
+  ...(sources.knowledgeLearning
+    ? {
+        knowledge_learning_state_and_completion_evidence: async ({
+          userId,
+        }: {
+          userId: string;
+        }) => {
+          const records = requireOwnedRecords(
+            await sources.knowledgeLearning!.loadForUser(userId),
+          );
+          const currentStates =
+            await sources.knowledgeLearning!.listCurrentStatesForUser(userId);
+          return projectDataAccessExportKnowledgeLearning(
+            records,
+            currentStates,
+          );
+        },
+      }
+    : {}),
   social_relationships_and_account_activity: async ({ userId }) =>
     projectDataAccessExportSocial(
       requireOwnedRecords(await sources.social.loadForUser(userId)),
