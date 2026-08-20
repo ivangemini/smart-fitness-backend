@@ -79,9 +79,7 @@ export default function ProductAnalyticsPage() {
     () =>
       rows.reduce<(typeof rows)[number] | null>(
         (best, row) =>
-          !best ||
-          row.value.uniqueUsersLast30Days >
-            best.value.uniqueUsersLast30Days
+          !best || row.value.uniqueUsersLast30Days > best.value.uniqueUsersLast30Days
             ? row
             : best,
         null,
