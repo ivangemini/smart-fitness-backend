@@ -28,6 +28,7 @@ Documentation roles:
 - `knowledge-persistence-reader.md` — P18-A canonical Knowledge persistence, immutable localized versions and fail-closed published-reader boundary.
 - `knowledge-editorial-pipeline.md` — P18-B bounded provider-neutral editorial generation, independent verification/validation and review-readiness boundary.
 - `knowledge-quiz-bank.md` — P18-D exact-version quiz eligibility, opaque runtime authority, presentation-safe assembly and server-side evaluation boundary.
+- `coach-knowledge-finding-authority.md` — P18-G prerequisite typed finding provenance from existing deterministic persisted Combined Coach runs, with fail-closed source-policy and issue-identity validation.
 
 ## Labs
 
