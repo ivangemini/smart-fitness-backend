@@ -20,7 +20,9 @@ const emptyResult = (): KnowledgeRecommendationSelectionResult => ({
 export class KnowledgeRecommendationService {
   constructor(private readonly reader: KnowledgeRecommendationReader) {}
 
-  async select(input: unknown): Promise<KnowledgeRecommendationSelectionResult> {
+  async select(
+    input: unknown,
+  ): Promise<KnowledgeRecommendationSelectionResult> {
     const parsed = knowledgeRecommendationSelectionInputSchema.safeParse(input);
     if (!parsed.success) return emptyResult();
 
