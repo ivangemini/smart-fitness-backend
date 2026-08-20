@@ -20,6 +20,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  dependency-lock-diagnostic:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Generate audited dependency lockfile
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit fix --package-lock-only || true
+
+      - name: Upload audited dependency lockfile
+        uses: actions/upload-artifact@v7
+        with:
+          name: audited-package-lock
+          path: package-lock.json
+
   validate:
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
@@ -45,12 +70,6 @@ jobs:
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm audit fix --package-lock-only || true
-
-      - name: Upload audited dependency lockfile
-        uses: actions/upload-artifact@v7
-        with:
-          name: audited-package-lock
-          path: package-lock.json
 
       - name: Install audited dependency graph
         run: npm ci
