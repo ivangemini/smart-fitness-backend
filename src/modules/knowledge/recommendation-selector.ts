@@ -146,9 +146,7 @@ const learningRankFor = (
       state.state === 'refresh_useful' &&
       state.latestArticleVersionId === candidate.version.id,
   );
-  return refreshUseful
-    ? LEARNING_RELEVANCE.refresh
-    : LEARNING_RELEVANCE.unseen;
+  return refreshUseful ? LEARNING_RELEVANCE.refresh : LEARNING_RELEVANCE.unseen;
 };
 
 const deliveryPolicyAllows = (
@@ -226,7 +224,10 @@ export const selectKnowledgeRecommendations = (
       if (!ruleMatchesFinding(rule, finding)) continue;
       if (ambiguousArticleIds.has(rule.articleId)) continue;
       const candidate = candidateByArticleId.get(rule.articleId);
-      if (!candidate || !ruleAcceptsCandidate(rule, candidate, snapshot.locale)) {
+      if (
+        !candidate ||
+        !ruleAcceptsCandidate(rule, candidate, snapshot.locale)
+      ) {
         continue;
       }
       const article = toPublishedSummary(candidate);
