@@ -98,6 +98,29 @@ export type AdminCountByKey = {
   count: number;
 };
 
+export type AdminCatalogOperations = {
+  exercises: {
+    total: number;
+    custom: number;
+    withCategory: number;
+    withMuscleGroup: number;
+    withInstructions: number;
+  };
+  foods: {
+    total: number;
+    withBarcode: number;
+    branded: number;
+  };
+  foodCache: {
+    total: number;
+    verified: number;
+    stale30Days: number;
+    latestUpdatedAt: string | null;
+    providerCounts: AdminCountByKey[];
+    confidenceCounts: AdminCountByKey[];
+  };
+};
+
 export type AdminAiOperations = {
   schemaVersion: 1;
   generatedAt: string;
@@ -122,7 +145,7 @@ export type AdminLabsOperations = {
 };
 
 export type AdminContentUsage = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   generatedAt: string;
   customExercises: {
     total: number;
@@ -142,6 +165,7 @@ export type AdminContentUsage = {
     uniqueUsers: number;
     kindCounts: AdminCountByKey[];
   };
+  catalogs: AdminCatalogOperations;
 };
 
 export type AdminProductDomainAnalytics = {

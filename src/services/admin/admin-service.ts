@@ -1,6 +1,10 @@
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import {
+  getAdminCatalogOperationsSnapshot,
+  type AdminCatalogOperationsSnapshot,
+} from '../../repositories/admin-catalog.js';
+import {
   getAdminDeliverySyncOperationsSnapshot,
   type AdminDeliverySyncOperationsSnapshot,
 } from '../../repositories/admin-delivery-sync.js';
@@ -80,8 +84,9 @@ export type AdminLabsOperationsResponse = AdminLabsOperationsSnapshot & {
 };
 
 export type AdminContentUsageResponse = AdminContentUsageSnapshot & {
+  catalogs: AdminCatalogOperationsSnapshot;
   generatedAt: string;
-  schemaVersion: 1;
+  schemaVersion: 2;
 };
 
 export type AdminKnowledgeOperationsResponse =
@@ -188,11 +193,15 @@ export class AdminService {
   }
 
   async getContentUsage(now = new Date()): Promise<AdminContentUsageResponse> {
-    const snapshot = await getAdminContentUsageSnapshot(this.db);
+    const [snapshot, catalogs] = await Promise.all([
+      getAdminContentUsageSnapshot(this.db),
+      getAdminCatalogOperationsSnapshot(this.db, now),
+    ]);
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: now.toISOString(),
       ...snapshot,
+      catalogs,
     };
   }
 
