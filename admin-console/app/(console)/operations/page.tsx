@@ -85,7 +85,10 @@ export default function OperationsCenterPage() {
     if (!data) return null;
 
     const coachFailures = countFor(data.ai.statusCounts, 'failed');
-    const failedLabDocuments = countFor(data.labs.documentStatusCounts, 'failed');
+    const failedLabDocuments = countFor(
+      data.labs.documentStatusCounts,
+      'failed',
+    );
     const failedLabJobs = countFor(
       data.labs.processingJobStatusCounts,
       'failed',
@@ -96,6 +99,12 @@ export default function OperationsCenterPage() {
     const moderationFailures = sumCounts(
       data.social.automatedModeration.failureCodeCounts,
     );
+    const mediaGovernanceAttention =
+      data.social.governance.assets.reviewRequired +
+      data.social.governance.assets.staleProcessingLeases +
+      data.social.governance.appeals.pending +
+      data.social.governance.cleanup.dueNow +
+      data.social.governance.cleanup.staleClaims;
     const deliveryAttention =
       data.delivery.pushOutbox.dueNow +
       data.delivery.pushOutbox.staleClaims +
@@ -123,9 +132,9 @@ export default function OperationsCenterPage() {
         key: 'social',
         label: 'Social',
         href: '/social',
-        count: openReports + moderationFailures,
-        detail: 'Open reports plus moderation failures',
-        breakdown: `${number.format(openReports)} reports · ${number.format(moderationFailures)} moderation failures`,
+        count: openReports + moderationFailures + mediaGovernanceAttention,
+        detail: 'Reports, moderation failures and media-governance backlog',
+        breakdown: `${number.format(openReports)} reports · ${number.format(moderationFailures)} moderation failures · ${number.format(mediaGovernanceAttention)} media`,
       },
       {
         key: 'delivery',
@@ -149,6 +158,11 @@ export default function OperationsCenterPage() {
       rows,
       attentionTotal: rows.reduce((sum, row) => sum + row.count, 0),
       domainsWithAttention: rows.filter((row) => row.count > 0).length,
+      social: {
+        openReports,
+        moderationFailures,
+        mediaGovernanceAttention,
+      },
     };
   }, [data]);
 
@@ -159,8 +173,9 @@ export default function OperationsCenterPage() {
           <p className="eyebrow">Operations center</p>
           <h1>Attention Queue</h1>
           <p className="muted">
-            A consolidated read-only view of operational records that may need
-            review across AI, Labs, moderation, delivery, sync and privacy.
+            Consolidated read-only operational records that may need review
+            across AI, Labs, moderation, media governance, delivery, sync and
+            privacy.
           </p>
         </div>
         <div className="page-header-actions">
@@ -201,8 +216,7 @@ export default function OperationsCenterPage() {
                 </div>
                 <p className="hero-caption">
                   Sum of bounded operational backlog/failure signals below. This
-                  is a queue-volume summary, not a severity score or system
-                  health score.
+                  is queue volume, not a severity score or system health score.
                 </p>
               </div>
             </article>
@@ -295,28 +309,28 @@ export default function OperationsCenterPage() {
               <div className="panel-header">
                 <div>
                   <p className="eyebrow">Trust & safety detail</p>
-                  <h2>Reports and enforcement</h2>
+                  <h2>Reports and media governance</h2>
                 </div>
               </div>
               <div className="content-boundary-list">
                 <div className="content-boundary-item">
                   <span className="security-dot" />
-                  {number.format(
-                    countFor(data.social.reports.statusCounts, 'received'),
-                  )}{' '}
-                  reports received
+                  {number.format(signals.social.openReports)} open reports
                 </div>
                 <div className="content-boundary-item">
                   <span className="security-dot" />
-                  {number.format(
-                    countFor(data.social.reports.statusCounts, 'reviewing'),
-                  )}{' '}
-                  reports under review
+                  {number.format(signals.social.moderationFailures)} automated
+                  moderation failures
+                </div>
+                <div className="content-boundary-item">
+                  <span className="security-dot" />
+                  {number.format(signals.social.mediaGovernanceAttention)} media
+                  governance attention records
                 </div>
                 <div className="content-boundary-item">
                   <span className="status-dot status-dot-live" />
-                  {number.format(data.social.restrictions.active)} active
-                  moderation restrictions
+                  {number.format(data.social.governance.legalHolds.active)} active
+                  legal holds tracked separately from queue volume
                 </div>
               </div>
             </article>

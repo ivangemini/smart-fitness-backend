@@ -254,8 +254,42 @@ export type AdminPrivacyOperations = {
   };
 };
 
+export type AdminSocialMediaGovernance = {
+  assets: {
+    total: number;
+    createdLast7Days: number;
+    reviewRequired: number;
+    failed: number;
+    staleProcessingLeases: number;
+    stateCounts: AdminCountByKey[];
+  };
+  appeals: {
+    total: number;
+    pending: number;
+    createdLast7Days: number;
+    statusCounts: AdminCountByKey[];
+    reasonCounts: AdminCountByKey[];
+  };
+  manualReview: {
+    actionsLast7Days: number;
+    evidenceExportsLast7Days: number;
+    actionCountsLast7Days: AdminCountByKey[];
+  };
+  cleanup: {
+    dueNow: number;
+    staleClaims: number;
+    statusCounts: AdminCountByKey[];
+    targetCounts: AdminCountByKey[];
+    eventTypeCountsLast7Days: AdminCountByKey[];
+  };
+  legalHolds: {
+    active: number;
+    expiringNext7Days: number;
+  };
+};
+
 export type AdminSocialOperations = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   generatedAt: string;
   reports: {
     total: number;
@@ -283,6 +317,7 @@ export type AdminSocialOperations = {
     surfaceCounts: AdminCountByKey[];
     failureCodeCounts: AdminCountByKey[];
   };
+  governance: AdminSocialMediaGovernance;
 };
 
 export type AdminDeliverySyncOperations = {

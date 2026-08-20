@@ -29,6 +29,10 @@ import {
   type AdminProductAnalyticsSnapshot,
 } from '../../repositories/admin-product-analytics.js';
 import {
+  getAdminSocialMediaGovernanceSnapshot,
+  type AdminSocialMediaGovernanceSnapshot,
+} from '../../repositories/admin-social-media-governance.js';
+import {
   getAdminSocialOperationsSnapshot,
   type AdminSocialOperationsSnapshot,
 } from '../../repositories/admin-social.js';
@@ -106,8 +110,9 @@ export type AdminProductAnalyticsResponse = AdminProductAnalyticsSnapshot & {
 };
 
 export type AdminSocialOperationsResponse = AdminSocialOperationsSnapshot & {
+  governance: AdminSocialMediaGovernanceSnapshot;
   generatedAt: string;
-  schemaVersion: 1;
+  schemaVersion: 2;
 };
 
 export type AdminDeliverySyncOperationsResponse =
@@ -241,11 +246,15 @@ export class AdminService {
   async getSocialOperations(
     now = new Date(),
   ): Promise<AdminSocialOperationsResponse> {
-    const snapshot = await getAdminSocialOperationsSnapshot(this.db, now);
+    const [snapshot, governance] = await Promise.all([
+      getAdminSocialOperationsSnapshot(this.db, now),
+      getAdminSocialMediaGovernanceSnapshot(this.db, now),
+    ]);
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: now.toISOString(),
       ...snapshot,
+      governance,
     };
   }
 
