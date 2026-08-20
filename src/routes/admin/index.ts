@@ -50,10 +50,10 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
   );
 
   app.get('/v1/admin/users', { preHandler: requireAdmin }, async (request) => {
-    const { limit, offset, query, sort } = adminUsersQuerySchema.parse(
-      request.query,
-    );
+    const { activity, limit, offset, query, sort } =
+      adminUsersQuerySchema.parse(request.query);
     return new AdminService(getServerContext(request.server).db).listUsers({
+      activity,
       limit,
       offset,
       sort,
