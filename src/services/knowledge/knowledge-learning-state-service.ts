@@ -253,7 +253,8 @@ export class KnowledgeLearningStateService {
       );
     }
     const prepared = prepareKnowledgeQuizBank(candidate);
-    if (!prepared.bank) {
+    const bank = prepared.bank;
+    if (!bank) {
       throw new AppError(
         409,
         'KNOWLEDGE_QUIZ_NOT_AVAILABLE',
@@ -282,7 +283,7 @@ export class KnowledgeLearningStateService {
 
     const evaluations = input.submission.answers.map((answer) => {
       const evaluation = evaluateKnowledgeQuizSelection({
-        bank: prepared.bank,
+        bank,
         quizItemId: answer.quizItemId,
         selectedOptionId: answer.selectedOptionId,
       });
