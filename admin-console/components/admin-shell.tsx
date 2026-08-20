@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 const navItems = [
   { href: '/dashboard', label: 'Overview', icon: 'overview' },
+  { href: '/operations', label: 'Operations', icon: 'operations' },
   { href: '/users', label: 'Users', icon: 'users' },
   { href: '/content', label: 'Content', icon: 'content' },
   { href: '/product', label: 'Product', icon: 'product' },
@@ -21,6 +22,16 @@ const navItems = [
 type IconName = (typeof navItems)[number]['icon'] | 'logout';
 
 const NavIcon = ({ name }: { name: IconName }) => {
+  if (name === 'operations') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M4 5h16v14H4z" />
+        <path d="M7 9h4M7 13h7M7 17h5" />
+        <path d="m16 9 1.5 1.5L20 8" />
+      </svg>
+    );
+  }
+
   if (name === 'users') {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24">
