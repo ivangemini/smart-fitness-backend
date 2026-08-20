@@ -29,6 +29,7 @@ describe('database schema foundation', () => {
       'knowledgeClaimSources',
       'knowledgeClaims',
       'knowledgeConcepts',
+      'knowledgeLearningStates',
       'knowledgeQuizItemClaims',
       'knowledgeQuizItemConcepts',
       'knowledgeQuizItems',
