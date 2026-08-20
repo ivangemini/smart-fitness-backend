@@ -8,6 +8,7 @@ export type DataAccessExportSurfaceId =
   | 'limitations_recovery_and_safety_context'
   | 'laboratory_results_and_documents'
   | 'coach_reviews_proposals_and_run_history'
+  | 'knowledge_learning_state_and_completion_evidence'
   | 'social_relationships_and_account_activity'
   | 'managed_media_metadata'
   | 'sync_conflict_and_recovery_metadata'
@@ -287,6 +288,14 @@ export const DATA_ACCESS_EXPORT_TABLE_POLICIES: readonly DataAccessExportTablePo
         ],
       ),
     ),
+    tablePolicy(
+      'knowledge_learning_states',
+      'knowledge_learning_state',
+      'knowledge_learning_state_and_completion_evidence',
+      'candidate_export',
+      'authenticated_user',
+      ['internal_revision_metadata', 'account_ownership_id'],
+    ),
     ...[
       'social_profiles',
       'social_follows',
@@ -406,6 +415,7 @@ export const DATA_ACCESS_EXPORT_SURFACE_IDS = [
   'limitations_recovery_and_safety_context',
   'laboratory_results_and_documents',
   'coach_reviews_proposals_and_run_history',
+  'knowledge_learning_state_and_completion_evidence',
   'social_relationships_and_account_activity',
   'managed_media_metadata',
   'sync_conflict_and_recovery_metadata',

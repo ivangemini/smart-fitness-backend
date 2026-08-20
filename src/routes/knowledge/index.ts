@@ -5,11 +5,18 @@ import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import {
   knowledgeCategorySchema,
+  knowledgeLearningStateListSchema,
+  knowledgeLearningStateSchema,
+  knowledgeMarkReadRequestSchema,
+  knowledgeQuizSubmissionResultSchema,
+  knowledgeQuizSubmissionSchema,
   publishedKnowledgeArticleListSchema,
   publishedKnowledgeArticleSchema,
 } from '../../modules/knowledge/index.js';
 import { requireAuth } from '../../plugins/auth.js';
+import { KnowledgeLearningStateRepository } from '../../repositories/knowledge-learning-state-repository.js';
 import { KnowledgeReadRepository } from '../../repositories/knowledge-read-repository.js';
+import { KnowledgeLearningStateService } from '../../services/knowledge/knowledge-learning-state-service.js';
 import { KnowledgeReaderService } from '../../services/knowledge/knowledge-reader-service.js';
 
 export const knowledgeListQuerySchema = z
@@ -45,9 +52,22 @@ const knowledgeArticleParamsSchema = z
   })
   .strict();
 
+const knowledgeArticleVersionParamsSchema = z
+  .object({ articleVersionId: z.string().uuid() })
+  .strict();
+
+const knowledgeLearningStateListQuerySchema = z
+  .object({ limit: z.coerce.number().int().min(1).max(500).optional() })
+  .strict();
+
 export const registerKnowledgeRoutes = (app: FastifyInstance): void => {
   const db = (app as FastifyInstance & { db: Database }).db;
-  const service = new KnowledgeReaderService(new KnowledgeReadRepository(db));
+  const readerRepository = new KnowledgeReadRepository(db);
+  const readerService = new KnowledgeReaderService(readerRepository);
+  const learningService = new KnowledgeLearningStateService(
+    readerRepository,
+    new KnowledgeLearningStateRepository(db),
+  );
 
   app.get(
     '/v1/knowledge/articles',
@@ -55,7 +75,7 @@ export const registerKnowledgeRoutes = (app: FastifyInstance): void => {
     async (request) => {
       const query = knowledgeListQuerySchema.parse(request.query);
       return publishedKnowledgeArticleListSchema.parse(
-        await service.list({
+        await readerService.list({
           locale: query.locale,
           ...(query.category === undefined ? {} : { category: query.category }),
           ...(query.conceptId === undefined
@@ -74,7 +94,7 @@ export const registerKnowledgeRoutes = (app: FastifyInstance): void => {
     async (request) => {
       const params = knowledgeArticleParamsSchema.parse(request.params);
       const query = knowledgeArticleQuerySchema.parse(request.query);
-      const article = await service.getBySlug({
+      const article = await readerService.getBySlug({
         slug: params.slug,
         locale: query.locale,
       });
@@ -86,6 +106,65 @@ export const registerKnowledgeRoutes = (app: FastifyInstance): void => {
         );
       }
       return publishedKnowledgeArticleSchema.parse(article);
+    },
+  );
+
+  app.get(
+    '/v1/knowledge/learning-states',
+    { preHandler: requireAuth },
+    async (request) => {
+      const query = knowledgeLearningStateListQuerySchema.parse(request.query);
+      return knowledgeLearningStateListSchema.parse(
+        await learningService.list({
+          userId: request.auth!.user.id,
+          ...(query.limit === undefined ? {} : { limit: query.limit }),
+        }),
+      );
+    },
+  );
+
+  app.get(
+    '/v1/knowledge/article-versions/:articleVersionId/learning-state',
+    { preHandler: requireAuth },
+    async (request) => {
+      const params = knowledgeArticleVersionParamsSchema.parse(request.params);
+      return knowledgeLearningStateSchema.parse(
+        await learningService.get({
+          userId: request.auth!.user.id,
+          articleVersionId: params.articleVersionId,
+        }),
+      );
+    },
+  );
+
+  app.post(
+    '/v1/knowledge/article-versions/:articleVersionId/learning-state/read',
+    { preHandler: requireAuth },
+    async (request) => {
+      const params = knowledgeArticleVersionParamsSchema.parse(request.params);
+      knowledgeMarkReadRequestSchema.parse(request.body);
+      return knowledgeLearningStateSchema.parse(
+        await learningService.markRead({
+          userId: request.auth!.user.id,
+          articleVersionId: params.articleVersionId,
+        }),
+      );
+    },
+  );
+
+  app.post(
+    '/v1/knowledge/article-versions/:articleVersionId/quiz/evaluate',
+    { preHandler: requireAuth },
+    async (request) => {
+      const params = knowledgeArticleVersionParamsSchema.parse(request.params);
+      const submission = knowledgeQuizSubmissionSchema.parse(request.body);
+      return knowledgeQuizSubmissionResultSchema.parse(
+        await learningService.evaluateQuiz({
+          userId: request.auth!.user.id,
+          articleVersionId: params.articleVersionId,
+          submission,
+        }),
+      );
     },
   );
 };

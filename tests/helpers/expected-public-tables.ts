@@ -22,6 +22,7 @@ export const EXPECTED_PUBLIC_TABLES = [
   'knowledge_claim_sources',
   'knowledge_claims',
   'knowledge_concepts',
+  'knowledge_learning_states',
   'knowledge_quiz_item_claims',
   'knowledge_quiz_item_concepts',
   'knowledge_quiz_items',
