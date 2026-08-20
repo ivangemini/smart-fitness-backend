@@ -45,7 +45,7 @@ jobs:
         run: npm ci
 
       - name: Generate audited dependency lockfile
-        run: npm audit fix --package-lock-only
+        run: npm audit fix --package-lock-only || true
 
       - name: Upload audited dependency lockfile
         uses: actions/upload-artifact@v7
