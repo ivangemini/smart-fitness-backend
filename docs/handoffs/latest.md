@@ -41,9 +41,13 @@ Backend #296 implements:
 - data-access export/privacy coverage;
 - permanent PostgreSQL CI migration/replay/deletion coverage.
 
-The original #296 head proved the PostgreSQL and account-deletion paths green, while ordinary Backend CI exposed a formatting-only failure. Canonical Prettier output was applied and the temporary diagnostic formatter was restored to normal `prettier --check`. Documentation-reference inventories were synchronized because the permanent test compares registered Fastify routes and exported Drizzle schema keys exactly against `docs/api-reference.md` and `docs/data-model.md`.
+The package was rebuilt as a dependency-clean squash on exact backend #295 main after that independent Admin v4 package merged. The rebased head proved Backend PostgreSQL CI and Account Deletion Receipt CI green. Ordinary Backend CI then exposed a TypeScript narrowing failure in the eligible quiz-bank evaluation path: a nullable prepared bank property was captured inside the answer-evaluation closure even after the surrounding guard.
 
-After backend #295 advanced `main`, #296 was rebuilt as a dependency-clean squash on exact `d705457ae36147bb65f110266da2dbceb880cc98`. P18-E runtime/migration blobs are preserved; only overlapping API/status/handoff documentation is merged to retain both Admin v4 and P18-E state. Final acceptance requires all required CI gates green on this rebased exact head.
+The final repair narrows the validated quiz bank into a stable local before the closure and also closes a separate P18-E export-contract gap found during static audit. The Knowledge subject-access projection is now schema v2 and preserves the exact historical article/version completion evidence while also exporting the current derived informational state. In particular, an older exact version may retain `understood` evidence while its current state is exported as `refresh_useful`, with the latest eligible article-version identity/version and deterministic refresh reason. Internal revision metadata and hidden answer keys remain excluded.
+
+Current-state export derivation reuses `KnowledgeLearningStateService` with `KnowledgeReadRepository` and `KnowledgeLearningStateRepository` constructed on the same existing snapshot database used by the shared data-access export builder. This keeps publication eligibility and refresh derivation aligned with the learning API and preserves the existing repeatable-read/read-only snapshot boundary instead of adding an out-of-snapshot read or a second publication rule.
+
+Regression coverage now includes the ninth candidate export surface and verifies that `refresh_useful` does not relabel retained completion evidence onto a newer version. Final acceptance requires Backend CI, Backend PostgreSQL CI and Account Deletion Receipt CI all green on the exact repaired PR head.
 
 Mobile #794 implements the corresponding account-partitioned client/cache/retry/Reader surface and previously passed exact-head Mobile CI at `9c31862a3a8bfde21a234bdd810de4babcbda340`. Do not merge it before backend #296 is merged/stable; re-check it against current mobile `main` first.
 
@@ -55,14 +59,15 @@ Mobile #794 implements the corresponding account-partitioned client/cache/retry/
 - queued read transport is not optimistic canonical state;
 - learning state is separate from private fitness `AppState` synchronization;
 - account switch/logout must not cross-contaminate cached private learning state;
+- export preserves historical exact-version evidence and separately reports the current informational state;
 - reading/quiz completion never mutates workouts, nutrition, goals, Labs, recovery or safety;
 - no Knowledge gamification;
 - no deployment, provider activation, production migration or credential change is authorized by source completion.
 
 ## Immediate continuation
 
-1. Validate the rebased exact head of backend #296 with Backend CI, Backend PostgreSQL CI and Account Deletion Receipt CI.
-2. Merge #296 only if all required exact-head gates pass.
+1. Validate the repaired exact head of backend #296 with Backend CI, Backend PostgreSQL CI and Account Deletion Receipt CI.
+2. Merge #296 only if all required exact-head gates pass and current `main` has not advanced underneath it; otherwise rebuild/rebase from exact current `main` first.
 3. Re-check mobile #794 against current mobile `main`; merge only after the backend dependency is stable and its exact validated head remains mergeable.
 4. Start P18-F from exact current `main` after P18-E merge, following the reviewed Coach → Learn authority contract:
    `typed deterministic finding → versioned allowlisted rule → publication-eligible exact article/version → deterministic ranking/dedupe/suppression`.
