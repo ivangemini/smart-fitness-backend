@@ -22,7 +22,12 @@ const domainRows = (
   shortLabel: string;
   value: AdminProductDomainAnalytics;
 }> => [
-  { key: 'workouts', label: 'Workouts', shortLabel: 'W', value: data.workouts },
+  {
+    key: 'workouts',
+    label: 'Workouts',
+    shortLabel: 'W',
+    value: data.workouts,
+  },
   {
     key: 'nutrition',
     label: 'Nutrition',
@@ -74,7 +79,9 @@ export default function ProductAnalyticsPage() {
     () =>
       rows.reduce<(typeof rows)[number] | null>(
         (best, row) =>
-          !best || row.value.uniqueUsersLast30Days > best.value.uniqueUsersLast30Days
+          !best ||
+          row.value.uniqueUsersLast30Days >
+            best.value.uniqueUsersLast30Days
             ? row
             : best,
         null,
