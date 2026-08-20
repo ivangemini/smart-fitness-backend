@@ -66,10 +66,7 @@ export type AdminUserSummary = {
 };
 
 export type AdminUsersActivity =
-  | 'all'
-  | 'active_session'
-  | 'has_workouts'
-  | 'no_workouts';
+  'all' | 'active_session' | 'has_workouts' | 'no_workouts';
 
 export type AdminUsersPage = {
   schemaVersion: 3;

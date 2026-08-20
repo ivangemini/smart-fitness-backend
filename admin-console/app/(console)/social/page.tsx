@@ -128,7 +128,9 @@ export default function SocialOperationsPage() {
               <div className="hero-panel-content">
                 <div>
                   <p className="eyebrow">Bounded review queue</p>
-                  <div className="hero-number">{number.format(queue.total)}</div>
+                  <div className="hero-number">
+                    {number.format(queue.total)}
+                  </div>
                 </div>
                 <p className="hero-caption">
                   Open Social reports plus review-required media, pending
@@ -242,7 +244,10 @@ export default function SocialOperationsPage() {
             <span className="muted small">Social schema v2</span>
           </section>
 
-          <section className="grid metric-section" aria-label="Media governance">
+          <section
+            className="grid metric-section"
+            aria-label="Media governance"
+          >
             <MetricCard
               detail={`${number.format(data.governance.assets.failed)} assets in failed state`}
               icon="Q"

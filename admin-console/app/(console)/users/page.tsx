@@ -5,10 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { FormEvent } from 'react';
 import { useEffect, useState } from 'react';
 
-import type {
-  AdminUsersActivity,
-  AdminUsersPage,
-} from '@/lib/admin-types';
+import type { AdminUsersActivity, AdminUsersPage } from '@/lib/admin-types';
 
 const PAGE_SIZE = 25;
 type UserSort = 'newest' | 'oldest';
@@ -103,7 +100,8 @@ export default function UsersPage() {
           <h1>Users</h1>
           <p className="muted">
             Search and filter production accounts using bounded operational
-            metadata without exposing authentication secrets or private payloads.
+            metadata without exposing authentication secrets or private
+            payloads.
           </p>
         </div>
         <div className="page-header-actions">

@@ -161,7 +161,10 @@ export default function DeliverySyncOperationsPage() {
             </article>
           </section>
 
-          <section className="grid metric-section" aria-label="Messaging summary">
+          <section
+            className="grid metric-section"
+            aria-label="Messaging summary"
+          >
             <MetricCard
               detail={`${number.format(data.notifications.total)} lifetime records`}
               icon="N"
@@ -196,7 +199,9 @@ export default function DeliverySyncOperationsPage() {
                   <h2>Types created · 7d</h2>
                 </div>
               </div>
-              <CountDistribution items={data.notifications.typeCountsLast7Days} />
+              <CountDistribution
+                items={data.notifications.typeCountsLast7Days}
+              />
             </article>
 
             <article className="panel distribution-panel">
@@ -273,7 +278,9 @@ export default function DeliverySyncOperationsPage() {
                   <h2>Platforms</h2>
                 </div>
               </div>
-              <CountDistribution items={data.pushRegistrations.platformCounts} />
+              <CountDistribution
+                items={data.pushRegistrations.platformCounts}
+              />
             </article>
 
             <article className="panel distribution-panel">
@@ -283,7 +290,9 @@ export default function DeliverySyncOperationsPage() {
                   <h2>Providers</h2>
                 </div>
               </div>
-              <CountDistribution items={data.pushRegistrations.providerCounts} />
+              <CountDistribution
+                items={data.pushRegistrations.providerCounts}
+              />
             </article>
           </section>
 

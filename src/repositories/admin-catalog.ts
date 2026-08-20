@@ -1,12 +1,4 @@
-import {
-  and,
-  count,
-  eq,
-  isNotNull,
-  isNull,
-  lt,
-  max,
-} from 'drizzle-orm';
+import { and, count, eq, isNotNull, isNull, lt, max } from 'drizzle-orm';
 
 import type { Database } from '../db/client.js';
 import { exerciseCatalog } from '../schema/catalog/exercise-catalog.js';
@@ -83,7 +75,10 @@ export const getAdminCatalogOperationsSnapshot = async (
       .select({ value: count() })
       .from(exerciseCatalog)
       .where(
-        and(isNull(exerciseCatalog.deletedAt), eq(exerciseCatalog.isCustom, true)),
+        and(
+          isNull(exerciseCatalog.deletedAt),
+          eq(exerciseCatalog.isCustom, true),
+        ),
       ),
     db
       .select({ value: count() })

@@ -329,8 +329,8 @@ export default function OperationsCenterPage() {
                 </div>
                 <div className="content-boundary-item">
                   <span className="status-dot status-dot-live" />
-                  {number.format(data.social.governance.legalHolds.active)} active
-                  legal holds tracked separately from queue volume
+                  {number.format(data.social.governance.legalHolds.active)}{' '}
+                  active legal holds tracked separately from queue volume
                 </div>
               </div>
             </article>

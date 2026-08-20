@@ -17,16 +17,10 @@ import type { Database } from '../db/client.js';
 import { workoutSessions } from '../schema/fitness/workout-sessions.js';
 import { sessions } from '../schema/sessions.js';
 import { users } from '../schema/users.js';
-import type {
-  AdminUserPage,
-  AdminUsersSort,
-} from './admin.js';
+import type { AdminUserPage, AdminUsersSort } from './admin.js';
 
 export type AdminUsersActivity =
-  | 'all'
-  | 'active_session'
-  | 'has_workouts'
-  | 'no_workouts';
+  'all' | 'active_session' | 'has_workouts' | 'no_workouts';
 
 const countValue = (value: unknown): number => Number(value ?? 0);
 

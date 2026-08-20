@@ -130,12 +130,16 @@ export default function SecurityOperationsPage() {
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                {number.format(data.security.passwordResets.activeUniqueUsers)}{' '}
+                {number.format(
+                  data.security.passwordResets.activeUniqueUsers,
+                )}{' '}
                 accounts represented
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                {number.format(data.security.passwordResets.createdLast7Days)}{' '}
+                {number.format(
+                  data.security.passwordResets.createdLast7Days,
+                )}{' '}
                 created in the last 7 days
               </div>
               <div className="content-boundary-item">
@@ -145,7 +149,10 @@ export default function SecurityOperationsPage() {
             </article>
           </section>
 
-          <section className="grid metric-section" aria-label="Session security">
+          <section
+            className="grid metric-section"
+            aria-label="Session security"
+          >
             <MetricCard
               detail="Currently valid, non-revoked"
               icon="S"
@@ -177,7 +184,10 @@ export default function SecurityOperationsPage() {
             <span className="muted small">Dashboard schema v5</span>
           </section>
 
-          <section className="grid metric-section" aria-label="Password reset lifecycle">
+          <section
+            className="grid metric-section"
+            aria-label="Password reset lifecycle"
+          >
             <MetricCard
               detail={`${number.format(data.security.passwordResets.activeUniqueUsers)} distinct accounts`}
               icon="A"
@@ -224,8 +234,8 @@ export default function SecurityOperationsPage() {
                 </div>
                 <div className="content-boundary-item">
                   <span className="security-dot" />
-                  {number.format(data.security.devices.stale30Days)} not seen for
-                  30+ days
+                  {number.format(data.security.devices.stale30Days)} not seen
+                  for 30+ days
                 </div>
               </div>
             </article>

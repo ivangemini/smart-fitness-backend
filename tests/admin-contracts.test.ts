@@ -43,9 +43,7 @@ describe('admin console contracts', () => {
       ]),
     ).toBe(true);
     expect(
-      isConfiguredAdminEmail('not-admin@peptonio.com', [
-        'admin@peptonio.com',
-      ]),
+      isConfiguredAdminEmail('not-admin@peptonio.com', ['admin@peptonio.com']),
     ).toBe(false);
   });
 
@@ -68,13 +66,13 @@ describe('admin console contracts', () => {
   });
 
   it('rejects unknown or out-of-bounds user directory query values', () => {
-    expect(adminUsersQuerySchema.safeParse({ activity: 'recent' }).success).toBe(
-      false,
-    );
+    expect(
+      adminUsersQuerySchema.safeParse({ activity: 'recent' }).success,
+    ).toBe(false);
     expect(adminUsersQuerySchema.safeParse({ limit: 0 }).success).toBe(false);
     expect(adminUsersQuerySchema.safeParse({ offset: -1 }).success).toBe(false);
-    expect(adminUsersQuerySchema.safeParse({ unexpected: 'value' }).success).toBe(
-      false,
-    );
+    expect(
+      adminUsersQuerySchema.safeParse({ unexpected: 'value' }).success,
+    ).toBe(false);
   });
 });

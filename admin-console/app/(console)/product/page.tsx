@@ -42,8 +42,7 @@ const domainRows = (
 const activationRate = (
   activated: number,
   newUsersLast30Days: number,
-): number =>
-  newUsersLast30Days > 0 ? activated / newUsersLast30Days : 0;
+): number => (newUsersLast30Days > 0 ? activated / newUsersLast30Days : 0);
 
 export default function ProductAnalyticsPage() {
   const router = useRouter();
@@ -79,7 +78,8 @@ export default function ProductAnalyticsPage() {
     () =>
       rows.reduce<(typeof rows)[number] | null>(
         (best, row) =>
-          !best || row.value.uniqueUsersLast30Days > best.value.uniqueUsersLast30Days
+          !best ||
+          row.value.uniqueUsersLast30Days > best.value.uniqueUsersLast30Days
             ? row
             : best,
         null,
@@ -138,7 +138,8 @@ export default function ProductAnalyticsPage() {
                 <p className="hero-caption">
                   Activation below means a new account created in the last 30
                   days performed at least one recorded action in that domain
-                  after account creation. It is not a retention or success score.
+                  after account creation. It is not a retention or success
+                  score.
                 </p>
               </div>
             </article>
@@ -152,7 +153,9 @@ export default function ProductAnalyticsPage() {
               </div>
               <div className="content-boundary-item">
                 <span className="status-dot status-dot-live" />
-                {number.format(mostAdopted?.value.uniqueUsersLast30Days ?? 0)}{' '}
+                {number.format(
+                  mostAdopted?.value.uniqueUsersLast30Days ?? 0,
+                )}{' '}
                 unique accounts
               </div>
               <div className="content-boundary-item">
@@ -206,8 +209,8 @@ export default function ProductAnalyticsPage() {
                       <div className="distribution-copy">
                         <span>{row.label}</span>
                         <strong>
-                          {number.format(row.value.newUserActivationLast30Days)} ·{' '}
-                          {percent.format(rate)}
+                          {number.format(row.value.newUserActivationLast30Days)}{' '}
+                          · {percent.format(rate)}
                         </strong>
                       </div>
                       <div className="distribution-track">
