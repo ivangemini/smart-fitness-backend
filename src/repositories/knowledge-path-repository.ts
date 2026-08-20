@@ -33,29 +33,51 @@ export class KnowledgePathRepository extends BaseRepository {
     limit?: number;
   }): Promise<KnowledgePathCandidate[]> {
     const limit = Math.min(Math.max(input.limit ?? 100, 1), 100);
+    const pathRows = await this.execute(
+      () =>
+        this.db
+          .select({ pathId: knowledgePathVersions.pathId })
+          .from(knowledgePathVersions)
+          .where(publishedPathWhere(input.locale))
+          .groupBy(knowledgePathVersions.pathId)
+          .orderBy(asc(knowledgePathVersions.pathId))
+          .limit(limit),
+      'Failed to load current published Knowledge path identities',
+    );
+    if (pathRows.length === 0) return [];
+
+    const pathIds = pathRows.map((row) => row.pathId);
     const rows = await this.execute(
       () =>
         this.db
-          .selectDistinctOn([knowledgePathVersions.pathId], {
-            path: knowledgePaths,
-            version: knowledgePathVersions,
-          })
+          .select({ path: knowledgePaths, version: knowledgePathVersions })
           .from(knowledgePathVersions)
           .innerJoin(
             knowledgePaths,
             eq(knowledgePaths.id, knowledgePathVersions.pathId),
           )
-          .where(publishedPathWhere(input.locale))
+          .where(
+            and(
+              inArray(knowledgePathVersions.pathId, pathIds),
+              publishedPathWhere(input.locale),
+            ),
+          )
           .orderBy(
             asc(knowledgePathVersions.pathId),
             desc(knowledgePathVersions.version),
             desc(knowledgePathVersions.publishedAt),
             desc(knowledgePathVersions.id),
-          )
-          .limit(limit),
-      'Failed to load current published Knowledge paths',
+          ),
+      'Failed to load current published Knowledge path versions',
     );
-    return this.loadSteps(rows);
+
+    const latestByPath = new Map<string, PathVersionPair>();
+    for (const row of rows) {
+      if (!latestByPath.has(row.path.id)) {
+        latestByPath.set(row.path.id, row);
+      }
+    }
+    return this.loadSteps([...latestByPath.values()]);
   }
 
   async getPublishedCandidateBySlug(input: {
