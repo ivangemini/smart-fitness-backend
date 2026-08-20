@@ -1,0 +1,21 @@
+@media (max-width: 860px) {
+  .mobile-nav {
+    display: flex;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mobile-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobile-nav-link {
+    min-width: 78px;
+    flex: 0 0 78px;
+    scroll-snap-align: start;
+  }
+}
