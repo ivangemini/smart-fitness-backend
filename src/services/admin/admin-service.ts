@@ -81,7 +81,7 @@ export type AdminUsersResponse = AdminUserPage & {
   offset: number;
   query: string | null;
   activity: AdminUsersActivity;
-  schemaVersion: 3;
+  schemaVersion: 4;
 };
 
 export type AdminUserDetailResponse = AdminUserDetail &
@@ -172,7 +172,7 @@ export class AdminService {
     const activity = input.activity ?? 'all';
     const page = await listAdminUsersFiltered(this.db, { ...input, activity });
     return {
-      schemaVersion: 3,
+      schemaVersion: 4,
       limit: input.limit,
       offset: input.offset,
       query: input.query?.trim() || null,

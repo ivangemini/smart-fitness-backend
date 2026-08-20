@@ -7,7 +7,16 @@ export const adminUsersQuerySchema = z
     query: z.string().trim().min(1).max(160).optional(),
     sort: z.enum(['newest', 'oldest']).default('newest'),
     activity: z
-      .enum(['all', 'active_session', 'has_workouts', 'no_workouts'])
+      .enum([
+        'all',
+        'active_session',
+        'has_workouts',
+        'no_workouts',
+        'has_coach',
+        'has_labs',
+        'has_social',
+        'has_learning',
+      ])
       .default('all'),
   })
   .strict();

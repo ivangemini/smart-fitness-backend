@@ -61,9 +61,9 @@ Composes the existing privacy-safe admin aggregates into one seven-domain operat
 
 Reliability does not introduce a synthetic health/SLO/user score and does not infer outage from zero activity. It performs no new backend reads beyond existing admin endpoints and keeps the protected BFF requests serialized to avoid racing refresh-token rotation.
 
-### Users · directory schema v3 + detail schema v3
+### Users · directory schema v4 + detail schema v3
 
-Directory supports server-side search, ordering, bounded pagination and activity filters before pagination. Account detail exposes bounded identity/session/device metadata and count-only support signals, now including exact-version Knowledge read/understood counts. Quiz evidence, article identities and domain payloads are excluded.
+Directory supports server-side email/display-name search, ordering, bounded pagination and activity filtering before pagination. Filters cover all accounts, active sessions, completed/no completed workouts, Coach usage, Labs documents, non-deleted Social workout posts and Knowledge learning state. Product filters use existence checks only; they do not expose Coach questions/answers, Labs files/results, Social authored content or quiz evidence. Account detail continues to expose bounded identity/session/device metadata and count-only support signals, including exact-version Knowledge read/understood counts.
 
 ### Content & Usage · schema v3
 

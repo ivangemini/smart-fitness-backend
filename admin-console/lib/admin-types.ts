@@ -66,10 +66,17 @@ export type AdminUserSummary = {
 };
 
 export type AdminUsersActivity =
-  'all' | 'active_session' | 'has_workouts' | 'no_workouts';
+  | 'all'
+  | 'active_session'
+  | 'has_workouts'
+  | 'no_workouts'
+  | 'has_coach'
+  | 'has_labs'
+  | 'has_social'
+  | 'has_learning';
 
 export type AdminUsersPage = {
-  schemaVersion: 3;
+  schemaVersion: 4;
   total: number;
   limit: number;
   offset: number;

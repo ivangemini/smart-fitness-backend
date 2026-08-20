@@ -19,6 +19,10 @@ const activityLabel = (activity: AdminUsersActivity): string => {
   if (activity === 'active_session') return 'Active session';
   if (activity === 'has_workouts') return 'Has workouts';
   if (activity === 'no_workouts') return 'No workouts';
+  if (activity === 'has_coach') return 'Has Coach';
+  if (activity === 'has_labs') return 'Has Labs';
+  if (activity === 'has_social') return 'Has Social';
+  if (activity === 'has_learning') return 'Has learning';
   return 'All accounts';
 };
 
@@ -100,8 +104,8 @@ export default function UsersPage() {
           <h1>Users</h1>
           <p className="muted">
             Search and filter production accounts using bounded operational
-            metadata without exposing authentication secrets or private
-            payloads.
+            metadata. Product activity filters are evaluated server-side before
+            pagination and do not expose the underlying domain payloads.
           </p>
         </div>
         <div className="page-header-actions">
@@ -165,6 +169,10 @@ export default function UsersPage() {
               ['active_session', 'Active session'],
               ['has_workouts', 'Has workouts'],
               ['no_workouts', 'No workouts'],
+              ['has_coach', 'Coach'],
+              ['has_labs', 'Labs'],
+              ['has_social', 'Social'],
+              ['has_learning', 'Learning'],
             ] as const
           ).map(([value, label]) => (
             <button
@@ -283,14 +291,15 @@ export default function UsersPage() {
       <section className="panel boundary-panel">
         <div>
           <p className="eyebrow">Privacy</p>
-          <h2>Minimum operational metadata</h2>
+          <h2>Existence checks, not domain contents</h2>
         </div>
         <p className="muted">
-          Activity filters are evaluated server-side from session and completed
-          workout metadata. The directory still excludes password hashes,
-          refresh-token hashes, raw Labs content, Coach provider payloads and
-          other private domain records. Account-level mutation remains
-          unavailable in this read-only operations slice.
+          Directory filters use server-side existence checks for active sessions,
+          completed workouts, Coach runs, Labs documents, non-deleted Social
+          posts and Knowledge learning state. Filters execute before pagination.
+          The response still excludes Coach questions/answers, Labs files/results,
+          Social authored content, quiz evidence, authentication secrets and all
+          account-level mutation controls.
         </p>
       </section>
     </>

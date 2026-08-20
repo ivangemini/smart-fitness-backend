@@ -14,13 +14,24 @@ import {
 } from 'drizzle-orm';
 
 import type { Database } from '../db/client.js';
+import { coachRuns } from '../schema/coach/coach-runs.js';
 import { workoutSessions } from '../schema/fitness/workout-sessions.js';
+import { knowledgeLearningStates } from '../schema/knowledge/index.js';
+import { labDocuments } from '../schema/labs.js';
 import { sessions } from '../schema/sessions.js';
+import { socialWorkoutPosts } from '../schema/social-workout-posts.js';
 import { users } from '../schema/users.js';
 import type { AdminUserPage, AdminUsersSort } from './admin.js';
 
 export type AdminUsersActivity =
-  'all' | 'active_session' | 'has_workouts' | 'no_workouts';
+  | 'all'
+  | 'active_session'
+  | 'has_workouts'
+  | 'no_workouts'
+  | 'has_coach'
+  | 'has_labs'
+  | 'has_social'
+  | 'has_learning';
 
 const countValue = (value: unknown): number => Number(value ?? 0);
 
@@ -57,14 +68,49 @@ export const listAdminUsersFiltered = async (
       and ${workoutSessions.deletedAt} is null
       and ${workoutSessions.endedAt} is not null
   )`;
-  const activityCondition =
-    input.activity === 'active_session'
-      ? activeSessionCondition
-      : input.activity === 'has_workouts'
-        ? completedWorkoutCondition
-        : input.activity === 'no_workouts'
-          ? sql<boolean>`not (${completedWorkoutCondition})`
-          : undefined;
+  const coachCondition = sql<boolean>`exists (
+    select 1
+    from ${coachRuns}
+    where ${coachRuns.userId} = ${users.id}
+  )`;
+  const labsCondition = sql<boolean>`exists (
+    select 1
+    from ${labDocuments}
+    where ${labDocuments.userId} = ${users.id}
+  )`;
+  const socialCondition = sql<boolean>`exists (
+    select 1
+    from ${socialWorkoutPosts}
+    where ${socialWorkoutPosts.userId} = ${users.id}
+      and ${socialWorkoutPosts.deletedAt} is null
+  )`;
+  const learningCondition = sql<boolean>`exists (
+    select 1
+    from ${knowledgeLearningStates}
+    where ${knowledgeLearningStates.userId} = ${users.id}
+  )`;
+
+  const activityCondition = (() => {
+    switch (input.activity) {
+      case 'active_session':
+        return activeSessionCondition;
+      case 'has_workouts':
+        return completedWorkoutCondition;
+      case 'no_workouts':
+        return sql<boolean>`not (${completedWorkoutCondition})`;
+      case 'has_coach':
+        return coachCondition;
+      case 'has_labs':
+        return labsCondition;
+      case 'has_social':
+        return socialCondition;
+      case 'has_learning':
+        return learningCondition;
+      default:
+        return undefined;
+    }
+  })();
+
   const userCondition = and(
     isNull(users.deletedAt),
     searchCondition,

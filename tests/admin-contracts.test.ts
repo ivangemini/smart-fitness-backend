@@ -63,6 +63,10 @@ describe('admin console contracts', () => {
       'active_session',
       'has_workouts',
       'no_workouts',
+      'has_coach',
+      'has_labs',
+      'has_social',
+      'has_learning',
     ] as const) {
       expect(adminUsersQuerySchema.parse({ activity }).activity).toBe(activity);
     }
@@ -77,6 +81,30 @@ describe('admin console contracts', () => {
     expect(
       adminUsersQuerySchema.safeParse({ unexpected: 'value' }).success,
     ).toBe(false);
+  });
+
+  it('keeps product activity filters server-side before pagination', async () => {
+    const source = await readUtf8(
+      resolve(repositoryRoot, 'src', 'repositories', 'admin-user-directory.ts'),
+    );
+
+    for (const filter of [
+      "case 'has_coach':",
+      "case 'has_labs':",
+      "case 'has_social':",
+      "case 'has_learning':",
+    ]) {
+      expect(source).toContain(filter);
+    }
+    expect(source).toContain('from ${coachRuns}');
+    expect(source).toContain('from ${labDocuments}');
+    expect(source).toContain('from ${socialWorkoutPosts}');
+    expect(source).toContain('from ${knowledgeLearningStates}');
+
+    const whereIndex = source.indexOf('.where(userCondition)');
+    const limitIndex = source.indexOf('.limit(input.limit)');
+    expect(whereIndex).toBeGreaterThan(-1);
+    expect(limitIndex).toBeGreaterThan(whereIndex);
   });
 
   it('keeps catalog browser defaults bounded and explicit', () => {
