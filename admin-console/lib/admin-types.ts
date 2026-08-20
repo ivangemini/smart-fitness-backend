@@ -42,12 +42,19 @@ export type AdminUserSummary = {
   lastWorkoutAt: string | null;
 };
 
+export type AdminUsersActivity =
+  | 'all'
+  | 'active_session'
+  | 'has_workouts'
+  | 'no_workouts';
+
 export type AdminUsersPage = {
-  schemaVersion: 2;
+  schemaVersion: 3;
   total: number;
   limit: number;
   offset: number;
   query: string | null;
+  activity: AdminUsersActivity;
   users: AdminUserSummary[];
 };
 
