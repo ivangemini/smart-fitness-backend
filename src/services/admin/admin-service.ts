@@ -21,6 +21,10 @@ import {
   type AdminPrivacyOperationsSnapshot,
 } from '../../repositories/admin-privacy.js';
 import {
+  getAdminProductAnalyticsSnapshot,
+  type AdminProductAnalyticsSnapshot,
+} from '../../repositories/admin-product-analytics.js';
+import {
   getAdminSocialOperationsSnapshot,
   type AdminSocialOperationsSnapshot,
 } from '../../repositories/admin-social.js';
@@ -78,6 +82,11 @@ export type AdminKnowledgeOperationsResponse =
   };
 
 export type AdminPrivacyOperationsResponse = AdminPrivacyOperationsSnapshot & {
+  generatedAt: string;
+  schemaVersion: 1;
+};
+
+export type AdminProductAnalyticsResponse = AdminProductAnalyticsSnapshot & {
   generatedAt: string;
   schemaVersion: 1;
 };
@@ -166,6 +175,17 @@ export class AdminService {
 
   async getContentUsage(now = new Date()): Promise<AdminContentUsageResponse> {
     const snapshot = await getAdminContentUsageSnapshot(this.db);
+    return {
+      schemaVersion: 1,
+      generatedAt: now.toISOString(),
+      ...snapshot,
+    };
+  }
+
+  async getProductAnalytics(
+    now = new Date(),
+  ): Promise<AdminProductAnalyticsResponse> {
+    const snapshot = await getAdminProductAnalyticsSnapshot(this.db, now);
     return {
       schemaVersion: 1,
       generatedAt: now.toISOString(),
