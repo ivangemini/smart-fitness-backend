@@ -65,7 +65,8 @@ export default function UserDetailPage() {
           <p className="eyebrow">Accounts · Detail</p>
           <h1>{user?.displayName || user?.email || 'Account'}</h1>
           <p className="muted">
-            Read-only account activity and authentication-session visibility.
+            Read-only account activity, product-state counts and authentication
+            session visibility for support diagnostics.
           </p>
         </div>
         <div className="page-header-actions">
@@ -140,6 +141,75 @@ export default function UserDetailPage() {
               <div className="card-value">{number.format(user.coachRuns)}</div>
               <div className="card-detail">Account lifetime total</div>
             </article>
+          </section>
+
+          <section className="metric-section">
+            <div className="section-heading">
+              <p className="eyebrow">Account-owned product state</p>
+              <span className="muted small">Counts only · no payloads</span>
+            </div>
+            <div className="grid" aria-label="Account product state summary">
+              <article className="card">
+                <div className="card-topline">
+                  <span className="card-label">Labs documents</span>
+                  <span className="card-icon">L</span>
+                </div>
+                <div className="card-value">
+                  {number.format(user.labDocuments)}
+                </div>
+                <div className="card-detail">Document records only</div>
+              </article>
+              <article className="card">
+                <div className="card-topline">
+                  <span className="card-label">Social posts</span>
+                  <span className="card-icon">S</span>
+                </div>
+                <div className="card-value">
+                  {number.format(user.socialPosts)}
+                </div>
+                <div className="card-detail">Non-deleted workout posts</div>
+              </article>
+              <article className="card">
+                <div className="card-topline">
+                  <span className="card-label">Custom exercises</span>
+                  <span className="card-icon">E</span>
+                </div>
+                <div className="card-value">
+                  {number.format(user.customExercises)}
+                </div>
+                <div className="card-detail">Non-deleted saved records</div>
+              </article>
+              <article className="card">
+                <div className="card-topline">
+                  <span className="card-label">Training programs</span>
+                  <span className="card-icon">P</span>
+                </div>
+                <div className="card-value">
+                  {number.format(user.trainingPrograms)}
+                </div>
+                <div className="card-detail">Non-deleted saved records</div>
+              </article>
+              <article className="card">
+                <div className="card-topline">
+                  <span className="card-label">Meal templates</span>
+                  <span className="card-icon">M</span>
+                </div>
+                <div className="card-value">
+                  {number.format(user.mealTemplates)}
+                </div>
+                <div className="card-detail">Non-deleted saved records</div>
+              </article>
+              <article className="card">
+                <div className="card-topline">
+                  <span className="card-label">Nutrition library</span>
+                  <span className="card-icon">NL</span>
+                </div>
+                <div className="card-value">
+                  {number.format(user.nutritionLibraryItems)}
+                </div>
+                <div className="card-detail">Non-deleted saved records</div>
+              </article>
+            </div>
           </section>
 
           <section className="panel">
@@ -234,13 +304,14 @@ export default function UserDetailPage() {
           <section className="panel boundary-panel">
             <div>
               <p className="eyebrow">Security boundary</p>
-              <h2>Sensitive credentials remain hidden</h2>
+              <h2>Sensitive account content remains hidden</h2>
             </div>
             <p className="muted">
-              This view excludes password hashes, refresh-token hashes, raw Labs
-              content, Coach request/result payloads, provider secrets and
-              mutation controls. Device visibility is limited to operational
-              metadata already linked to account sessions.
+              This view excludes password hashes, refresh-token hashes, workout
+              details, food content, custom names/descriptions, Labs files and
+              results, Social content, Coach request/result payloads, provider
+              secrets and mutation controls. Product-state visibility is limited
+              to aggregate record counts.
             </p>
           </section>
         </>
