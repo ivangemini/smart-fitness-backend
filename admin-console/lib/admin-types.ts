@@ -131,6 +131,25 @@ export type AdminContentUsage = {
   };
 };
 
+export type AdminProductDomainAnalytics = {
+  eventsLast7Days: number;
+  eventsLast30Days: number;
+  uniqueUsersLast30Days: number;
+  newUserActivationLast30Days: number;
+  latestActivityAt: string | null;
+};
+
+export type AdminProductAnalytics = {
+  schemaVersion: 1;
+  generatedAt: string;
+  newUsersLast30Days: number;
+  workouts: AdminProductDomainAnalytics;
+  nutrition: AdminProductDomainAnalytics;
+  coach: AdminProductDomainAnalytics;
+  labs: AdminProductDomainAnalytics;
+  social: AdminProductDomainAnalytics;
+};
+
 export type AdminKnowledgeOperations = {
   schemaVersion: 1;
   generatedAt: string;
