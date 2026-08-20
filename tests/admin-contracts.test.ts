@@ -1,0 +1,80 @@
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { isConfiguredAdminEmail } from '../src/plugins/admin.js';
+import { adminUsersQuerySchema } from '../src/routes/admin/schemas.js';
+
+const repositoryRoot = resolve(process.cwd());
+const readUtf8 = (path: string) => readFile(path, 'utf8');
+
+describe('admin console contracts', () => {
+  it('keeps every admin route behind the shared admin gate and read-only', async () => {
+    const source = await readUtf8(
+      resolve(repositoryRoot, 'src', 'routes', 'admin', 'index.ts'),
+    );
+    const adminRouteLiterals =
+      source.match(/['"`]\/v1\/admin\/[^'"`]+['"`]/g) ?? [];
+    const guardedRoutes =
+      source.match(/\{\s*preHandler:\s*requireAdmin\s*\}/g) ?? [];
+
+    expect(adminRouteLiterals.length).toBeGreaterThan(0);
+    expect(guardedRoutes).toHaveLength(adminRouteLiterals.length);
+    expect(source).not.toMatch(
+      /app\.(?:post|put|patch|delete)\s*\(\s*['"`]\/v1\/admin\//,
+    );
+  });
+
+  it('keeps the admin gate fail-closed on feature flag and allowlist', async () => {
+    const source = await readUtf8(
+      resolve(repositoryRoot, 'src', 'plugins', 'admin.ts'),
+    );
+
+    expect(source).toContain('config.ADMIN_CONSOLE_ENABLED !== true');
+    expect(source).toContain('config.ADMIN_USER_EMAILS ?? []');
+  });
+
+  it('normalizes exact admin allowlist email matches', () => {
+    expect(
+      isConfiguredAdminEmail(' Admin@Peptonio.com ', [
+        'admin@peptonio.com',
+        'ops@peptonio.com',
+      ]),
+    ).toBe(true);
+    expect(
+      isConfiguredAdminEmail('not-admin@peptonio.com', [
+        'admin@peptonio.com',
+      ]),
+    ).toBe(false);
+  });
+
+  it('keeps user directory defaults and activity values explicit', () => {
+    expect(adminUsersQuerySchema.parse({})).toEqual({
+      limit: 25,
+      offset: 0,
+      sort: 'newest',
+      activity: 'all',
+    });
+
+    for (const activity of [
+      'all',
+      'active_session',
+      'has_workouts',
+      'no_workouts',
+    ] as const) {
+      expect(adminUsersQuerySchema.parse({ activity }).activity).toBe(activity);
+    }
+  });
+
+  it('rejects unknown or out-of-bounds user directory query values', () => {
+    expect(adminUsersQuerySchema.safeParse({ activity: 'recent' }).success).toBe(
+      false,
+    );
+    expect(adminUsersQuerySchema.safeParse({ limit: 0 }).success).toBe(false);
+    expect(adminUsersQuerySchema.safeParse({ offset: -1 }).success).toBe(false);
+    expect(adminUsersQuerySchema.safeParse({ unexpected: 'value' }).success).toBe(
+      false,
+    );
+  });
+});
