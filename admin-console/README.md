@@ -11,17 +11,16 @@ Private web operations console for Smart Fitness / Peptonio.
 
 ## Security model
 
-The browser talks only to the Next.js BFF. The BFF calls the production backend server-to-server.
+The browser talks only to the Next.js BFF. The BFF calls the backend server-to-server.
 
-- backend access and refresh tokens are stored only in `HttpOnly` cookies;
+- access and refresh tokens are stored only in `HttpOnly` cookies;
 - production cookies are `Secure` and `SameSite=Strict`;
-- tokens are never stored in `localStorage` or exposed through `NEXT_PUBLIC_*` variables;
-- login is accepted only after `/v1/admin/session` confirms backend admin authorization and its bounded response schema validates;
-- every `/v1/admin/*` request repeats ordinary authentication plus the server-side admin gate;
-- a 401 triggers one bounded refresh-token rotation through the normal backend flow;
+- tokens are never stored in `localStorage` or exposed through `NEXT_PUBLIC_*`;
+- login is accepted only after `/v1/admin/session` confirms admin authorization;
+- every `/v1/admin/*` request repeats authentication plus the server-side admin gate;
+- a 401 may trigger one bounded refresh-token rotation;
 - a 403 clears the web admin session;
-- sign-out first attempts backend session revocation and, when the access token has expired, may use the single-use refresh token once to obtain an access token solely for revocation before deleting local cookies;
-- credential failures, backend rate limits and upstream/auth-boundary failures remain distinct BFF outcomes so an outage is not misreported as a wrong password;
+- protected multi-source reads are serialized when needed so the single-use refresh token cannot be raced by the console itself;
 - backend admin access remains fail-closed unless explicitly enabled.
 
 Runtime activation remains server-only:
@@ -31,7 +30,7 @@ ADMIN_CONSOLE_ENABLED=true
 ADMIN_USER_EMAILS=owner@example.com
 ```
 
-`ADMIN_USER_EMAILS` is the initial exact-email operator allowlist. It is not a substitute for persisted multi-role RBAC.
+`ADMIN_USER_EMAILS` is the initial exact-email allowlist. It is not persisted multi-role RBAC.
 
 ## Console environment
 
@@ -43,159 +42,92 @@ This variable is server-only. Do not rename it to `NEXT_PUBLIC_*`.
 
 ## Current operations workspaces
 
-### Overview · dashboard schema v4
+### Overview · dashboard schema v5
 
-The Overview shows server-authoritative aggregate counts only:
+Overview exposes aggregate account, activity, device, session and security health: total/new/active accounts, core product activity, a 14-day trend, device/session counts, platform buckets and a bounded `security` block. It does not expose device identifiers, token hashes or user payloads.
 
-- total accounts;
-- new accounts over 7 and 30 days;
-- currently active accounts based on valid non-revoked sessions;
-- completed workouts over 7 days;
-- food entries over 7 days;
-- Coach runs over 7 days;
-- Labs documents created over 7 days;
-- non-deleted Social workout posts over 7 days;
-- a 14-day UTC daily trend for registrations and aggregate product-signal volume;
-- non-deleted device count;
-- devices seen over 7 days and distinct accounts represented by those devices;
-- active session count;
-- sessions created and revoked over 7 days;
-- device platform distribution collapsed to the fixed buckets `ios`, `android`, `web-admin`, and `other`.
+### Operations Center
 
-The client-fleet surface never returns device names, device IDs or app-version strings. Unknown platform strings are not returned verbatim; they collapse to `other`.
+Operations Center consolidates bounded attention signals from Coach, Labs, Social moderation/media governance, push delivery, sync conflicts and privacy cleanup. The displayed total is queue volume only, not severity or user scoring. Protected BFF sources are fetched sequentially to avoid refresh-token races.
 
-The combined product-signal series is an operations-volume indicator, not an engagement, adherence, quality or health score.
+### Users · directory schema v3 + detail schema v2
 
-### Users · directory schema v2 + detail schema v1
+The directory supports server-side email/display-name search, newest/oldest ordering, bounded pagination and activity filters for all accounts, active sessions, completed workouts and no completed workouts. Filtering happens before `LIMIT/OFFSET`.
 
-The Users surface supports bounded server-side search by email or display name, server-side newest/oldest ordering and bounded pagination. It returns only operational metadata:
+Account detail exposes bounded identity/session/device metadata and count-only support signals across product domains. Domain payloads, password hashes and refresh-token hashes are excluded.
 
-- account identity/display fields;
-- active session count;
-- latest active-session creation time;
-- completed workout count;
-- latest completed workout time.
+### Content & Usage · schema v2
 
-The account detail surface additionally exposes bounded lifetime activity counts plus the latest 20 non-deleted authentication sessions joined to limited device metadata. It never returns password hashes or refresh-token hashes.
+Content exposes aggregate adoption for account-owned custom exercises, training programs, meal templates and saved nutrition-library items. It also carries the canonical Catalog & Cache snapshot.
 
-### Content & Usage · schema v1
+### Catalog & Cache
 
-This workspace exposes aggregate adoption for account-owned product content:
+Catalog Operations exposes aggregate exercise/food catalog coverage plus food-cache freshness, verification and provider/confidence distributions. Exercise/food names, instructions, ingredients, barcodes, brands, provider source IDs, raw provider payloads, image URLs and nutrient JSON are excluded. Catalog writes remain unavailable.
 
-- custom exercise record count + distinct accounts;
-- training program count, active count + distinct accounts;
-- meal-template count + distinct accounts;
-- nutrition-library saved-record count + distinct accounts + aggregate kind distribution.
+### Product Analytics · schema v1
 
-These are private account-owned synchronization records, so the admin workspace deliberately does **not** expose their names, descriptions, JSON payloads or cross-account editing controls.
+Product Analytics exposes bounded aggregate adoption and activation across Workouts, Nutrition, Coach, Labs and Social: 7/30-day event volume, distinct-account reach, 30-day new-account activation and latest qualifying activity. Activation is not retention, adherence, quality, health outcome or user scoring.
 
 ### Knowledge Operations · schema v1
 
-Knowledge Operations exposes aggregate health for service-shared canonical educational content:
-
-- concepts and category distribution;
-- articles with category, format and risk-tier distributions;
-- article-version publication, locale and review-state aggregates;
-- evidence source totals/allowlist count and source-type distribution;
-- claim review-state/evidence-strength distributions;
-- quiz review-state/question-type distributions;
-- a deterministic integrity count for published Tier-3 article versions that are not marked human-reviewed.
-
-The workspace never returns article titles/bodies, claim text, source titles/URLs/DOIs, provider metadata, quiz questions/options, correct answer keys or per-option feedback. A non-zero Tier-3 integrity count is an attention signal only; this console cannot approve, reject, repair or publish canonical content.
+Knowledge Operations exposes aggregate canonical-content health. Article bodies, claim text, source URLs, quiz answers and per-user learning state are outside this DTO.
 
 ### AI Operations · schema v1
 
-AI Operations aggregates Coach execution metadata only:
-
-- total runs and distinct requesting accounts over 7 days;
-- latest run timestamp;
-- successful-run average started-to-completed duration;
-- status distribution;
-- Coach domain distribution;
-- request-type distribution;
-- bounded failure-code distribution.
-
-The failure surface accepts only a bounded safe `code` token of up to 64 characters using letters, digits, `_`, `.`, `:`, or `-`. Missing or malformed values collapse to `unknown`; error messages/details are never returned. User questions, request data, context snapshots, generated answers, hidden model reasoning, provider payloads and credentials stay outside the admin DTO.
-
-Provider token/cost analytics are intentionally absent until the canonical backend persists reviewed provider-usage metadata. The admin UI must not invent costs from request counts.
+AI Operations aggregates Coach execution volume, distinct accounts, duration, status/domain/request-type distributions and bounded failure codes. Questions, answers, context snapshots, hidden reasoning, provider payloads and credentials are excluded.
 
 ### Labs Operations · schema v1
 
-Labs Operations shows pipeline-level aggregate state only:
+Labs Operations exposes document/job lifecycle counts and latest document time. Filenames, object keys, uploads, extraction drafts, markers, values, reference intervals and interpretations are excluded.
 
-- total Labs document records;
-- documents created over 7 days;
-- document status distribution;
-- processing-job status distribution;
-- latest document record timestamp.
+### Social & Moderation · schema v2
 
-It excludes filenames, object keys, raw uploads, extraction drafts, marker names/values/reference intervals and interpretations.
+Social combines report/automated-moderation telemetry with media governance:
 
-### Social & Moderation · schema v1
+- report volume/status/reason/target distributions;
+- moderation-action volume and active restrictions;
+- automated moderation volume, accounts, latency, decisions, terminal states, surfaces and bounded failure codes;
+- media lifecycle state, review-required/failed/stale-processing counts;
+- appeal volume, pending/status/reason distributions;
+- manual-review action and evidence-export counts;
+- media cleanup due/stale counts, lifecycle/target/event distributions;
+- active legal holds and holds expiring within seven days.
 
-Social & Moderation exposes trust-and-safety queue health without exposing reported content or evidence:
+Media object keys, hashes, classifier/OCR payloads, provider/model identifiers, appeal statements, operator identities, evidence contents, legal-hold reasons, report snapshots and user-authored Social content are excluded.
 
-- report totals, recent volume, status, reason and target-type distributions;
-- moderation-action totals and action distribution;
-- active moderation restrictions and aggregate target-type distribution;
-- automated text/media moderation volume, distinct accounts, average latency, decisions, terminal states, surfaces and bounded failure-code distribution over 7 days.
+### Delivery, Notifications & Sync · schema v2
 
-The response excludes reporter/target account identifiers, report evidence snapshots, user-authored text, submission keys, content hashes, provider/model identifiers and moderator operator identities. The workspace has no report-resolution, restriction, restore, appeal or moderation-policy write controls.
+Delivery schema v2 composes push/sync telemetry with aggregate in-app Social notification lifecycle data:
 
-### Delivery & Sync · schema v1
+- active push registration count, distinct accounts, platform/provider distributions;
+- push outbox created/delivered/terminal counts, due work, stale claims, lifecycle and bounded failure-code distributions;
+- sync volume/applied/error counts and bounded status distribution;
+- unresolved/recent/resolved conflicts and bounded conflict status/type distributions;
+- total and 7-day in-app notification volume;
+- distinct notification recipients over 7 days;
+- notification read events over 7 days and current unread count;
+- notification type distribution over 7 days and aggregate unread type distribution;
+- latest in-app notification creation timestamp.
 
-Delivery & Sync exposes reliability signals for push delivery and revisioned synchronization:
-
-- active push registration count, distinct accounts, platform and provider distributions;
-- push-outbox lifecycle state, recent created/delivered/terminal volume, due work and expired claim leases;
-- bounded recent push failure-code distribution;
-- recent sync-operation volume, applied operations, operations carrying error state and bounded status distribution;
-- unresolved/recent/resolved conflict counts plus bounded conflict status/type distributions.
-
-The response excludes push notification title/body/destination, provider message identifiers, push tokens, device IDs, idempotency keys, sync payload/error JSON, entity identifiers, conflict payloads/revisions/reasons and resolution request material. The workspace provides no delivery retry, token invalidation or conflict-resolution mutation controls.
+The DTO excludes notification recipient/actor IDs, post/comment/story IDs, dedupe keys, push content/tokens/device IDs, provider message IDs, sync payload/error JSON and conflict payloads. Send, retry and mark-read mutations are unavailable.
 
 ### Privacy & Data Operations · schema v1
 
-Privacy & Data Operations exposes aggregate account-lifecycle health only:
+Privacy exposes aggregate export, artifact, download-grant, cleanup and deletion-receipt lifecycle health. Account identifiers, object keys, hashes, secret hashes and raw cleanup errors are excluded.
 
-- total/recent data-access export requests and latest request timestamp;
-- export-artifact lifecycle and bounded failure-code distributions;
-- active unrevoked/unexpired download-grant count;
-- cleanup-operation statuses plus overdue non-completed operations;
-- account-deletion request/recent-completion counts, statuses and bounded blocker-code distribution.
+### Security & Access · dashboard schema v5
 
-It deliberately excludes account identifiers, request references, requested surfaces, fingerprints, object keys, filenames, artifact hashes, download-token hashes, deletion status-secret hashes and raw cleanup error detail. It provides no deletion, grant, artifact or cleanup mutation controls.
+Security reads the existing dashboard snapshot and exposes aggregate expired-unrevoked sessions, stale devices and password-reset lifecycle telemetry. Password/reset/refresh hashes, session/device IDs, email addresses and reset recipients are excluded. Session revocation and password-reset mutation are unavailable.
 
 ### System
 
-System performs bounded server-side checks for:
-
-- production backend `/health` response and latency;
-- current admin authorization/session;
-- deployment environment;
-- Vercel Git ref and commit identity for the currently rendered web build;
-- selected runtime capabilities through `/v1/admin/capabilities`.
-
-The capability response is admin-only and intentionally boolean-only. It reports:
-
-- Admin console enabled;
-- food cache enabled;
-- Coach model enabled;
-- Labs interpretation enabled;
-- Social moderation enforcement enabled;
-- data-export delivery enabled.
-
-It does **not** expose raw environment values, operator allowlists, provider/model identifiers, URLs, API keys, credentials or secret presence metadata.
-
-System keeps health/deployment visibility independent from admin authorization. The two admin-protected probes are deliberately serialized as `session → capabilities`, so an expired access token can rotate its single-use refresh token and apply the new HttpOnly cookies before the second protected request starts. This avoids a client-induced refresh CAS race while preserving fail-closed 401/403 behavior.
-
-Git build identity is operational metadata used to diagnose frontend/backend version skew. The System surface never returns environment-variable values, database connection strings, tokens, provider credentials or the configured backend secret material.
+System performs bounded checks for backend health/latency, current admin authorization, deployment identity and boolean runtime capabilities. Environment values, operator allowlists, provider identifiers, URLs, API keys and credentials are excluded.
 
 ## Mutation boundary
 
-The console remains read-only. User suspension/deletion, session revocation, export/grant/cleanup mutation, push retry/token mutation, sync conflict resolution, feature-flag writes, moderation/report/restriction actions, canonical editorial approval/publication, source allowlisting, notification operations and subscription actions require separately reviewed permissions and durable audit semantics before they may be exposed remotely.
+The console remains read-only. User/session/password-reset mutation, notification send/read mutation, export/grant cleanup mutation, push retry/token mutation, sync conflict resolution, feature flags, moderation/report/appeal/restriction actions, media review decisions, legal-hold changes, catalog edits, canonical editorial publication and subscription actions require separately reviewed permissions and durable audit/rollback semantics.
 
-Do not add a database-backed admin audit table or persisted feature-flag authority opportunistically. Those capabilities need an explicit migration, ownership, authorization and rollback package.
+Do not add a database-backed admin audit table or persisted feature-flag authority opportunistically. Those capabilities require an explicit migration, ownership, authorization and rollback package.
 
 ## Validation
 
@@ -207,4 +139,4 @@ npm run typecheck
 npm run build
 ```
 
-The permanent Backend CI also runs the console typecheck and production Next.js build. Vercel creates a preview deployment for the admin branch before production cutover.
+The permanent Backend CI also runs console typecheck/build. Vercel creates preview deployments for admin branches before production cutover.

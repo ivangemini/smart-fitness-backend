@@ -6,6 +6,9 @@ export const adminUsersQuerySchema = z
     offset: z.coerce.number().int().min(0).max(100_000).default(0),
     query: z.string().trim().min(1).max(160).optional(),
     sort: z.enum(['newest', 'oldest']).default('newest'),
+    activity: z
+      .enum(['all', 'active_session', 'has_workouts', 'no_workouts'])
+      .default('all'),
   })
   .strict();
 

@@ -8,6 +8,29 @@ import type { AdminDeliverySyncOperations } from '@/lib/admin-types';
 
 const number = new Intl.NumberFormat('en-US');
 
+function MetricCard({
+  label,
+  value,
+  icon,
+  detail,
+}: {
+  label: string;
+  value: number;
+  icon: string;
+  detail: string;
+}) {
+  return (
+    <article className="card">
+      <div className="card-topline">
+        <span className="card-label">{label}</span>
+        <span className="card-icon">{icon}</span>
+      </div>
+      <div className="card-value">{number.format(value)}</div>
+      <div className="card-detail">{detail}</div>
+    </article>
+  );
+}
+
 export default function DeliverySyncOperationsPage() {
   const router = useRouter();
   const [data, setData] = useState<AdminDeliverySyncOperations | null>(null);
@@ -26,11 +49,12 @@ export default function DeliverySyncOperationsPage() {
         router.replace('/login');
         return;
       }
-      if (!response.ok)
+      if (!response.ok) {
         throw new Error('delivery sync operations request failed');
+      }
       setData((await response.json()) as AdminDeliverySyncOperations);
     } catch {
-      setError('Delivery and sync operations data could not be loaded.');
+      setError('Delivery, notifications and sync data could not be loaded.');
     } finally {
       setLoading(false);
     }
@@ -49,11 +73,12 @@ export default function DeliverySyncOperationsPage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Reliability</p>
-          <h1>Delivery & Sync</h1>
+          <p className="eyebrow">Reliability & messaging</p>
+          <h1>Delivery, Notifications & Sync</h1>
           <p className="muted">
-            Push-delivery queue and synchronization health without notification
-            content, device identifiers, tokens, sync payloads or conflict data.
+            Aggregate in-app notification, push-delivery and synchronization
+            health without message content, account identifiers, tokens or sync
+            payloads.
           </p>
         </div>
         <div className="page-header-actions">
@@ -87,15 +112,16 @@ export default function DeliverySyncOperationsPage() {
             <article className="panel hero-panel">
               <div className="hero-panel-content">
                 <div>
-                  <p className="eyebrow">Active push registrations</p>
+                  <p className="eyebrow">In-app notifications · 7d</p>
                   <div className="hero-number">
-                    {number.format(data.pushRegistrations.active)}
+                    {number.format(data.notifications.createdLast7Days)}
                   </div>
                 </div>
                 <p className="hero-caption">
-                  Active server-side delivery registrations across{' '}
-                  {number.format(data.pushRegistrations.uniqueUsers)} accounts.
-                  Push tokens and device identifiers are not returned.
+                  Created across{' '}
+                  {number.format(data.notifications.uniqueRecipientsLast7Days)}{' '}
+                  recipient accounts. Notification recipients, actors, targets
+                  and dedupe keys are not returned.
                 </p>
               </div>
             </article>
@@ -103,7 +129,7 @@ export default function DeliverySyncOperationsPage() {
             <article className="panel quick-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Queue attention</p>
+                  <p className="eyebrow">Push queue attention</p>
                   <h2>{number.format(queueAttention)} records</h2>
                 </div>
               </div>
@@ -130,70 +156,93 @@ export default function DeliverySyncOperationsPage() {
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                Read-only queue diagnostics
+                Read-only delivery diagnostics
               </div>
             </article>
           </section>
 
           <section
             className="grid metric-section"
-            aria-label="Delivery summary"
+            aria-label="Messaging summary"
           >
-            <article className="card">
-              <div className="card-topline">
-                <span className="card-label">Push created · 7d</span>
-                <span className="card-icon">P</span>
+            <MetricCard
+              detail={`${number.format(data.notifications.total)} lifetime records`}
+              icon="N"
+              label="Notifications · 7d"
+              value={data.notifications.createdLast7Days}
+            />
+            <MetricCard
+              detail={`${number.format(data.notifications.readLast7Days)} read events in 7d`}
+              icon="U"
+              label="Unread notifications"
+              value={data.notifications.unread}
+            />
+            <MetricCard
+              detail={`${number.format(data.pushOutbox.deliveredLast7Days)} delivered · ${number.format(data.pushOutbox.terminalLast7Days)} terminal`}
+              icon="P"
+              label="Push created · 7d"
+              value={data.pushOutbox.createdLast7Days}
+            />
+            <MetricCard
+              detail={`${number.format(data.pushRegistrations.uniqueUsers)} accounts`}
+              icon="D"
+              label="Active push registrations"
+              value={data.pushRegistrations.active}
+            />
+          </section>
+
+          <section className="operations-split">
+            <article className="panel distribution-panel">
+              <div className="panel-header">
+                <div>
+                  <p className="eyebrow">In-app notifications</p>
+                  <h2>Types created · 7d</h2>
+                </div>
               </div>
-              <div className="card-value">
-                {number.format(data.pushOutbox.createdLast7Days)}
-              </div>
-              <div className="card-detail">
-                {number.format(data.pushOutbox.deliveredLast7Days)} delivered ·{' '}
-                {number.format(data.pushOutbox.terminalLast7Days)} terminal
-              </div>
+              <CountDistribution
+                items={data.notifications.typeCountsLast7Days}
+              />
             </article>
 
-            <article className="card">
-              <div className="card-topline">
-                <span className="card-label">Sync operations · 7d</span>
-                <span className="card-icon">S</span>
+            <article className="panel distribution-panel">
+              <div className="panel-header">
+                <div>
+                  <p className="eyebrow">In-app notifications</p>
+                  <h2>Unread by type</h2>
+                </div>
               </div>
-              <div className="card-value">
-                {number.format(data.syncOperations.totalLast7Days)}
-              </div>
-              <div className="card-detail">
-                {number.format(data.syncOperations.appliedLast7Days)} applied ·{' '}
-                {number.format(data.syncOperations.withErrorLast7Days)} with
-                error
-              </div>
+              <CountDistribution
+                emptyLabel="No unread notification records."
+                items={data.notifications.unreadTypeCounts}
+              />
             </article>
+          </section>
 
-            <article className="card">
-              <div className="card-topline">
-                <span className="card-label">Unresolved conflicts</span>
-                <span className="card-icon">C</span>
-              </div>
-              <div className="card-value">
-                {number.format(data.conflicts.unresolved)}
-              </div>
-              <div className="card-detail">
-                {number.format(data.conflicts.detectedLast7Days)} detected ·{' '}
-                {number.format(data.conflicts.resolvedLast7Days)} resolved in 7d
-              </div>
-            </article>
-
-            <article className="card">
-              <div className="card-topline">
-                <span className="card-label">Registration accounts</span>
-                <span className="card-icon">U</span>
-              </div>
-              <div className="card-value">
-                {number.format(data.pushRegistrations.uniqueUsers)}
-              </div>
-              <div className="card-detail">
-                Accounts with active push delivery
-              </div>
-            </article>
+          <section className="grid metric-section" aria-label="Sync summary">
+            <MetricCard
+              detail={`${number.format(data.syncOperations.appliedLast7Days)} applied · ${number.format(data.syncOperations.withErrorLast7Days)} with error`}
+              icon="S"
+              label="Sync operations · 7d"
+              value={data.syncOperations.totalLast7Days}
+            />
+            <MetricCard
+              detail={`${number.format(data.conflicts.detectedLast7Days)} detected · ${number.format(data.conflicts.resolvedLast7Days)} resolved in 7d`}
+              icon="C"
+              label="Unresolved conflicts"
+              value={data.conflicts.unresolved}
+            />
+            <MetricCard
+              detail="Accounts with active push delivery"
+              icon="A"
+              label="Registration accounts"
+              value={data.pushRegistrations.uniqueUsers}
+            />
+            <MetricCard
+              detail="In-app notification records currently unread"
+              icon="R"
+              label="Unread in-app"
+              value={data.notifications.unread}
+            />
           </section>
 
           <section className="operations-split">
@@ -215,8 +264,8 @@ export default function DeliverySyncOperationsPage() {
                 </div>
               </div>
               <CountDistribution
-                items={data.pushOutbox.failureCodeCountsLast7Days}
                 emptyLabel="No push failure codes in this window."
+                items={data.pushOutbox.failureCodeCountsLast7Days}
               />
             </article>
           </section>
@@ -284,18 +333,23 @@ export default function DeliverySyncOperationsPage() {
           <article className="panel boundary-panel">
             <div>
               <p className="eyebrow">Security boundary</p>
-              <h2>Operational metadata, not delivery payloads</h2>
+              <h2>Lifecycle telemetry, not message payloads</h2>
             </div>
             <p className="muted">
-              The admin DTO excludes push title/body/destination, provider
-              message identifiers, push tokens, device IDs, idempotency keys,
-              sync payload/error JSON, conflict payloads, revisions and
-              resolution request material.
+              The admin DTO excludes notification recipient/actor IDs, post,
+              comment and story IDs, dedupe keys, push title/body/destination,
+              provider message identifiers, push tokens, device IDs, sync
+              payload/error JSON and conflict payloads. Send, retry and
+              mark-read mutations remain unavailable.
             </p>
           </article>
 
           <p className="muted small operations-footnote">
-            Updated {new Date(data.generatedAt).toLocaleString()}.
+            Latest notification{' '}
+            {data.notifications.latestCreatedAt
+              ? new Date(data.notifications.latestCreatedAt).toLocaleString()
+              : 'none'}{' '}
+            · snapshot generated {new Date(data.generatedAt).toLocaleString()}.
           </p>
         </>
       ) : null}

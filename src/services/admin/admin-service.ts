@@ -1,6 +1,10 @@
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import {
+  getAdminCatalogOperationsSnapshot,
+  type AdminCatalogOperationsSnapshot,
+} from '../../repositories/admin-catalog.js';
+import {
   getAdminDeliverySyncOperationsSnapshot,
   type AdminDeliverySyncOperationsSnapshot,
 } from '../../repositories/admin-delivery-sync.js';
@@ -8,6 +12,10 @@ import {
   getAdminKnowledgeOperationsSnapshot,
   type AdminKnowledgeOperationsSnapshot,
 } from '../../repositories/admin-knowledge.js';
+import {
+  getAdminNotificationOperationsSnapshot,
+  type AdminNotificationOperationsSnapshot,
+} from '../../repositories/admin-notifications.js';
 import {
   getAdminAiOperationsSnapshot,
   getAdminContentUsageSnapshot,
@@ -21,6 +29,18 @@ import {
   type AdminPrivacyOperationsSnapshot,
 } from '../../repositories/admin-privacy.js';
 import {
+  getAdminProductAnalyticsSnapshot,
+  type AdminProductAnalyticsSnapshot,
+} from '../../repositories/admin-product-analytics.js';
+import {
+  getAdminSecurityOperationsSnapshot,
+  type AdminSecurityOperationsSnapshot,
+} from '../../repositories/admin-security.js';
+import {
+  getAdminSocialMediaGovernanceSnapshot,
+  type AdminSocialMediaGovernanceSnapshot,
+} from '../../repositories/admin-social-media-governance.js';
+import {
   getAdminSocialOperationsSnapshot,
   type AdminSocialOperationsSnapshot,
 } from '../../repositories/admin-social.js';
@@ -29,9 +49,16 @@ import {
   type AdminActivityTrendDay,
 } from '../../repositories/admin-trends.js';
 import {
+  listAdminUsersFiltered,
+  type AdminUsersActivity,
+} from '../../repositories/admin-user-directory.js';
+import {
+  getAdminUserSupportSnapshot,
+  type AdminUserSupportSnapshot,
+} from '../../repositories/admin-user-support.js';
+import {
   getAdminDashboardSnapshot,
   getAdminUserDetail,
-  listAdminUsers,
   type AdminDashboardSnapshot,
   type AdminUserDetail,
   type AdminUserPage,
@@ -41,20 +68,23 @@ import {
 export type AdminDashboardResponse = AdminDashboardSnapshot & {
   generatedAt: string;
   activityTrend: AdminActivityTrendDay[];
-  schemaVersion: 4;
+  security: AdminSecurityOperationsSnapshot;
+  schemaVersion: 5;
 };
 
 export type AdminUsersResponse = AdminUserPage & {
   limit: number;
   offset: number;
   query: string | null;
-  schemaVersion: 2;
+  activity: AdminUsersActivity;
+  schemaVersion: 3;
 };
 
-export type AdminUserDetailResponse = AdminUserDetail & {
-  generatedAt: string;
-  schemaVersion: 1;
-};
+export type AdminUserDetailResponse = AdminUserDetail &
+  AdminUserSupportSnapshot & {
+    generatedAt: string;
+    schemaVersion: 2;
+  };
 
 export type AdminAiOperationsResponse = AdminAiOperationsSnapshot & {
   generatedAt: string;
@@ -67,8 +97,9 @@ export type AdminLabsOperationsResponse = AdminLabsOperationsSnapshot & {
 };
 
 export type AdminContentUsageResponse = AdminContentUsageSnapshot & {
+  catalogs: AdminCatalogOperationsSnapshot;
   generatedAt: string;
-  schemaVersion: 1;
+  schemaVersion: 2;
 };
 
 export type AdminKnowledgeOperationsResponse =
@@ -82,29 +113,38 @@ export type AdminPrivacyOperationsResponse = AdminPrivacyOperationsSnapshot & {
   schemaVersion: 1;
 };
 
-export type AdminSocialOperationsResponse = AdminSocialOperationsSnapshot & {
+export type AdminProductAnalyticsResponse = AdminProductAnalyticsSnapshot & {
   generatedAt: string;
   schemaVersion: 1;
 };
 
+export type AdminSocialOperationsResponse = AdminSocialOperationsSnapshot & {
+  governance: AdminSocialMediaGovernanceSnapshot;
+  generatedAt: string;
+  schemaVersion: 2;
+};
+
 export type AdminDeliverySyncOperationsResponse =
   AdminDeliverySyncOperationsSnapshot & {
+    notifications: AdminNotificationOperationsSnapshot;
     generatedAt: string;
-    schemaVersion: 1;
+    schemaVersion: 2;
   };
 
 export class AdminService {
   constructor(private readonly db: Database) {}
 
   async getDashboard(now = new Date()): Promise<AdminDashboardResponse> {
-    const [snapshot, activityTrend] = await Promise.all([
+    const [snapshot, activityTrend, security] = await Promise.all([
       getAdminDashboardSnapshot(this.db, now),
       getAdminActivityTrend(this.db, now),
+      getAdminSecurityOperationsSnapshot(this.db, now),
     ]);
     return {
-      schemaVersion: 4,
+      schemaVersion: 5,
       generatedAt: now.toISOString(),
       activityTrend,
+      security,
       ...snapshot,
     };
   }
@@ -114,13 +154,16 @@ export class AdminService {
     offset: number;
     query?: string;
     sort?: AdminUsersSort;
+    activity?: AdminUsersActivity;
   }): Promise<AdminUsersResponse> {
-    const page = await listAdminUsers(this.db, input);
+    const activity = input.activity ?? 'all';
+    const page = await listAdminUsersFiltered(this.db, { ...input, activity });
     return {
-      schemaVersion: 2,
+      schemaVersion: 3,
       limit: input.limit,
       offset: input.offset,
       query: input.query?.trim() || null,
+      activity,
       ...page,
     };
   }
@@ -137,10 +180,12 @@ export class AdminService {
         'Admin user lookup did not match an account',
       );
     }
+    const support = await getAdminUserSupportSnapshot(this.db, userId);
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: now.toISOString(),
       ...user,
+      ...support,
     };
   }
 
@@ -165,7 +210,22 @@ export class AdminService {
   }
 
   async getContentUsage(now = new Date()): Promise<AdminContentUsageResponse> {
-    const snapshot = await getAdminContentUsageSnapshot(this.db);
+    const [snapshot, catalogs] = await Promise.all([
+      getAdminContentUsageSnapshot(this.db),
+      getAdminCatalogOperationsSnapshot(this.db, now),
+    ]);
+    return {
+      schemaVersion: 2,
+      generatedAt: now.toISOString(),
+      ...snapshot,
+      catalogs,
+    };
+  }
+
+  async getProductAnalytics(
+    now = new Date(),
+  ): Promise<AdminProductAnalyticsResponse> {
+    const snapshot = await getAdminProductAnalyticsSnapshot(this.db, now);
     return {
       schemaVersion: 1,
       generatedAt: now.toISOString(),
@@ -198,22 +258,30 @@ export class AdminService {
   async getSocialOperations(
     now = new Date(),
   ): Promise<AdminSocialOperationsResponse> {
-    const snapshot = await getAdminSocialOperationsSnapshot(this.db, now);
+    const [snapshot, governance] = await Promise.all([
+      getAdminSocialOperationsSnapshot(this.db, now),
+      getAdminSocialMediaGovernanceSnapshot(this.db, now),
+    ]);
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: now.toISOString(),
       ...snapshot,
+      governance,
     };
   }
 
   async getDeliverySyncOperations(
     now = new Date(),
   ): Promise<AdminDeliverySyncOperationsResponse> {
-    const snapshot = await getAdminDeliverySyncOperationsSnapshot(this.db, now);
+    const [snapshot, notifications] = await Promise.all([
+      getAdminDeliverySyncOperationsSnapshot(this.db, now),
+      getAdminNotificationOperationsSnapshot(this.db, now),
+    ]);
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: now.toISOString(),
       ...snapshot,
+      notifications,
     };
   }
 }

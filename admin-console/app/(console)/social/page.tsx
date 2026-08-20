@@ -9,9 +9,32 @@ import type { AdminSocialOperations } from '@/lib/admin-types';
 const number = new Intl.NumberFormat('en-US');
 
 const countFor = (
-  items: AdminSocialOperations['reports']['statusCounts'],
+  items: readonly { key: string; count: number }[],
   key: string,
 ): number => items.find((item) => item.key === key)?.count ?? 0;
+
+function MetricCard({
+  label,
+  value,
+  icon,
+  detail,
+}: {
+  label: string;
+  value: number;
+  icon: string;
+  detail: string;
+}) {
+  return (
+    <article className="card">
+      <div className="card-topline">
+        <span className="card-label">{label}</span>
+        <span className="card-icon">{icon}</span>
+      </div>
+      <div className="card-value">{number.format(value)}</div>
+      <div className="card-detail">{detail}</div>
+    </article>
+  );
+}
 
 export default function SocialOperationsPage() {
   const router = useRouter();
@@ -42,24 +65,35 @@ export default function SocialOperationsPage() {
     void load();
   }, [load]);
 
-  const openReports = useMemo(() => {
-    if (!data) return 0;
-    return (
+  const queue = useMemo(() => {
+    if (!data) return null;
+    const openReports =
       countFor(data.reports.statusCounts, 'received') +
-      countFor(data.reports.statusCounts, 'reviewing')
-    );
+      countFor(data.reports.statusCounts, 'reviewing');
+    const governanceAttention =
+      data.governance.assets.reviewRequired +
+      data.governance.assets.staleProcessingLeases +
+      data.governance.appeals.pending +
+      data.governance.cleanup.dueNow +
+      data.governance.cleanup.staleClaims;
+
+    return {
+      openReports,
+      governanceAttention,
+      total: openReports + governanceAttention,
+    };
   }, [data]);
 
   return (
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Trust & safety</p>
+          <p className="eyebrow">Trust, safety & media governance</p>
           <h1>Social & Moderation</h1>
           <p className="muted">
-            Aggregate report, restriction and automated moderation health. User
-            content, evidence snapshots and operator identities stay outside
-            this surface.
+            Aggregate report, automated moderation, media review, appeal,
+            retention and cleanup health without exposing user-authored content
+            or moderation evidence.
           </p>
         </div>
         <div className="page-header-actions">
@@ -87,21 +121,21 @@ export default function SocialOperationsPage() {
         </div>
       ) : null}
 
-      {data ? (
+      {data && queue ? (
         <>
           <section className="dashboard-hero">
             <article className="panel hero-panel">
               <div className="hero-panel-content">
                 <div>
-                  <p className="eyebrow">Reports received</p>
+                  <p className="eyebrow">Bounded review queue</p>
                   <div className="hero-number">
-                    {number.format(data.reports.total)}
+                    {number.format(queue.total)}
                   </div>
                 </div>
                 <p className="hero-caption">
-                  Durable Social reports across profiles, workout posts and
-                  comments. This page exposes queue state only, never report
-                  snapshots or reported content.
+                  Open Social reports plus review-required media, pending
+                  appeals, stale processing leases and due/stale cleanup work.
+                  This is queue volume only, not a severity or user score.
                 </p>
               </div>
             </article>
@@ -109,14 +143,14 @@ export default function SocialOperationsPage() {
             <article className="panel quick-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Review queue</p>
-                  <h2>{number.format(openReports)} open reports</h2>
+                  <p className="eyebrow">Queue split</p>
+                  <h2>{number.format(queue.openReports)} open reports</h2>
                 </div>
               </div>
               <div className="content-boundary-item">
-                <span className="status-dot status-dot-live" />
-                {number.format(data.reports.last7Days)} received in the last 7
-                days
+                <span className="security-dot" />
+                {number.format(queue.governanceAttention)} media-governance
+                attention records
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
@@ -124,69 +158,36 @@ export default function SocialOperationsPage() {
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                No moderation write actions exposed
+                No moderation or appeal write actions exposed
               </div>
             </article>
           </section>
 
           <section className="grid metric-section" aria-label="Social summary">
-            <article className="card">
-              <div className="card-topline">
-                <span className="card-label">Reports · 7d</span>
-                <span className="card-icon">R</span>
-              </div>
-              <div className="card-value">
-                {number.format(data.reports.last7Days)}
-              </div>
-              <div className="card-detail">
-                Latest{' '}
-                {data.reports.latestCreatedAt
-                  ? new Date(data.reports.latestCreatedAt).toLocaleString()
-                  : 'none'}
-              </div>
-            </article>
-
-            <article className="card">
-              <div className="card-topline">
-                <span className="card-label">Moderator actions · 7d</span>
-                <span className="card-icon">M</span>
-              </div>
-              <div className="card-value">
-                {number.format(data.moderationActions.last7Days)}
-              </div>
-              <div className="card-detail">
-                {number.format(data.moderationActions.total)} durable actions
-              </div>
-            </article>
-
-            <article className="card">
-              <div className="card-topline">
-                <span className="card-label">Active restrictions</span>
-                <span className="card-icon">H</span>
-              </div>
-              <div className="card-value">
-                {number.format(data.restrictions.active)}
-              </div>
-              <div className="card-detail">
-                Hidden Social targets still active
-              </div>
-            </article>
-
-            <article className="card">
-              <div className="card-topline">
-                <span className="card-label">Automated moderation · 7d</span>
-                <span className="card-icon">A</span>
-              </div>
-              <div className="card-value">
-                {number.format(data.automatedModeration.totalRunsLast7Days)}
-              </div>
-              <div className="card-detail">
-                {number.format(data.automatedModeration.uniqueUsersLast7Days)}{' '}
-                accounts ·{' '}
-                {Math.round(data.automatedModeration.averageLatencyMs)} ms
-                average
-              </div>
-            </article>
+            <MetricCard
+              detail={`${number.format(data.reports.total)} lifetime reports`}
+              icon="R"
+              label="Reports · 7d"
+              value={data.reports.last7Days}
+            />
+            <MetricCard
+              detail={`${number.format(data.automatedModeration.uniqueUsersLast7Days)} accounts`}
+              icon="A"
+              label="Automated moderation · 7d"
+              value={data.automatedModeration.totalRunsLast7Days}
+            />
+            <MetricCard
+              detail={`${number.format(data.governance.assets.createdLast7Days)} assets created in 7d`}
+              icon="M"
+              label="Media review required"
+              value={data.governance.assets.reviewRequired}
+            />
+            <MetricCard
+              detail={`${number.format(data.governance.appeals.createdLast7Days)} appeals submitted in 7d`}
+              icon="P"
+              label="Pending appeals"
+              value={data.governance.appeals.pending}
+            />
           </section>
 
           <section className="operations-split">
@@ -228,38 +229,93 @@ export default function SocialOperationsPage() {
               <div className="panel-header">
                 <div>
                   <p className="eyebrow">Automated moderation</p>
-                  <h2>Terminal states · 7d</h2>
-                </div>
-              </div>
-              <CountDistribution
-                items={data.automatedModeration.terminalStateCounts}
-              />
-            </article>
-          </section>
-
-          <section className="operations-split">
-            <article className="panel distribution-panel">
-              <div className="panel-header">
-                <div>
-                  <p className="eyebrow">Coverage</p>
-                  <h2>Moderation surfaces · 7d</h2>
-                </div>
-              </div>
-              <CountDistribution
-                items={data.automatedModeration.surfaceCounts}
-              />
-            </article>
-
-            <article className="panel distribution-panel">
-              <div className="panel-header">
-                <div>
-                  <p className="eyebrow">Moderation pipeline</p>
                   <h2>Failure codes · 7d</h2>
                 </div>
               </div>
               <CountDistribution
-                items={data.automatedModeration.failureCodeCounts}
                 emptyLabel="No moderation failures in this window."
+                items={data.automatedModeration.failureCodeCounts}
+              />
+            </article>
+          </section>
+
+          <section className="section-heading">
+            <p className="eyebrow">Media governance</p>
+            <span className="muted small">Social schema v2</span>
+          </section>
+
+          <section
+            className="grid metric-section"
+            aria-label="Media governance"
+          >
+            <MetricCard
+              detail={`${number.format(data.governance.assets.failed)} assets in failed state`}
+              icon="Q"
+              label="Stale processing leases"
+              value={data.governance.assets.staleProcessingLeases}
+            />
+            <MetricCard
+              detail={`${number.format(data.governance.cleanup.staleClaims)} stale cleanup claims`}
+              icon="C"
+              label="Cleanup due now"
+              value={data.governance.cleanup.dueNow}
+            />
+            <MetricCard
+              detail={`${number.format(data.governance.legalHolds.expiringNext7Days)} expire in next 7d`}
+              icon="L"
+              label="Active legal holds"
+              value={data.governance.legalHolds.active}
+            />
+            <MetricCard
+              detail={`${number.format(data.governance.manualReview.evidenceExportsLast7Days)} evidence exports · 7d`}
+              icon="H"
+              label="Human review actions · 7d"
+              value={data.governance.manualReview.actionsLast7Days}
+            />
+          </section>
+
+          <section className="operations-split">
+            <article className="panel distribution-panel">
+              <div className="panel-header">
+                <div>
+                  <p className="eyebrow">Media lifecycle</p>
+                  <h2>Asset states</h2>
+                </div>
+              </div>
+              <CountDistribution items={data.governance.assets.stateCounts} />
+            </article>
+
+            <article className="panel distribution-panel">
+              <div className="panel-header">
+                <div>
+                  <p className="eyebrow">Appeals</p>
+                  <h2>Status distribution</h2>
+                </div>
+              </div>
+              <CountDistribution items={data.governance.appeals.statusCounts} />
+            </article>
+          </section>
+
+          <section className="operations-split">
+            <article className="panel distribution-panel">
+              <div className="panel-header">
+                <div>
+                  <p className="eyebrow">Cleanup</p>
+                  <h2>Operation states</h2>
+                </div>
+              </div>
+              <CountDistribution items={data.governance.cleanup.statusCounts} />
+            </article>
+
+            <article className="panel distribution-panel">
+              <div className="panel-header">
+                <div>
+                  <p className="eyebrow">Cleanup</p>
+                  <h2>Events · 7d</h2>
+                </div>
+              </div>
+              <CountDistribution
+                items={data.governance.cleanup.eventTypeCountsLast7Days}
               />
             </article>
           </section>
@@ -268,36 +324,36 @@ export default function SocialOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Restrictions</p>
-                  <h2>Active target types</h2>
+                  <p className="eyebrow">Human review</p>
+                  <h2>Actions · 7d</h2>
                 </div>
               </div>
               <CountDistribution
-                items={data.restrictions.activeTargetTypeCounts}
+                items={data.governance.manualReview.actionCountsLast7Days}
               />
             </article>
 
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Human moderation</p>
-                  <h2>Action history</h2>
+                  <p className="eyebrow">Appeals</p>
+                  <h2>Reason distribution</h2>
                 </div>
               </div>
-              <CountDistribution items={data.moderationActions.actionCounts} />
+              <CountDistribution items={data.governance.appeals.reasonCounts} />
             </article>
           </section>
 
           <article className="panel boundary-panel">
             <div>
               <p className="eyebrow">Security boundary</p>
-              <h2>Aggregate trust-and-safety telemetry only</h2>
+              <h2>Lifecycle telemetry, not moderation evidence</h2>
             </div>
             <p className="muted">
-              The admin DTO excludes reporter/target account identifiers,
-              moderation evidence snapshots, user-authored text, submission
-              keys, content hashes, provider/model identifiers and moderator
-              operator identities.
+              The response excludes media object keys, hashes, classifier/OCR
+              payloads, user appeal statements, operator identities, evidence
+              export contents, report snapshots and user-authored Social text.
+              Legal-hold reason codes are also intentionally omitted.
             </p>
           </article>
 

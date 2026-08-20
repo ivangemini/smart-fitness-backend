@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { FormEvent } from 'react';
 import { useEffect, useState } from 'react';
 
-import type { AdminUsersPage } from '@/lib/admin-types';
+import type { AdminUsersActivity, AdminUsersPage } from '@/lib/admin-types';
 
 const PAGE_SIZE = 25;
 type UserSort = 'newest' | 'oldest';
@@ -15,12 +15,20 @@ const shortId = (id: string): string => `${id.slice(0, 8)}…${id.slice(-4)}`;
 const formatOptionalDate = (value: string | null): string =>
   value ? new Date(value).toLocaleString() : '—';
 
+const activityLabel = (activity: AdminUsersActivity): string => {
+  if (activity === 'active_session') return 'Active session';
+  if (activity === 'has_workouts') return 'Has workouts';
+  if (activity === 'no_workouts') return 'No workouts';
+  return 'All accounts';
+};
+
 export default function UsersPage() {
   const router = useRouter();
   const [offset, setOffset] = useState(0);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<UserSort>('newest');
+  const [activity, setActivity] = useState<AdminUsersActivity>('all');
   const [page, setPage] = useState<AdminUsersPage | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,6 +38,7 @@ export default function UsersPage() {
     setError(null);
 
     const params = new URLSearchParams({
+      activity,
       limit: String(PAGE_SIZE),
       offset: String(offset),
       sort,
@@ -55,7 +64,7 @@ export default function UsersPage() {
     return () => {
       active = false;
     };
-  }, [offset, query, router, sort]);
+  }, [activity, offset, query, router, sort]);
 
   const applySearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -74,8 +83,14 @@ export default function UsersPage() {
     setSort(nextSort);
   };
 
+  const changeActivity = (nextActivity: AdminUsersActivity) => {
+    setOffset(0);
+    setActivity(nextActivity);
+  };
+
   const hasPrevious = offset > 0;
   const hasNext = page ? offset + page.users.length < page.total : false;
+  const filtered = query.length > 0 || activity !== 'all';
 
   return (
     <>
@@ -84,14 +99,15 @@ export default function UsersPage() {
           <p className="eyebrow">Account operations</p>
           <h1>Users</h1>
           <p className="muted">
-            Search production accounts and inspect bounded activity metadata
-            without exposing authentication secrets or private payloads.
+            Search and filter production accounts using bounded operational
+            metadata without exposing authentication secrets or private
+            payloads.
           </p>
         </div>
         <div className="page-header-actions">
           {page ? (
             <span className="status-badge">
-              {page.total} {query ? 'matching' : 'accounts'}
+              {page.total} {filtered ? 'matching' : 'accounts'}
             </span>
           ) : null}
         </div>
@@ -104,6 +120,7 @@ export default function UsersPage() {
             <h2>Account search</h2>
           </div>
           <span className="status-badge">
+            {activityLabel(activity)} ·{' '}
             {sort === 'newest' ? 'Newest first' : 'Oldest first'}
           </span>
         </div>
@@ -140,6 +157,27 @@ export default function UsersPage() {
             Oldest
           </button>
         </form>
+
+        <div className="search-bar" aria-label="Account activity filter">
+          {(
+            [
+              ['all', 'All'],
+              ['active_session', 'Active session'],
+              ['has_workouts', 'Has workouts'],
+              ['no_workouts', 'No workouts'],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              aria-pressed={activity === value}
+              className={activity === value ? 'primary' : 'secondary'}
+              key={value}
+              onClick={() => changeActivity(value)}
+              type="button"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
         {error ? <p className="error">{error}</p> : null}
         {!page && !error ? (
@@ -210,8 +248,7 @@ export default function UsersPage() {
 
             {page.users.length === 0 ? (
               <div className="empty-state">
-                No accounts matched{' '}
-                {page.query ? `“${page.query}”` : 'this page'}.
+                No accounts matched the current search and activity filter.
               </div>
             ) : null}
 
@@ -249,10 +286,11 @@ export default function UsersPage() {
           <h2>Minimum operational metadata</h2>
         </div>
         <p className="muted">
-          The directory intentionally excludes password hashes, refresh-token
-          hashes, raw Labs content, Coach provider payloads and other private
-          domain records. Account-level mutation remains unavailable in this
-          read-only operations slice.
+          Activity filters are evaluated server-side from session and completed
+          workout metadata. The directory still excludes password hashes,
+          refresh-token hashes, raw Labs content, Coach provider payloads and
+          other private domain records. Account-level mutation remains
+          unavailable in this read-only operations slice.
         </p>
       </section>
     </>
