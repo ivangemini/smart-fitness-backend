@@ -1,19 +1,25 @@
 import type { Database } from '../db/client.js';
 import type { RepositoryDb } from '../db/repository.js';
+import type { KnowledgeLearningState } from '../modules/knowledge/index.js';
 import type { PrivateObjectStorageProvider } from '../modules/object-storage/index.js';
 import { DataAccessExportCoachRepository } from '../repositories/data-access-export-coach-repository.js';
 import { DataAccessExportDeliveryRepository } from '../repositories/data-access-export-delivery-repository.js';
 import { DataAccessExportHealthRepository } from '../repositories/data-access-export-health-repository.js';
+import { DataAccessExportKnowledgeLearningRepository } from '../repositories/data-access-export-knowledge-learning-repository.js';
 import { DataAccessExportLabsRepository } from '../repositories/data-access-export-labs-repository.js';
 import { DataAccessExportNutritionRepository } from '../repositories/data-access-export-nutrition-repository.js';
 import { DataAccessExportProfileRepository } from '../repositories/data-access-export-profile-repository.js';
 import { DataAccessExportProgressRepository } from '../repositories/data-access-export-progress-repository.js';
 import { DataAccessExportSocialCompleteRepository } from '../repositories/data-access-export-social-complete-repository.js';
 import { DataAccessExportWorkoutsRepository } from '../repositories/data-access-export-workouts-repository.js';
+import { KnowledgeLearningStateRepository } from '../repositories/knowledge-learning-state-repository.js';
+import { KnowledgeReadRepository } from '../repositories/knowledge-read-repository.js';
+import { KnowledgeLearningStateService } from '../services/knowledge/knowledge-learning-state-service.js';
 import type { DataAccessExportProjectionLoaders } from './data-access-export-assembly.js';
 import type { DataAccessExportCommittedRequestReader } from './data-access-export-committed-artifact.js';
 import { projectDataAccessExportCoach } from './data-access-export-coach-projection.js';
 import { projectDataAccessExportHealth } from './data-access-export-health-projection.js';
+import { projectDataAccessExportKnowledgeLearning } from './data-access-export-knowledge-learning-projection.js';
 import { projectDataAccessExportLabs } from './data-access-export-labs-projection.js';
 import { projectDataAccessExportNutrition } from './data-access-export-nutrition-projection.js';
 import type { PreparedDataAccessExportConvergence } from './data-access-export-prepare-convergence.js';
@@ -28,6 +34,15 @@ import {
 } from './data-access-export-storage-convergence.js';
 import { projectDataAccessExportWorkouts } from './data-access-export-workouts-projection.js';
 
+type DataAccessExportKnowledgeLearningSource = Pick<
+  DataAccessExportKnowledgeLearningRepository,
+  'loadForUser'
+> & {
+  listCurrentStatesForUser: (
+    userId: string,
+  ) => Promise<readonly KnowledgeLearningState[]>;
+};
+
 export type DataAccessExportProjectionSources = {
   profile: Pick<DataAccessExportProfileRepository, 'loadForUser'>;
   workouts: Pick<DataAccessExportWorkoutsRepository, 'loadForUser'>;
@@ -36,6 +51,7 @@ export type DataAccessExportProjectionSources = {
   health: Pick<DataAccessExportHealthRepository, 'loadForUser'>;
   labs: Pick<DataAccessExportLabsRepository, 'loadForUser'>;
   coach: Pick<DataAccessExportCoachRepository, 'loadForUser'>;
+  knowledgeLearning?: DataAccessExportKnowledgeLearningSource;
   social: Pick<DataAccessExportSocialCompleteRepository, 'loadForUser'>;
 };
 
@@ -77,6 +93,25 @@ export const createDataAccessExportProjectionLoaders = (
     projectDataAccessExportCoach(
       requireOwnedRecords(await sources.coach.loadForUser(userId)),
     ),
+  ...(sources.knowledgeLearning
+    ? {
+        knowledge_learning_state_and_completion_evidence: async ({
+          userId,
+        }: {
+          userId: string;
+        }) => {
+          const records = requireOwnedRecords(
+            await sources.knowledgeLearning!.loadForUser(userId),
+          );
+          const currentStates =
+            await sources.knowledgeLearning!.listCurrentStatesForUser(userId);
+          return projectDataAccessExportKnowledgeLearning(
+            records,
+            currentStates,
+          );
+        },
+      }
+    : {}),
   social_relationships_and_account_activity: async ({ userId }) =>
     projectDataAccessExportSocial(
       requireOwnedRecords(await sources.social.loadForUser(userId)),
@@ -140,6 +175,16 @@ export const createDataAccessExportSnapshotProjectionLoaders = (
   snapshotDb: RepositoryDb,
 ): DataAccessExportProjectionLoaders => {
   const snapshotOptions = { snapshotMode: 'existing_snapshot' } as const;
+  const knowledgeLearningRecords =
+    new DataAccessExportKnowledgeLearningRepository(
+      snapshotDb,
+      snapshotOptions,
+    );
+  const knowledgeLearningStateService = new KnowledgeLearningStateService(
+    new KnowledgeReadRepository(snapshotDb),
+    new KnowledgeLearningStateRepository(snapshotDb),
+  );
+
   return createDataAccessExportProjectionLoaders({
     profile: new DataAccessExportProfileRepository(snapshotDb, snapshotOptions),
     workouts: new DataAccessExportWorkoutsRepository(
@@ -157,6 +202,16 @@ export const createDataAccessExportSnapshotProjectionLoaders = (
     health: new DataAccessExportHealthRepository(snapshotDb, snapshotOptions),
     labs: new DataAccessExportLabsRepository(snapshotDb, snapshotOptions),
     coach: new DataAccessExportCoachRepository(snapshotDb, snapshotOptions),
+    knowledgeLearning: {
+      loadForUser: (userId) => knowledgeLearningRecords.loadForUser(userId),
+      listCurrentStatesForUser: async (userId) =>
+        (
+          await knowledgeLearningStateService.list({
+            userId,
+            limit: 500,
+          })
+        ).states,
+    },
     social: new DataAccessExportSocialCompleteRepository(
       snapshotDb,
       snapshotOptions,

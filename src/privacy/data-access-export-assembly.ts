@@ -9,6 +9,11 @@ import {
   type DataAccessExportHealthProjection as HealthProjection,
 } from './data-access-export-health-projection.js';
 import {
+  DATA_ACCESS_EXPORT_KNOWLEDGE_LEARNING_PROJECTION_SCHEMA_VERSION as KNOWLEDGE_LEARNING_VERSION,
+  DATA_ACCESS_EXPORT_KNOWLEDGE_LEARNING_SURFACE_ID as KNOWLEDGE_LEARNING_SURFACE,
+  type DataAccessExportKnowledgeLearningProjection as KnowledgeLearningProjection,
+} from './data-access-export-knowledge-learning-projection.js';
+import {
   DATA_ACCESS_EXPORT_LABS_PROJECTION_SCHEMA_VERSION as LABS_VERSION,
   DATA_ACCESS_EXPORT_LABS_SURFACE_ID as LABS_SURFACE,
   type DataAccessExportLabsProjection as LabsProjection,
@@ -50,6 +55,7 @@ export const DATA_ACCESS_EXPORT_CANDIDATE_SURFACE_IDS = [
   HEALTH_SURFACE,
   LABS_SURFACE,
   COACH_SURFACE,
+  KNOWLEDGE_LEARNING_SURFACE,
   SOCIAL_SURFACE,
 ] as const satisfies readonly DataAccessExportSurfaceId[];
 
@@ -64,6 +70,7 @@ type ProjectionBySurfaceId = {
   limitations_recovery_and_safety_context: HealthProjection;
   laboratory_results_and_documents: LabsProjection;
   coach_reviews_proposals_and_run_history: CoachProjection;
+  knowledge_learning_state_and_completion_evidence: KnowledgeLearningProjection;
   social_relationships_and_account_activity: SocialProjection;
 };
 
@@ -113,6 +120,7 @@ const EXPECTED_SCHEMA_VERSION_BY_SURFACE_ID: Readonly<
   limitations_recovery_and_safety_context: HEALTH_VERSION,
   laboratory_results_and_documents: LABS_VERSION,
   coach_reviews_proposals_and_run_history: COACH_VERSION,
+  knowledge_learning_state_and_completion_evidence: KNOWLEDGE_LEARNING_VERSION,
   social_relationships_and_account_activity: SOCIAL_VERSION,
 };
 

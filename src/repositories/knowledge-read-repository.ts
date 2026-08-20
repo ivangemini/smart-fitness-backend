@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull } from 'drizzle-orm';
 
 import {
   KNOWLEDGE_SCHEMA_VERSION,
@@ -80,6 +80,52 @@ export class KnowledgeReadRepository extends BaseRepository {
       if (selected.length >= limit) break;
     }
 
+    return this.loadCandidates(selected);
+  }
+
+  async listPublishedCandidatesByArticleIds(input: {
+    articleIds: readonly string[];
+    locale: 'en' | 'ru';
+  }): Promise<KnowledgePublicationCandidate[]> {
+    const articleIds = [...new Set(input.articleIds)];
+    if (articleIds.length === 0) return [];
+
+    const rows = await this.execute(
+      () =>
+        this.db
+          .select({
+            article: knowledgeArticles,
+            version: knowledgeArticleVersions,
+          })
+          .from(knowledgeArticleVersions)
+          .innerJoin(
+            knowledgeArticles,
+            eq(knowledgeArticles.id, knowledgeArticleVersions.articleId),
+          )
+          .where(
+            and(
+              inArray(knowledgeArticles.id, articleIds),
+              eq(knowledgeArticleVersions.locale, input.locale),
+              eq(knowledgeArticleVersions.reviewState, 'approved'),
+              isNotNull(knowledgeArticleVersions.publishedAt),
+            ),
+          )
+          .orderBy(
+            asc(knowledgeArticles.id),
+            desc(knowledgeArticleVersions.version),
+            desc(knowledgeArticleVersions.publishedAt),
+            desc(knowledgeArticleVersions.id),
+          ),
+      'Failed to load published Knowledge articles by identity',
+    );
+
+    const selected: ArticleVersionPair[] = [];
+    const seenArticles = new Set<string>();
+    for (const row of rows) {
+      if (seenArticles.has(row.article.id)) continue;
+      seenArticles.add(row.article.id);
+      selected.push(row);
+    }
     return this.loadCandidates(selected);
   }
 

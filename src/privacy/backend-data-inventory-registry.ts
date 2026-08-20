@@ -29,10 +29,30 @@ export const KNOWLEDGE_CANONICAL_DATA_INVENTORY: BackendDataInventoryGroup = {
     'Service-level editorial removal or archival rather than account deletion. Deleting an individual account does not delete canonical Knowledge content.',
   transmission: ['authenticated_api'],
   userControls:
-    'Authenticated users may read published Knowledge content. They cannot mutate shared editorial records through the reader API; future account-owned learning state requires a separate privacy/export/deletion contract.',
+    'Authenticated users may read published Knowledge content. They cannot mutate shared editorial records through the reader API; account-owned learning evidence is isolated in the knowledge_learning_state inventory group.',
 };
+
+export const KNOWLEDGE_LEARNING_STATE_DATA_INVENTORY: BackendDataInventoryGroup =
+  {
+    id: 'knowledge_learning_state',
+    tables: ['knowledge_learning_states'],
+    category: 'private_account_learning_activity',
+    contains:
+      'Account-owned exact Knowledge article/version reading evidence, successful reviewed quiz-item identities, completion timestamps and internal revision metadata. Hidden answer keys, raw answer text, provider payloads and model reasoning are not stored.',
+    purpose:
+      'Remember informational read/understood state across devices, support bounded offline retry convergence, deterministic refresh guidance and account subject-access export.',
+    ownership: 'account_owned',
+    retention:
+      'Account lifetime for the minimum structured learning evidence required by the reviewed product contract.',
+    deletion:
+      'Rows cascade with authenticated account deletion. Deleting one account never deletes shared canonical Knowledge content.',
+    transmission: ['authenticated_api', 'internal_only'],
+    userControls:
+      'Authenticated users can explicitly mark the current exact article version read, submit reviewed quiz selections for server evaluation, read their private state and include the state in account export.',
+  };
 
 export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
   ...BASE_BACKEND_DATA_INVENTORY,
   KNOWLEDGE_CANONICAL_DATA_INVENTORY,
+  KNOWLEDGE_LEARNING_STATE_DATA_INVENTORY,
 ];

@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { BACKEND_DATA_INVENTORY } from '../src/privacy/backend-data-inventory.js';
+import { BACKEND_DATA_INVENTORY as BASE_BACKEND_DATA_INVENTORY } from '../src/privacy/backend-data-inventory.js';
+import {
+  KNOWLEDGE_CANONICAL_DATA_INVENTORY,
+  KNOWLEDGE_LEARNING_STATE_DATA_INVENTORY,
+} from '../src/privacy/backend-data-inventory-registry.js';
 import {
   DATA_ACCESS_EXPORT_PREPARATION_SCHEMA_VERSION,
   DATA_ACCESS_EXPORT_SURFACE_IDS,
@@ -8,6 +12,11 @@ import {
   parseDataAccessExportPreparationRequest,
   prepareDataAccessExport,
 } from '../src/privacy/data-access-export-preparation.js';
+
+const DATA_ACCESS_EXPORT_DATA_INVENTORY = [
+  ...BASE_BACKEND_DATA_INVENTORY,
+  KNOWLEDGE_LEARNING_STATE_DATA_INVENTORY,
+] as const;
 
 const validRequest = {
   schemaVersion: DATA_ACCESS_EXPORT_PREPARATION_SCHEMA_VERSION,
@@ -21,15 +30,17 @@ const validRequest = {
 const sorted = (values: readonly string[]) => [...values].sort();
 
 describe('data access export preparation boundary', () => {
-  it('maps every inventoried PostgreSQL table exactly once', () => {
-    const inventoryTables = BACKEND_DATA_INVENTORY.flatMap(
+  it('maps every export-governed PostgreSQL table exactly once', () => {
+    const inventoryTables = DATA_ACCESS_EXPORT_DATA_INVENTORY.flatMap(
       (group) => group.tables,
     );
     const policyTables = DATA_ACCESS_EXPORT_TABLE_POLICIES.map(
       (policy) => policy.table,
     );
     const inventoryById = new Map(
-      BACKEND_DATA_INVENTORY.map((group) => [group.id, group] as const),
+      DATA_ACCESS_EXPORT_DATA_INVENTORY.map(
+        (group) => [group.id, group] as const,
+      ),
     );
 
     expect(new Set(policyTables).size).toBe(policyTables.length);
@@ -64,6 +75,16 @@ describe('data access export preparation boundary', () => {
       expect(byTable.get(table)?.disposition, table).toBe('not_account_scoped');
       expect(byTable.get(table)?.surfaceId, table).toBeNull();
     }
+
+    for (const table of KNOWLEDGE_CANONICAL_DATA_INVENTORY.tables) {
+      expect(byTable.has(table), table).toBe(false);
+    }
+    expect(byTable.get('knowledge_learning_states')?.disposition).toBe(
+      'candidate_export',
+    );
+    expect(byTable.get('knowledge_learning_states')?.rowScope).toBe(
+      'authenticated_user',
+    );
 
     expect(byTable.get('users')?.excludedDataClasses).toContain(
       'password_hash',

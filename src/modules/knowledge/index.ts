@@ -4,6 +4,7 @@ export * from './editorial-orchestrator.js';
 export * from './editorial-preflight.js';
 export * from './editorial-readiness.js';
 export * from './editorial-render.js';
+export * from './learning-state.js';
 export * from './publication.js';
 export * from './quiz-bank.js';
 export * from './reader-contracts.js';
