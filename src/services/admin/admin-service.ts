@@ -128,7 +128,7 @@ export type AdminPrivacyOperationsResponse = AdminPrivacyOperationsSnapshot & {
 
 export type AdminProductAnalyticsResponse = AdminProductAnalyticsSnapshot & {
   generatedAt: string;
-  schemaVersion: 1;
+  schemaVersion: 2;
 };
 
 export type AdminSocialOperationsResponse = AdminSocialOperationsSnapshot & {
@@ -266,7 +266,7 @@ export class AdminService {
   ): Promise<AdminProductAnalyticsResponse> {
     const snapshot = await getAdminProductAnalyticsSnapshot(this.db, now);
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: now.toISOString(),
       ...snapshot,
     };

@@ -37,6 +37,12 @@ const domainRows = (
   { key: 'coach', label: 'Coach', shortLabel: 'C', value: data.coach },
   { key: 'labs', label: 'Labs', shortLabel: 'L', value: data.labs },
   { key: 'social', label: 'Social', shortLabel: 'S', value: data.social },
+  {
+    key: 'knowledge',
+    label: 'Knowledge',
+    shortLabel: 'K',
+    value: data.knowledge,
+  },
 ];
 
 const activationRate = (
@@ -94,9 +100,10 @@ export default function ProductAnalyticsPage() {
           <p className="eyebrow">Product analytics</p>
           <h1>Adoption & Activation</h1>
           <p className="muted">
-            Aggregate 7-day and 30-day product usage across core Peptonio
-            domains. No workout details, food records, questions, Labs results
-            or Social content are returned.
+            Aggregate 7-day and 30-day product usage across Workouts,
+            Nutrition, Coach, Labs, Social and Knowledge. No workout details,
+            food records, questions, Labs results, Social content or learning
+            evidence identities are returned.
           </p>
         </div>
         <div className="page-header-actions">
@@ -136,10 +143,10 @@ export default function ProductAnalyticsPage() {
                   </div>
                 </div>
                 <p className="hero-caption">
-                  Activation below means a new account created in the last 30
-                  days performed at least one recorded action in that domain
-                  after account creation. It is not a retention or success
-                  score.
+                  Activation means a new account created in the last 30 days
+                  produced at least one qualifying domain record after account
+                  creation. Knowledge uses exact-version read evidence. This is
+                  not a retention, adherence or success score.
                 </p>
               </div>
             </article>
@@ -258,10 +265,12 @@ export default function ProductAnalyticsPage() {
               <h2>Operational product signals, not user scoring</h2>
             </div>
             <p className="muted">
-              Counts describe recorded feature use. They do not measure workout
-              quality, nutrition adherence, health outcomes, Coach usefulness,
-              Labs status or Social quality, and they are not used to rank
-              individual accounts.
+              Counts describe recorded feature use. Knowledge events are
+              exact-version read-state records, not quiz attempts or repeated
+              page views. Metrics do not measure workout quality, nutrition
+              adherence, health outcomes, Coach usefulness, Labs status, Social
+              quality or learning quality, and they never rank individual
+              accounts.
             </p>
           </article>
 

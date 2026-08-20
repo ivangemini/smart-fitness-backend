@@ -273,7 +273,7 @@ export type AdminProductDomainAnalytics = {
 };
 
 export type AdminProductAnalytics = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   generatedAt: string;
   newUsersLast30Days: number;
   workouts: AdminProductDomainAnalytics;
@@ -281,6 +281,7 @@ export type AdminProductAnalytics = {
   coach: AdminProductDomainAnalytics;
   labs: AdminProductDomainAnalytics;
   social: AdminProductDomainAnalytics;
+  knowledge: AdminProductDomainAnalytics;
 };
 
 export type AdminKnowledgeOperations = {

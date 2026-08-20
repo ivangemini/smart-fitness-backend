@@ -13,6 +13,7 @@ import type { Database } from '../db/client.js';
 import { coachRuns } from '../schema/coach/coach-runs.js';
 import { foodEntries } from '../schema/fitness/food-entries.js';
 import { workoutSessions } from '../schema/fitness/workout-sessions.js';
+import { knowledgeLearningStates } from '../schema/knowledge/index.js';
 import { labDocuments } from '../schema/labs.js';
 import { socialWorkoutPosts } from '../schema/social-workout-posts.js';
 import { users } from '../schema/users.js';
@@ -32,6 +33,7 @@ export type AdminProductAnalyticsSnapshot = {
   coach: AdminProductDomainAnalytics;
   labs: AdminProductDomainAnalytics;
   social: AdminProductDomainAnalytics;
+  knowledge: AdminProductDomainAnalytics;
 };
 
 const countValue = (value: unknown): number => Number(value ?? 0);
@@ -70,6 +72,11 @@ export const getAdminProductAnalyticsSnapshot = async (
     socialUserRows,
     socialActivationRows,
     socialLatestRows,
+    knowledge7Rows,
+    knowledge30Rows,
+    knowledgeUserRows,
+    knowledgeActivationRows,
+    knowledgeLatestRows,
   ] = await Promise.all([
     db
       .select({ value: count() })
@@ -266,6 +273,33 @@ export const getAdminProductAnalyticsSnapshot = async (
       .select({ value: max(socialWorkoutPosts.createdAt) })
       .from(socialWorkoutPosts)
       .where(isNull(socialWorkoutPosts.deletedAt)),
+
+    db
+      .select({ value: count() })
+      .from(knowledgeLearningStates)
+      .where(gte(knowledgeLearningStates.readAt, sevenDaysAgo)),
+    db
+      .select({ value: count() })
+      .from(knowledgeLearningStates)
+      .where(gte(knowledgeLearningStates.readAt, thirtyDaysAgo)),
+    db
+      .select({ value: countDistinct(knowledgeLearningStates.userId) })
+      .from(knowledgeLearningStates)
+      .where(gte(knowledgeLearningStates.readAt, thirtyDaysAgo)),
+    db
+      .select({ value: countDistinct(knowledgeLearningStates.userId) })
+      .from(knowledgeLearningStates)
+      .innerJoin(users, eq(knowledgeLearningStates.userId, users.id))
+      .where(
+        and(
+          isNull(users.deletedAt),
+          gte(users.createdAt, thirtyDaysAgo),
+          gte(knowledgeLearningStates.readAt, users.createdAt),
+        ),
+      ),
+    db
+      .select({ value: max(knowledgeLearningStates.readAt) })
+      .from(knowledgeLearningStates),
   ]);
 
   return {
@@ -304,6 +338,15 @@ export const getAdminProductAnalyticsSnapshot = async (
       uniqueUsersLast30Days: countValue(socialUserRows[0]?.value),
       newUserActivationLast30Days: countValue(socialActivationRows[0]?.value),
       latestActivityAt: socialLatestRows[0]?.value ?? null,
+    },
+    knowledge: {
+      eventsLast7Days: countValue(knowledge7Rows[0]?.value),
+      eventsLast30Days: countValue(knowledge30Rows[0]?.value),
+      uniqueUsersLast30Days: countValue(knowledgeUserRows[0]?.value),
+      newUserActivationLast30Days: countValue(
+        knowledgeActivationRows[0]?.value,
+      ),
+      latestActivityAt: knowledgeLatestRows[0]?.value ?? null,
     },
   };
 };

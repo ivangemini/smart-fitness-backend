@@ -79,9 +79,9 @@ Aggregate exercise/food catalog coverage plus food-cache freshness, verification
 
 Exercise instructions/tips, food ingredients, metadata JSON, raw provider payloads, image/source payloads, sync authority fields and write controls remain excluded.
 
-### Product Analytics · schema v1
+### Product Analytics · schema v2
 
-Bounded aggregate adoption and activation across Workouts, Nutrition, Coach, Labs and Social. Activation is not retention, adherence, quality, health outcome or user scoring.
+Bounded aggregate adoption and activation across Workouts, Nutrition, Coach, Labs, Social and Knowledge. Knowledge events are exact-version learning-state read records; `understood` changes and quiz selections do not create additional analytics events. The response exposes only 7/30-day event volume, 30-day distinct-account reach, new-account activation and latest qualifying timestamps. Activation is not retention, adherence, quality, health outcome or user scoring.
 
 ### Knowledge Operations · schema v2
 
