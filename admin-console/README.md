@@ -50,6 +50,17 @@ Aggregate account, activity, device, session and security health. No device iden
 
 Consolidates bounded attention signals across Coach, Labs, Knowledge, Security, Social moderation/media governance, Delivery/Sync and Privacy. The total is queue/invariant volume only, not severity, health or user scoring. Protected sources are fetched sequentially to avoid refresh-token races.
 
+### Reliability Matrix · v1
+
+Composes the existing privacy-safe admin aggregates into one seven-domain operational matrix with:
+
+- recent observed volume where a seven-day window exists;
+- bounded failure, backlog, stale-record and invariant counts;
+- latest available domain-owned timestamp;
+- links back to the detailed domain workspace.
+
+Reliability does not introduce a synthetic health/SLO/user score and does not infer outage from zero activity. It performs no new backend reads beyond existing admin endpoints and keeps the protected BFF requests serialized to avoid racing refresh-token rotation.
+
 ### Users · directory schema v3 + detail schema v3
 
 Directory supports server-side search, ordering, bounded pagination and activity filters before pagination. Account detail exposes bounded identity/session/device metadata and count-only support signals, now including exact-version Knowledge read/understood counts. Quiz evidence, article identities and domain payloads are excluded.

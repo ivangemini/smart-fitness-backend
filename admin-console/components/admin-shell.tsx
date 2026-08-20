@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 const navItems = [
   { href: '/dashboard', label: 'Overview', icon: 'overview' },
   { href: '/operations', label: 'Operations', icon: 'operations' },
+  { href: '/reliability', label: 'Reliability', icon: 'system' },
   { href: '/users', label: 'Users', icon: 'users' },
   { href: '/content', label: 'Content', icon: 'content' },
   { href: '/catalog', label: 'Catalog', icon: 'catalog' },
