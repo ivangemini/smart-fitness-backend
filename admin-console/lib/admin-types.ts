@@ -197,3 +197,67 @@ export type AdminPrivacyOperations = {
     blockerCodeCounts: AdminCountByKey[];
   };
 };
+
+export type AdminSocialOperations = {
+  schemaVersion: 1;
+  generatedAt: string;
+  reports: {
+    total: number;
+    last7Days: number;
+    latestCreatedAt: string | null;
+    statusCounts: AdminCountByKey[];
+    reasonCounts: AdminCountByKey[];
+    targetTypeCounts: AdminCountByKey[];
+  };
+  moderationActions: {
+    total: number;
+    last7Days: number;
+    actionCounts: AdminCountByKey[];
+  };
+  restrictions: {
+    active: number;
+    activeTargetTypeCounts: AdminCountByKey[];
+  };
+  automatedModeration: {
+    totalRunsLast7Days: number;
+    uniqueUsersLast7Days: number;
+    averageLatencyMs: number;
+    decisionCounts: AdminCountByKey[];
+    terminalStateCounts: AdminCountByKey[];
+    surfaceCounts: AdminCountByKey[];
+    failureCodeCounts: AdminCountByKey[];
+  };
+};
+
+export type AdminDeliverySyncOperations = {
+  schemaVersion: 1;
+  generatedAt: string;
+  pushRegistrations: {
+    active: number;
+    uniqueUsers: number;
+    platformCounts: AdminCountByKey[];
+    providerCounts: AdminCountByKey[];
+  };
+  pushOutbox: {
+    createdLast7Days: number;
+    deliveredLast7Days: number;
+    terminalLast7Days: number;
+    dueNow: number;
+    staleClaims: number;
+    statusCounts: AdminCountByKey[];
+    failureCodeCountsLast7Days: AdminCountByKey[];
+  };
+  syncOperations: {
+    totalLast7Days: number;
+    appliedLast7Days: number;
+    withErrorLast7Days: number;
+    statusCountsLast7Days: AdminCountByKey[];
+  };
+  conflicts: {
+    unresolved: number;
+    detectedLast7Days: number;
+    resolvedLast7Days: number;
+    statusCounts: AdminCountByKey[];
+    typeCountsLast7Days: AdminCountByKey[];
+  };
+};

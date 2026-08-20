@@ -99,6 +99,19 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
     ).getPrivacyOperations(),
   );
 
+  app.get('/v1/admin/social', { preHandler: requireAdmin }, async (request) =>
+    new AdminService(getServerContext(request.server).db).getSocialOperations(),
+  );
+
+  app.get(
+    '/v1/admin/delivery-sync',
+    { preHandler: requireAdmin },
+    async (request) =>
+      new AdminService(
+        getServerContext(request.server).db,
+      ).getDeliverySyncOperations(),
+  );
+
   app.get(
     '/v1/admin/capabilities',
     { preHandler: requireAdmin },
