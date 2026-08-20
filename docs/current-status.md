@@ -43,10 +43,12 @@ The package adds:
 - backend-authoritative complete canonical quiz-bank evaluation with `understood` recorded only after a complete correct submission;
 - fail-closed stale/unavailable article-version writes;
 - account-deletion cascade without deletion of shared canonical Knowledge;
-- account data-access export projection and privacy inventory coverage;
+- account data-access export projection that preserves the exact historical article/version completion evidence while also exporting the current derived state, including `refresh_useful` and latest-version metadata, without exposing hidden answer keys or internal revision metadata;
 - PostgreSQL migration/replay/deletion coverage under the permanent CI workflows.
 
-The package was rebased/squashed onto backend `main` #295 after that independent Admin v4 change merged. P18-E runtime files remain semantically unchanged; overlapping API/status/handoff documentation preserves both Admin v4 and P18-E state. Final acceptance requires all required exact-head backend gates green at the rebased head.
+The package was rebased/squashed onto backend `main` #295 after that independent Admin v4 change merged. P18-E runtime files preserve the reviewed authority boundaries; overlapping API/status/handoff documentation retains both Admin v4 and P18-E state.
+
+A final P18-E repair also narrows the prepared eligible quiz bank before answer-evaluation closures, composes export state derivation through the same `KnowledgeLearningStateService` inside the existing shared repeatable-read export snapshot, and adds regression coverage for the ninth candidate export loader plus historical `understood` evidence currently surfaced as `refresh_useful`. Final acceptance still requires all required exact-head backend gates green.
 
 ## P18-E authority boundaries
 
