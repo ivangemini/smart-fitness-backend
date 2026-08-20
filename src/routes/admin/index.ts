@@ -84,6 +84,10 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
     new AdminService(getServerContext(request.server).db).getContentUsage(),
   );
 
+  app.get('/v1/admin/product', { preHandler: requireAdmin }, async (request) =>
+    new AdminService(getServerContext(request.server).db).getProductAnalytics(),
+  );
+
   app.get(
     '/v1/admin/knowledge',
     { preHandler: requireAdmin },
