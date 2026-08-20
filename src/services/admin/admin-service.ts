@@ -33,6 +33,10 @@ import {
   type AdminActivityTrendDay,
 } from '../../repositories/admin-trends.js';
 import {
+  getAdminUserSupportSnapshot,
+  type AdminUserSupportSnapshot,
+} from '../../repositories/admin-user-support.js';
+import {
   getAdminDashboardSnapshot,
   getAdminUserDetail,
   listAdminUsers,
@@ -55,10 +59,11 @@ export type AdminUsersResponse = AdminUserPage & {
   schemaVersion: 2;
 };
 
-export type AdminUserDetailResponse = AdminUserDetail & {
-  generatedAt: string;
-  schemaVersion: 1;
-};
+export type AdminUserDetailResponse = AdminUserDetail &
+  AdminUserSupportSnapshot & {
+    generatedAt: string;
+    schemaVersion: 2;
+  };
 
 export type AdminAiOperationsResponse = AdminAiOperationsSnapshot & {
   generatedAt: string;
@@ -146,10 +151,12 @@ export class AdminService {
         'Admin user lookup did not match an account',
       );
     }
+    const support = await getAdminUserSupportSnapshot(this.db, userId);
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: now.toISOString(),
       ...user,
+      ...support,
     };
   }
 
