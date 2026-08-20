@@ -70,10 +70,7 @@ export const knowledgePathVersions = pgTable(
       'knowledge_path_versions_locale_check',
       sql`${table.locale} in ('en', 'ru')`,
     ),
-    check(
-      'knowledge_path_versions_version_check',
-      sql`${table.version} > 0`,
-    ),
+    check('knowledge_path_versions_version_check', sql`${table.version} > 0`),
     check(
       'knowledge_path_versions_review_state_check',
       sql`${table.reviewState} in ('draft', 'review_ready', 'approved', 'rejected')`,

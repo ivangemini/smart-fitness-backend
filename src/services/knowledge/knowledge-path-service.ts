@@ -145,9 +145,7 @@ export class KnowledgePathService {
   ): Promise<PublishedKnowledgePath[]> {
     const articleIds = [
       ...new Set(
-        candidates.flatMap((path) =>
-          path.steps.map((step) => step.articleId),
-        ),
+        candidates.flatMap((path) => path.steps.map((step) => step.articleId)),
       ),
     ];
     if (articleIds.length === 0) return [];
@@ -166,10 +164,7 @@ export class KnowledgePathService {
       .filter((path): path is PublishedKnowledgePath => path !== null);
   }
 
-  async list(input: {
-    locale: 'en' | 'ru';
-    limit?: number;
-  }): Promise<{
+  async list(input: { locale: 'en' | 'ru'; limit?: number }): Promise<{
     schemaVersion: typeof KNOWLEDGE_PATH_SCHEMA_VERSION;
     paths: PublishedKnowledgePathSummary[];
   }> {

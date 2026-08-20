@@ -146,12 +146,7 @@ runDbTests('Knowledge paths PostgreSQL contract', () => {
       await pool.query(
         `insert into knowledge_paths (id, slug)
          values ($1, $2), ($3, $4);`,
-        [
-          pathA,
-          `path-many-${slugSuffix}`,
-          pathB,
-          `path-single-${slugSuffix}`,
-        ],
+        [pathA, `path-many-${slugSuffix}`, pathB, `path-single-${slugSuffix}`],
       );
       await pool.query(
         `insert into knowledge_path_versions

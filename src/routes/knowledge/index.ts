@@ -90,9 +90,7 @@ export const registerKnowledgeRoutes = (app: FastifyInstance): void => {
       return publishedKnowledgeArticleListSchema.parse(
         await readerService.list({
           locale: query.locale,
-          ...(query.category === undefined
-            ? {}
-            : { category: query.category }),
+          ...(query.category === undefined ? {} : { category: query.category }),
           ...(query.conceptId === undefined
             ? {}
             : { conceptId: query.conceptId }),
