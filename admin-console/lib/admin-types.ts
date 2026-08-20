@@ -66,7 +66,7 @@ export type AdminUserSession = {
 };
 
 export type AdminUserDetail = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   generatedAt: string;
   id: string;
   email: string;
@@ -77,6 +77,12 @@ export type AdminUserDetail = {
   completedWorkouts: number;
   foodEntries: number;
   coachRuns: number;
+  labDocuments: number;
+  socialPosts: number;
+  customExercises: number;
+  trainingPrograms: number;
+  mealTemplates: number;
+  nutritionLibraryItems: number;
   sessions: AdminUserSession[];
 };
 
