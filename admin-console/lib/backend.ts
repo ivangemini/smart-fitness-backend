@@ -1,8 +1,19 @@
 const DEFAULT_BACKEND_BASE_URL = 'https://api.peptonio.com';
 
 export const getBackendBaseUrl = (): string => {
+  const configuredBaseUrl = process.env.ADMIN_BACKEND_BASE_URL?.trim();
   const raw =
-    process.env.ADMIN_BACKEND_BASE_URL?.trim() || DEFAULT_BACKEND_BASE_URL;
+    configuredBaseUrl ||
+    (process.env.VERCEL_ENV === 'production'
+      ? DEFAULT_BACKEND_BASE_URL
+      : undefined);
+
+  if (!raw) {
+    throw new Error(
+      'ADMIN_BACKEND_BASE_URL is required outside Vercel production',
+    );
+  }
+
   const url = new URL(raw);
   if (url.protocol !== 'https:' && process.env.NODE_ENV === 'production') {
     throw new Error('ADMIN_BACKEND_BASE_URL must use HTTPS in production');
