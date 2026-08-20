@@ -80,15 +80,16 @@ The displayed total is only the sum of those bounded queue/failure counts. It is
 
 Operations Center intentionally reads its five protected BFF sources in a fixed sequence instead of in parallel. If an access token expires, this prevents multiple simultaneous 401 responses from racing the single-use refresh-token rotation.
 
-### Users · directory schema v2 + detail schema v2
+### Users · directory schema v3 + detail schema v2
 
-The Users surface supports bounded server-side search by email or display name, server-side newest/oldest ordering and bounded pagination. It returns only operational metadata:
+The Users directory supports bounded server-side search by email or display name, server-side newest/oldest ordering, bounded pagination and one server-side activity filter:
 
-- account identity/display fields;
-- active session count;
-- latest active-session creation time;
-- completed workout count;
-- latest completed workout time.
+- all non-deleted accounts;
+- accounts with at least one currently valid non-revoked session;
+- accounts with at least one non-deleted completed workout;
+- accounts with no non-deleted completed workouts.
+
+The filter is evaluated before `LIMIT/OFFSET`, so totals and pagination represent the complete filtered population rather than a client-side subset of the current page. Directory rows still return only account identity/display fields, active-session count/latest active-session creation time and completed-workout count/latest completion time.
 
 Account detail v2 keeps the existing bounded lifetime workout, nutrition and Coach counts plus the latest 20 non-deleted authentication sessions joined to limited device metadata. It additionally exposes count-only support signals for Labs document records, non-deleted Social workout posts, custom exercises, training programs, meal templates and saved nutrition-library items.
 
