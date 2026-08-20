@@ -165,12 +165,12 @@ describe('data-access export generation runtime composition', () => {
       expect(source.loadForUser).toHaveBeenCalledOnce();
       expect(source.loadForUser).toHaveBeenCalledWith('owner-123');
     }
-    expect(
-      sources.knowledgeLearning.listCurrentStatesForUser,
-    ).toHaveBeenCalledOnce();
-    expect(
-      sources.knowledgeLearning.listCurrentStatesForUser,
-    ).toHaveBeenCalledWith('owner-123');
+    const knowledgeLearning = sources.knowledgeLearning;
+    expect(knowledgeLearning).toBeDefined();
+    expect(knowledgeLearning?.listCurrentStatesForUser).toHaveBeenCalledOnce();
+    expect(knowledgeLearning?.listCurrentStatesForUser).toHaveBeenCalledWith(
+      'owner-123',
+    );
   });
 
   it('exports refresh_useful without relabeling retained exact-version evidence', async () => {
