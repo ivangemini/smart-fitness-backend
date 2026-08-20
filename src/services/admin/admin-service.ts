@@ -33,13 +33,16 @@ import {
   type AdminActivityTrendDay,
 } from '../../repositories/admin-trends.js';
 import {
+  listAdminUsersFiltered,
+  type AdminUsersActivity,
+} from '../../repositories/admin-user-directory.js';
+import {
   getAdminUserSupportSnapshot,
   type AdminUserSupportSnapshot,
 } from '../../repositories/admin-user-support.js';
 import {
   getAdminDashboardSnapshot,
   getAdminUserDetail,
-  listAdminUsers,
   type AdminDashboardSnapshot,
   type AdminUserDetail,
   type AdminUserPage,
@@ -56,7 +59,8 @@ export type AdminUsersResponse = AdminUserPage & {
   limit: number;
   offset: number;
   query: string | null;
-  schemaVersion: 2;
+  activity: AdminUsersActivity;
+  schemaVersion: 3;
 };
 
 export type AdminUserDetailResponse = AdminUserDetail &
@@ -128,13 +132,16 @@ export class AdminService {
     offset: number;
     query?: string;
     sort?: AdminUsersSort;
+    activity?: AdminUsersActivity;
   }): Promise<AdminUsersResponse> {
-    const page = await listAdminUsers(this.db, input);
+    const activity = input.activity ?? 'all';
+    const page = await listAdminUsersFiltered(this.db, { ...input, activity });
     return {
-      schemaVersion: 2,
+      schemaVersion: 3,
       limit: input.limit,
       offset: input.offset,
       query: input.query?.trim() || null,
+      activity,
       ...page,
     };
   }
