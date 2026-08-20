@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { BACKEND_DATA_INVENTORY } from '../src/privacy/backend-data-inventory.js';
+import { BACKEND_DATA_INVENTORY } from '../src/privacy/backend-data-inventory-registry.js';
 import {
   DATA_ACCESS_EXPORT_PREPARATION_SCHEMA_VERSION,
   DATA_ACCESS_EXPORT_SURFACE_IDS,
