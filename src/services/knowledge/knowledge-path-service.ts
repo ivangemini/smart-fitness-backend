@@ -51,6 +51,21 @@ const toArticleSummary = (
   });
 };
 
+const toPathSummary = (
+  path: PublishedKnowledgePath,
+): PublishedKnowledgePathSummary => ({
+  schemaVersion: path.schemaVersion,
+  pathId: path.pathId,
+  pathVersionId: path.pathVersionId,
+  slug: path.slug,
+  locale: path.locale,
+  version: path.version,
+  title: path.title,
+  summary: path.summary,
+  publishedAt: path.publishedAt,
+  stepCount: path.stepCount,
+});
+
 const buildCurrentArticleMap = (
   candidates: readonly KnowledgePublicationCandidate[],
 ): Map<string, KnowledgePublicationCandidate> => {
@@ -169,9 +184,7 @@ export class KnowledgePathService {
     const projected = await this.projectMany(candidates);
     return publishedKnowledgePathListSchema.parse({
       schemaVersion: KNOWLEDGE_PATH_SCHEMA_VERSION,
-      paths: projected
-        .slice(0, limit)
-        .map(({ steps: _steps, ...summary }) => summary),
+      paths: projected.slice(0, limit).map(toPathSummary),
     });
   }
 
