@@ -172,7 +172,9 @@ const state = (input: {
   contentAvailable: input.value !== 'refresh_useful',
   latestArticleVersionId: input.latestArticleVersionId ?? null,
   latestVersion: input.latestArticleVersionId ? input.version + 1 : null,
-  refreshReason: input.latestArticleVersionId ? 'newer_published_version' : null,
+  refreshReason: input.latestArticleVersionId
+    ? 'newer_published_version'
+    : null,
 });
 
 const input = (overrides: Record<string, unknown> = {}) => ({
@@ -180,7 +182,13 @@ const input = (overrides: Record<string, unknown> = {}) => ({
   locale: 'en' as const,
   now: NOW,
   findings: [finding('training_signal')],
-  rules: [rule({ ruleId: RULE_A, code: 'training_signal', articleId: ARTICLE_A })],
+  rules: [
+    rule({
+      ruleId: RULE_A,
+      code: 'training_signal',
+      articleId: ARTICLE_A,
+    }),
+  ],
   learningStates: [],
   deliveryHistory: [],
   limit: 3,
@@ -189,97 +197,295 @@ const input = (overrides: Record<string, unknown> = {}) => ({
 
 describe('selectKnowledgeRecommendations', () => {
   it('fails closed for invalid, unknown, deprecated, and incompatible policy input', () => {
-    const a = candidate({ articleId: ARTICLE_A, versionId: VERSION_A1, version: 1, slug: 'a' });
-    expect(selectKnowledgeRecommendations({ nope: true }, [a]).recommendations).toEqual([]);
-    expect(selectKnowledgeRecommendations(input({ findings: [finding('unknown')] }), [a]).recommendations).toEqual([]);
-    expect(selectKnowledgeRecommendations(input({ rules: [rule({ ruleId: RULE_A, code: 'training_signal', articleId: ARTICLE_A, status: 'deprecated' })] }), [a]).recommendations).toEqual([]);
-    const incompatible = rule({ ruleId: RULE_A, code: 'training_signal', articleId: ARTICLE_A });
+    const a = candidate({
+      articleId: ARTICLE_A,
+      versionId: VERSION_A1,
+      version: 1,
+      slug: 'a',
+    });
+    expect(
+      selectKnowledgeRecommendations({ nope: true }, [a]).recommendations,
+    ).toEqual([]);
+    expect(
+      selectKnowledgeRecommendations(
+        input({ findings: [finding('unknown')] }),
+        [a],
+      ).recommendations,
+    ).toEqual([]);
+    expect(
+      selectKnowledgeRecommendations(
+        input({
+          rules: [
+            rule({
+              ruleId: RULE_A,
+              code: 'training_signal',
+              articleId: ARTICLE_A,
+              status: 'deprecated',
+            }),
+          ],
+        }),
+        [a],
+      ).recommendations,
+    ).toEqual([]);
+
+    const incompatible = rule({
+      ruleId: RULE_A,
+      code: 'training_signal',
+      articleId: ARTICLE_A,
+    });
     incompatible.minFindingPolicyVersion = 2;
     incompatible.maxFindingPolicyVersion = 3;
-    expect(selectKnowledgeRecommendations(input({ rules: [incompatible] }), [a]).recommendations).toEqual([]);
+    expect(
+      selectKnowledgeRecommendations(input({ rules: [incompatible] }), [a])
+        .recommendations,
+    ).toEqual([]);
   });
 
   it('re-evaluates publication, risk tier, exact pins, and version bounds', () => {
-    const unallowlisted = candidate({ articleId: ARTICLE_A, versionId: VERSION_A1, version: 1, slug: 'a', allowlisted: false });
-    expect(selectKnowledgeRecommendations(input(), [unallowlisted]).recommendations).toEqual([]);
+    const unallowlisted = candidate({
+      articleId: ARTICLE_A,
+      versionId: VERSION_A1,
+      version: 1,
+      slug: 'a',
+      allowlisted: false,
+    });
+    expect(
+      selectKnowledgeRecommendations(input(), [unallowlisted]).recommendations,
+    ).toEqual([]);
 
-    const tier3 = candidate({ articleId: ARTICLE_A, versionId: VERSION_A1, version: 1, slug: 'a', riskTier: 'tier_3', humanReviewed: false });
-    const tier3Rule = rule({ ruleId: RULE_A, code: 'training_signal', articleId: ARTICLE_A, allowedRiskTiers: ['tier_3'] });
-    expect(selectKnowledgeRecommendations(input({ rules: [tier3Rule] }), [tier3]).recommendations).toEqual([]);
+    const tier3 = candidate({
+      articleId: ARTICLE_A,
+      versionId: VERSION_A1,
+      version: 1,
+      slug: 'a',
+      riskTier: 'tier_3',
+      humanReviewed: false,
+    });
+    const tier3Rule = rule({
+      ruleId: RULE_A,
+      code: 'training_signal',
+      articleId: ARTICLE_A,
+      allowedRiskTiers: ['tier_3'],
+    });
+    expect(
+      selectKnowledgeRecommendations(input({ rules: [tier3Rule] }), [tier3])
+        .recommendations,
+    ).toEqual([]);
 
-    const eligible = candidate({ articleId: ARTICLE_A, versionId: VERSION_A2, version: 2, slug: 'a' });
-    const pinned = rule({ ruleId: RULE_A, code: 'training_signal', articleId: ARTICLE_A, pinnedArticleVersionId: VERSION_A1 });
-    expect(selectKnowledgeRecommendations(input({ rules: [pinned] }), [eligible]).recommendations).toEqual([]);
+    const eligible = candidate({
+      articleId: ARTICLE_A,
+      versionId: VERSION_A2,
+      version: 2,
+      slug: 'a',
+    });
+    const pinned = rule({
+      ruleId: RULE_A,
+      code: 'training_signal',
+      articleId: ARTICLE_A,
+      pinnedArticleVersionId: VERSION_A1,
+    });
+    expect(
+      selectKnowledgeRecommendations(input({ rules: [pinned] }), [eligible])
+        .recommendations,
+    ).toEqual([]);
 
-    const bounded = rule({ ruleId: RULE_A, code: 'training_signal', articleId: ARTICLE_A });
+    const bounded = rule({
+      ruleId: RULE_A,
+      code: 'training_signal',
+      articleId: ARTICLE_A,
+    });
     bounded.maxArticleVersion = 1;
-    expect(selectKnowledgeRecommendations(input({ rules: [bounded] }), [eligible]).recommendations).toEqual([]);
+    expect(
+      selectKnowledgeRecommendations(input({ rules: [bounded] }), [eligible])
+        .recommendations,
+    ).toEqual([]);
   });
 
   it('uses finding priority, rule priority, and learning relevance deterministically', () => {
-    const a = candidate({ articleId: ARTICLE_A, versionId: VERSION_A1, version: 1, slug: 'a' });
-    const b = candidate({ articleId: ARTICLE_B, versionId: VERSION_B1, version: 1, slug: 'b' });
+    const a = candidate({
+      articleId: ARTICLE_A,
+      versionId: VERSION_A1,
+      version: 1,
+      slug: 'a',
+    });
+    const b = candidate({
+      articleId: ARTICLE_B,
+      versionId: VERSION_B1,
+      version: 1,
+      slug: 'b',
+    });
     const result = selectKnowledgeRecommendations(
       input({
         findings: [finding('low', 20), finding('high', 90)],
         rules: [
-          rule({ ruleId: RULE_A, code: 'low', articleId: ARTICLE_A, priority: 100 }),
-          rule({ ruleId: RULE_B, code: 'high', articleId: ARTICLE_B, priority: 1 }),
+          rule({
+            ruleId: RULE_A,
+            code: 'low',
+            articleId: ARTICLE_A,
+            priority: 100,
+          }),
+          rule({
+            ruleId: RULE_B,
+            code: 'high',
+            articleId: ARTICLE_B,
+            priority: 1,
+          }),
         ],
       }),
       [a, b],
     );
-    expect(result.recommendations.map((item) => item.article.articleId)).toEqual([ARTICLE_B, ARTICLE_A]);
+    expect(
+      result.recommendations.map((item) => item.article.articleId),
+    ).toEqual([ARTICLE_B, ARTICLE_A]);
   });
 
   it('suppresses understood, deprioritizes read, and promotes a newer refresh target', () => {
-    const a2 = candidate({ articleId: ARTICLE_A, versionId: VERSION_A2, version: 2, slug: 'a' });
-    const b1 = candidate({ articleId: ARTICLE_B, versionId: VERSION_B1, version: 1, slug: 'b' });
+    const a2 = candidate({
+      articleId: ARTICLE_A,
+      versionId: VERSION_A2,
+      version: 2,
+      slug: 'a',
+    });
+    const b1 = candidate({
+      articleId: ARTICLE_B,
+      versionId: VERSION_B1,
+      version: 1,
+      slug: 'b',
+    });
     const rules = [
-      rule({ ruleId: RULE_A, code: 'training_signal', articleId: ARTICLE_A }),
-      rule({ ruleId: RULE_B, code: 'training_signal', articleId: ARTICLE_B }),
+      rule({
+        ruleId: RULE_A,
+        code: 'training_signal',
+        articleId: ARTICLE_A,
+      }),
+      rule({
+        ruleId: RULE_B,
+        code: 'training_signal',
+        articleId: ARTICLE_B,
+      }),
     ];
-    const refresh = state({ articleId: ARTICLE_A, versionId: VERSION_A1, version: 1, value: 'refresh_useful', latestArticleVersionId: VERSION_A2 });
-    const read = state({ articleId: ARTICLE_B, versionId: VERSION_B1, version: 1, value: 'read' });
-    const result = selectKnowledgeRecommendations(input({ rules, learningStates: [refresh, read] }), [a2, b1]);
-    expect(result.recommendations.map((item) => item.article.articleId)).toEqual([ARTICLE_A, ARTICLE_B]);
+    const refresh = state({
+      articleId: ARTICLE_A,
+      versionId: VERSION_A1,
+      version: 1,
+      value: 'refresh_useful',
+      latestArticleVersionId: VERSION_A2,
+    });
+    const read = state({
+      articleId: ARTICLE_B,
+      versionId: VERSION_B1,
+      version: 1,
+      value: 'read',
+    });
+    const result = selectKnowledgeRecommendations(
+      input({ rules, learningStates: [refresh, read] }),
+      [a2, b1],
+    );
+    expect(
+      result.recommendations.map((item) => item.article.articleId),
+    ).toEqual([ARTICLE_A, ARTICLE_B]);
 
-    const understood = state({ articleId: ARTICLE_A, versionId: VERSION_A2, version: 2, value: 'understood' });
-    expect(selectKnowledgeRecommendations(input({ rules, learningStates: [refresh, understood, read] }), [a2, b1]).recommendations.map((item) => item.article.articleId)).toEqual([ARTICLE_B]);
+    const understood = state({
+      articleId: ARTICLE_A,
+      versionId: VERSION_A2,
+      version: 2,
+      value: 'understood',
+    });
+    expect(
+      selectKnowledgeRecommendations(
+        input({ rules, learningStates: [refresh, understood, read] }),
+        [a2, b1],
+      ).recommendations.map((item) => item.article.articleId),
+    ).toEqual([ARTICLE_B]);
   });
 
   it('applies exact-version cooldown and frequency without suppressing a newer version from old delivery', () => {
-    const a2 = candidate({ articleId: ARTICLE_A, versionId: VERSION_A2, version: 2, slug: 'a' });
-    const recentOldVersion = { articleVersionId: VERSION_A1, deliveredAt: '2026-08-20T17:50:00.000Z' };
-    expect(selectKnowledgeRecommendations(input({ deliveryHistory: [recentOldVersion] }), [a2]).recommendations).toHaveLength(1);
+    const a2 = candidate({
+      articleId: ARTICLE_A,
+      versionId: VERSION_A2,
+      version: 2,
+      slug: 'a',
+    });
+    const recentOldVersion = {
+      articleVersionId: VERSION_A1,
+      deliveredAt: '2026-08-20T17:50:00.000Z',
+    };
+    expect(
+      selectKnowledgeRecommendations(
+        input({ deliveryHistory: [recentOldVersion] }),
+        [a2],
+      ).recommendations,
+    ).toHaveLength(1);
 
-    const recentCurrent = { articleVersionId: VERSION_A2, deliveredAt: '2026-08-20T17:50:00.000Z' };
-    expect(selectKnowledgeRecommendations(input({ deliveryHistory: [recentCurrent] }), [a2]).recommendations).toEqual([]);
+    const recentCurrent = {
+      articleVersionId: VERSION_A2,
+      deliveredAt: '2026-08-20T17:50:00.000Z',
+    };
+    expect(
+      selectKnowledgeRecommendations(
+        input({ deliveryHistory: [recentCurrent] }),
+        [a2],
+      ).recommendations,
+    ).toEqual([]);
 
-    const frequencyRule = rule({ ruleId: RULE_A, code: 'training_signal', articleId: ARTICLE_A });
+    const frequencyRule = rule({
+      ruleId: RULE_A,
+      code: 'training_signal',
+      articleId: ARTICLE_A,
+    });
     frequencyRule.cooldownSeconds = 0;
     frequencyRule.maxDeliveriesPerWindow = 2;
     const history = [
-      { articleVersionId: VERSION_A2, deliveredAt: '2026-08-20T16:00:00.000Z' },
-      { articleVersionId: VERSION_A2, deliveredAt: '2026-08-20T15:00:00.000Z' },
+      {
+        articleVersionId: VERSION_A2,
+        deliveredAt: '2026-08-20T16:00:00.000Z',
+      },
+      {
+        articleVersionId: VERSION_A2,
+        deliveredAt: '2026-08-20T15:00:00.000Z',
+      },
     ];
-    expect(selectKnowledgeRecommendations(input({ rules: [frequencyRule], deliveryHistory: history }), [a2]).recommendations).toEqual([]);
+    expect(
+      selectKnowledgeRecommendations(
+        input({ rules: [frequencyRule], deliveryHistory: history }),
+        [a2],
+      ).recommendations,
+    ).toEqual([]);
   });
 
   it('deduplicates one exact article version and returns presentation-safe metadata only', () => {
-    const a = candidate({ articleId: ARTICLE_A, versionId: VERSION_A1, version: 1, slug: 'a' });
+    const a = candidate({
+      articleId: ARTICLE_A,
+      versionId: VERSION_A1,
+      version: 1,
+      slug: 'a',
+    });
     const result = selectKnowledgeRecommendations(
       input({
-        findings: [finding('signal_one', 80, 'one'), finding('signal_two', 70, 'two')],
+        findings: [
+          finding('signal_one', 80, 'one'),
+          finding('signal_two', 70, 'two'),
+        ],
         rules: [
-          rule({ ruleId: RULE_A, code: 'signal_one', articleId: ARTICLE_A }),
-          rule({ ruleId: RULE_B, code: 'signal_two', articleId: ARTICLE_A }),
+          rule({
+            ruleId: RULE_A,
+            code: 'signal_one',
+            articleId: ARTICLE_A,
+          }),
+          rule({
+            ruleId: RULE_B,
+            code: 'signal_two',
+            articleId: ARTICLE_A,
+          }),
         ],
       }),
       [a],
     );
     expect(result.recommendations).toHaveLength(1);
-    expect(result.recommendations[0]?.reasonFindingCodes).toEqual(['signal_one', 'signal_two']);
+    expect(result.recommendations[0]?.reasonFindingCodes).toEqual([
+      'signal_one',
+      'signal_two',
+    ]);
     expect(result.recommendations[0]).not.toHaveProperty('ruleId');
     expect(result.recommendations[0]).not.toHaveProperty('quizItems');
     expect(JSON.stringify(result)).not.toContain('correctOptionId');

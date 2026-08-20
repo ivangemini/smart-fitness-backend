@@ -43,73 +43,87 @@ const candidate: KnowledgePublicationCandidate = {
     createdAt: '2026-08-01T00:00:00.000Z',
     publishedAt: '2026-08-10T00:00:00.000Z',
   },
-  claims: [{
-    schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
-    id: CLAIM,
-    articleVersionId: VERSION,
-    text: 'Claim',
-    evidenceStrength: 'strong',
-    reviewState: 'approved',
-    sourceIds: [SOURCE],
-    humanReviewed: false,
-  }],
-  sources: [{
-    schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
-    id: SOURCE,
-    sourceType: 'systematic_review',
-    title: 'Source',
-    publisher: 'Publisher',
-    publishedAt: null,
-    url: 'https://example.com/source',
-    doi: null,
-    allowlisted: true,
-  }],
-  quizItems: [{
-    schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
-    id: QUIZ,
-    articleVersionId: VERSION,
-    conceptIds: ['training_basics'],
-    claimIds: [CLAIM],
-    questionType: 'recall',
-    question: 'Question?',
-    options: ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id, feedback: id })),
-    correctOptionId: 'a',
-    reviewState: 'approved',
-    humanReviewed: false,
-  }],
+  claims: [
+    {
+      schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
+      id: CLAIM,
+      articleVersionId: VERSION,
+      text: 'Claim',
+      evidenceStrength: 'strong',
+      reviewState: 'approved',
+      sourceIds: [SOURCE],
+      humanReviewed: false,
+    },
+  ],
+  sources: [
+    {
+      schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
+      id: SOURCE,
+      sourceType: 'systematic_review',
+      title: 'Source',
+      publisher: 'Publisher',
+      publishedAt: null,
+      url: 'https://example.com/source',
+      doi: null,
+      allowlisted: true,
+    },
+  ],
+  quizItems: [
+    {
+      schemaVersion: KNOWLEDGE_SCHEMA_VERSION,
+      id: QUIZ,
+      articleVersionId: VERSION,
+      conceptIds: ['training_basics'],
+      claimIds: [CLAIM],
+      questionType: 'recall',
+      question: 'Question?',
+      options: ['a', 'b', 'c', 'd'].map((id) => ({
+        id,
+        label: id,
+        feedback: id,
+      })),
+      correctOptionId: 'a',
+      reviewState: 'approved',
+      humanReviewed: false,
+    },
+  ],
 };
 
 const selectionInput = {
   schemaVersion: KNOWLEDGE_RECOMMENDATION_SCHEMA_VERSION,
   locale: 'en' as const,
   now: '2026-08-20T18:00:00.000Z',
-  findings: [{
-    schemaVersion: KNOWLEDGE_NORMALIZED_FINDING_SCHEMA_VERSION,
-    findingId: 'finding-1',
-    findingCode: 'training_signal',
-    findingPolicyVersion: 1,
-    priority: 50,
-    sourceRunId: RUN,
-  }],
-  rules: [{
-    schemaVersion: KNOWLEDGE_RECOMMENDATION_RULE_SCHEMA_VERSION,
-    ruleId: RULE,
-    ruleVersion: 1,
-    status: 'active' as const,
-    findingCode: 'training_signal',
-    minFindingPolicyVersion: 1,
-    maxFindingPolicyVersion: 1,
-    articleId: ARTICLE,
-    pinnedArticleVersionId: null,
-    minArticleVersion: null,
-    maxArticleVersion: null,
-    locales: ['en' as const],
-    allowedRiskTiers: ['tier_1' as const],
-    priority: 50,
-    cooldownSeconds: 3_600,
-    deliveryWindowSeconds: 86_400,
-    maxDeliveriesPerWindow: 3,
-  }],
+  findings: [
+    {
+      schemaVersion: KNOWLEDGE_NORMALIZED_FINDING_SCHEMA_VERSION,
+      findingId: 'finding-1',
+      findingCode: 'training_signal',
+      findingPolicyVersion: 1,
+      priority: 50,
+      sourceRunId: RUN,
+    },
+  ],
+  rules: [
+    {
+      schemaVersion: KNOWLEDGE_RECOMMENDATION_RULE_SCHEMA_VERSION,
+      ruleId: RULE,
+      ruleVersion: 1,
+      status: 'active' as const,
+      findingCode: 'training_signal',
+      minFindingPolicyVersion: 1,
+      maxFindingPolicyVersion: 1,
+      articleId: ARTICLE,
+      pinnedArticleVersionId: null,
+      minArticleVersion: null,
+      maxArticleVersion: null,
+      locales: ['en' as const],
+      allowedRiskTiers: ['tier_1' as const],
+      priority: 50,
+      cooldownSeconds: 3_600,
+      deliveryWindowSeconds: 86_400,
+      maxDeliveriesPerWindow: 3,
+    },
+  ],
   learningStates: [],
   deliveryHistory: [],
   limit: 3,
@@ -118,20 +132,30 @@ const selectionInput = {
 describe('KnowledgeRecommendationService', () => {
   it('hydrates only exact stable mapped article ids for the requested locale', async () => {
     const listPublishedCandidatesByArticleIds = vi.fn(async () => [candidate]);
-    const service = new KnowledgeRecommendationService({ listPublishedCandidatesByArticleIds });
+    const service = new KnowledgeRecommendationService({
+      listPublishedCandidatesByArticleIds,
+    });
 
     const result = await service.select(selectionInput);
 
-    expect(listPublishedCandidatesByArticleIds).toHaveBeenCalledWith({ articleIds: [ARTICLE], locale: 'en' });
+    expect(listPublishedCandidatesByArticleIds).toHaveBeenCalledWith({
+      articleIds: [ARTICLE],
+      locale: 'en',
+    });
     expect(result.recommendations[0]?.article.articleVersionId).toBe(VERSION);
   });
 
   it('does not query the repository when no active compatible mapping exists', async () => {
     const listPublishedCandidatesByArticleIds = vi.fn(async () => [candidate]);
-    const service = new KnowledgeRecommendationService({ listPublishedCandidatesByArticleIds });
+    const service = new KnowledgeRecommendationService({
+      listPublishedCandidatesByArticleIds,
+    });
     const deprecated = {
       ...selectionInput,
-      rules: selectionInput.rules.map((rule) => ({ ...rule, status: 'deprecated' as const })),
+      rules: selectionInput.rules.map((rule) => ({
+        ...rule,
+        status: 'deprecated' as const,
+      })),
     };
 
     const result = await service.select(deprecated);
