@@ -24,6 +24,20 @@ type StateList = {
   states: KnowledgeLearningState[];
 };
 
+type KnowledgeLearningStateReader = Pick<
+  KnowledgeReadRepository,
+  'getPublishedCandidateBySlug' | 'listPublishedCandidatesByArticleIds'
+>;
+
+type KnowledgeLearningStateStore = Pick<
+  KnowledgeLearningStateRepository,
+  | 'getArticleVersionMetadata'
+  | 'getForUserVersion'
+  | 'listForUser'
+  | 'markRead'
+  | 'markUnderstood'
+>;
+
 const isPublicationEligible = (
   candidate: KnowledgePublicationCandidate | null,
 ): candidate is KnowledgePublicationCandidate =>
@@ -38,8 +52,8 @@ const evidenceStateOf = (
 
 export class KnowledgeLearningStateService {
   constructor(
-    private readonly reader: KnowledgeReadRepository,
-    private readonly states: KnowledgeLearningStateRepository,
+    private readonly reader: KnowledgeLearningStateReader,
+    private readonly states: KnowledgeLearningStateStore,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -105,10 +119,23 @@ export class KnowledgeLearningStateService {
       KnowledgePublicationCandidate
     >();
     for (const locale of ['en', 'ru'] as const) {
-      const published = await this.reader.listPublishedCandidates({
-        locale,
-        limit: 500,
-      });
+      const articleIds = [
+        ...new Set(
+          rows
+            .filter(
+              ({ version }) =>
+                knowledgeLocaleSchema.parse(version.locale) === locale,
+            )
+            .map(({ article }) => article.id),
+        ),
+      ];
+      if (articleIds.length === 0) continue;
+
+      const published =
+        await this.reader.listPublishedCandidatesByArticleIds({
+          articleIds,
+          locale,
+        });
       for (const candidate of published) {
         if (isPublicationEligible(candidate)) {
           latestByArticleLocale.set(
