@@ -14,41 +14,48 @@ import {
 
 const runId = '11111111-1111-4111-8111-111111111111';
 
-const combinedReviewRun = (issues: unknown[]) => ({
-  id: runId,
-  domain: 'combined',
-  requestType: 'combined_review',
-  status: 'completed',
-  policyVersions: {
-    finalGuardrail: COMBINED_COACH_REVIEW_POLICY_VERSION,
-  },
-  result: {
-    kind: 'combined-coach-review',
-    review: {
-      policyVersion: COMBINED_COACH_REVIEW_POLICY_VERSION,
-      issues,
-    },
-    childRunIds: {},
-  },
+const envelope = (run: Record<string, unknown>) => ({
+  run,
+  agentRuns: [],
 });
 
-const combinedProposalRun = (issues: unknown[]) => ({
-  id: runId,
-  domain: 'combined',
-  requestType: 'combined_proposal_review',
-  status: 'completed',
-  policyVersions: {
-    finalGuardrail: COMBINED_COACH_PROPOSAL_POLICY_VERSION,
-  },
-  result: {
-    kind: 'combined-coach-proposal-review',
-    review: {
-      policyVersion: COMBINED_COACH_PROPOSAL_POLICY_VERSION,
-      issues,
+const combinedReviewRun = (issues: unknown[]) =>
+  envelope({
+    id: runId,
+    domain: 'combined',
+    requestType: 'combined_review',
+    status: 'completed',
+    policyVersions: {
+      finalGuardrail: COMBINED_COACH_REVIEW_POLICY_VERSION,
     },
-    childRunIds: {},
-  },
-});
+    result: {
+      kind: 'combined-coach-review',
+      review: {
+        policyVersion: COMBINED_COACH_REVIEW_POLICY_VERSION,
+        issues,
+      },
+      childRunIds: {},
+    },
+  });
+
+const combinedProposalRun = (issues: unknown[]) =>
+  envelope({
+    id: runId,
+    domain: 'combined',
+    requestType: 'combined_proposal_review',
+    status: 'completed',
+    policyVersions: {
+      finalGuardrail: COMBINED_COACH_PROPOSAL_POLICY_VERSION,
+    },
+    result: {
+      kind: 'combined-coach-proposal-review',
+      review: {
+        policyVersion: COMBINED_COACH_PROPOSAL_POLICY_VERSION,
+        issues,
+      },
+      childRunIds: {},
+    },
+  });
 
 describe('Coach Knowledge finding authority', () => {
   it('normalizes exact deterministic Combined Review issue identities', () => {
@@ -137,10 +144,17 @@ describe('Coach Knowledge finding authority', () => {
         message: 'Training is blocked.',
       },
     ]);
-    input.status = 'rejected';
-    input.result.kind = 'combined-coach-run-rejected';
+    input.run.status = 'rejected';
+    const result = input.run.result as Record<string, unknown>;
+    result.kind = 'combined-coach-run-rejected';
 
     expect(deriveCoachKnowledgeFindings(input)).toHaveLength(1);
+  });
+
+  it('fails closed for a raw run row without the repository envelope', () => {
+    expect(
+      deriveCoachKnowledgeFindings(combinedReviewRun([]).run),
+    ).toEqual([]);
   });
 
   it('fails closed for an unknown or model-invented issue code', () => {
@@ -191,9 +205,9 @@ describe('Coach Knowledge finding authority', () => {
   it(
     'fails closed when the persisted source policy does not match the current reviewed policy',
     () => {
-      const input = {
-        ...combinedProposalRun([]),
-        policyVersions: { finalGuardrail: 'combined-coach-proposal-v2' },
+      const input = combinedProposalRun([]);
+      input.run.policyVersions = {
+        finalGuardrail: 'combined-coach-proposal-v2',
       };
       expect(deriveCoachKnowledgeFindings(input)).toEqual([]);
     },
@@ -203,7 +217,8 @@ describe('Coach Knowledge finding authority', () => {
     'fails closed when result kind and request type provenance disagree',
     () => {
       const input = combinedReviewRun([]);
-      input.result.kind = 'combined-coach-proposal-review';
+      const result = input.run.result as Record<string, unknown>;
+      result.kind = 'combined-coach-proposal-review';
       expect(deriveCoachKnowledgeFindings(input)).toEqual([]);
     },
   );
