@@ -199,7 +199,7 @@ describe('selectKnowledgeRecommendations', () => {
     expect(selectKnowledgeRecommendations(input({ rules: [incompatible] }), [a]).recommendations).toEqual([]);
   });
 
-  it('re-evaluates publication, risk tier, and exact version pins', () => {
+  it('re-evaluates publication, risk tier, exact pins, and version bounds', () => {
     const unallowlisted = candidate({ articleId: ARTICLE_A, versionId: VERSION_A1, version: 1, slug: 'a', allowlisted: false });
     expect(selectKnowledgeRecommendations(input(), [unallowlisted]).recommendations).toEqual([]);
 
@@ -210,6 +210,10 @@ describe('selectKnowledgeRecommendations', () => {
     const eligible = candidate({ articleId: ARTICLE_A, versionId: VERSION_A2, version: 2, slug: 'a' });
     const pinned = rule({ ruleId: RULE_A, code: 'training_signal', articleId: ARTICLE_A, pinnedArticleVersionId: VERSION_A1 });
     expect(selectKnowledgeRecommendations(input({ rules: [pinned] }), [eligible]).recommendations).toEqual([]);
+
+    const bounded = rule({ ruleId: RULE_A, code: 'training_signal', articleId: ARTICLE_A });
+    bounded.maxArticleVersion = 1;
+    expect(selectKnowledgeRecommendations(input({ rules: [bounded] }), [eligible]).recommendations).toEqual([]);
   });
 
   it('uses finding priority, rule priority, and learning relevance deterministically', () => {
@@ -244,13 +248,22 @@ describe('selectKnowledgeRecommendations', () => {
     expect(selectKnowledgeRecommendations(input({ rules, learningStates: [refresh, understood, read] }), [a2, b1]).recommendations.map((item) => item.article.articleId)).toEqual([ARTICLE_B]);
   });
 
-  it('applies cooldown/frequency to the exact current version only', () => {
+  it('applies exact-version cooldown and frequency without suppressing a newer version from old delivery', () => {
     const a2 = candidate({ articleId: ARTICLE_A, versionId: VERSION_A2, version: 2, slug: 'a' });
     const recentOldVersion = { articleVersionId: VERSION_A1, deliveredAt: '2026-08-20T17:50:00.000Z' };
     expect(selectKnowledgeRecommendations(input({ deliveryHistory: [recentOldVersion] }), [a2]).recommendations).toHaveLength(1);
 
     const recentCurrent = { articleVersionId: VERSION_A2, deliveredAt: '2026-08-20T17:50:00.000Z' };
     expect(selectKnowledgeRecommendations(input({ deliveryHistory: [recentCurrent] }), [a2]).recommendations).toEqual([]);
+
+    const frequencyRule = rule({ ruleId: RULE_A, code: 'training_signal', articleId: ARTICLE_A });
+    frequencyRule.cooldownSeconds = 0;
+    frequencyRule.maxDeliveriesPerWindow = 2;
+    const history = [
+      { articleVersionId: VERSION_A2, deliveredAt: '2026-08-20T16:00:00.000Z' },
+      { articleVersionId: VERSION_A2, deliveredAt: '2026-08-20T15:00:00.000Z' },
+    ];
+    expect(selectKnowledgeRecommendations(input({ rules: [frequencyRule], deliveryHistory: history }), [a2]).recommendations).toEqual([]);
   });
 
   it('deduplicates one exact article version and returns presentation-safe metadata only', () => {

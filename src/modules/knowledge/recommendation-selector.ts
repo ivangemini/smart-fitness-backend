@@ -1,9 +1,9 @@
+import type { KnowledgeLearningState } from './learning-state.js';
 import {
   evaluateKnowledgePublication,
-  type KnowledgeLearningState,
   type KnowledgePublicationCandidate,
-  type PublishedKnowledgeArticleSummary,
-} from './index.js';
+} from './publication.js';
+import type { PublishedKnowledgeArticleSummary } from './reader-contracts.js';
 import {
   KNOWLEDGE_RECOMMENDATION_SCHEMA_VERSION,
   knowledgeRecommendationSelectionInputSchema,
