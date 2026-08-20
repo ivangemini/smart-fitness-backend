@@ -15,15 +15,18 @@ Their deterministic workers emit bounded issue codes from reviewed TypeScript po
 
 The bridge is deliberately fail closed:
 
-`persisted Combined Coach run → exact request/result/policy match → exact allowlisted issue identity → typed normalized Coach finding`
+`repository-loaded CoachRunWithAgents envelope → persisted Combined Coach run → exact request/result/policy match → exact allowlisted issue identity → typed normalized Coach finding`
 
-Free-form model text, arbitrary `result` fields, mobile insight labels and unknown future issue codes are not finding authority.
+Free-form model text, arbitrary `result` fields, raw/unscoped row-shaped input, mobile insight labels and unknown future issue codes are not finding authority.
 
 ## Source provenance
 
+The bridge consumes the existing repository/service envelope shape `{ run, agentRuns }`, not a synthetic flattened run object. This keeps the projection aligned with the owner-scoped persisted object returned by `CoachRunRepository.getWithAgents()` and by the existing Coach run/trust surfaces. A bare row is intentionally rejected at this boundary; callers must first load the authenticated user-scoped repository envelope.
+
 A run is eligible only when all of the following hold:
 
-- `domain === combined`;
+- the input has the repository envelope shape and `agentRuns` is an array;
+- `run.domain === combined`;
 - request type is exactly `combined_review` or `combined_proposal_review`;
 - run status is terminal `completed` or `rejected`;
 - persisted `policyVersions.finalGuardrail` matches the currently reviewed source policy for that request type;
@@ -66,7 +69,7 @@ The bridge does not:
 
 ## Mobile Proactive Coach boundary
 
-Local mobile `ProactiveInsight.kind` values are intentionally outside this authority. A mobile-shaped object cannot satisfy the persisted Combined Coach provenance contract and therefore normalizes to no findings.
+Local mobile `ProactiveInsight.kind` values are intentionally outside this authority. A mobile-shaped object cannot satisfy the persisted Combined Coach repository-envelope provenance contract and therefore normalizes to no findings.
 
 This preserves the existing Phase 16 local Proactive Coach trust domain. A future Proactive → Learn bridge still requires an explicit reviewed server-derived provenance contract or equivalent backend finding.
 
@@ -88,9 +91,10 @@ P18-G may attach only the resulting approved recommendation to the existing Coac
 
 Focused tests must prove:
 
-- current Combined Review findings normalize deterministically;
-- current Combined Proposal findings normalize deterministically;
+- actual repository-envelope-shaped Combined Review findings normalize deterministically;
+- actual repository-envelope-shaped Combined Proposal findings normalize deterministically;
 - completed and rejected deterministic runs preserve provenance;
+- a bare run row without the repository envelope fails closed;
 - unknown/model-invented codes fail closed;
 - known codes with altered domain/severity fail closed;
 - duplicate identities fail closed;
