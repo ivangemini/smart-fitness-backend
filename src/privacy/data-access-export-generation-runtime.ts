@@ -175,10 +175,8 @@ export const createDataAccessExportSnapshotProjectionLoaders = (
   snapshotDb: RepositoryDb,
 ): DataAccessExportProjectionLoaders => {
   const snapshotOptions = { snapshotMode: 'existing_snapshot' } as const;
-  const knowledgeLearningRecords = new DataAccessExportKnowledgeLearningRepository(
-    snapshotDb,
-    snapshotOptions,
-  );
+  const knowledgeLearningRecords =
+    new DataAccessExportKnowledgeLearningRepository(snapshotDb, snapshotOptions);
   const knowledgeLearningStateService = new KnowledgeLearningStateService(
     new KnowledgeReadRepository(snapshotDb),
     new KnowledgeLearningStateRepository(snapshotDb),
