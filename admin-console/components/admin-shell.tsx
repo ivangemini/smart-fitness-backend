@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+
+import styles from './admin-shell.module.css';
 
 const navItems = [
   { href: '/dashboard', label: 'Overview', icon: 'overview' },
@@ -181,9 +183,24 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [logoutPending, setLogoutPending] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
 
   const logout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
+    if (logoutPending) return;
+
+    setLogoutPending(true);
+    setLogoutError(false);
+    const response = await fetch('/api/auth/logout', { method: 'POST' }).catch(
+      () => null,
+    );
+
+    if (!response?.ok) {
+      setLogoutPending(false);
+      setLogoutError(true);
+      return;
+    }
+
     router.replace('/login');
     router.refresh();
   };
@@ -236,15 +253,22 @@ export function AdminShell({
             <span className="security-dot" />
             Server-authorized access
           </div>
+          {logoutError ? (
+            <p className="error small" role="alert">
+              Sign out failed. Retry.
+            </p>
+          ) : null}
           <button
+            aria-busy={logoutPending ? 'true' : undefined}
             className="nav-link nav-button"
+            disabled={logoutPending}
             onClick={logout}
             type="button"
           >
             <span className="nav-icon">
               <NavIcon name="logout" />
             </span>
-            <span>Sign out</span>
+            <span>{logoutPending ? 'Signing out…' : 'Sign out'}</span>
           </button>
         </div>
       </aside>
@@ -254,13 +278,35 @@ export function AdminShell({
           <span className="brand-mark brand-mark-small">P</span>
           <span>Peptonio Admin</span>
         </Link>
-        <span className="mobile-environment">
-          <span className="status-dot status-dot-live" />
-          {environment === 'Production' ? 'Prod' : environment}
-        </span>
+        <div className={styles.mobileHeaderActions}>
+          <span className="mobile-environment">
+            <span className="status-dot status-dot-live" />
+            {environment === 'Production' ? 'Prod' : environment}
+          </span>
+          <button
+            aria-busy={logoutPending ? 'true' : undefined}
+            aria-label={logoutError ? 'Retry sign out' : 'Sign out'}
+            className={styles.mobileLogoutButton}
+            disabled={logoutPending}
+            onClick={logout}
+            title={logoutError ? 'Retry sign out' : 'Sign out'}
+            type="button"
+          >
+            <span className="nav-icon">
+              <NavIcon name="logout" />
+            </span>
+          </button>
+        </div>
       </div>
 
-      <main className="content">{children}</main>
+      <main className="content">
+        {logoutError ? (
+          <p className={`${styles.mobileLogoutError} error`} role="alert">
+            Sign out failed. Retry from the header.
+          </p>
+        ) : null}
+        {children}
+      </main>
 
       <nav className="mobile-nav" aria-label="Mobile admin navigation">
         {navItems.map((item) => {

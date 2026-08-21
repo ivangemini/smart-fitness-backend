@@ -191,4 +191,67 @@ describe('admin console contracts', () => {
       /cookieStore\.has\(ADMIN_ACCESS_COOKIE\)\s*\|\|\s*cookieStore\.has\(ADMIN_REFRESH_COOKIE\)/u,
     );
   });
+
+  it('keeps sign-out fail-closed', async () => {
+    const shellSource = await readUtf8(
+      resolve(repositoryRoot, 'admin-console', 'components', 'admin-shell.tsx'),
+    );
+    const failureIndex = shellSource.indexOf('if (!response?.ok)');
+    const redirectIndex = shellSource.indexOf("router.replace('/login')");
+
+    expect(shellSource).toContain("fetch('/api/auth/logout'");
+    expect(shellSource).toContain('setLogoutError(true)');
+    expect(failureIndex).toBeGreaterThan(-1);
+    expect(redirectIndex).toBeGreaterThan(failureIndex);
+  });
+
+  it('keeps BFF logout cookie cleanup authoritative', async () => {
+    const source = await readUtf8(
+      resolve(
+        repositoryRoot,
+        'admin-console',
+        'app',
+        'api',
+        'auth',
+        'logout',
+        'route.ts',
+      ),
+    );
+
+    expect(source).toContain('cookieStore.delete(ADMIN_ACCESS_COOKIE)');
+    expect(source).toContain('cookieStore.delete(ADMIN_REFRESH_COOKIE)');
+  });
+
+  it('keeps mobile sign-out reachable', async () => {
+    const shellSource = await readUtf8(
+      resolve(repositoryRoot, 'admin-console', 'components', 'admin-shell.tsx'),
+    );
+    const globalStyleSource = await readUtf8(
+      resolve(repositoryRoot, 'admin-console', 'app', 'globals.css'),
+    );
+
+    expect(globalStyleSource).toContain('@media (max-width: 860px)');
+    expect(globalStyleSource).toContain('.sidebar {');
+    expect(globalStyleSource).toContain('display: none;');
+    expect(shellSource).toContain('styles.mobileLogoutButton');
+    expect(shellSource).toContain("'Retry sign out'");
+    expect(shellSource).toContain('onClick={logout}');
+  });
+
+  it('keeps the mobile sign-out target touch-friendly', async () => {
+    const source = await readUtf8(
+      resolve(
+        repositoryRoot,
+        'admin-console',
+        'components',
+        'admin-shell.module.css',
+      ),
+    );
+
+    expect(source).toContain('.mobileLogoutButton');
+    expect(source).toContain('width: 44px');
+    expect(source).toContain('height: 44px');
+    expect(source).toContain('.mobileLogoutError');
+    expect(source).toContain('display: block;');
+  });
 });
