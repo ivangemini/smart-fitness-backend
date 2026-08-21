@@ -64,6 +64,15 @@ Required source acceptance for the current exact head remains:
 4. admin-console Vercel preview production build;
 5. mergeability against exact current `main` with no unresolved review blockers.
 
+Validation evidence on 2026-08-21:
+
+- pre-format head `0d311b59a5c4f9e93513096b6d10f7367f6ac51c` passed Backend PostgreSQL CI and Account Deletion Receipt CI;
+- its Backend CI passed dependency audits and lint, then stopped only at the repository Prettier gate with 15 demonstrated files;
+- diagnostic PR #310 produced the exact repository-Prettier artifact for those 15 files; a one-shot same-repository formatter run is applying only that generated formatting delta before final exact-head validation;
+- temporary workflow write authority is removed from the #305 branch before the final acceptance run; the permanent Backend CI remains `contents: read`.
+
+Do not treat the pre-format green PostgreSQL/receipt evidence as final acceptance after the formatter changes the exact head. Re-run the full required source gates on the resulting head.
+
 Do not merge #305 solely because source validation is green: landing this admin branch on `main` triggers the configured Vercel production deployment and therefore remains an explicit production-affecting action.
 
 ## Admin v5-v12 authority boundaries
@@ -78,9 +87,9 @@ Do not merge #305 solely because source validation is green: landing this admin 
 
 ## Next backend execution order
 
-1. Complete fresh exact-head validation of #305 against current P18-complete `main` without weakening permanent CI policy.
-2. Repair only demonstrated current-head failures; historical failures from obsolete synthetic merges are not actionable evidence.
-3. Keep #305 documentation synchronized so admin integration does not regress the Phase 18 checkpoint.
+1. Apply the exact repository-Prettier output for the 15 demonstrated #305 formatting failures, with no semantic edits in that formatting commit.
+2. Run fresh exact-head Backend CI, Backend PostgreSQL CI and Account Deletion Receipt CI against the permanent read-only workflow.
+3. Validate the exact-head admin-console Vercel preview and PR mergeability/review blockers.
 4. When all required source gates are green, mark #305 source-ready/review-ready but do not merge it without explicit production authorization.
 5. Keep P18-A through P18-H closed unless a reproduced defect or newly reviewed requirement appears; do not invent P18-I.
 6. Continue independent Phase 14 provider/native/device evidence when external prerequisites are available.
