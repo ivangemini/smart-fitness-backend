@@ -3,9 +3,22 @@ import type { FastifyInstance } from 'fastify';
 import type { AppConfig } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
-import { requireAdmin } from '../../plugins/admin.js';
+import {
+  getAdminPrincipal,
+  requireAdmin,
+  requireAdminPermission,
+} from '../../plugins/admin.js';
+import { AdminControlPlaneService } from '../../services/admin/control-plane.js';
 import { AdminService } from '../../services/admin/index.js';
-import { adminUserParamsSchema, adminUsersQuerySchema } from './schemas.js';
+import {
+  adminAuditQuerySchema,
+  adminFeatureFlagParamsSchema,
+  adminFeatureFlagSchema,
+  adminRoleAssignmentSchema,
+  adminSuspensionSchema,
+  adminUserParamsSchema,
+  adminUsersQuerySchema,
+} from './schemas.js';
 
 type RequestServerContext = {
   config: Partial<AppConfig>;
@@ -30,13 +43,16 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
     { preHandler: requireAdmin },
     async (request) => {
       const auth = requireAdminContext(request);
+      const principal = getAdminPrincipal(request);
       return {
-        schemaVersion: 1 as const,
+        schemaVersion: 2 as const,
         admin: {
           id: auth.user.id,
           email: auth.user.email,
           displayName: auth.user.displayName,
-          role: 'admin' as const,
+          role: principal.role,
+          permissions: principal.permissions,
+          source: principal.source,
         },
       };
     },
@@ -69,6 +85,119 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
       return new AdminService(getServerContext(request.server).db).getUser(
         userId,
       );
+    },
+  );
+
+  app.get(
+    '/v1/admin/users/:userId/control',
+    { preHandler: requireAdmin },
+    async (request) => {
+      const { userId } = adminUserParamsSchema.parse(request.params);
+      return new AdminControlPlaneService(
+        getServerContext(request.server).db,
+      ).getAccountControl(userId);
+    },
+  );
+
+  app.put(
+    '/v1/admin/users/:userId/suspension',
+    { preHandler: requireAdminPermission('admin.users.suspend') },
+    async (request) => {
+      const { userId } = adminUserParamsSchema.parse(request.params);
+      const body = adminSuspensionSchema.parse(request.body);
+      return new AdminControlPlaneService(
+        getServerContext(request.server).db,
+      ).setSuspension({
+        actor: getAdminPrincipal(request),
+        requestId: request.id,
+        userId,
+        suspended: body.suspended,
+        ...(body.reasonCode === undefined
+          ? {}
+          : { reasonCode: body.reasonCode }),
+      });
+    },
+  );
+
+  app.post(
+    '/v1/admin/users/:userId/sessions/revoke',
+    { preHandler: requireAdminPermission('admin.sessions.revoke') },
+    async (request) => {
+      const { userId } = adminUserParamsSchema.parse(request.params);
+      return new AdminControlPlaneService(
+        getServerContext(request.server).db,
+      ).revokeSessions({
+        actor: getAdminPrincipal(request),
+        requestId: request.id,
+        userId,
+      });
+    },
+  );
+
+  app.get(
+    '/v1/admin/roles',
+    { preHandler: requireAdminPermission('admin.rbac.manage') },
+    async (request) =>
+      new AdminControlPlaneService(
+        getServerContext(request.server).db,
+      ).listRoles(),
+  );
+
+  app.put(
+    '/v1/admin/roles/:userId',
+    { preHandler: requireAdminPermission('admin.rbac.manage') },
+    async (request) => {
+      const { userId } = adminUserParamsSchema.parse(request.params);
+      const body = adminRoleAssignmentSchema.parse(request.body);
+      return new AdminControlPlaneService(
+        getServerContext(request.server).db,
+      ).setRole({
+        actor: getAdminPrincipal(request),
+        requestId: request.id,
+        userId,
+        role: body.role,
+        active: body.active,
+      });
+    },
+  );
+
+  app.get(
+    '/v1/admin/audit',
+    { preHandler: requireAdminPermission('admin.audit.read') },
+    async (request) => {
+      const query = adminAuditQuerySchema.parse(request.query);
+      return new AdminControlPlaneService(
+        getServerContext(request.server).db,
+      ).listAudit(query);
+    },
+  );
+
+  app.get(
+    '/v1/admin/feature-flags',
+    { preHandler: requireAdmin },
+    async (request) =>
+      new AdminControlPlaneService(
+        getServerContext(request.server).db,
+      ).listFeatureFlags(),
+  );
+
+  app.put(
+    '/v1/admin/feature-flags/:key',
+    { preHandler: requireAdminPermission('admin.feature_flags.write') },
+    async (request) => {
+      const { key } = adminFeatureFlagParamsSchema.parse(request.params);
+      const body = adminFeatureFlagSchema.parse(request.body);
+      return new AdminControlPlaneService(
+        getServerContext(request.server).db,
+      ).setFeatureFlag({
+        actor: getAdminPrincipal(request),
+        requestId: request.id,
+        key,
+        enabled: body.enabled,
+        ...(body.description === undefined
+          ? {}
+          : { description: body.description }),
+      });
     },
   );
 
