@@ -6,8 +6,8 @@
 
 .mobileLogoutButton {
   display: grid;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 1px solid rgba(255, 255, 255, 0.085);
   border-radius: 12px;
