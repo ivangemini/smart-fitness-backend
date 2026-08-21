@@ -39,4 +39,21 @@
     display: block;
     margin: 0 0 12px;
   }
+
+  .mobileNav.mobileNav {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .mobileNav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobileNav :global(.mobile-nav-link) {
+    min-width: 76px;
+    flex: 0 0 76px;
+  }
 }
