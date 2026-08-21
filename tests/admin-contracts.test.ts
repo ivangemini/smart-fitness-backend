@@ -191,4 +191,42 @@ describe('admin console contracts', () => {
       /cookieStore\.has\(ADMIN_ACCESS_COOKIE\)\s*\|\|\s*cookieStore\.has\(ADMIN_REFRESH_COOKIE\)/u,
     );
   });
+
+  it('does not claim sign-out success when the BFF logout request fails', async () => {
+    const [shellSource, logoutRouteSource] = await Promise.all([
+      readUtf8(
+        resolve(
+          repositoryRoot,
+          'admin-console',
+          'components',
+          'admin-shell.tsx',
+        ),
+      ),
+      readUtf8(
+        resolve(
+          repositoryRoot,
+          'admin-console',
+          'app',
+          'api',
+          'auth',
+          'logout',
+          'route.ts',
+        ),
+      ),
+    ]);
+
+    const failureGuardIndex = shellSource.indexOf('if (!response?.ok)');
+    const loginRedirectIndex = shellSource.indexOf("router.replace('/login')");
+
+    expect(shellSource).toContain("fetch('/api/auth/logout'");
+    expect(shellSource).toContain('setLogoutError(true)');
+    expect(failureGuardIndex).toBeGreaterThan(-1);
+    expect(loginRedirectIndex).toBeGreaterThan(failureGuardIndex);
+    expect(logoutRouteSource).toContain(
+      'cookieStore.delete(ADMIN_ACCESS_COOKIE)',
+    );
+    expect(logoutRouteSource).toContain(
+      'cookieStore.delete(ADMIN_REFRESH_COOKIE)',
+    );
+  });
 });
