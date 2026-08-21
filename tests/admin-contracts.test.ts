@@ -192,9 +192,15 @@ describe('admin console contracts', () => {
     );
   });
 
-  it('keeps sign-out fail-closed and reachable when the desktop sidebar is hidden', async () => {
-    const [shellSource, logoutRouteSource, globalStyleSource, shellStyleSource] =
-      await Promise.all([
+  it(
+    'keeps sign-out fail-closed and reachable when the desktop sidebar is hidden',
+    async () => {
+      const [
+        shellSource,
+        logoutRouteSource,
+        globalStyleSource,
+        shellStyleSource,
+      ] = await Promise.all([
         readUtf8(
           resolve(
             repositoryRoot,
@@ -227,27 +233,30 @@ describe('admin console contracts', () => {
         ),
       ]);
 
-    const failureGuardIndex = shellSource.indexOf('if (!response?.ok)');
-    const loginRedirectIndex = shellSource.indexOf("router.replace('/login')");
+      const failureGuardIndex = shellSource.indexOf('if (!response?.ok)');
+      const loginRedirectIndex = shellSource.indexOf("router.replace('/login')");
 
-    expect(shellSource).toContain("fetch('/api/auth/logout'");
-    expect(shellSource).toContain('setLogoutError(true)');
-    expect(shellSource).toContain('styles.mobileLogoutButton');
-    expect(shellSource).toContain("aria-label={logoutError ? 'Retry sign out' : 'Sign out'}");
-    expect(failureGuardIndex).toBeGreaterThan(-1);
-    expect(loginRedirectIndex).toBeGreaterThan(failureGuardIndex);
-    expect(globalStyleSource).toMatch(
-      /@media \(max-width: 860px\)[\s\S]*?\.sidebar\s*{\s*display:\s*none;/u,
-    );
-    expect(shellStyleSource).toContain('.mobileLogoutButton');
-    expect(shellStyleSource).toMatch(
-      /@media \(max-width: 860px\)[\s\S]*?\.mobileLogoutError\s*{\s*display:\s*block;/u,
-    );
-    expect(logoutRouteSource).toContain(
-      'cookieStore.delete(ADMIN_ACCESS_COOKIE)',
-    );
-    expect(logoutRouteSource).toContain(
-      'cookieStore.delete(ADMIN_REFRESH_COOKIE)',
-    );
-  });
+      expect(shellSource).toContain("fetch('/api/auth/logout'");
+      expect(shellSource).toContain('setLogoutError(true)');
+      expect(shellSource).toContain('styles.mobileLogoutButton');
+      expect(shellSource).toContain(
+        "aria-label={logoutError ? 'Retry sign out' : 'Sign out'}",
+      );
+      expect(failureGuardIndex).toBeGreaterThan(-1);
+      expect(loginRedirectIndex).toBeGreaterThan(failureGuardIndex);
+      expect(globalStyleSource).toMatch(
+        /@media \(max-width: 860px\)[\s\S]*?\.sidebar\s*{\s*display:\s*none;/u,
+      );
+      expect(shellStyleSource).toContain('.mobileLogoutButton');
+      expect(shellStyleSource).toMatch(
+        /@media \(max-width: 860px\)[\s\S]*?\.mobileLogoutError\s*{\s*display:\s*block;/u,
+      );
+      expect(logoutRouteSource).toContain(
+        'cookieStore.delete(ADMIN_ACCESS_COOKIE)',
+      );
+      expect(logoutRouteSource).toContain(
+        'cookieStore.delete(ADMIN_REFRESH_COOKIE)',
+      );
+    },
+  );
 });
