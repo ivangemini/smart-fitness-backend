@@ -95,15 +95,15 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
         catalogQuery,
         catalogSort,
       } = adminContentQuerySchema.parse(request.query);
-      return new AdminService(getServerContext(request.server).db).getContentUsage(
-        {
-          catalogKind,
-          catalogLimit,
-          catalogOffset,
-          catalogSort,
-          ...(catalogQuery === undefined ? {} : { catalogQuery }),
-        },
-      );
+      return new AdminService(
+        getServerContext(request.server).db,
+      ).getContentUsage({
+        catalogKind,
+        catalogLimit,
+        catalogOffset,
+        catalogSort,
+        ...(catalogQuery === undefined ? {} : { catalogQuery }),
+      });
     },
   );
 
