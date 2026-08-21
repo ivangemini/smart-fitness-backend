@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 
+// One-shot diagnostic trigger for PR #310.
 const files = [
   'admin-console/app/(console)/ai/page.tsx',
   'admin-console/app/(console)/catalog/page.tsx',
