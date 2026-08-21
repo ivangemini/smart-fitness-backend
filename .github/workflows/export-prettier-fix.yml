@@ -1,0 +1,49 @@
+name: Export Prettier Fix
+
+on:
+  push:
+    branches:
+      - codex/admin-v5-v12-integration-2026-08-20
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: [self-hosted, linux, x64, hermes-backend-ci]
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Produce Prettier working-tree fixes
+        env:
+          GITHUB_BASE_REF: main
+        run: npm run format:check || true
+
+      - name: Archive formatted files
+        run: |
+          changed="$(git diff --name-only)"
+          test -n "$changed"
+          printf '%s\n' "$changed"
+          git diff --name-only -z | tar --null -T - -czf /tmp/prettier-formatted.tgz
+
+      - name: Upload formatted files
+        uses: actions/upload-artifact@v4
+        with:
+          name: prettier-formatted
+          path: /tmp/prettier-formatted.tgz
+          if-no-files-found: error
+          retention-days: 1
