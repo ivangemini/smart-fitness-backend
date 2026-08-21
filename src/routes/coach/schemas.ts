@@ -66,12 +66,6 @@ export const coachRunParamsSchema = z
   })
   .strip();
 
-export const coachRunDetailQuerySchema = z
-  .object({
-    locale: z.enum(['en', 'ru']).default('en'),
-  })
-  .strip();
-
 export const coachRunHistoryQuerySchema = z
   .object({
     limit: z.coerce.number().int().min(1).max(100).default(30),
@@ -104,6 +98,5 @@ export type StartCombinedCoachRunBody = z.infer<
   typeof startCombinedCoachRunBodySchema
 >;
 export type CoachRunParams = z.infer<typeof coachRunParamsSchema>;
-export type CoachRunDetailQuery = z.infer<typeof coachRunDetailQuerySchema>;
 export type CoachRunHistoryQuery = z.infer<typeof coachRunHistoryQuerySchema>;
 export type ConfirmCoachRunBody = z.infer<typeof confirmCoachRunBodySchema>;
