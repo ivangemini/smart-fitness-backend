@@ -152,7 +152,7 @@ export async function GET(
     );
   }
 
-  if (response.status === 403) {
+  if (response.status === 401 || response.status === 403) {
     cookieStore.delete(ADMIN_ACCESS_COOKIE);
     cookieStore.delete(ADMIN_REFRESH_COOKIE);
   }
