@@ -39,7 +39,7 @@ runTests('Social media review migration', () => {
     );
     await adminPool?.query(`drop database if exists ${databaseName};`);
     await adminPool?.end();
-  });
+  }, 30_000);
 
   it('creates manual-review metadata, queue index, and append-only audit', async () => {
     const columns = await pool!.query<{ column_name: string }>(
