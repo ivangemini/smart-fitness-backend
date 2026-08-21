@@ -8,8 +8,30 @@ export type AdminActivityTrendDay = {
   socialPosts: number;
 };
 
+export type AdminCountByKey = {
+  key: string;
+  count: number;
+};
+
+export type AdminSecurityOperations = {
+  sessions: {
+    expiredUnrevoked: number;
+  };
+  devices: {
+    stale30Days: number;
+  };
+  passwordResets: {
+    createdLast7Days: number;
+    active: number;
+    activeUniqueUsers: number;
+    consumedLast7Days: number;
+    expiredUnused: number;
+    latestCreatedAt: string | null;
+  };
+};
+
 export type AdminDashboard = {
-  schemaVersion: 4;
+  schemaVersion: 5;
   generatedAt: string;
   totalUsers: number;
   newUsersLast7Days: number;
@@ -28,6 +50,7 @@ export type AdminDashboard = {
   revokedSessionsLast7Days: number;
   devicePlatformCounts: AdminCountByKey[];
   activityTrend: AdminActivityTrendDay[];
+  security: AdminSecurityOperations;
 };
 
 export type AdminUserSummary = {
@@ -42,12 +65,23 @@ export type AdminUserSummary = {
   lastWorkoutAt: string | null;
 };
 
+export type AdminUsersActivity =
+  | 'all'
+  | 'active_session'
+  | 'has_workouts'
+  | 'no_workouts'
+  | 'has_coach'
+  | 'has_labs'
+  | 'has_social'
+  | 'has_learning';
+
 export type AdminUsersPage = {
-  schemaVersion: 2;
+  schemaVersion: 4;
   total: number;
   limit: number;
   offset: number;
   query: string | null;
+  activity: AdminUsersActivity;
   users: AdminUserSummary[];
 };
 
@@ -66,7 +100,7 @@ export type AdminUserSession = {
 };
 
 export type AdminUserDetail = {
-  schemaVersion: 1;
+  schemaVersion: 3;
   generatedAt: string;
   id: string;
   email: string;
@@ -77,16 +111,88 @@ export type AdminUserDetail = {
   completedWorkouts: number;
   foodEntries: number;
   coachRuns: number;
+  labDocuments: number;
+  socialPosts: number;
+  customExercises: number;
+  trainingPrograms: number;
+  mealTemplates: number;
+  nutritionLibraryItems: number;
+  knowledgeReadVersions: number;
+  knowledgeUnderstoodVersions: number;
   sessions: AdminUserSession[];
 };
 
-export type AdminCountByKey = {
-  key: string;
-  count: number;
+export type AdminCatalogOperations = {
+  exercises: {
+    total: number;
+    custom: number;
+    withCategory: number;
+    withMuscleGroup: number;
+    withInstructions: number;
+  };
+  foods: {
+    total: number;
+    withBarcode: number;
+    branded: number;
+  };
+  foodCache: {
+    total: number;
+    verified: number;
+    stale30Days: number;
+    latestUpdatedAt: string | null;
+    providerCounts: AdminCountByKey[];
+    confidenceCounts: AdminCountByKey[];
+  };
+};
+
+export type AdminCatalogBrowseKind = 'exercise' | 'food';
+export type AdminCatalogBrowseSort = 'name_asc' | 'name_desc' | 'updated_desc';
+
+export type AdminExerciseCatalogBrowseItem = {
+  kind: 'exercise';
+  id: string;
+  name: string;
+  category: string | null;
+  muscleGroup: string | null;
+  equipment: string | null;
+  movementPattern: string | null;
+  difficulty: string | null;
+  exerciseType: string | null;
+  isCustom: boolean;
+  updatedAt: string;
+};
+
+export type AdminFoodCatalogBrowseItem = {
+  kind: 'food';
+  id: string;
+  name: string;
+  brand: string | null;
+  barcode: string | null;
+  servingSize: number;
+  servingUnit: string;
+  calories: number;
+  proteinGrams: number;
+  carbsGrams: number;
+  fatGrams: number;
+  fiberGrams: number | null;
+  updatedAt: string;
+};
+
+export type AdminCatalogBrowseItem =
+  AdminExerciseCatalogBrowseItem | AdminFoodCatalogBrowseItem;
+
+export type AdminCatalogBrowser = {
+  kind: AdminCatalogBrowseKind;
+  total: number;
+  limit: number;
+  offset: number;
+  query: string | null;
+  sort: AdminCatalogBrowseSort;
+  items: AdminCatalogBrowseItem[];
 };
 
 export type AdminAiOperations = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   generatedAt: string;
   totalRunsLast7Days: number;
   uniqueUsersLast7Days: number;
@@ -96,20 +202,41 @@ export type AdminAiOperations = {
   domainCounts: AdminCountByKey[];
   requestTypeCounts: AdminCountByKey[];
   failureCodeCounts: AdminCountByKey[];
+  agents: {
+    totalRunsLast7Days: number;
+    uniqueUsersLast7Days: number;
+    latestRunAt: string | null;
+    withPolicyVersionLast7Days: number;
+    statusCountsLast7Days: AdminCountByKey[];
+    agentNameCountsLast7Days: AdminCountByKey[];
+  };
 };
 
 export type AdminLabsOperations = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   generatedAt: string;
   totalDocuments: number;
   documentsLast7Days: number;
   latestDocumentAt: string | null;
   documentStatusCounts: AdminCountByKey[];
   processingJobStatusCounts: AdminCountByKey[];
+  processingJobKindCounts: AdminCountByKey[];
+  drafts: {
+    total: number;
+    reviewStateCounts: AdminCountByKey[];
+  };
+  confirmedResults: number;
+  interpretation: {
+    totalRunsLast7Days: number;
+    latestRunAt: string | null;
+    averageSucceededLatencyMs: number;
+    statusCountsLast7Days: AdminCountByKey[];
+    failureCodeCountsLast7Days: AdminCountByKey[];
+  };
 };
 
 export type AdminContentUsage = {
-  schemaVersion: 1;
+  schemaVersion: 3;
   generatedAt: string;
   customExercises: {
     total: number;
@@ -129,10 +256,32 @@ export type AdminContentUsage = {
     uniqueUsers: number;
     kindCounts: AdminCountByKey[];
   };
+  catalogs: AdminCatalogOperations;
+  catalogBrowser: AdminCatalogBrowser;
+};
+
+export type AdminProductDomainAnalytics = {
+  eventsLast7Days: number;
+  eventsLast30Days: number;
+  uniqueUsersLast30Days: number;
+  newUserActivationLast30Days: number;
+  latestActivityAt: string | null;
+};
+
+export type AdminProductAnalytics = {
+  schemaVersion: 2;
+  generatedAt: string;
+  newUsersLast30Days: number;
+  workouts: AdminProductDomainAnalytics;
+  nutrition: AdminProductDomainAnalytics;
+  coach: AdminProductDomainAnalytics;
+  labs: AdminProductDomainAnalytics;
+  social: AdminProductDomainAnalytics;
+  knowledge: AdminProductDomainAnalytics;
 };
 
 export type AdminKnowledgeOperations = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   generatedAt: string;
   concepts: {
     total: number;
@@ -168,6 +317,14 @@ export type AdminKnowledgeOperations = {
     reviewStateCounts: AdminCountByKey[];
     questionTypeCounts: AdminCountByKey[];
   };
+  learning: {
+    totalStates: number;
+    uniqueLearners: number;
+    readsLast7Days: number;
+    understoodTotal: number;
+    understoodLast7Days: number;
+    latestActivityAt: string | null;
+  };
 };
 
 export type AdminPrivacyOperations = {
@@ -198,8 +355,42 @@ export type AdminPrivacyOperations = {
   };
 };
 
+export type AdminSocialMediaGovernance = {
+  assets: {
+    total: number;
+    createdLast7Days: number;
+    reviewRequired: number;
+    failed: number;
+    staleProcessingLeases: number;
+    stateCounts: AdminCountByKey[];
+  };
+  appeals: {
+    total: number;
+    pending: number;
+    createdLast7Days: number;
+    statusCounts: AdminCountByKey[];
+    reasonCounts: AdminCountByKey[];
+  };
+  manualReview: {
+    actionsLast7Days: number;
+    evidenceExportsLast7Days: number;
+    actionCountsLast7Days: AdminCountByKey[];
+  };
+  cleanup: {
+    dueNow: number;
+    staleClaims: number;
+    statusCounts: AdminCountByKey[];
+    targetCounts: AdminCountByKey[];
+    eventTypeCountsLast7Days: AdminCountByKey[];
+  };
+  legalHolds: {
+    active: number;
+    expiringNext7Days: number;
+  };
+};
+
 export type AdminSocialOperations = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   generatedAt: string;
   reports: {
     total: number;
@@ -227,10 +418,22 @@ export type AdminSocialOperations = {
     surfaceCounts: AdminCountByKey[];
     failureCodeCounts: AdminCountByKey[];
   };
+  governance: AdminSocialMediaGovernance;
+};
+
+export type AdminNotificationOperations = {
+  total: number;
+  createdLast7Days: number;
+  uniqueRecipientsLast7Days: number;
+  readLast7Days: number;
+  unread: number;
+  latestCreatedAt: string | null;
+  typeCountsLast7Days: AdminCountByKey[];
+  unreadTypeCounts: AdminCountByKey[];
 };
 
 export type AdminDeliverySyncOperations = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   generatedAt: string;
   pushRegistrations: {
     active: number;
@@ -260,4 +463,5 @@ export type AdminDeliverySyncOperations = {
     statusCounts: AdminCountByKey[];
     typeCountsLast7Days: AdminCountByKey[];
   };
+  notifications: AdminNotificationOperations;
 };

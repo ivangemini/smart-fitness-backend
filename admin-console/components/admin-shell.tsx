@@ -2,24 +2,41 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+
+import styles from './admin-shell.module.css';
 
 const navItems = [
   { href: '/dashboard', label: 'Overview', icon: 'overview' },
+  { href: '/operations', label: 'Operations', icon: 'operations' },
+  { href: '/reliability', label: 'Reliability', icon: 'system' },
   { href: '/users', label: 'Users', icon: 'users' },
   { href: '/content', label: 'Content', icon: 'content' },
+  { href: '/catalog', label: 'Catalog', icon: 'catalog' },
+  { href: '/product', label: 'Product', icon: 'product' },
   { href: '/knowledge', label: 'Knowledge', icon: 'knowledge' },
   { href: '/ai', label: 'AI', icon: 'ai' },
   { href: '/labs', label: 'Labs', icon: 'labs' },
   { href: '/social', label: 'Social', icon: 'social' },
   { href: '/delivery-sync', label: 'Delivery', icon: 'delivery' },
   { href: '/privacy', label: 'Privacy', icon: 'privacy' },
+  { href: '/security', label: 'Security', icon: 'security' },
   { href: '/system', label: 'System', icon: 'system' },
 ] as const;
 
 type IconName = (typeof navItems)[number]['icon'] | 'logout';
 
 const NavIcon = ({ name }: { name: IconName }) => {
+  if (name === 'operations') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M4 5h16v14H4z" />
+        <path d="M7 9h4M7 13h7M7 17h5" />
+        <path d="m16 9 1.5 1.5L20 8" />
+      </svg>
+    );
+  }
+
   if (name === 'users') {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -35,6 +52,26 @@ const NavIcon = ({ name }: { name: IconName }) => {
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z" />
         <path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 11h6" />
+      </svg>
+    );
+  }
+
+  if (name === 'catalog') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <rect height="7" rx="1.5" width="7" x="3" y="3" />
+        <rect height="7" rx="1.5" width="7" x="14" y="3" />
+        <rect height="7" rx="1.5" width="7" x="3" y="14" />
+        <rect height="7" rx="1.5" width="7" x="14" y="14" />
+      </svg>
+    );
+  }
+
+  if (name === 'product') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M4 19V9M10 19V5M16 19v-7M22 19H2" />
+        <path d="m4 7 6-4 6 5 5-4" />
       </svg>
     );
   }
@@ -95,6 +132,16 @@ const NavIcon = ({ name }: { name: IconName }) => {
     );
   }
 
+  if (name === 'security') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M12 3 5 6v5c0 4.5 2.7 7.7 7 9.5 4.3-1.8 7-5 7-9.5V6l-7-3Z" />
+        <rect height="6" rx="1.5" width="8" x="8" y="10" />
+        <path d="M10 10V8.8a2 2 0 0 1 4 0V10" />
+      </svg>
+    );
+  }
+
   if (name === 'system') {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -136,9 +183,24 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [logoutPending, setLogoutPending] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
 
   const logout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
+    if (logoutPending) return;
+
+    setLogoutPending(true);
+    setLogoutError(false);
+    const response = await fetch('/api/auth/logout', { method: 'POST' }).catch(
+      () => null,
+    );
+
+    if (!response?.ok) {
+      setLogoutPending(false);
+      setLogoutError(true);
+      return;
+    }
+
     router.replace('/login');
     router.refresh();
   };
@@ -191,15 +253,22 @@ export function AdminShell({
             <span className="security-dot" />
             Server-authorized access
           </div>
+          {logoutError ? (
+            <p className="error small" role="alert">
+              Sign out failed. Retry.
+            </p>
+          ) : null}
           <button
+            aria-busy={logoutPending ? 'true' : undefined}
             className="nav-link nav-button"
+            disabled={logoutPending}
             onClick={logout}
             type="button"
           >
             <span className="nav-icon">
               <NavIcon name="logout" />
             </span>
-            <span>Sign out</span>
+            <span>{logoutPending ? 'Signing out…' : 'Sign out'}</span>
           </button>
         </div>
       </aside>
@@ -209,13 +278,35 @@ export function AdminShell({
           <span className="brand-mark brand-mark-small">P</span>
           <span>Peptonio Admin</span>
         </Link>
-        <span className="mobile-environment">
-          <span className="status-dot status-dot-live" />
-          {environment === 'Production' ? 'Prod' : environment}
-        </span>
+        <div className={styles.mobileHeaderActions}>
+          <span className="mobile-environment">
+            <span className="status-dot status-dot-live" />
+            {environment === 'Production' ? 'Prod' : environment}
+          </span>
+          <button
+            aria-busy={logoutPending ? 'true' : undefined}
+            aria-label={logoutError ? 'Retry sign out' : 'Sign out'}
+            className={styles.mobileLogoutButton}
+            disabled={logoutPending}
+            onClick={logout}
+            title={logoutError ? 'Retry sign out' : 'Sign out'}
+            type="button"
+          >
+            <span className="nav-icon">
+              <NavIcon name="logout" />
+            </span>
+          </button>
+        </div>
       </div>
 
-      <main className="content">{children}</main>
+      <main className="content">
+        {logoutError ? (
+          <p className={`${styles.mobileLogoutError} error`} role="alert">
+            Sign out failed. Retry from the header.
+          </p>
+        ) : null}
+        {children}
+      </main>
 
       <nav className="mobile-nav" aria-label="Mobile admin navigation">
         {navItems.map((item) => {

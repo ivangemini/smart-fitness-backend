@@ -1,6 +1,11 @@
+import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 
 import { backendFetch } from '@/lib/backend';
+import {
+  ADMIN_ACCESS_COOKIE,
+  ADMIN_REFRESH_COOKIE,
+} from '@/lib/session-cookies';
 
 const deploymentIdentity = () => ({
   deploymentEnvironment:
@@ -9,7 +14,42 @@ const deploymentIdentity = () => ({
   deploymentRef: process.env.VERCEL_GIT_COMMIT_REF ?? null,
 });
 
+const jsonError = (error: string, status: number) =>
+  NextResponse.json(
+    { error },
+    { status, headers: { 'cache-control': 'no-store' } },
+  );
+
 export async function GET() {
+  const cookieStore = await cookies();
+  const accessToken = cookieStore.get(ADMIN_ACCESS_COOKIE)?.value;
+
+  if (!accessToken) {
+    return jsonError('AUTH_REQUIRED', 401);
+  }
+
+  const adminResponse = await backendFetch('/v1/admin/session', {
+    headers: { authorization: `Bearer ${accessToken}` },
+  }).catch(() => null);
+
+  if (!adminResponse) {
+    return jsonError('ADMIN_UPSTREAM_UNAVAILABLE', 502);
+  }
+
+  if (adminResponse.status === 401) {
+    return jsonError('AUTH_REQUIRED', 401);
+  }
+
+  if (adminResponse.status === 403) {
+    cookieStore.delete(ADMIN_ACCESS_COOKIE);
+    cookieStore.delete(ADMIN_REFRESH_COOKIE);
+    return jsonError('ADMIN_FORBIDDEN', 403);
+  }
+
+  if (!adminResponse.ok) {
+    return jsonError('ADMIN_UPSTREAM_UNAVAILABLE', 502);
+  }
+
   const checkedAt = new Date().toISOString();
   const startedAt = Date.now();
 

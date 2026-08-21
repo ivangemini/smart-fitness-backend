@@ -3,18 +3,17 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { CountDistribution } from '@/components/count-distribution';
 import type { AdminCountByKey, AdminLabsOperations } from '@/lib/admin-types';
 
 const number = new Intl.NumberFormat('en-US');
-
 const countFor = (items: AdminCountByKey[], key: string): number =>
   items.find((item) => item.key === key)?.count ?? 0;
-
-const labelFor = (key: string): string =>
-  key
-    .split('_')
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
+const durationLabel = (durationMs: number): string => {
+  if (durationMs <= 0) return '—';
+  if (durationMs < 1000) return `${Math.round(durationMs)} ms`;
+  return `${(durationMs / 1000).toFixed(1)} s`;
+};
 
 export default function LabsOperationsPage() {
   const router = useRouter();
@@ -25,7 +24,6 @@ export default function LabsOperationsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
-
     try {
       const response = await fetch('/api/admin/labs', { cache: 'no-store' });
       if (response.status === 401 || response.status === 403) {
@@ -48,23 +46,15 @@ export default function LabsOperationsPage() {
   const summary = useMemo(() => {
     if (!data) return null;
     return {
-      confirmed: countFor(data.documentStatusCounts, 'confirmed'),
       reviewRequired: countFor(data.documentStatusCounts, 'review_required'),
       failedDocuments: countFor(data.documentStatusCounts, 'failed'),
-      queuedJobs: countFor(data.processingJobStatusCounts, 'queued'),
-      runningJobs: countFor(data.processingJobStatusCounts, 'running'),
       failedJobs: countFor(data.processingJobStatusCounts, 'failed'),
+      failedInterpretations: countFor(
+        data.interpretation.statusCountsLast7Days,
+        'failed',
+      ),
     };
   }, [data]);
-
-  const maxDocumentCount = Math.max(
-    1,
-    ...(data?.documentStatusCounts.map((item) => item.count) ?? [1]),
-  );
-  const maxJobCount = Math.max(
-    1,
-    ...(data?.processingJobStatusCounts.map((item) => item.count) ?? [1]),
-  );
 
   return (
     <>
@@ -73,9 +63,9 @@ export default function LabsOperationsPage() {
           <p className="eyebrow">Private processing</p>
           <h1>Labs Operations</h1>
           <p className="muted">
-            Pipeline-level visibility for private Labs documents and processing
-            jobs. Patient values, marker results, filenames and stored files are
-            not returned to this workspace.
+            Pipeline-level document, extraction-review and interpretation
+            telemetry. Filenames, files, markers, values, reference intervals
+            and interpretation content remain excluded.
           </p>
         </div>
         <div className="page-header-actions">
@@ -111,62 +101,68 @@ export default function LabsOperationsPage() {
           >
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">All documents</span>
+                <span className="card-label">Documents</span>
                 <span className="card-icon">L</span>
               </div>
               <div className="card-value">
                 {number.format(data.totalDocuments)}
               </div>
-              <div className="card-detail">Private Labs document records</div>
+              <div className="card-detail">
+                {number.format(data.documentsLast7Days)} created in 7 days
+              </div>
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">New documents · 7d</span>
-                <span className="card-icon">7</span>
+                <span className="card-label">Draft rows</span>
+                <span className="card-icon">D</span>
               </div>
               <div className="card-value">
-                {number.format(data.documentsLast7Days)}
+                {number.format(data.drafts.total)}
               </div>
-              <div className="card-detail">Created in the last seven days</div>
+              <div className="card-detail">Reviewable extraction records</div>
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Review required</span>
-                <span
-                  className={
-                    summary.reviewRequired > 0
-                      ? 'status-badge status-badge-warning'
-                      : 'status-badge'
-                  }
-                >
-                  Review
-                </span>
+                <span className="card-label">Confirmed results</span>
+                <span className="card-icon">✓</span>
               </div>
               <div className="card-value">
-                {number.format(summary.reviewRequired)}
+                {number.format(data.confirmedResults)}
               </div>
-              <div className="card-detail">Documents awaiting user review</div>
+              <div className="card-detail">
+                Structured confirmed result rows
+              </div>
             </article>
             <article className="card">
               <div className="card-topline">
                 <span className="card-label">Pipeline exceptions</span>
                 <span
                   className={
-                    summary.failedDocuments + summary.failedJobs > 0
+                    summary.failedDocuments +
+                      summary.failedJobs +
+                      summary.failedInterpretations >
+                    0
                       ? 'status-badge status-badge-warning'
                       : 'status-badge status-badge-live'
                   }
                 >
-                  {summary.failedDocuments + summary.failedJobs > 0
+                  {summary.failedDocuments +
+                    summary.failedJobs +
+                    summary.failedInterpretations >
+                  0
                     ? 'Attention'
                     : 'Clear'}
                 </span>
               </div>
               <div className="card-value">
-                {number.format(summary.failedDocuments + summary.failedJobs)}
+                {number.format(
+                  summary.failedDocuments +
+                    summary.failedJobs +
+                    summary.failedInterpretations,
+                )}
               </div>
               <div className="card-detail">
-                {summary.failedDocuments} documents · {summary.failedJobs} jobs
+                Documents + jobs + interpretations
               </div>
             </article>
           </section>
@@ -179,85 +175,94 @@ export default function LabsOperationsPage() {
                   <h2>Lifecycle state</h2>
                 </div>
                 <span className="muted small">
-                  {summary.confirmed} confirmed
+                  {summary.reviewRequired} review required
                 </span>
               </div>
-              <div className="distribution-list">
-                {data.documentStatusCounts.length === 0 ? (
-                  <p className="muted small">No Labs documents yet.</p>
-                ) : (
-                  data.documentStatusCounts.map((item) => (
-                    <div className="distribution-row" key={item.key}>
-                      <div className="distribution-copy">
-                        <span>{labelFor(item.key)}</span>
-                        <strong>{number.format(item.count)}</strong>
-                      </div>
-                      <div className="distribution-track">
-                        <span
-                          style={{
-                            width: `${Math.max(4, (item.count / maxDocumentCount) * 100)}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
+              <CountDistribution items={data.documentStatusCounts} />
             </article>
-
+            <article className="panel distribution-panel">
+              <div className="panel-header">
+                <div>
+                  <p className="eyebrow">Extraction review</p>
+                  <h2>Draft review states</h2>
+                </div>
+              </div>
+              <CountDistribution items={data.drafts.reviewStateCounts} />
+            </article>
+          </section>
+          <section className="operations-split">
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
                   <p className="eyebrow">Worker queue</p>
-                  <h2>Processing jobs</h2>
+                  <h2>Processing status</h2>
+                </div>
+              </div>
+              <CountDistribution items={data.processingJobStatusCounts} />
+            </article>
+            <article className="panel distribution-panel">
+              <div className="panel-header">
+                <div>
+                  <p className="eyebrow">Worker mix</p>
+                  <h2>Processing job kinds</h2>
+                </div>
+              </div>
+              <CountDistribution items={data.processingJobKindCounts} />
+            </article>
+          </section>
+          <section className="operations-split">
+            <article className="panel distribution-panel">
+              <div className="panel-header">
+                <div>
+                  <p className="eyebrow">Interpretation runtime</p>
+                  <h2>Status · 7 days</h2>
                 </div>
                 <span className="muted small">
-                  {summary.queuedJobs} queued · {summary.runningJobs} running
+                  Avg success latency{' '}
+                  {durationLabel(data.interpretation.averageSucceededLatencyMs)}
                 </span>
               </div>
-              <div className="distribution-list">
-                {data.processingJobStatusCounts.length === 0 ? (
-                  <p className="muted small">No processing jobs recorded.</p>
-                ) : (
-                  data.processingJobStatusCounts.map((item) => (
-                    <div className="distribution-row" key={item.key}>
-                      <div className="distribution-copy">
-                        <span>{labelFor(item.key)}</span>
-                        <strong>{number.format(item.count)}</strong>
-                      </div>
-                      <div className="distribution-track">
-                        <span
-                          style={{
-                            width: `${Math.max(4, (item.count / maxJobCount) * 100)}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))
-                )}
+              <CountDistribution
+                items={data.interpretation.statusCountsLast7Days}
+              />
+            </article>
+            <article className="panel distribution-panel">
+              <div className="panel-header">
+                <div>
+                  <p className="eyebrow">Interpretation failures</p>
+                  <h2>Failure codes · 7 days</h2>
+                </div>
               </div>
+              <CountDistribution
+                items={data.interpretation.failureCodeCountsLast7Days}
+              />
             </article>
           </section>
 
           <section className="panel boundary-panel">
             <div>
               <p className="eyebrow">Sensitive-data boundary</p>
-              <h2>Pipeline state only</h2>
+              <h2>Pipeline metadata only</h2>
             </div>
             <p className="muted">
-              Labs Operations exposes aggregate document and worker states only.
-              It deliberately excludes filenames, object keys, raw uploads,
-              extracted drafts, marker names, values, reference intervals and
-              interpretations.
+              This workspace exposes aggregate lifecycle, review, queue and
+              interpretation runtime metadata only. It excludes document
+              identities, filenames, object keys, raw uploads, extracted values,
+              marker names, reference intervals, provider/model identifiers,
+              token counts and generated interpretation content.
             </p>
           </section>
-
           <p className="muted small operations-footnote">
-            Latest Labs document record:{' '}
+            Updated {new Date(data.generatedAt).toLocaleString()}. Latest
+            document:{' '}
             {data.latestDocumentAt
               ? new Date(data.latestDocumentAt).toLocaleString()
-              : 'none'}{' '}
-            · Updated {new Date(data.generatedAt).toLocaleString()}.
+              : 'none'}
+            . Latest interpretation run:{' '}
+            {data.interpretation.latestRunAt
+              ? new Date(data.interpretation.latestRunAt).toLocaleString()
+              : 'none'}
+            .
           </p>
         </>
       ) : null}

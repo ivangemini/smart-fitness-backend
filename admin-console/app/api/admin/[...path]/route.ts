@@ -15,6 +15,14 @@ const tokenResponseSchema = z.object({
   refreshToken: z.string().min(1),
 });
 
+type RefreshAttempt =
+  | {
+      status: 'success';
+      tokens: z.infer<typeof tokenResponseSchema>;
+    }
+  | { status: 'unauthorized' }
+  | { status: 'unavailable' };
+
 const safeAdminPath = (segments: string[]): string | null => {
   if (
     segments.length === 0 ||
@@ -37,6 +45,39 @@ const copyResponse = async (response: Response) => {
   });
 };
 
+const fetchAdmin = (target: string, accessToken: string) =>
+  backendFetch(target, {
+    headers: { authorization: `Bearer ${accessToken}` },
+  }).catch(() => null);
+
+const refreshAdminSession = async (
+  refreshToken: string,
+): Promise<RefreshAttempt> => {
+  const refreshResponse = await backendFetch('/v1/auth/refresh', {
+    method: 'POST',
+    body: JSON.stringify({ refreshToken }),
+  }).catch(() => null);
+
+  if (!refreshResponse) {
+    return { status: 'unavailable' };
+  }
+
+  if (refreshResponse.status === 401 || refreshResponse.status === 403) {
+    return { status: 'unauthorized' };
+  }
+
+  if (!refreshResponse.ok) {
+    return { status: 'unavailable' };
+  }
+
+  const refreshed = tokenResponseSchema.safeParse(
+    await refreshResponse.json().catch(() => null),
+  );
+  return refreshed.success
+    ? { status: 'success', tokens: refreshed.data }
+    : { status: 'unavailable' };
+};
+
 export async function GET(
   request: Request,
   context: { params: Promise<{ path: string[] }> },
@@ -54,45 +95,64 @@ export async function GET(
   const accessToken = cookieStore.get(ADMIN_ACCESS_COOKIE)?.value;
   const refreshToken = cookieStore.get(ADMIN_REFRESH_COOKIE)?.value;
 
-  if (!accessToken || !refreshToken) {
-    return NextResponse.json({ error: 'AUTH_REQUIRED' }, { status: 401 });
+  let response = accessToken ? await fetchAdmin(target, accessToken) : null;
+
+  if (accessToken && !response) {
+    return NextResponse.json(
+      { error: 'ADMIN_UPSTREAM_UNAVAILABLE' },
+      { status: 502 },
+    );
   }
 
-  let response = await backendFetch(target, {
-    headers: { authorization: `Bearer ${accessToken}` },
-  });
-
-  if (response.status === 401) {
-    const refreshResponse = await backendFetch('/v1/auth/refresh', {
-      method: 'POST',
-      body: JSON.stringify({ refreshToken }),
-    });
-    const refreshed = refreshResponse.ok
-      ? tokenResponseSchema.safeParse(await refreshResponse.json())
-      : null;
-
-    if (!refreshed?.success) {
+  if (!accessToken || response?.status === 401) {
+    if (!refreshToken) {
       cookieStore.delete(ADMIN_ACCESS_COOKIE);
       cookieStore.delete(ADMIN_REFRESH_COOKIE);
       return NextResponse.json({ error: 'AUTH_REQUIRED' }, { status: 401 });
     }
 
+    const refreshAttempt = await refreshAdminSession(refreshToken);
+    if (refreshAttempt.status === 'unauthorized') {
+      cookieStore.delete(ADMIN_ACCESS_COOKIE);
+      cookieStore.delete(ADMIN_REFRESH_COOKIE);
+      return NextResponse.json({ error: 'AUTH_REQUIRED' }, { status: 401 });
+    }
+
+    if (refreshAttempt.status === 'unavailable') {
+      return NextResponse.json(
+        { error: 'AUTH_UPSTREAM_UNAVAILABLE' },
+        { status: 502 },
+      );
+    }
+
     cookieStore.set(
       ADMIN_ACCESS_COOKIE,
-      refreshed.data.accessToken,
+      refreshAttempt.tokens.accessToken,
       accessCookieOptions(),
     );
     cookieStore.set(
       ADMIN_REFRESH_COOKIE,
-      refreshed.data.refreshToken,
+      refreshAttempt.tokens.refreshToken,
       refreshCookieOptions(),
     );
-    response = await backendFetch(target, {
-      headers: { authorization: `Bearer ${refreshed.data.accessToken}` },
-    });
+
+    response = await fetchAdmin(target, refreshAttempt.tokens.accessToken);
+    if (!response) {
+      return NextResponse.json(
+        { error: 'ADMIN_UPSTREAM_UNAVAILABLE' },
+        { status: 502 },
+      );
+    }
   }
 
-  if (response.status === 403) {
+  if (!response) {
+    return NextResponse.json(
+      { error: 'ADMIN_UPSTREAM_UNAVAILABLE' },
+      { status: 502 },
+    );
+  }
+
+  if (response.status === 401 || response.status === 403) {
     cookieStore.delete(ADMIN_ACCESS_COOKIE);
     cookieStore.delete(ADMIN_REFRESH_COOKIE);
   }

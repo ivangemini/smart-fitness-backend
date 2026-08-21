@@ -1,0 +1,42 @@
+.mobileHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mobileLogoutButton {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.038);
+  color: #91a4b5;
+}
+
+.mobileLogoutButton:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #eaf3fb;
+}
+
+.mobileLogoutButton:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.mobileLogoutButton :global(.nav-icon) {
+  width: 18px;
+  height: 18px;
+}
+
+.mobileLogoutError {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .mobileLogoutError {
+    display: block;
+    margin: 0 0 12px;
+  }
+}

@@ -5,7 +5,11 @@ import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
 import { requireAdmin } from '../../plugins/admin.js';
 import { AdminService } from '../../services/admin/index.js';
-import { adminUserParamsSchema, adminUsersQuerySchema } from './schemas.js';
+import {
+  adminContentQuerySchema,
+  adminUserParamsSchema,
+  adminUsersQuerySchema,
+} from './schemas.js';
 
 type RequestServerContext = {
   config: Partial<AppConfig>;
@@ -50,10 +54,10 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
   );
 
   app.get('/v1/admin/users', { preHandler: requireAdmin }, async (request) => {
-    const { limit, offset, query, sort } = adminUsersQuerySchema.parse(
-      request.query,
-    );
+    const { activity, limit, offset, query, sort } =
+      adminUsersQuerySchema.parse(request.query);
     return new AdminService(getServerContext(request.server).db).listUsers({
+      activity,
       limit,
       offset,
       sort,
@@ -80,8 +84,31 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
     new AdminService(getServerContext(request.server).db).getLabsOperations(),
   );
 
-  app.get('/v1/admin/content', { preHandler: requireAdmin }, async (request) =>
-    new AdminService(getServerContext(request.server).db).getContentUsage(),
+  app.get(
+    '/v1/admin/content',
+    { preHandler: requireAdmin },
+    async (request) => {
+      const {
+        catalogKind,
+        catalogLimit,
+        catalogOffset,
+        catalogQuery,
+        catalogSort,
+      } = adminContentQuerySchema.parse(request.query);
+      return new AdminService(
+        getServerContext(request.server).db,
+      ).getContentUsage({
+        catalogKind,
+        catalogLimit,
+        catalogOffset,
+        catalogSort,
+        ...(catalogQuery === undefined ? {} : { catalogQuery }),
+      });
+    },
+  );
+
+  app.get('/v1/admin/product', { preHandler: requireAdmin }, async (request) =>
+    new AdminService(getServerContext(request.server).db).getProductAnalytics(),
   );
 
   app.get(

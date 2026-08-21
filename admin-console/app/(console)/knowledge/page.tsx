@@ -17,7 +17,6 @@ export default function KnowledgeOperationsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
-
     try {
       const response = await fetch('/api/admin/knowledge', {
         cache: 'no-store',
@@ -46,9 +45,9 @@ export default function KnowledgeOperationsPage() {
           <p className="eyebrow">Canonical education</p>
           <h1>Knowledge Operations</h1>
           <p className="muted">
-            Publication, evidence and quiz-bank health for shared canonical
-            Knowledge. Editorial text, source URLs and answer keys remain behind
-            the aggregate boundary.
+            Publication, evidence, quiz-bank and aggregate learning-state
+            health. Article text, source URLs, answer keys and per-user learning
+            evidence stay outside this workspace.
           </p>
         </div>
         <div className="page-header-actions">
@@ -91,13 +90,11 @@ export default function KnowledgeOperationsPage() {
                   </div>
                 </div>
                 <p className="hero-caption">
-                  Immutable localized article versions currently marked as
-                  published. Approval and publication remain backend editorial
-                  authority, not an admin-console write action.
+                  Immutable localized versions currently published. Approval and
+                  publication remain backend editorial authority.
                 </p>
               </div>
             </article>
-
             <article className="panel quick-panel">
               <div className="panel-header">
                 <div>
@@ -125,7 +122,7 @@ export default function KnowledgeOperationsPage() {
               >
                 {data.versions.tier3PublishedWithoutHumanReview === 0
                   ? 'No publication-gate violation is visible in the current aggregate.'
-                  : 'Attention required: the canonical Tier-3 publication invariant is violated.'}
+                  : 'Attention required: the Tier-3 publication invariant is violated.'}
               </p>
             </article>
           </section>
@@ -144,7 +141,6 @@ export default function KnowledgeOperationsPage() {
               </div>
               <div className="card-detail">Stable educational concepts</div>
             </article>
-
             <article className="card">
               <div className="card-topline">
                 <span className="card-label">Articles</span>
@@ -157,7 +153,6 @@ export default function KnowledgeOperationsPage() {
                 {number.format(data.versions.total)} localized versions
               </div>
             </article>
-
             <article className="card">
               <div className="card-topline">
                 <span className="card-label">Evidence sources</span>
@@ -170,7 +165,6 @@ export default function KnowledgeOperationsPage() {
                 {number.format(data.sources.allowlisted)} allowlisted
               </div>
             </article>
-
             <article className="card">
               <div className="card-topline">
                 <span className="card-label">Quiz items</span>
@@ -183,6 +177,69 @@ export default function KnowledgeOperationsPage() {
                 {number.format(data.claims.total)} linked claim records
               </div>
             </article>
+          </section>
+
+          <section className="metric-section">
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">Learning telemetry</p>
+                <h2>Account learning-state adoption</h2>
+              </div>
+              <span className="muted small">
+                Aggregate exact-version evidence only
+              </span>
+            </div>
+            <div className="grid" aria-label="Learning-state summary">
+              <article className="card">
+                <div className="card-topline">
+                  <span className="card-label">Learning states</span>
+                  <span className="card-icon">LS</span>
+                </div>
+                <div className="card-value">
+                  {number.format(data.learning.totalStates)}
+                </div>
+                <div className="card-detail">
+                  Exact article-version state records
+                </div>
+              </article>
+              <article className="card">
+                <div className="card-topline">
+                  <span className="card-label">Unique learners</span>
+                  <span className="card-icon">U</span>
+                </div>
+                <div className="card-value">
+                  {number.format(data.learning.uniqueLearners)}
+                </div>
+                <div className="card-detail">
+                  Distinct accounts with learning state
+                </div>
+              </article>
+              <article className="card">
+                <div className="card-topline">
+                  <span className="card-label">Reads · 7d</span>
+                  <span className="card-icon">7</span>
+                </div>
+                <div className="card-value">
+                  {number.format(data.learning.readsLast7Days)}
+                </div>
+                <div className="card-detail">
+                  Read evidence recorded in seven days
+                </div>
+              </article>
+              <article className="card">
+                <div className="card-topline">
+                  <span className="card-label">Understood · 7d</span>
+                  <span className="card-icon">✓</span>
+                </div>
+                <div className="card-value">
+                  {number.format(data.learning.understoodLast7Days)}
+                </div>
+                <div className="card-detail">
+                  {number.format(data.learning.understoodTotal)} understood
+                  states total
+                </div>
+              </article>
+            </div>
           </section>
 
           <section className="operations-split">
@@ -199,7 +256,6 @@ export default function KnowledgeOperationsPage() {
               </div>
               <CountDistribution items={data.versions.reviewStateCounts} />
             </article>
-
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
@@ -210,7 +266,6 @@ export default function KnowledgeOperationsPage() {
               <CountDistribution items={data.articles.riskTierCounts} />
             </article>
           </section>
-
           <section className="operations-split">
             <article className="panel distribution-panel">
               <div className="panel-header">
@@ -221,7 +276,6 @@ export default function KnowledgeOperationsPage() {
               </div>
               <CountDistribution items={data.claims.evidenceStrengthCounts} />
             </article>
-
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
@@ -232,7 +286,6 @@ export default function KnowledgeOperationsPage() {
               <CountDistribution items={data.quizItems.questionTypeCounts} />
             </article>
           </section>
-
           <section className="operations-split">
             <article className="panel distribution-panel">
               <div className="panel-header">
@@ -243,7 +296,6 @@ export default function KnowledgeOperationsPage() {
               </div>
               <CountDistribution items={data.versions.localeCounts} />
             </article>
-
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
@@ -256,21 +308,21 @@ export default function KnowledgeOperationsPage() {
           </section>
 
           <article className="panel boundary-panel">
-            <div className="panel-header">
-              <div>
-                <p className="eyebrow">Privacy & authority</p>
-                <h2>Read-only canonical telemetry</h2>
-              </div>
+            <div>
+              <p className="eyebrow">Privacy & authority</p>
+              <h2>Read-only canonical and learning telemetry</h2>
             </div>
             <div className="editorial-boundary-copy">
               <p>
-                This surface exposes counts, states and integrity signals only.
-                It does not expose article bodies, claim text, source URLs,
-                provider metadata, quiz options, correct answers or feedback.
+                Counts, states and integrity signals only. No article bodies,
+                claim text, source URLs, provider metadata, quiz options,
+                correct answers, feedback, account identities or quiz-item
+                evidence are returned.
               </p>
               <p>
-                Publication, approval and evidence changes require a separately
-                reviewed editorial authorization and durable audit contract.
+                Publication and evidence changes remain separate editorial
+                authority; learning-state mutation remains authenticated account
+                authority.
               </p>
             </div>
           </article>
@@ -278,7 +330,10 @@ export default function KnowledgeOperationsPage() {
           <p className="muted small operations-footnote">
             Updated {new Date(data.generatedAt).toLocaleString()}.
             {data.versions.latestCreatedAt
-              ? ` Latest version record ${new Date(data.versions.latestCreatedAt).toLocaleString()}.`
+              ? ` Latest canonical version ${new Date(data.versions.latestCreatedAt).toLocaleString()}.`
+              : ''}
+            {data.learning.latestActivityAt
+              ? ` Latest learning activity ${new Date(data.learning.latestActivityAt).toLocaleString()}.`
               : ''}
           </p>
         </>
