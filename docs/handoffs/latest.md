@@ -12,7 +12,8 @@ The canonical detailed backend baseline is [`../project-context.md`](../project-
 - current #305 base / backend `main`: `d705457ae36147bb65f110266da2dbceb880cc98`;
 - routine CI: `[self-hosted, linux, x64, hermes-backend-ci]`;
 - consolidated admin PR #305 is **source-ready / ready-for-review**;
-- validated source head: `30ae283657b91bd5068303ef1d504c16a036ff62`;
+- last source-bearing validation checkpoint: `30ae283657b91bd5068303ef1d504c16a036ff62`;
+- current #305 head / docs closure: `d636d948bd75db8f399227d7ea6e2b51596f2571`;
 - Phase 18 A-H reviewed scope remains closed; there is no approved P18-I.
 
 Phase 18 backend closure includes #285, #290, #294, #296, #306, #307, #308 and #309. The production recommendation mapping registry remains intentionally empty because no reviewed canonical `findingCode → articleId` mappings exist. This is an editorial activation gate, not missing runtime work.
@@ -29,24 +30,25 @@ The console remains read-only and preserves the browser → Next.js BFF → back
 
 Security/dependency/CI hardening includes deterministic lockfile-based installs, production/full dependency audits, bounded BFF refresh behavior, canonical Prettier enforcement and removal of the oversized `setup-node` npm-cache restoration that repeatedly stalled the self-hosted Hermes runner. Required validation commands were not weakened.
 
-## Validation checkpoint
+## Final validation checkpoint
 
-Authoritative source validation at `30ae283657b91bd5068303ef1d504c16a036ff62`:
+Authoritative exact-head validation at `d636d948bd75db8f399227d7ea6e2b51596f2571`:
 
-- Backend CI #2277 — **success**;
-- Backend PostgreSQL CI #708 — **success**, including the full social API and sync correctness integration suites;
-- Account Deletion Receipt CI #622 — **success**;
+- Backend CI #2278 — **success**;
+- Backend PostgreSQL CI #709 — **success**, including migrations, auth/session, push, Social API and sync correctness coverage;
+- Account Deletion Receipt CI #623 — **success**;
+- exact-head Vercel preview — **success**;
 - PR mergeability — **true**;
 - unresolved review threads — **none**;
 - PR state — **ready-for-review**, not merged.
 
-The exact-head Vercel Git status is blocked by the account/platform build-rate-limit rather than a build error. READY deployment `dpl_DVYURhAaZePMjpzW1BPW4mLxyoay` at `cb7881db00ea0e3fe0aa0dd57a757bc30f6cb6b6` validates the same `admin-console/` tree: the commit comparison from that READY commit to validated source head `30ae283657b91bd5068303ef1d504c16a036ff62` contains no `admin-console/` changes.
+The preceding source-bearing head `30ae283657b91bd5068303ef1d504c16a036ff62` also passed the complete source suite. The current head adds the source-ready documentation closure and independently passed the same required exact-head gates.
 
-Historical failures from obsolete synthetic merges and pre-format heads are not current defects.
+The earlier Vercel build-rate-limit signal and historical formatter/type failures are obsolete evidence, not current blockers.
 
 ## Production boundary
 
-Do **not** merge #305 without separate explicit production authorization. Landing the branch on backend `main` triggers the configured Peptonio Admin Vercel production deployment. Source validation, READY preview evidence and ready-for-review state do not authorize that activation.
+Do **not** merge #305 without separate explicit production authorization. Landing the branch on backend `main` triggers the configured Peptonio Admin Vercel production deployment. Source validation, green preview evidence and ready-for-review state do not authorize that activation.
 
 Also do not perform without separate authorization:
 
@@ -70,10 +72,11 @@ Also do not perform without separate authorization:
 ## Immediate continuation
 
 1. Leave #305 source-ready and unmerged pending explicit production authorization.
-2. If authorization is later given, first re-check current head/base, required checks, review blockers and Vercel/production state immediately before merge.
-3. Do not churn #305 merely to retry preview builds while the Vercel build-rate-limit is active; the current admin frontend tree already has READY evidence.
-4. Continue independent Phase 14 provider/native/device evidence when its external prerequisites are available.
-5. Do not reopen closed Phase 18 slices without a demonstrated defect or new reviewed requirement.
+2. Preserve #2278/#709/#623 plus exact-head Vercel success as the final #305 acceptance set; do not churn the branch merely to regenerate green evidence.
+3. If authorization is later given, first re-check current head/base, required checks, review blockers and production state immediately before merge.
+4. Continue independent bounded admin hardening only for reproduced defects without broadening write authority.
+5. Continue Phase 14 provider/native/device evidence when its external prerequisites are available.
+6. Do not reopen closed Phase 18 slices without a demonstrated defect or new reviewed requirement.
 
 Reference surfaces:
 
