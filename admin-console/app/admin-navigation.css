@@ -1,3 +1,14 @@
+.sidebar-main {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+}
+
+.sidebar-footer {
+  flex: 0 0 auto;
+}
+
 @media (max-width: 860px) {
   .mobile-nav {
     display: flex;
