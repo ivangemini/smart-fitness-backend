@@ -1,26 +1,16 @@
-import {
-  COMBINED_COACH_PROPOSAL_POLICY_VERSION,
-} from './workers/combined-coach-proposal.worker.js';
-import {
-  COMBINED_COACH_REVIEW_POLICY_VERSION,
-} from './workers/combined-coach-review.worker.js';
+import { COMBINED_COACH_PROPOSAL_POLICY_VERSION } from './workers/combined-coach-proposal.worker.js';
+import { COMBINED_COACH_REVIEW_POLICY_VERSION } from './workers/combined-coach-review.worker.js';
 
 export const COACH_KNOWLEDGE_FINDING_SCHEMA_VERSION =
   'coach-knowledge-finding-v1' as const;
 export const COACH_KNOWLEDGE_FINDING_POLICY_VERSION = 1 as const;
 
 export type CoachKnowledgeFindingDomain =
-  | 'strength'
-  | 'nutrition'
-  | 'safety_recovery';
+  'strength' | 'nutrition' | 'safety_recovery';
 export type CoachKnowledgeFindingSeverity =
-  | 'input_required'
-  | 'warning'
-  | 'modify'
-  | 'hard_block';
+  'input_required' | 'warning' | 'modify' | 'hard_block';
 export type CoachKnowledgeFindingRequestType =
-  | 'combined_review'
-  | 'combined_proposal_review';
+  'combined_review' | 'combined_proposal_review';
 
 const SOURCE_POLICY_BY_REQUEST_TYPE = {
   combined_review: COMBINED_COACH_REVIEW_POLICY_VERSION,
