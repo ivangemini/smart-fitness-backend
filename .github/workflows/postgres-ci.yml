@@ -50,22 +50,8 @@ jobs:
       (github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'Merge pull request #'))
     runs-on: [self-hosted, linux, x64, hermes-backend-ci]
     timeout-minutes: 30
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_DB: smart_fitness_ci
-          POSTGRES_USER: smart_fitness
-          POSTGRES_PASSWORD: smart_fitness_ci_password
-        ports:
-          - 55432:5432
-        options: >-
-          --health-cmd "pg_isready -U smart_fitness -d smart_fitness_ci"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     env:
-      DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55432/smart_fitness_ci
+      POSTGRES_CONTAINER_NAME: smart-fitness-ci-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -75,6 +61,36 @@ jobs:
         with:
           node-version: 22
           cache: npm
+
+      - name: Start isolated PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker rm -f "$POSTGRES_CONTAINER_NAME" >/dev/null 2>&1 || true
+          docker run -d \
+            --name "$POSTGRES_CONTAINER_NAME" \
+            --label smart-fitness-ci=true \
+            -e POSTGRES_DB=smart_fitness_ci \
+            -e POSTGRES_USER=smart_fitness \
+            -e POSTGRES_PASSWORD=smart_fitness_ci_password \
+            -p 127.0.0.1::5432 \
+            postgres:16-alpine >/dev/null
+
+          for attempt in $(seq 1 30); do
+            if docker exec "$POSTGRES_CONTAINER_NAME" pg_isready \
+              -U smart_fitness -d smart_fitness_ci >/dev/null 2>&1; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              docker logs "$POSTGRES_CONTAINER_NAME" || true
+              exit 1
+            fi
+            sleep 2
+          done
+
+          HOST_PORT="$(docker port "$POSTGRES_CONTAINER_NAME" 5432/tcp | awk -F: 'END {print $NF}')"
+          test -n "$HOST_PORT"
+          echo "DATABASE_URL=postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:${HOST_PORT}/smart_fitness_ci" >> "$GITHUB_ENV"
 
       - name: Install dependencies
         run: npm ci
@@ -204,3 +220,13 @@ jobs:
           tests/sync-idempotency-postgres.test.ts
           tests/sync-transaction-rollback-postgres.test.ts
           --maxWorkers=1 --no-file-parallelism
+
+      - name: Stop isolated PostgreSQL
+        if: always()
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set +e
+          timeout 60s docker stop -t 30 "$POSTGRES_CONTAINER_NAME" >/dev/null 2>&1
+          timeout 30s docker rm -f "$POSTGRES_CONTAINER_NAME" >/dev/null 2>&1
+          exit 0
