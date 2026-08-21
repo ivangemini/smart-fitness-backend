@@ -2,6 +2,11 @@ peptonio.com, www.peptonio.com {
   redir https://{$APP_DOMAIN}{uri} permanent
 }
 
+admin.peptonio.com {
+  encode zstd gzip
+  reverse_proxy admin-console:3000
+}
+
 {$APP_DOMAIN} {
   encode zstd gzip
   reverse_proxy backend:3000
