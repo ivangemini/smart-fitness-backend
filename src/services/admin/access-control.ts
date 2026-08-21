@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 
 import type { Database } from '../../db/client.js';
 import {
@@ -223,12 +223,7 @@ export const isUserSuspended = async (
   const [control] = await db
     .select({ suspendedAt: adminAccountControls.suspendedAt })
     .from(adminAccountControls)
-    .where(
-      and(
-        eq(adminAccountControls.userId, userId),
-        // Keep the comparison in SQL via the nullable projection above.
-      ),
-    )
+    .where(eq(adminAccountControls.userId, userId))
     .limit(1);
   return control?.suspendedAt !== null && control?.suspendedAt !== undefined;
 };
