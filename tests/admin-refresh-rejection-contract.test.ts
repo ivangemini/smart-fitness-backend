@@ -25,9 +25,7 @@ describe('admin refresh rejection contract', () => {
 
     expect(rejectedResponseIndex).toBeGreaterThan(-1);
     const rejectionBlock = source.slice(rejectedResponseIndex);
-    expect(rejectionBlock).toContain(
-      'cookieStore.delete(ADMIN_ACCESS_COOKIE)',
-    );
+    expect(rejectionBlock).toContain('cookieStore.delete(ADMIN_ACCESS_COOKIE)');
     expect(rejectionBlock).toContain(
       'cookieStore.delete(ADMIN_REFRESH_COOKIE)',
     );
