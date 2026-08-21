@@ -21,7 +21,10 @@ concurrency:
 
 jobs:
   format-admin-integration:
-    if: github.event_name == 'pull_request' && github.event.pull_request.number == 310
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.base_ref == 'codex/admin-v5-v12-integration-2026-08-20' &&
+      github.head_ref == 'codex/admin-prettier-export-v2-2026-08-21'
     runs-on: [self-hosted, linux, x64, hermes-backend-ci]
     timeout-minutes: 10
     steps:
@@ -73,7 +76,7 @@ jobs:
   validate:
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
-      (github.event_name != 'pull_request' || github.event.pull_request.number != 310) &&
+      (github.event_name != 'pull_request' || github.head_ref != 'codex/admin-prettier-export-v2-2026-08-21') &&
       (github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'Merge pull request #'))
     runs-on: [self-hosted, linux, x64, hermes-backend-ci]
     timeout-minutes: 20
