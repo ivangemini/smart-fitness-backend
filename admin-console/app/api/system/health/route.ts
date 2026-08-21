@@ -36,13 +36,14 @@ export async function GET() {
     return jsonError('ADMIN_UPSTREAM_UNAVAILABLE', 502);
   }
 
-  if (adminResponse.status === 401 || adminResponse.status === 403) {
+  if (adminResponse.status === 401) {
+    return jsonError('AUTH_REQUIRED', 401);
+  }
+
+  if (adminResponse.status === 403) {
     cookieStore.delete(ADMIN_ACCESS_COOKIE);
     cookieStore.delete(ADMIN_REFRESH_COOKIE);
-    return jsonError(
-      adminResponse.status === 403 ? 'ADMIN_FORBIDDEN' : 'AUTH_REQUIRED',
-      adminResponse.status,
-    );
+    return jsonError('ADMIN_FORBIDDEN', 403);
   }
 
   if (!adminResponse.ok) {
