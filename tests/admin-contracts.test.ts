@@ -248,6 +248,8 @@ describe('admin console contracts', () => {
         /@media \(max-width: 860px\)[\s\S]*?\.sidebar\s*{\s*display:\s*none;/u,
       );
       expect(shellStyleSource).toContain('.mobileLogoutButton');
+      expect(shellStyleSource).toContain('width: 44px');
+      expect(shellStyleSource).toContain('height: 44px');
       expect(shellStyleSource).toMatch(
         /@media \(max-width: 860px\)[\s\S]*?\.mobileLogoutError\s*{\s*display:\s*block;/u,
       );
