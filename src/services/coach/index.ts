@@ -5,7 +5,13 @@ export {
   type CoachQuestionService,
 } from './coach-question-service.js';
 export {
-  createCoachRunTrustService,
+  createCoachRunLearnService,
+  createCoachRunLearnService as createCoachRunTrustService,
+  REVIEWED_COACH_KNOWLEDGE_RECOMMENDATION_RULES,
+  type CoachRunLearnEnvelope,
+  type CoachRunLearnService,
+} from './coach-run-learn-service.js';
+export {
   type CoachRunTrustEnvelope,
   type CoachRunTrustService,
   type CoachRunTrustState,
