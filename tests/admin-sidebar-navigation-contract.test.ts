@@ -8,8 +8,16 @@ const readUtf8 = (path: string) => readFile(path, 'utf8');
 
 describe('admin sidebar navigation contract', () => {
   it('keeps desktop navigation scrollable while the footer stays reachable', async () => {
-    const [layoutSource, navigationSource] = await Promise.all([
+    const [layoutSource, shellSource, navigationSource] = await Promise.all([
       readUtf8(resolve(repositoryRoot, 'admin-console', 'app', 'layout.tsx')),
+      readUtf8(
+        resolve(
+          repositoryRoot,
+          'admin-console',
+          'components',
+          'admin-shell.tsx',
+        ),
+      ),
       readUtf8(
         resolve(
           repositoryRoot,
@@ -27,6 +35,9 @@ describe('admin sidebar navigation contract', () => {
 
     expect(globalsIndex).toBeGreaterThan(-1);
     expect(navigationIndex).toBeGreaterThan(globalsIndex);
+    expect(shellSource).toMatch(
+      /className="sidebar-main"[\s\S]*?aria-label="Admin navigation"[\s\S]*?<\/nav>\s*<\/div>\s*<div className="sidebar-footer">/u,
+    );
     expect(navigationSource).toContain('.sidebar-main {');
     expect(navigationSource).toContain('flex: 1 1 auto;');
     expect(navigationSource).toContain('overflow: hidden;');
