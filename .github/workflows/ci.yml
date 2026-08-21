@@ -13,70 +13,16 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: backend-ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  format-admin-integration:
-    if: >-
-      github.event_name == 'pull_request' &&
-      github.base_ref == 'codex/admin-v5-v12-integration-2026-08-20' &&
-      github.head_ref == 'codex/admin-prettier-export-v2-2026-08-21'
-    runs-on: [self-hosted, linux, x64, hermes-backend-ci]
-    timeout-minutes: 10
-    steps:
-      - name: Checkout admin integration branch
-        uses: actions/checkout@v7
-        with:
-          ref: codex/admin-v5-v12-integration-2026-08-20
-          fetch-depth: 0
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Apply exact Prettier output
-        run: |
-          npx prettier --write \
-            'admin-console/app/(console)/ai/page.tsx' \
-            'admin-console/app/(console)/catalog/page.tsx' \
-            'admin-console/app/(console)/knowledge/page.tsx' \
-            'admin-console/app/(console)/labs/page.tsx' \
-            'admin-console/app/(console)/operations/page.tsx' \
-            'admin-console/app/(console)/product/page.tsx' \
-            'admin-console/app/(console)/reliability/page.tsx' \
-            'admin-console/app/(console)/users/[userId]/page.tsx' \
-            'admin-console/app/(console)/users/page.tsx' \
-            'admin-console/lib/admin-types.ts' \
-            'src/repositories/admin-catalog.ts' \
-            'src/repositories/admin-operations.ts' \
-            'src/routes/admin/index.ts' \
-            'tests/admin-contracts.test.ts' \
-            'tests/admin-product-analytics-contract.test.ts'
-          changed="$(git diff --name-only)"
-          test -n "$changed"
-          printf '%s\n' "$changed"
-
-      - name: Commit exact formatter output
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git diff --name-only -z | xargs -0 git add --
-          git commit -m "style(admin): apply exact Prettier output"
-          git push origin HEAD:codex/admin-v5-v12-integration-2026-08-20
-
   validate:
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
-      (github.event_name != 'pull_request' || github.head_ref != 'codex/admin-prettier-export-v2-2026-08-21') &&
       (github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'Merge pull request #'))
     runs-on: [self-hosted, linux, x64, hermes-backend-ci]
     timeout-minutes: 20
