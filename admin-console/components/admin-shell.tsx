@@ -276,13 +276,35 @@ export function AdminShell({
           <span className="brand-mark brand-mark-small">P</span>
           <span>Peptonio Admin</span>
         </Link>
-        <span className="mobile-environment">
-          <span className="status-dot status-dot-live" />
-          {environment === 'Production' ? 'Prod' : environment}
-        </span>
+        <div className="mobile-header-actions">
+          <span className="mobile-environment">
+            <span className="status-dot status-dot-live" />
+            {environment === 'Production' ? 'Prod' : environment}
+          </span>
+          <button
+            aria-busy={logoutPending ? 'true' : undefined}
+            aria-label={logoutError ? 'Retry sign out' : 'Sign out'}
+            className="mobile-logout-button"
+            disabled={logoutPending}
+            onClick={logout}
+            title={logoutError ? 'Retry sign out' : 'Sign out'}
+            type="button"
+          >
+            <span className="nav-icon">
+              <NavIcon name="logout" />
+            </span>
+          </button>
+        </div>
       </div>
 
-      <main className="content">{children}</main>
+      <main className="content">
+        {logoutError ? (
+          <p className="mobile-logout-error error" role="alert">
+            Sign out failed. Retry from the header.
+          </p>
+        ) : null}
+        {children}
+      </main>
 
       <nav className="mobile-nav" aria-label="Mobile admin navigation">
         {navItems.map((item) => {
