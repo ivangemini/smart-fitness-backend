@@ -31,11 +31,7 @@ export type CoachRunLearnEnvelope = CoachRunTrustEnvelope & {
 };
 
 export type CoachRunLearnService = {
-  getRun(input: {
-    userId: string;
-    runId: string;
-    locale: 'en' | 'ru';
-  }): Promise<CoachRunLearnEnvelope>;
+  getRun(userId: string, runId: string): Promise<CoachRunLearnEnvelope>;
 };
 
 type RecommendationSelector = Pick<KnowledgeRecommendationService, 'select'>;
@@ -79,7 +75,7 @@ export const createCoachRunLearnService = (
   const now = options.now ?? (() => new Date());
 
   return {
-    getRun: async ({ userId, runId, locale }) => {
+    getRun: async (userId, runId) => {
       const run = await trustService.getRun(userId, runId);
 
       try {
@@ -89,7 +85,7 @@ export const createCoachRunLearnService = (
         const learning = await learningService.list({ userId, limit: 500 });
         const learn = await recommendationService.select({
           schemaVersion: KNOWLEDGE_RECOMMENDATION_SCHEMA_VERSION,
-          locale,
+          locale: 'en',
           now: now().toISOString(),
           findings,
           rules,
