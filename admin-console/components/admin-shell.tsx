@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 
+import styles from './admin-shell.module.css';
+
 const navItems = [
   { href: '/dashboard', label: 'Overview', icon: 'overview' },
   { href: '/operations', label: 'Operations', icon: 'operations' },
@@ -276,7 +278,7 @@ export function AdminShell({
           <span className="brand-mark brand-mark-small">P</span>
           <span>Peptonio Admin</span>
         </Link>
-        <div className="mobile-header-actions">
+        <div className={styles.mobileHeaderActions}>
           <span className="mobile-environment">
             <span className="status-dot status-dot-live" />
             {environment === 'Production' ? 'Prod' : environment}
@@ -284,7 +286,7 @@ export function AdminShell({
           <button
             aria-busy={logoutPending ? 'true' : undefined}
             aria-label={logoutError ? 'Retry sign out' : 'Sign out'}
-            className="mobile-logout-button"
+            className={styles.mobileLogoutButton}
             disabled={logoutPending}
             onClick={logout}
             title={logoutError ? 'Retry sign out' : 'Sign out'}
@@ -299,7 +301,7 @@ export function AdminShell({
 
       <main className="content">
         {logoutError ? (
-          <p className="mobile-logout-error error" role="alert">
+          <p className={`${styles.mobileLogoutError} error`} role="alert">
             Sign out failed. Retry from the header.
           </p>
         ) : null}
