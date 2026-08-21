@@ -194,12 +194,7 @@ describe('admin console contracts', () => {
 
   it('keeps sign-out fail-closed', async () => {
     const shellSource = await readUtf8(
-      resolve(
-        repositoryRoot,
-        'admin-console',
-        'components',
-        'admin-shell.tsx',
-      ),
+      resolve(repositoryRoot, 'admin-console', 'components', 'admin-shell.tsx'),
     );
     const failureIndex = shellSource.indexOf('if (!response?.ok)');
     const redirectIndex = shellSource.indexOf("router.replace('/login')");
@@ -229,12 +224,7 @@ describe('admin console contracts', () => {
 
   it('keeps mobile sign-out reachable', async () => {
     const shellSource = await readUtf8(
-      resolve(
-        repositoryRoot,
-        'admin-console',
-        'components',
-        'admin-shell.tsx',
-      ),
+      resolve(repositoryRoot, 'admin-console', 'components', 'admin-shell.tsx'),
     );
     const globalStyleSource = await readUtf8(
       resolve(repositoryRoot, 'admin-console', 'app', 'globals.css'),
