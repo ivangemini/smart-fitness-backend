@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  COMBINED_COACH_PROPOSAL_POLICY_VERSION,
-} from './workers/combined-coach-proposal.worker.js';
-import {
-  COMBINED_COACH_REVIEW_POLICY_VERSION,
-} from './workers/combined-coach-review.worker.js';
+import { COMBINED_COACH_PROPOSAL_POLICY_VERSION } from './workers/combined-coach-proposal.worker.js';
+import { COMBINED_COACH_REVIEW_POLICY_VERSION } from './workers/combined-coach-review.worker.js';
 import {
   COACH_KNOWLEDGE_FINDING_POLICY_VERSION,
   COACH_KNOWLEDGE_FINDING_SCHEMA_VERSION,
@@ -104,36 +100,33 @@ describe('Coach Knowledge finding authority', () => {
     ]);
   });
 
-  it(
-    'normalizes exact deterministic Combined Proposal issue identities',
-    () => {
-      const findings = deriveCoachKnowledgeFindings(
-        combinedProposalRun([
-          {
-            code: 'COMBINED_MOVEMENT_RESTRICTION_UNRESOLVED',
-            severity: 'hard_block',
-            domain: 'safety_recovery',
-            message: 'Movement restriction must be resolved.',
-          },
-          {
-            code: 'COMBINED_NUTRITION_ENERGY_CHANGE_REVIEW_REQUIRED',
-            severity: 'modify',
-            domain: 'nutrition',
-            message: 'Energy change requires review.',
-          },
-        ]),
-      );
+  it('normalizes exact deterministic Combined Proposal issue identities', () => {
+    const findings = deriveCoachKnowledgeFindings(
+      combinedProposalRun([
+        {
+          code: 'COMBINED_MOVEMENT_RESTRICTION_UNRESOLVED',
+          severity: 'hard_block',
+          domain: 'safety_recovery',
+          message: 'Movement restriction must be resolved.',
+        },
+        {
+          code: 'COMBINED_NUTRITION_ENERGY_CHANGE_REVIEW_REQUIRED',
+          severity: 'modify',
+          domain: 'nutrition',
+          message: 'Energy change requires review.',
+        },
+      ]),
+    );
 
-      expect(findings.map((finding) => finding.findingCode)).toEqual([
-        'combined_movement_restriction_unresolved',
-        'combined_nutrition_energy_change_review_required',
-      ]);
-      expect(findings.map((finding) => finding.sourcePolicyVersion)).toEqual([
-        COMBINED_COACH_PROPOSAL_POLICY_VERSION,
-        COMBINED_COACH_PROPOSAL_POLICY_VERSION,
-      ]);
-    },
-  );
+    expect(findings.map((finding) => finding.findingCode)).toEqual([
+      'combined_movement_restriction_unresolved',
+      'combined_nutrition_energy_change_review_required',
+    ]);
+    expect(findings.map((finding) => finding.sourcePolicyVersion)).toEqual([
+      COMBINED_COACH_PROPOSAL_POLICY_VERSION,
+      COMBINED_COACH_PROPOSAL_POLICY_VERSION,
+    ]);
+  });
 
   it('accepts deterministic issues from rejected Combined runs', () => {
     const input = combinedReviewRun([
@@ -152,9 +145,7 @@ describe('Coach Knowledge finding authority', () => {
   });
 
   it('fails closed for a raw run row without the repository envelope', () => {
-    expect(
-      deriveCoachKnowledgeFindings(combinedReviewRun([]).run),
-    ).toEqual([]);
+    expect(deriveCoachKnowledgeFindings(combinedReviewRun([]).run)).toEqual([]);
   });
 
   it('fails closed for an unknown or model-invented issue code', () => {
@@ -172,23 +163,20 @@ describe('Coach Knowledge finding authority', () => {
     ).toEqual([]);
   });
 
-  it(
-    'fails closed when a known code carries the wrong domain or severity',
-    () => {
-      expect(
-        deriveCoachKnowledgeFindings(
-          combinedReviewRun([
-            {
-              code: 'COMBINED_NUTRITION_COVERAGE_PARTIAL',
-              severity: 'hard_block',
-              domain: 'strength',
-              message: 'Tampered metadata.',
-            },
-          ]),
-        ),
-      ).toEqual([]);
-    },
-  );
+  it('fails closed when a known code carries the wrong domain or severity', () => {
+    expect(
+      deriveCoachKnowledgeFindings(
+        combinedReviewRun([
+          {
+            code: 'COMBINED_NUTRITION_COVERAGE_PARTIAL',
+            severity: 'hard_block',
+            domain: 'strength',
+            message: 'Tampered metadata.',
+          },
+        ]),
+      ),
+    ).toEqual([]);
+  });
 
   it('fails closed on duplicate issue identities', () => {
     const issue = {
@@ -202,36 +190,27 @@ describe('Coach Knowledge finding authority', () => {
     ).toEqual([]);
   });
 
-  it(
-    'fails closed when the persisted source policy does not match the current reviewed policy',
-    () => {
-      const input = combinedProposalRun([]);
-      input.run.policyVersions = {
-        finalGuardrail: 'combined-coach-proposal-v2',
-      };
-      expect(deriveCoachKnowledgeFindings(input)).toEqual([]);
-    },
-  );
+  it('fails closed when the persisted source policy does not match the current reviewed policy', () => {
+    const input = combinedProposalRun([]);
+    input.run.policyVersions = {
+      finalGuardrail: 'combined-coach-proposal-v2',
+    };
+    expect(deriveCoachKnowledgeFindings(input)).toEqual([]);
+  });
 
-  it(
-    'fails closed when result kind and request type provenance disagree',
-    () => {
-      const input = combinedReviewRun([]);
-      const result = input.run.result as Record<string, unknown>;
-      result.kind = 'combined-coach-proposal-review';
-      expect(deriveCoachKnowledgeFindings(input)).toEqual([]);
-    },
-  );
+  it('fails closed when result kind and request type provenance disagree', () => {
+    const input = combinedReviewRun([]);
+    const result = input.run.result as Record<string, unknown>;
+    result.kind = 'combined-coach-proposal-review';
+    expect(deriveCoachKnowledgeFindings(input)).toEqual([]);
+  });
 
-  it(
-    'does not treat local/mobile-shaped insight labels as backend findings',
-    () => {
-      expect(
-        deriveCoachKnowledgeFindings({
-          kind: 'nutrition_adherence',
-          message: 'Local Proactive Coach card',
-        }),
-      ).toEqual([]);
-    },
-  );
+  it('does not treat local/mobile-shaped insight labels as backend findings', () => {
+    expect(
+      deriveCoachKnowledgeFindings({
+        kind: 'nutrition_adherence',
+        message: 'Local Proactive Coach card',
+      }),
+    ).toEqual([]);
+  });
 });
