@@ -40,7 +40,7 @@
     margin: 0 0 12px;
   }
 
-  .mobileNav.mobileNav {
+  :global(.mobile-nav.mobile-nav) {
     display: flex;
     overflow-x: auto;
     overflow-y: hidden;
@@ -48,11 +48,11 @@
     scrollbar-width: none;
   }
 
-  .mobileNav::-webkit-scrollbar {
+  :global(.mobile-nav::-webkit-scrollbar) {
     display: none;
   }
 
-  .mobileNav :global(.mobile-nav-link) {
+  :global(.mobile-nav .mobile-nav-link) {
     min-width: 76px;
     flex: 0 0 76px;
   }
