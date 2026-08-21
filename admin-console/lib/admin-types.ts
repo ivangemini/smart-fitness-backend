@@ -146,10 +146,7 @@ export type AdminCatalogOperations = {
 };
 
 export type AdminCatalogBrowseKind = 'exercise' | 'food';
-export type AdminCatalogBrowseSort =
-  | 'name_asc'
-  | 'name_desc'
-  | 'updated_desc';
+export type AdminCatalogBrowseSort = 'name_asc' | 'name_desc' | 'updated_desc';
 
 export type AdminExerciseCatalogBrowseItem = {
   kind: 'exercise';
@@ -182,8 +179,7 @@ export type AdminFoodCatalogBrowseItem = {
 };
 
 export type AdminCatalogBrowseItem =
-  | AdminExerciseCatalogBrowseItem
-  | AdminFoodCatalogBrowseItem;
+  AdminExerciseCatalogBrowseItem | AdminFoodCatalogBrowseItem;
 
 export type AdminCatalogBrowser = {
   kind: AdminCatalogBrowseKind;

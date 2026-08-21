@@ -263,7 +263,11 @@ export default function CatalogOperationsPage() {
                 Search
               </button>
               {query ? (
-                <button className="secondary" onClick={clearSearch} type="button">
+                <button
+                  className="secondary"
+                  onClick={clearSearch}
+                  type="button"
+                >
                   Clear
                 </button>
               ) : null}
@@ -339,7 +343,9 @@ export default function CatalogOperationsPage() {
                           <td>{item.category || '—'}</td>
                           <td>{item.muscleGroup || '—'}</td>
                           <td>{item.equipment || '—'}</td>
-                          <td>{item.exerciseType || item.movementPattern || '—'}</td>
+                          <td>
+                            {item.exerciseType || item.movementPattern || '—'}
+                          </td>
                           <td>{item.difficulty || '—'}</td>
                           <td>{new Date(item.updatedAt).toLocaleString()}</td>
                         </tr>
@@ -366,10 +372,14 @@ export default function CatalogOperationsPage() {
                     {browser.items.map((item) =>
                       item.kind === 'food' ? (
                         <tr key={item.id}>
-                          <td><strong>{item.name}</strong></td>
+                          <td>
+                            <strong>{item.name}</strong>
+                          </td>
                           <td>{item.brand || '—'}</td>
                           <td className="mono-value">{item.barcode || '—'}</td>
-                          <td>{item.servingSize} {item.servingUnit}</td>
+                          <td>
+                            {item.servingSize} {item.servingUnit}
+                          </td>
                           <td>{number.format(item.calories)}</td>
                           <td>{number.format(item.proteinGrams)} g</td>
                           <td>{number.format(item.carbsGrams)} g</td>
@@ -384,7 +394,9 @@ export default function CatalogOperationsPage() {
             </div>
 
             {browser.items.length === 0 ? (
-              <div className="empty-state">No catalog records match this filter.</div>
+              <div className="empty-state">
+                No catalog records match this filter.
+              </div>
             ) : null}
 
             <div className="pagination-row">

@@ -39,7 +39,9 @@ export default function AiOperationsPage() {
     }
   }, [router]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const summary = useMemo(() => {
     if (!data) return null;
@@ -55,38 +57,191 @@ export default function AiOperationsPage() {
         <div className="page-header-copy">
           <p className="eyebrow">Coach runtime</p>
           <h1>AI Operations</h1>
-          <p className="muted">Aggregate Coach and agent execution telemetry. Questions, context snapshots, model outputs, provider payloads and arbitrary error detail remain excluded.</p>
+          <p className="muted">
+            Aggregate Coach and agent execution telemetry. Questions, context
+            snapshots, model outputs, provider payloads and arbitrary error
+            detail remain excluded.
+          </p>
         </div>
-        <div className="page-header-actions"><button className="secondary" disabled={loading} onClick={() => void load()} type="button">{loading ? 'Refreshing…' : 'Refresh'}</button></div>
+        <div className="page-header-actions">
+          <button
+            className="secondary"
+            disabled={loading}
+            onClick={() => void load()}
+            type="button"
+          >
+            {loading ? 'Refreshing…' : 'Refresh'}
+          </button>
+        </div>
       </header>
 
       {error ? <p className="error">{error}</p> : null}
-      {!data && !error ? <div className="loading-stack" aria-label="Loading AI operations"><div className="grid"><div className="skeleton" /><div className="skeleton" /><div className="skeleton" /><div className="skeleton" /></div><div className="skeleton" /></div> : null}
+      {!data && !error ? (
+        <div className="loading-stack" aria-label="Loading AI operations">
+          <div className="grid">
+            <div className="skeleton" />
+            <div className="skeleton" />
+            <div className="skeleton" />
+            <div className="skeleton" />
+          </div>
+          <div className="skeleton" />
+        </div>
+      ) : null}
 
       {data && summary ? (
         <>
-          <section className="grid metric-section" aria-label="AI operations summary">
-            <article className="card"><div className="card-topline"><span className="card-label">Coach runs · 7d</span><span className="card-icon">AI</span></div><div className="card-value">{number.format(data.totalRunsLast7Days)}</div><div className="card-detail">{number.format(data.uniqueUsersLast7Days)} distinct accounts</div></article>
-            <article className="card"><div className="card-topline"><span className="card-label">Agent runs · 7d</span><span className="card-icon">AG</span></div><div className="card-value">{number.format(data.agents.totalRunsLast7Days)}</div><div className="card-detail">{number.format(data.agents.uniqueUsersLast7Days)} distinct accounts</div></article>
-            <article className="card"><div className="card-topline"><span className="card-label">Avg Coach runtime</span><span className="status-badge">Latency</span></div><div className="card-value compact-card-value">{durationLabel(data.averageCompletedDurationMs)}</div><div className="card-detail">Completed Coach runs · 7d</div></article>
-            <article className="card"><div className="card-topline"><span className="card-label">Execution failures · 7d</span><span className={summary.failed + summary.agentFailed > 0 ? 'status-badge status-badge-warning' : 'status-badge status-badge-live'}>{summary.failed + summary.agentFailed > 0 ? 'Attention' : 'Clear'}</span></div><div className="card-value">{number.format(summary.failed + summary.agentFailed)}</div><div className="card-detail">{summary.failed} Coach · {summary.agentFailed} agent</div></article>
+          <section
+            className="grid metric-section"
+            aria-label="AI operations summary"
+          >
+            <article className="card">
+              <div className="card-topline">
+                <span className="card-label">Coach runs · 7d</span>
+                <span className="card-icon">AI</span>
+              </div>
+              <div className="card-value">
+                {number.format(data.totalRunsLast7Days)}
+              </div>
+              <div className="card-detail">
+                {number.format(data.uniqueUsersLast7Days)} distinct accounts
+              </div>
+            </article>
+            <article className="card">
+              <div className="card-topline">
+                <span className="card-label">Agent runs · 7d</span>
+                <span className="card-icon">AG</span>
+              </div>
+              <div className="card-value">
+                {number.format(data.agents.totalRunsLast7Days)}
+              </div>
+              <div className="card-detail">
+                {number.format(data.agents.uniqueUsersLast7Days)} distinct
+                accounts
+              </div>
+            </article>
+            <article className="card">
+              <div className="card-topline">
+                <span className="card-label">Avg Coach runtime</span>
+                <span className="status-badge">Latency</span>
+              </div>
+              <div className="card-value compact-card-value">
+                {durationLabel(data.averageCompletedDurationMs)}
+              </div>
+              <div className="card-detail">Completed Coach runs · 7d</div>
+            </article>
+            <article className="card">
+              <div className="card-topline">
+                <span className="card-label">Execution failures · 7d</span>
+                <span
+                  className={
+                    summary.failed + summary.agentFailed > 0
+                      ? 'status-badge status-badge-warning'
+                      : 'status-badge status-badge-live'
+                  }
+                >
+                  {summary.failed + summary.agentFailed > 0
+                    ? 'Attention'
+                    : 'Clear'}
+                </span>
+              </div>
+              <div className="card-value">
+                {number.format(summary.failed + summary.agentFailed)}
+              </div>
+              <div className="card-detail">
+                {summary.failed} Coach · {summary.agentFailed} agent
+              </div>
+            </article>
           </section>
 
           <section className="operations-split">
-            <article className="panel distribution-panel"><div className="panel-header"><div><p className="eyebrow">Coach execution</p><h2>Status · 7 days</h2></div></div><CountDistribution items={data.statusCounts} /></article>
-            <article className="panel distribution-panel"><div className="panel-header"><div><p className="eyebrow">Coach routing</p><h2>Domains · 7 days</h2></div></div><CountDistribution items={data.domainCounts} /></article>
+            <article className="panel distribution-panel">
+              <div className="panel-header">
+                <div>
+                  <p className="eyebrow">Coach execution</p>
+                  <h2>Status · 7 days</h2>
+                </div>
+              </div>
+              <CountDistribution items={data.statusCounts} />
+            </article>
+            <article className="panel distribution-panel">
+              <div className="panel-header">
+                <div>
+                  <p className="eyebrow">Coach routing</p>
+                  <h2>Domains · 7 days</h2>
+                </div>
+              </div>
+              <CountDistribution items={data.domainCounts} />
+            </article>
           </section>
           <section className="operations-split">
-            <article className="panel distribution-panel"><div className="panel-header"><div><p className="eyebrow">Agent execution</p><h2>Status · 7 days</h2></div></div><CountDistribution items={data.agents.statusCountsLast7Days} /></article>
-            <article className="panel distribution-panel"><div className="panel-header"><div><p className="eyebrow">Agent mix</p><h2>Agent names · 7 days</h2></div><span className="muted small">{number.format(data.agents.withPolicyVersionLast7Days)} with policy version</span></div><CountDistribution items={data.agents.agentNameCountsLast7Days} /></article>
+            <article className="panel distribution-panel">
+              <div className="panel-header">
+                <div>
+                  <p className="eyebrow">Agent execution</p>
+                  <h2>Status · 7 days</h2>
+                </div>
+              </div>
+              <CountDistribution items={data.agents.statusCountsLast7Days} />
+            </article>
+            <article className="panel distribution-panel">
+              <div className="panel-header">
+                <div>
+                  <p className="eyebrow">Agent mix</p>
+                  <h2>Agent names · 7 days</h2>
+                </div>
+                <span className="muted small">
+                  {number.format(data.agents.withPolicyVersionLast7Days)} with
+                  policy version
+                </span>
+              </div>
+              <CountDistribution items={data.agents.agentNameCountsLast7Days} />
+            </article>
           </section>
           <section className="operations-split">
-            <article className="panel distribution-panel"><div className="panel-header"><div><p className="eyebrow">Intent mix</p><h2>Request types · 7 days</h2></div></div><CountDistribution items={data.requestTypeCounts} /></article>
-            <article className="panel distribution-panel"><div className="panel-header"><div><p className="eyebrow">Failure telemetry</p><h2>Coach failure codes · 7 days</h2></div></div><CountDistribution items={data.failureCodeCounts} /></article>
+            <article className="panel distribution-panel">
+              <div className="panel-header">
+                <div>
+                  <p className="eyebrow">Intent mix</p>
+                  <h2>Request types · 7 days</h2>
+                </div>
+              </div>
+              <CountDistribution items={data.requestTypeCounts} />
+            </article>
+            <article className="panel distribution-panel">
+              <div className="panel-header">
+                <div>
+                  <p className="eyebrow">Failure telemetry</p>
+                  <h2>Coach failure codes · 7 days</h2>
+                </div>
+              </div>
+              <CountDistribution items={data.failureCodeCounts} />
+            </article>
           </section>
 
-          <section className="panel boundary-panel"><div><p className="eyebrow">Privacy boundary</p><h2>Execution metadata, not conversations</h2></div><p className="muted">The workspace exposes aggregate status, routing, agent name, policy-version presence, timestamps, duration and bounded failure codes only. Input snapshots, outputs, questions, answers, hidden reasoning, detailed errors and credentials stay private.</p></section>
-          <p className="muted small operations-footnote">Updated {new Date(data.generatedAt).toLocaleString()}. Latest Coach run: {data.latestRunAt ? new Date(data.latestRunAt).toLocaleString() : 'none'}. Latest agent run: {data.agents.latestRunAt ? new Date(data.agents.latestRunAt).toLocaleString() : 'none'}.</p>
+          <section className="panel boundary-panel">
+            <div>
+              <p className="eyebrow">Privacy boundary</p>
+              <h2>Execution metadata, not conversations</h2>
+            </div>
+            <p className="muted">
+              The workspace exposes aggregate status, routing, agent name,
+              policy-version presence, timestamps, duration and bounded failure
+              codes only. Input snapshots, outputs, questions, answers, hidden
+              reasoning, detailed errors and credentials stay private.
+            </p>
+          </section>
+          <p className="muted small operations-footnote">
+            Updated {new Date(data.generatedAt).toLocaleString()}. Latest Coach
+            run:{' '}
+            {data.latestRunAt
+              ? new Date(data.latestRunAt).toLocaleString()
+              : 'none'}
+            . Latest agent run:{' '}
+            {data.agents.latestRunAt
+              ? new Date(data.agents.latestRunAt).toLocaleString()
+              : 'none'}
+            .
+          </p>
         </>
       ) : null}
     </>

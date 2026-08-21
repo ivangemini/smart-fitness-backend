@@ -84,12 +84,16 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
     new AdminService(getServerContext(request.server).db).getLabsOperations(),
   );
 
-  app.get('/v1/admin/content', { preHandler: requireAdmin }, async (request) => {
-    const catalogQuery = adminContentQuerySchema.parse(request.query);
-    return new AdminService(getServerContext(request.server).db).getContentUsage(
-      catalogQuery,
-    );
-  });
+  app.get(
+    '/v1/admin/content',
+    { preHandler: requireAdmin },
+    async (request) => {
+      const catalogQuery = adminContentQuerySchema.parse(request.query);
+      return new AdminService(
+        getServerContext(request.server).db,
+      ).getContentUsage(catalogQuery);
+    },
+  );
 
   app.get('/v1/admin/product', { preHandler: requireAdmin }, async (request) =>
     new AdminService(getServerContext(request.server).db).getProductAnalytics(),

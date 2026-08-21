@@ -327,7 +327,9 @@ export const getAdminLabsOperationsSnapshot = async (
     interpretation: {
       totalRunsLast7Days: countValue(interpretationTotalRows[0]?.value),
       latestRunAt: interpretationLatestRows[0]?.value ?? null,
-      averageSucceededLatencyMs: countValue(interpretationLatencyRows[0]?.value),
+      averageSucceededLatencyMs: countValue(
+        interpretationLatencyRows[0]?.value,
+      ),
       statusCountsLast7Days: normalizeCounts(interpretationStatusRows),
       failureCodeCountsLast7Days: normalizeCounts(interpretationFailureRows),
     },

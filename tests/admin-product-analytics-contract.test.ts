@@ -19,11 +19,13 @@ describe('admin product analytics contract', () => {
 
     expect(source).toContain('knowledgeLearningStates');
     expect(source).toContain('knowledge: AdminProductDomainAnalytics');
-    expect(source).toContain('gte(knowledgeLearningStates.readAt, sevenDaysAgo)');
-    expect(source).toContain('gte(knowledgeLearningStates.readAt, thirtyDaysAgo)');
     expect(source).toContain(
-      'countDistinct(knowledgeLearningStates.userId)',
+      'gte(knowledgeLearningStates.readAt, sevenDaysAgo)',
     );
+    expect(source).toContain(
+      'gte(knowledgeLearningStates.readAt, thirtyDaysAgo)',
+    );
+    expect(source).toContain('countDistinct(knowledgeLearningStates.userId)');
     expect(source).not.toContain('understoodQuizItemIds');
   });
 
@@ -36,8 +38,6 @@ describe('admin product analytics contract', () => {
     expect(source).toMatch(
       /AdminProductAnalyticsResponse[\s\S]*schemaVersion:\s*2/u,
     );
-    expect(source).toMatch(
-      /getProductAnalytics[\s\S]*schemaVersion:\s*2/u,
-    );
+    expect(source).toMatch(/getProductAnalytics[\s\S]*schemaVersion:\s*2/u);
   });
 });

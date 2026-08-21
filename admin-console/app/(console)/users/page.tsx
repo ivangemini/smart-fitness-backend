@@ -294,12 +294,12 @@ export default function UsersPage() {
           <h2>Existence checks, not domain contents</h2>
         </div>
         <p className="muted">
-          Directory filters use server-side existence checks for active sessions,
-          completed workouts, Coach runs, Labs documents, non-deleted Social
-          posts and Knowledge learning state. Filters execute before pagination.
-          The response still excludes Coach questions/answers, Labs files/results,
-          Social authored content, quiz evidence, authentication secrets and all
-          account-level mutation controls.
+          Directory filters use server-side existence checks for active
+          sessions, completed workouts, Coach runs, Labs documents, non-deleted
+          Social posts and Knowledge learning state. Filters execute before
+          pagination. The response still excludes Coach questions/answers, Labs
+          files/results, Social authored content, quiz evidence, authentication
+          secrets and all account-level mutation controls.
         </p>
       </section>
     </>

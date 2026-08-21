@@ -100,10 +100,10 @@ export default function ProductAnalyticsPage() {
           <p className="eyebrow">Product analytics</p>
           <h1>Adoption & Activation</h1>
           <p className="muted">
-            Aggregate 7-day and 30-day product usage across Workouts,
-            Nutrition, Coach, Labs, Social and Knowledge. No workout details,
-            food records, questions, Labs results, Social content or learning
-            evidence identities are returned.
+            Aggregate 7-day and 30-day product usage across Workouts, Nutrition,
+            Coach, Labs, Social and Knowledge. No workout details, food records,
+            questions, Labs results, Social content or learning evidence
+            identities are returned.
           </p>
         </div>
         <div className="page-header-actions">

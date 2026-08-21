@@ -56,8 +56,7 @@ export type AdminFoodCatalogBrowseItem = {
 };
 
 export type AdminCatalogBrowseItem =
-  | AdminExerciseCatalogBrowseItem
-  | AdminFoodCatalogBrowseItem;
+  AdminExerciseCatalogBrowseItem | AdminFoodCatalogBrowseItem;
 
 export type AdminCatalogBrowsePage = {
   total: number;

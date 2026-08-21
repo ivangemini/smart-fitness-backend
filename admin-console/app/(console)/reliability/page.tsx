@@ -87,7 +87,9 @@ export default function ReliabilityPage() {
       const dashboard = await get<AdminDashboard>('/api/admin/dashboard');
       const ai = await get<AdminAiOperations>('/api/admin/ai');
       const labs = await get<AdminLabsOperations>('/api/admin/labs');
-      const knowledge = await get<AdminKnowledgeOperations>('/api/admin/knowledge');
+      const knowledge = await get<AdminKnowledgeOperations>(
+        '/api/admin/knowledge',
+      );
       const social = await get<AdminSocialOperations>('/api/admin/social');
       const delivery = await get<AdminDeliverySyncOperations>(
         '/api/admin/delivery-sync',
@@ -162,7 +164,10 @@ export default function ReliabilityPage() {
         href: '/ai',
         volume: data.ai.totalRunsLast7Days + data.ai.agents.totalRunsLast7Days,
         exceptions: coachExceptions,
-        latestAt: latestTimestamp(data.ai.latestRunAt, data.ai.agents.latestRunAt),
+        latestAt: latestTimestamp(
+          data.ai.latestRunAt,
+          data.ai.agents.latestRunAt,
+        ),
         detail: 'Coach runs + agent executions · failed terminal records only',
       },
       {
@@ -203,7 +208,8 @@ export default function ReliabilityPage() {
           data.social.governance.assets.createdLast7Days,
         exceptions: socialExceptions,
         latestAt: data.social.reports.latestCreatedAt,
-        detail: 'Reports + moderation/media flow · bounded review/backlog signals',
+        detail:
+          'Reports + moderation/media flow · bounded review/backlog signals',
       },
       {
         key: 'delivery',
@@ -215,7 +221,8 @@ export default function ReliabilityPage() {
           data.delivery.notifications.createdLast7Days,
         exceptions: deliveryExceptions,
         latestAt: data.delivery.notifications.latestCreatedAt,
-        detail: 'Push + sync + in-app notifications · queue/conflict/error signals',
+        detail:
+          'Push + sync + in-app notifications · queue/conflict/error signals',
       },
       {
         key: 'privacy',
@@ -229,7 +236,8 @@ export default function ReliabilityPage() {
           data.privacy.exportRequests.latestCreatedAt,
           data.privacy.deletionReceipts.latestCreatedAt,
         ),
-        detail: 'Export/deletion requests · cleanup, failure and blocker signals',
+        detail:
+          'Export/deletion requests · cleanup, failure and blocker signals',
       },
       {
         key: 'security',
@@ -243,7 +251,8 @@ export default function ReliabilityPage() {
           data.dashboard.security.passwordResets.latestCreatedAt,
           data.dashboard.generatedAt,
         ),
-        detail: 'Sessions + password reset flow · expired/stale hygiene records',
+        detail:
+          'Sessions + password reset flow · expired/stale hygiene records',
       },
     ];
 
@@ -293,32 +302,53 @@ export default function ReliabilityPage() {
 
       {data && matrix ? (
         <>
-          <section className="grid metric-section" aria-label="Reliability summary">
+          <section
+            className="grid metric-section"
+            aria-label="Reliability summary"
+          >
             <article className="card">
               <div className="card-topline">
                 <span className="card-label">Observed volume · 7d</span>
                 <span className="card-icon">7</span>
               </div>
-              <div className="card-value">{number.format(matrix.observedVolume)}</div>
-              <div className="card-detail">Summed operational events represented below</div>
+              <div className="card-value">
+                {number.format(matrix.observedVolume)}
+              </div>
+              <div className="card-detail">
+                Summed operational events represented below
+              </div>
             </article>
             <article className="card">
               <div className="card-topline">
                 <span className="card-label">Exception records</span>
-                <span className={matrix.exceptionTotal > 0 ? 'status-badge status-badge-warning' : 'status-badge status-badge-live'}>
+                <span
+                  className={
+                    matrix.exceptionTotal > 0
+                      ? 'status-badge status-badge-warning'
+                      : 'status-badge status-badge-live'
+                  }
+                >
                   {matrix.exceptionTotal > 0 ? 'Review' : 'Clear'}
                 </span>
               </div>
-              <div className="card-value">{number.format(matrix.exceptionTotal)}</div>
-              <div className="card-detail">Bounded queue, failure, stale or invariant records</div>
+              <div className="card-value">
+                {number.format(matrix.exceptionTotal)}
+              </div>
+              <div className="card-detail">
+                Bounded queue, failure, stale or invariant records
+              </div>
             </article>
             <article className="card">
               <div className="card-topline">
                 <span className="card-label">Domains with exceptions</span>
                 <span className="card-icon">D</span>
               </div>
-              <div className="card-value">{matrix.domainsWithExceptions} / 7</div>
-              <div className="card-detail">Not a severity or availability score</div>
+              <div className="card-value">
+                {matrix.domainsWithExceptions} / 7
+              </div>
+              <div className="card-detail">
+                Not a severity or availability score
+              </div>
             </article>
             <article className="card">
               <div className="card-topline">
@@ -328,7 +358,9 @@ export default function ReliabilityPage() {
               <div className="card-value compact-card-value">
                 {new Date(data.dashboard.generatedAt).toLocaleTimeString()}
               </div>
-              <div className="card-detail">Source timestamps remain domain-owned</div>
+              <div className="card-detail">
+                Source timestamps remain domain-owned
+              </div>
             </article>
           </section>
 
@@ -355,10 +387,18 @@ export default function ReliabilityPage() {
                 <tbody>
                   {matrix.rows.map((row) => (
                     <tr key={row.key}>
-                      <td><strong>{row.label}</strong></td>
+                      <td>
+                        <strong>{row.label}</strong>
+                      </td>
                       <td>{number.format(row.volume)}</td>
                       <td>
-                        <span className={row.exceptions > 0 ? 'status-badge status-badge-warning' : 'status-badge status-badge-live'}>
+                        <span
+                          className={
+                            row.exceptions > 0
+                              ? 'status-badge status-badge-warning'
+                              : 'status-badge status-badge-live'
+                          }
+                        >
                           {number.format(row.exceptions)}
                         </span>
                       </td>
@@ -382,8 +422,8 @@ export default function ReliabilityPage() {
               <h2>Telemetry, not an SLO or user score</h2>
             </div>
             <p className="muted">
-              This matrix composes existing privacy-safe admin aggregates. A zero
-              volume can mean no activity and does not prove an outage; an
+              This matrix composes existing privacy-safe admin aggregates. A
+              zero volume can mean no activity and does not prove an outage; an
               exception count is queue or invariant volume and does not encode
               severity. No user-authored content, Labs values, Coach payloads,
               tokens, provider payloads or account-level behavioral profiles are
