@@ -22,7 +22,7 @@ Current production authority:
 
 Reserved source target introduced by the admin-console package:
 
-- `admin.peptonio.com` — private web admin console, intended to be deployed independently from the backend with `admin-console` as the web-project root.
+- `admin.peptonio.com` — private web admin console, intended to run as the `admin-console` Docker service behind Caddy on the VPS.
 
 A source merge does not change DNS, Caddy production configuration, hosting, certificates, backend environment values or admin authorization. `admin.peptonio.com` must be deliberately connected to its web deployment after source validation. The existing `api.peptonio.com` backend remains authoritative for admin data.
 
@@ -154,7 +154,7 @@ The backend container starts with a production entrypoint that:
 
 ## Admin console deployment
 
-The `admin-console/` directory is a standalone Next.js application. A web host such as Vercel should use that directory as its Root Directory rather than building the repository root as a Next.js application.
+The `admin-console/` directory is a standalone Next.js application that now runs as its own Docker Compose service on the VPS behind Caddy.
 
 Server-only console environment:
 
@@ -162,7 +162,7 @@ Server-only console environment:
 ADMIN_BACKEND_BASE_URL=https://api.peptonio.com
 ```
 
-After the web build is validated, `admin.peptonio.com` can be attached to that deployment through the DNS/hosting provider. DNS mutation and production activation remain separate explicit operational actions; they are not performed by source merges.
+After the web build is validated, `admin.peptonio.com` can be attached to the VPS reverse proxy through the DNS/hosting provider. DNS mutation and production activation remain separate explicit operational actions; they are not performed by source merges.
 
 ## Health checks
 
