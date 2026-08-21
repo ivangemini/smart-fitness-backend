@@ -1,6 +1,6 @@
 import { desc, eq } from 'drizzle-orm';
 
-import type { Database } from '../../db/client.js';
+import type { RepositoryDb } from '../../db/repository.js';
 import {
   adminAccountControls,
   adminAuditEvents,
@@ -81,7 +81,7 @@ export const hasAdminPermission = (
 ): boolean => principal.permissions.includes(permission);
 
 export const resolveAdminPrincipal = async (
-  db: Database,
+  db: RepositoryDb,
   input: {
     userId: string;
     email: string;
@@ -119,7 +119,7 @@ export const resolveAdminPrincipal = async (
 };
 
 export const setAdminRole = async (
-  db: Database,
+  db: RepositoryDb,
   input: {
     userId: string;
     role: AdminRole;
@@ -148,7 +148,7 @@ export const setAdminRole = async (
     });
 };
 
-export const listAdminRoles = async (db: Database) =>
+export const listAdminRoles = async (db: RepositoryDb) =>
   db
     .select({
       userId: adminRoleAssignments.userId,
@@ -162,7 +162,7 @@ export const listAdminRoles = async (db: Database) =>
     .orderBy(desc(adminRoleAssignments.updatedAt), adminRoleAssignments.userId);
 
 export const recordAdminAuditEvent = async (
-  db: Database,
+  db: RepositoryDb,
   input: {
     actor: AdminPrincipal;
     action: string;
@@ -186,7 +186,7 @@ export const recordAdminAuditEvent = async (
 };
 
 export const listAdminAuditEvents = async (
-  db: Database,
+  db: RepositoryDb,
   input: { limit: number; offset: number },
 ) =>
   db
@@ -207,7 +207,7 @@ export const listAdminAuditEvents = async (
     .limit(input.limit)
     .offset(input.offset);
 
-export const getAccountControl = async (db: Database, userId: string) => {
+export const getAccountControl = async (db: RepositoryDb, userId: string) => {
   const [control] = await db
     .select()
     .from(adminAccountControls)
@@ -217,7 +217,7 @@ export const getAccountControl = async (db: Database, userId: string) => {
 };
 
 export const isUserSuspended = async (
-  db: Database,
+  db: RepositoryDb,
   userId: string,
 ): Promise<boolean> => {
   const [control] = await db
@@ -229,7 +229,7 @@ export const isUserSuspended = async (
 };
 
 export const setUserSuspension = async (
-  db: Database,
+  db: RepositoryDb,
   input: {
     userId: string;
     suspended: boolean;
@@ -262,7 +262,7 @@ export const setUserSuspension = async (
     });
 };
 
-export const listAdminFeatureFlags = async (db: Database) =>
+export const listAdminFeatureFlags = async (db: RepositoryDb) =>
   db
     .select({
       key: adminFeatureFlags.key,
@@ -275,7 +275,7 @@ export const listAdminFeatureFlags = async (db: Database) =>
     .orderBy(adminFeatureFlags.key);
 
 export const setAdminFeatureFlag = async (
-  db: Database,
+  db: RepositoryDb,
   input: {
     key: string;
     enabled: boolean;
