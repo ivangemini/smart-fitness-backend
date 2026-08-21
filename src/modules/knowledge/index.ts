@@ -8,3 +8,5 @@ export * from './learning-state.js';
 export * from './publication.js';
 export * from './quiz-bank.js';
 export * from './reader-contracts.js';
+export * from './recommendation-contracts.js';
+export * from './recommendation-selector.js';
