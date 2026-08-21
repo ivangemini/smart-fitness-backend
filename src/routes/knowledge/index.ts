@@ -12,11 +12,15 @@ import {
   knowledgeQuizSubmissionSchema,
   publishedKnowledgeArticleListSchema,
   publishedKnowledgeArticleSchema,
+  publishedKnowledgePathListSchema,
+  publishedKnowledgePathSchema,
 } from '../../modules/knowledge/index.js';
 import { requireAuth } from '../../plugins/auth.js';
 import { KnowledgeLearningStateRepository } from '../../repositories/knowledge-learning-state-repository.js';
+import { KnowledgePathRepository } from '../../repositories/knowledge-path-repository.js';
 import { KnowledgeReadRepository } from '../../repositories/knowledge-read-repository.js';
 import { KnowledgeLearningStateService } from '../../services/knowledge/knowledge-learning-state-service.js';
+import { KnowledgePathService } from '../../services/knowledge/knowledge-path-service.js';
 import { KnowledgeReaderService } from '../../services/knowledge/knowledge-reader-service.js';
 
 export const knowledgeListQuerySchema = z
@@ -35,13 +39,18 @@ export const knowledgeListQuerySchema = z
   })
   .strict();
 
-const knowledgeArticleQuerySchema = z
+const knowledgeLocaleQuerySchema = z
+  .object({ locale: z.enum(['en', 'ru']).default('en') })
+  .strict();
+
+const knowledgePathListQuerySchema = z
   .object({
     locale: z.enum(['en', 'ru']).default('en'),
+    limit: z.coerce.number().int().min(1).max(100).optional(),
   })
   .strict();
 
-const knowledgeArticleParamsSchema = z
+const slugParamsSchema = z
   .object({
     slug: z
       .string()
@@ -64,6 +73,10 @@ export const registerKnowledgeRoutes = (app: FastifyInstance): void => {
   const db = (app as FastifyInstance & { db: Database }).db;
   const readerRepository = new KnowledgeReadRepository(db);
   const readerService = new KnowledgeReaderService(readerRepository);
+  const pathService = new KnowledgePathService(
+    new KnowledgePathRepository(db),
+    readerRepository,
+  );
   const learningService = new KnowledgeLearningStateService(
     readerRepository,
     new KnowledgeLearningStateRepository(db),
@@ -92,8 +105,8 @@ export const registerKnowledgeRoutes = (app: FastifyInstance): void => {
     '/v1/knowledge/articles/:slug',
     { preHandler: requireAuth },
     async (request) => {
-      const params = knowledgeArticleParamsSchema.parse(request.params);
-      const query = knowledgeArticleQuerySchema.parse(request.query);
+      const params = slugParamsSchema.parse(request.params);
+      const query = knowledgeLocaleQuerySchema.parse(request.query);
       const article = await readerService.getBySlug({
         slug: params.slug,
         locale: query.locale,
@@ -106,6 +119,41 @@ export const registerKnowledgeRoutes = (app: FastifyInstance): void => {
         );
       }
       return publishedKnowledgeArticleSchema.parse(article);
+    },
+  );
+
+  app.get(
+    '/v1/knowledge/paths',
+    { preHandler: requireAuth },
+    async (request) => {
+      const query = knowledgePathListQuerySchema.parse(request.query);
+      return publishedKnowledgePathListSchema.parse(
+        await pathService.list({
+          locale: query.locale,
+          ...(query.limit === undefined ? {} : { limit: query.limit }),
+        }),
+      );
+    },
+  );
+
+  app.get(
+    '/v1/knowledge/paths/:slug',
+    { preHandler: requireAuth },
+    async (request) => {
+      const params = slugParamsSchema.parse(request.params);
+      const query = knowledgeLocaleQuerySchema.parse(request.query);
+      const path = await pathService.getBySlug({
+        slug: params.slug,
+        locale: query.locale,
+      });
+      if (!path) {
+        throw new AppError(
+          404,
+          'KNOWLEDGE_PATH_NOT_FOUND',
+          'Knowledge path not found',
+        );
+      }
+      return publishedKnowledgePathSchema.parse(path);
     },
   );
 

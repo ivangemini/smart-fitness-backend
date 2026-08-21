@@ -11,7 +11,7 @@ Important current exceptions/boundaries:
 - food proxy routes remain under `/foods/*`; they are not silently renamed to `/v1/*`;
 - most account-owned `/v1/*` routes require authenticated ownership; inspect the handler for the exact guard;
 - `/v1/admin/*` routes require normal authentication plus the fail-closed admin console switch and server-side operator allowlist; the current admin slice is read-only;
-- Knowledge reader routes require normal authentication and read only service-shared publication-eligible canonical content. P18-E learning-state routes are separately authenticated/account-scoped by the current session and operate only on exact article-version identities; reader projections never expose private learning state, and learning-state/quiz projections never expose hidden answer keys or editorial internals;
+- Knowledge article/path reader routes require normal authentication and read only service-shared publication-eligible canonical content. P18-E learning-state routes are separately authenticated/account-scoped by the current session and operate only on exact article-version identities; shared reader projections never expose private learning state, and learning-state/quiz projections never expose hidden answer keys or editorial internals;
 - data-access export preparation routes are only registered when an explicit runtime option is supplied; delivery routes are additionally gated by `DATA_ACCESS_EXPORT_DELIVERY_ENABLED` and a runtime implementation;
 - Labs/provider-backed and managed-media capabilities may be registered but fail closed when their provider/runtime dependency is unavailable;
 - Coach question answering is authenticated, read-only, provider-backed, and fail-closed when the structured model client is unavailable;
@@ -73,12 +73,16 @@ The admin routes reuse normal access-token authentication, then require `ADMIN_C
 
 - `GET /v1/knowledge/articles`
 - `GET /v1/knowledge/articles/:slug`
+- `GET /v1/knowledge/paths`
+- `GET /v1/knowledge/paths/:slug`
 - `GET /v1/knowledge/learning-states`
 - `GET /v1/knowledge/article-versions/:articleVersionId/learning-state`
 - `POST /v1/knowledge/article-versions/:articleVersionId/learning-state/read`
 - `POST /v1/knowledge/article-versions/:articleVersionId/quiz/evaluate`
 
 The article reader routes expose only the latest publication-eligible localized canonical article projection. Draft/review state, human-review flags, source allowlist state, quiz claim links, correct answer keys and editorial diagnostics remain backend-only.
+
+The P18-H path reader routes expose shared human-reviewed curriculum only. Each returned path version is immutable and every required step must still reference the exact currently publication-eligible article version for the path locale; a stale, malformed, withdrawn or superseded required step makes that path fail closed instead of falling back to arbitrary content. Path order is navigation guidance, not mastery access control. The path API stores or returns no account enrollment, path-progress, XP, streak, rank, badge or duplicate completion authority; P18-E exact-version learning state remains the private account learning-evidence authority.
 
 The P18-E learning routes are account-scoped from the authenticated session rather than a client-supplied owner identifier. Learning evidence is bound to an exact article-version UUID. Mark-read is replay-safe/idempotent; quiz evaluation covers the complete eligible canonical quiz bank on the backend, and `understood` is recorded only after a complete correct submission. Stale/unavailable article-version writes fail closed. The response may expose reviewed per-selection correctness/feedback and the resulting private learning-state projection, but never the canonical correct-option key, raw private fitness state or provider payloads. Learning state is not part of revisioned fitness `AppState` sync and does not mutate workouts, nutrition, goals, Labs, recovery or safety.
 
