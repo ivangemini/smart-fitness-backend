@@ -1,5 +1,6 @@
 export * from './common.js';
 export * from './account-deletion-receipts.js';
+export * from './admin-control-plane.js';
 export * from './data-access-export-attempt-limits.js';
 export * from './data-access-export-requests.js';
 export * from './data-access-export-delivery.js';
@@ -38,6 +39,12 @@ export * from './coach/index.js';
 export * from './knowledge/index.js';
 
 import { accountDeletionReceipts } from './account-deletion-receipts.js';
+import {
+  adminAccountControls,
+  adminAuditEvents,
+  adminFeatureFlags,
+  adminRoleAssignments,
+} from './admin-control-plane.js';
 import { dataAccessExportAttemptLimits } from './data-access-export-attempt-limits.js';
 import {
   dataAccessExportArtifacts,
@@ -136,6 +143,10 @@ import { coachAgentRuns } from './coach/coach-agent-runs.js';
 
 export const schema = {
   accountDeletionReceipts,
+  adminRoleAssignments,
+  adminAuditEvents,
+  adminAccountControls,
+  adminFeatureFlags,
   dataAccessExportAttemptLimits,
   dataAccessExportRequests,
   dataAccessExportArtifacts,
