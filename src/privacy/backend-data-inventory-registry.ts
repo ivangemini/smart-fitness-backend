@@ -16,20 +16,23 @@ export const KNOWLEDGE_CANONICAL_DATA_INVENTORY: BackendDataInventoryGroup = {
     'knowledge_quiz_items',
     'knowledge_quiz_item_claims',
     'knowledge_quiz_item_concepts',
+    'knowledge_paths',
+    'knowledge_path_versions',
+    'knowledge_path_steps',
   ],
   category: 'service_shared_educational_content',
   contains:
-    'Stable Knowledge article identities, immutable localized article versions, concepts, reviewed claims, evidence-source metadata, quiz items and bounded quiz options. Account learning history and Coach recommendation state are not stored in this group.',
+    'Stable Knowledge article and learning-path identities, immutable localized article/path versions, exact ordered path-to-article-version references, concepts, reviewed claims, evidence-source metadata, quiz items and bounded quiz options. Account learning history and Coach recommendation state are not stored in this group.',
   purpose:
-    'Serve versioned evidence-linked educational content and prevalidated quiz material to authenticated clients without generating scientific factual content on demand.',
+    'Serve versioned evidence-linked educational content, reviewed curriculum navigation and prevalidated quiz material to authenticated clients without generating scientific factual content or canonical curriculum order on demand.',
   ownership: 'service_shared',
   retention:
-    'Service editorial lifecycle. Published versions remain immutable; superseded versions may be retained for version provenance while removal or archival follows a separately reviewed editorial policy rather than account lifetime.',
+    'Service editorial lifecycle. Published article and path versions remain immutable; superseded versions may be retained for version provenance while removal or archival follows a separately reviewed editorial policy rather than account lifetime.',
   deletion:
-    'Service-level editorial removal or archival rather than account deletion. Deleting an individual account does not delete canonical Knowledge content.',
+    'Service-level editorial removal or archival rather than account deletion. Deleting an individual account does not delete canonical Knowledge content or reviewed learning-path definitions.',
   transmission: ['authenticated_api'],
   userControls:
-    'Authenticated users may read published Knowledge content. They cannot mutate shared editorial records through the reader API; account-owned learning evidence is isolated in the knowledge_learning_state inventory group.',
+    'Authenticated users may read published Knowledge content and reviewed learning paths. They cannot mutate shared editorial records through reader APIs; account-owned learning evidence is isolated in the knowledge_learning_state inventory group.',
 };
 
 export const KNOWLEDGE_LEARNING_STATE_DATA_INVENTORY: BackendDataInventoryGroup =
