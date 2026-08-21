@@ -8,20 +8,26 @@ const readUtf8 = (path: string) => readFile(path, 'utf8');
 
 describe('admin mobile navigation contract', () => {
   it('keeps the fixed mobile navigation to one horizontal row', async () => {
-    const source = await readUtf8(
-      resolve(
-        repositoryRoot,
-        'admin-console',
-        'components',
-        'admin-shell.module.css',
+    const [shellSource, styleSource] = await Promise.all([
+      readUtf8(
+        resolve(repositoryRoot, 'admin-console', 'components', 'admin-shell.tsx'),
       ),
-    );
+      readUtf8(
+        resolve(
+          repositoryRoot,
+          'admin-console',
+          'components',
+          'admin-shell.module.css',
+        ),
+      ),
+    ]);
 
-    expect(source).toContain('@media (max-width: 860px)');
-    expect(source).toContain(':global(.mobile-nav.mobile-nav)');
-    expect(source).toContain('display: flex;');
-    expect(source).toContain('overflow-x: auto;');
-    expect(source).toContain(':global(.mobile-nav .mobile-nav-link)');
-    expect(source).toContain('flex: 0 0 76px;');
+    expect(shellSource).toContain('styles.mobileNav');
+    expect(styleSource).toContain('@media (max-width: 860px)');
+    expect(styleSource).toContain('.mobileNav.mobileNav');
+    expect(styleSource).toContain('display: flex;');
+    expect(styleSource).toContain('overflow-x: auto;');
+    expect(styleSource).toContain('.mobileNav :global(.mobile-nav-link)');
+    expect(styleSource).toContain('flex: 0 0 76px;');
   });
 });
