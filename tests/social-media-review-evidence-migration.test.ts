@@ -39,7 +39,7 @@ runTests('Social media review evidence export migration', () => {
     );
     await adminPool?.query(`drop database if exists ${databaseName};`);
     await adminPool?.end();
-  });
+  }, 30_000);
 
   it('creates the privacy-safe export audit table, index, and guard', async () => {
     const columns = await pool!.query<{ column_name: string }>(
