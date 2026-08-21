@@ -308,7 +308,10 @@ export function AdminShell({
         {children}
       </main>
 
-      <nav className="mobile-nav" aria-label="Mobile admin navigation">
+      <nav
+        className={`mobile-nav ${styles.mobileNav}`}
+        aria-label="Mobile admin navigation"
+      >
         {navItems.map((item) => {
           const active = isActive(pathname, item.href);
           return (
