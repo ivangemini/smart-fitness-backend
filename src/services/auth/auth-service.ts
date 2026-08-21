@@ -31,6 +31,7 @@ import {
 import type { DeviceRow } from '../../schema/devices.js';
 import type { SessionRow } from '../../schema/sessions.js';
 import type { UserRow } from '../../schema/users.js';
+import { requireAccountActive } from './account-access.js';
 
 export type AuthDeviceInput = {
   deviceName: string;
@@ -139,6 +140,7 @@ const requireUser = async (db: Database, userId: string): Promise<UserRow> => {
   if (!user || user.deletedAt) {
     throw new AppError(401, 'AUTH_INVALID_TOKEN', 'Invalid token');
   }
+  await requireAccountActive(db, user.id);
   return user;
 };
 
@@ -222,6 +224,8 @@ export const createAuthService = (
         'Invalid email or password',
       );
     }
+
+    await requireAccountActive(db, user.id);
 
     const device = await createDevice(db, {
       userId: user.id,
