@@ -45,9 +45,7 @@ type CoachRunLearnServiceOptions = {
   now?: () => Date;
 };
 
-const normalizeFindings = (
-  value: unknown,
-): KnowledgeNormalizedFinding[] =>
+const normalizeFindings = (value: unknown): KnowledgeNormalizedFinding[] =>
   deriveCoachKnowledgeFindings(value).map((finding) => ({
     schemaVersion: KNOWLEDGE_NORMALIZED_FINDING_SCHEMA_VERSION,
     findingId: finding.findingId,
