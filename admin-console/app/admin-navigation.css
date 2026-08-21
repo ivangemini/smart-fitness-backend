@@ -1,3 +1,23 @@
+.sidebar-main {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-main .nav {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+.sidebar-footer {
+  flex: 0 0 auto;
+}
+
 @media (max-width: 860px) {
   .mobile-nav {
     display: flex;
