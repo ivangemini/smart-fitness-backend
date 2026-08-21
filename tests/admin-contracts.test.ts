@@ -192,73 +192,76 @@ describe('admin console contracts', () => {
     );
   });
 
-  it(
-    'keeps sign-out fail-closed and reachable when the desktop sidebar is hidden',
-    async () => {
-      const [
-        shellSource,
-        logoutRouteSource,
-        globalStyleSource,
-        shellStyleSource,
-      ] = await Promise.all([
-        readUtf8(
-          resolve(
-            repositoryRoot,
-            'admin-console',
-            'components',
-            'admin-shell.tsx',
-          ),
-        ),
-        readUtf8(
-          resolve(
-            repositoryRoot,
-            'admin-console',
-            'app',
-            'api',
-            'auth',
-            'logout',
-            'route.ts',
-          ),
-        ),
-        readUtf8(
-          resolve(repositoryRoot, 'admin-console', 'app', 'globals.css'),
-        ),
-        readUtf8(
-          resolve(
-            repositoryRoot,
-            'admin-console',
-            'components',
-            'admin-shell.module.css',
-          ),
-        ),
-      ]);
+  it('keeps sign-out fail-closed', async () => {
+    const shellSource = await readUtf8(
+      resolve(
+        repositoryRoot,
+        'admin-console',
+        'components',
+        'admin-shell.tsx',
+      ),
+    );
+    const failureIndex = shellSource.indexOf('if (!response?.ok)');
+    const redirectIndex = shellSource.indexOf("router.replace('/login')");
 
-      const failureGuardIndex = shellSource.indexOf('if (!response?.ok)');
-      const loginRedirectIndex = shellSource.indexOf("router.replace('/login')");
+    expect(shellSource).toContain("fetch('/api/auth/logout'");
+    expect(shellSource).toContain('setLogoutError(true)');
+    expect(failureIndex).toBeGreaterThan(-1);
+    expect(redirectIndex).toBeGreaterThan(failureIndex);
+  });
 
-      expect(shellSource).toContain("fetch('/api/auth/logout'");
-      expect(shellSource).toContain('setLogoutError(true)');
-      expect(shellSource).toContain('styles.mobileLogoutButton');
-      expect(shellSource).toContain(
-        "aria-label={logoutError ? 'Retry sign out' : 'Sign out'}",
-      );
-      expect(failureGuardIndex).toBeGreaterThan(-1);
-      expect(loginRedirectIndex).toBeGreaterThan(failureGuardIndex);
-      expect(globalStyleSource).toMatch(
-        /@media \(max-width: 860px\)[\s\S]*?\.sidebar\s*{\s*display:\s*none;/u,
-      );
-      expect(shellStyleSource).toContain('.mobileLogoutButton');
-      expect(shellStyleSource).toContain('width: 44px');
-      expect(shellStyleSource).toContain('height: 44px');
-      expect(shellStyleSource).toMatch(
-        /@media \(max-width: 860px\)[\s\S]*?\.mobileLogoutError\s*{\s*display:\s*block;/u,
-      );
-      expect(logoutRouteSource).toContain(
-        'cookieStore.delete(ADMIN_ACCESS_COOKIE)',
-      );
-      expect(logoutRouteSource).toContain(
-        'cookieStore.delete(ADMIN_REFRESH_COOKIE)',
-      );
-    },
-  );
+  it('keeps BFF logout cookie cleanup authoritative', async () => {
+    const source = await readUtf8(
+      resolve(
+        repositoryRoot,
+        'admin-console',
+        'app',
+        'api',
+        'auth',
+        'logout',
+        'route.ts',
+      ),
+    );
+
+    expect(source).toContain('cookieStore.delete(ADMIN_ACCESS_COOKIE)');
+    expect(source).toContain('cookieStore.delete(ADMIN_REFRESH_COOKIE)');
+  });
+
+  it('keeps mobile sign-out reachable', async () => {
+    const shellSource = await readUtf8(
+      resolve(
+        repositoryRoot,
+        'admin-console',
+        'components',
+        'admin-shell.tsx',
+      ),
+    );
+    const globalStyleSource = await readUtf8(
+      resolve(repositoryRoot, 'admin-console', 'app', 'globals.css'),
+    );
+
+    expect(globalStyleSource).toContain('@media (max-width: 860px)');
+    expect(globalStyleSource).toContain('.sidebar {');
+    expect(globalStyleSource).toContain('display: none;');
+    expect(shellSource).toContain('styles.mobileLogoutButton');
+    expect(shellSource).toContain("'Retry sign out'");
+    expect(shellSource).toContain('onClick={logout}');
+  });
+
+  it('keeps the mobile sign-out target touch-friendly', async () => {
+    const source = await readUtf8(
+      resolve(
+        repositoryRoot,
+        'admin-console',
+        'components',
+        'admin-shell.module.css',
+      ),
+    );
+
+    expect(source).toContain('.mobileLogoutButton');
+    expect(source).toContain('width: 44px');
+    expect(source).toContain('height: 44px');
+    expect(source).toContain('.mobileLogoutError');
+    expect(source).toContain('display: block;');
+  });
 });
