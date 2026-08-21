@@ -88,10 +88,22 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
     '/v1/admin/content',
     { preHandler: requireAdmin },
     async (request) => {
-      const catalogQuery = adminContentQuerySchema.parse(request.query);
-      return new AdminService(
-        getServerContext(request.server).db,
-      ).getContentUsage(catalogQuery);
+      const {
+        catalogKind,
+        catalogLimit,
+        catalogOffset,
+        catalogQuery,
+        catalogSort,
+      } = adminContentQuerySchema.parse(request.query);
+      return new AdminService(getServerContext(request.server).db).getContentUsage(
+        {
+          catalogKind,
+          catalogLimit,
+          catalogOffset,
+          catalogSort,
+          ...(catalogQuery === undefined ? {} : { catalogQuery }),
+        },
+      );
     },
   );
 
