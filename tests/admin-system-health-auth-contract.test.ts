@@ -26,7 +26,7 @@ describe('admin system health auth contract', () => {
     expect(adminCheckIndex).toBeGreaterThan(-1);
     expect(healthProbeIndex).toBeGreaterThan(adminCheckIndex);
     expect(deploymentIndex).toBeGreaterThan(healthProbeIndex);
-    expect(source).toContain("backendFetch('/v1/auth/refresh'");
+    expect(source).not.toContain("backendFetch('/v1/auth/refresh'");
     expect(source).toContain('cookieStore.delete(ADMIN_ACCESS_COOKIE)');
     expect(source).toContain('cookieStore.delete(ADMIN_REFRESH_COOKIE)');
   });
