@@ -17,15 +17,16 @@ Repository: `ivangemini/smart-fitness-backend`.
 - #325 exact head `621efecbe5a62a3a8873e005ead65ffd49f5641c` passed Backend CI #2422, Backend PostgreSQL CI #791 and Account Deletion Receipt CI #699;
 - #335/#336/#337 RBAC guardrails, high-impact confirmations and filtered audit viewer are merged;
 - Phase 21 sync-v2 dependency #332 is merged as `b5a054e49e795a75f19c16ba85f507396e4598b6`;
-- Administration navigation activation #340 exact head `4653d6bc105b00b5519e654f533d69b44a19983d` passed Backend CI #2453 and merged to `main` as `75c47a2a8973e41146c98d78cab07baa007f1274`.
+- Administration navigation activation #340 exact head `4653d6bc105b00b5519e654f533d69b44a19983d` passed Backend CI #2453 and merged as `75c47a2a8973e41146c98d78cab07baa007f1274`;
+- Admin session-v2 repair #342 passed Backend CI #2458 and merged as `62cb9846b3ba644b8f5e2a7ffcc520d7bfc9058c`;
+- browser-login session-v2 repair #343 passed Backend CI #2461 and merged as `5a2ff9bb0bb006522576ff2eb3c588bf3d08fd50`.
 
 ## Production backend checkpoint
 
-Production backend was deliberately deployed from `main` at `8a2c539ecfbf7842bf37a02491de9f844ec83c81`.
+Production backend is deployed at exact SHA `62cb9846b3ba644b8f5e2a7ffcc520d7bfc9058c`.
 
 Verified production evidence:
 
-- deployed SHA is a descendant of both Admin #325 and Phase 21 #332;
 - backend healthy;
 - PostgreSQL healthy;
 - `https://api.peptonio.com/health` returned HTTP 200;
@@ -33,37 +34,39 @@ Verified production evidence:
 - migration `0056_admin_control_plane.sql` is applied;
 - expected Admin tables exist: `admin_role_assignments`, `admin_audit_events`, `admin_account_controls`, `admin_feature_flags`;
 - expected Admin PK/FK/CHECK/index constraints were verified;
-- Admin session/RBAC route returned 200 for authorized Admin access;
-- ordinary user received 403 from `GET /v1/admin/session`;
+- authorized `GET /v1/admin/session` returns schema v2 with resolved `owner / bootstrap` principal and permissions;
+- ordinary-user 403 gating for Admin session/audit/representative mutation routes was verified before the session-v2 follow-up and no permission weakening was introduced;
 - account search returned 200 and production results;
-- `GET /v1/admin/roles`, `GET /v1/admin/feature-flags` and `GET /v1/admin/audit` returned 200;
-- ordinary user received 403 for audit and representative Admin mutation routes;
-- no safe reversible production mutation target was available, so write/audit mutation smoke remains intentionally unexecuted;
+- roles, feature flags and audit read paths returned 200 under authorized Admin access;
+- no safe reversible production mutation target was available, so write/audit mutation smoke remains intentionally unexecuted rather than simulated;
 - no migration/schema/runtime errors were reported.
 
-This evidence cleared the production activation gate for global Administration navigation before #340 merged.
+## Admin control-plane production state
 
-## Admin control-plane state
+**Admin production activation is closed and production-active.**
 
-Reviewed control-plane authority includes:
+Current deployed Admin-console source is exact SHA `5a2ff9bb0bb006522576ff2eb3c588bf3d08fd50`; the Admin container was reported running/healthy and `admin.peptonio.com/login` returned HTTP 200.
 
-- persisted roles/permissions with bootstrap owner recovery through server-only `ADMIN_USER_EMAILS`;
-- auditable RBAC assignment management with email/display-name search and UUID fallback;
-- account suspension and session revocation with self/privileged-target protection;
-- persisted feature flags;
-- moderation, delivery, sync, Privacy and Knowledge mutation surfaces through permission-gated actions;
-- explicit browser confirmations for reviewed high-impact actions;
-- filtered/paginated `/administration/audit` viewer;
-- browser → Next.js BFF → backend boundary with server-side authorization.
+Final browser evidence after the session-v2 backend and login-BFF repairs:
 
-Global `/administration` navigation is source-activated on `main` by #340 / `75c47a2a8973e41146c98d78cab07baa007f1274`. Backend authorization remains authoritative; menu visibility does not grant permissions.
+- authorized browser login works;
+- HttpOnly browser session persists across the protected console flow;
+- global `Администрирование` navigation is visible;
+- `/administration` opens successfully;
+- `/administration/audit` opens successfully;
+- ordinary refresh preserves authorization;
+- direct navigation to `/administration` in the same authenticated browser context preserves authorization;
+- browser JavaScript exceptions: 0;
+- recent backend/Admin-console logs contained no new `error|exception|failed|FATAL|panic` entries during the final smoke.
 
-A public production reachability smoke after that merge returned HTTP 200 from `https://admin.peptonio.com/` through Caddy, while unauthenticated `GET https://admin.peptonio.com/api/system/health` returned HTTP 401 with `AUTH_REQUIRED`. This confirms the live Admin service and fail-closed unauthenticated boundary are reachable, but it does **not** by itself prove that the exact #340 merge SHA was deployed or that an authorized production session sees the new navigation entry.
+The two activation defects and their fixes were:
 
-Automatic Vercel Git deployment remains disabled. Admin source deployment uses the permanent exact-SHA VPS/GitHub-Actions path. Remaining Admin production-completion evidence is therefore limited to:
+1. backend `/v1/admin/session` returned legacy schema v1 while the Administration root consumed permissions from schema v2; #342 changed the route to return the resolved Admin principal (`role`, `permissions`, `source`) under schema v2;
+2. Admin login BFF still validated only schema v1 / hardcoded `role: admin`, causing valid v2 sessions to be revoked before cookies were written; #343 aligned the login validator with the v2 RBAC-aware contract while preserving fail-closed behavior.
 
-1. confirm the `Admin Production Deploy` run used exact merge SHA `75c47a2a8973e41146c98d78cab07baa007f1274` and succeeded;
-2. perform an authorized `admin.peptonio.com` smoke confirming the Administration navigation/workspace after that deployment.
+Reviewed control-plane authority includes persisted roles/permissions with bootstrap owner recovery, account controls, persisted feature flags, protected high-impact actions, filtered audit viewing and browser → Next.js BFF → backend authorization. Backend authorization remains authoritative; navigation visibility never grants permissions.
+
+Automatic Vercel Git deployment remains disabled. Admin source deployment uses the permanent exact-SHA VPS/GitHub-Actions path.
 
 ## Phase 21 backend compatibility
 
@@ -90,13 +93,12 @@ Phase 14 provider/native/device evidence remains separate:
 
 ## Next execution order
 
-1. Confirm exact-SHA `Admin Production Deploy` for `75c47a2a8973e41146c98d78cab07baa007f1274` and perform the authorized production console smoke.
-2. If that passes, mark Admin production completion closed and synchronize the mobile roadmap/status checkpoint.
-3. Keep Phase 21 backend compatibility closed unless a reproduced defect appears.
-4. Keep Phase 18 closed unless a demonstrated defect or newly reviewed requirement appears.
-5. Keep Coach → Learn fail closed until approved canonical mappings exist.
-6. Continue Phase 14 external evidence only when prerequisites exist.
-7. Verify branch protection separately if governance requires it; CI configuration alone does not prove repository protection settings.
+1. Keep Admin production activation closed unless a reproduced production defect appears.
+2. Keep Phase 21 backend compatibility closed unless a reproduced defect appears.
+3. Keep Phase 18 closed unless a demonstrated defect or newly reviewed requirement appears.
+4. Keep Coach → Learn fail closed until approved canonical mappings exist.
+5. Continue Phase 14 external evidence only when prerequisites exist.
+6. Verify branch protection separately if governance requires it; CI configuration alone does not prove repository protection settings.
 
 ## Reference surfaces
 
