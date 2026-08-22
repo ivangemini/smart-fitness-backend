@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 
+import type { AdminUsersPage } from '@/lib/admin-types';
 import type {
   AdminAuditResponse,
   AdminFeatureFlagsResponse,
@@ -20,6 +21,18 @@ const roleOptions: AdminRole[] = [
   'editor',
 ];
 
+const readError = async (response: Response, fallback: string) => {
+  const value = (await response.json().catch(() => null)) as {
+    message?: string;
+    error?: string;
+  } | null;
+  return value?.message || value?.error || fallback;
+};
+
+const shortId = (id: string): string => `${id.slice(0, 8)}…${id.slice(-4)}`;
+
+type RoleTarget = AdminUsersPage['users'][number];
+
 export default function AdministrationPage() {
   const router = useRouter();
   const [session, setSession] = useState<AdminSessionResponse | null>(null);
@@ -27,7 +40,13 @@ export default function AdministrationPage() {
   const [audit, setAudit] = useState<AdminAuditResponse | null>(null);
   const [flags, setFlags] = useState<AdminFeatureFlagsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [roleQuery, setRoleQuery] = useState('');
+  const [roleSearchResults, setRoleSearchResults] =
+    useState<AdminUsersPage | null>(null);
+  const [selectedRoleTarget, setSelectedRoleTarget] =
+    useState<RoleTarget | null>(null);
   const [targetUserId, setTargetUserId] = useState('');
   const [targetRole, setTargetRole] = useState<AdminRole>('support');
   const [targetActive, setTargetActive] = useState(true);
@@ -116,12 +135,108 @@ export default function AdministrationPage() {
     );
   }, [load]);
 
+  const searchRoleTargets = async (event: FormEvent) => {
+    event.preventDefault();
+    const query = roleQuery.trim();
+    if (!query) return;
+
+    setBusy('role-search');
+    setError(null);
+    setMessage(null);
+    try {
+      const params = new URLSearchParams({
+        activity: 'all',
+        limit: '8',
+        offset: '0',
+        query,
+        sort: 'newest',
+      });
+      const response = await fetch(`/api/admin/users?${params.toString()}`, {
+        cache: 'no-store',
+      });
+      if (response.status === 401 || response.status === 403) {
+        router.replace('/login');
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(
+          await readError(response, 'Не удалось найти пользователей.'),
+        );
+      }
+      setRoleSearchResults((await response.json()) as AdminUsersPage);
+    } catch (failure) {
+      setRoleSearchResults(null);
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : 'Не удалось найти пользователей.',
+      );
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const selectRoleTarget = (target: RoleTarget) => {
+    const existing = roles?.roles.find(
+      (assignment) => assignment.userId === target.id,
+    );
+    setSelectedRoleTarget(target);
+    setTargetUserId(target.id);
+    if (existing) {
+      setTargetRole(existing.role);
+      setTargetActive(existing.active);
+    } else {
+      setTargetRole('support');
+      setTargetActive(true);
+    }
+    setRoleQuery('');
+    setRoleSearchResults(null);
+    setError(null);
+    setMessage(null);
+  };
+
+  const selectExistingAssignment = (assignment: {
+    userId: string;
+    role: AdminRole;
+    active: boolean;
+  }) => {
+    setSelectedRoleTarget(null);
+    setTargetUserId(assignment.userId);
+    setTargetRole(assignment.role);
+    setTargetActive(assignment.active);
+    setRoleQuery('');
+    setRoleSearchResults(null);
+    setError(null);
+    setMessage(null);
+  };
+
+  const clearRoleTarget = () => {
+    setSelectedRoleTarget(null);
+    setTargetUserId('');
+    setTargetRole('support');
+    setTargetActive(true);
+    setError(null);
+    setMessage(null);
+  };
+
   const submitRole = async (event: FormEvent) => {
     event.preventDefault();
     const userId = targetUserId.trim();
     if (!userId) return;
+
+    const targetLabel = selectedRoleTarget
+      ? `${selectedRoleTarget.displayName || selectedRoleTarget.email} (${selectedRoleTarget.email})`
+      : userId;
+    const confirmed = window.confirm(
+      targetActive
+        ? `Назначить роль «${statusLabelRu(targetRole)}» пользователю ${targetLabel}? Это изменит административные права доступа.`
+        : `Отключить административный доступ пользователя ${targetLabel}? Сохранённая роль: «${statusLabelRu(targetRole)}».`,
+    );
+    if (!confirmed) return;
+
     setBusy('role');
     setError(null);
+    setMessage(null);
     try {
       const response = await fetch(
         `/api/admin/roles/${encodeURIComponent(userId)}`,
@@ -131,11 +246,61 @@ export default function AdministrationPage() {
           body: JSON.stringify({ role: targetRole, active: targetActive }),
         },
       );
-      if (!response.ok) throw new Error('role update failed');
+      if (!response.ok) {
+        throw new Error(
+          await readError(response, 'Не удалось обновить назначение роли.'),
+        );
+      }
+      setMessage(
+        targetActive
+          ? `Роль «${statusLabelRu(targetRole)}» назначена.`
+          : 'Административный доступ отключён.',
+      );
+      setSelectedRoleTarget(null);
       setTargetUserId('');
       await load();
-    } catch {
-      setError('Не удалось обновить назначение роли.');
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : 'Не удалось обновить назначение роли.',
+      );
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const writeFlag = async (
+    key: string,
+    enabled: boolean,
+    description: string | null,
+  ): Promise<boolean> => {
+    setBusy(`flag:${key}`);
+    setError(null);
+    setMessage(null);
+    try {
+      const response = await fetch(
+        `/api/admin/feature-flags/${encodeURIComponent(key)}`,
+        {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ enabled, description }),
+        },
+      );
+      if (!response.ok) {
+        throw new Error(
+          await readError(response, 'Не удалось обновить флаг функции.'),
+        );
+      }
+      await load();
+      return true;
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : 'Не удалось обновить флаг функции.',
+      );
+      return false;
     } finally {
       setBusy(null);
     }
@@ -146,23 +311,16 @@ export default function AdministrationPage() {
     enabled: boolean,
     description: string | null,
   ) => {
-    setBusy(`flag:${key}`);
-    setError(null);
-    try {
-      const response = await fetch(
-        `/api/admin/feature-flags/${encodeURIComponent(key)}`,
-        {
-          method: 'PUT',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ enabled, description }),
-        },
-      );
-      if (!response.ok) throw new Error('flag update failed');
-      await load();
-    } catch {
-      setError('Не удалось обновить флаг функции.');
-    } finally {
-      setBusy(null);
+    const confirmed = window.confirm(
+      enabled
+        ? `Включить флаг «${key}»? Это может сразу изменить поведение приложения для затронутых сценариев.`
+        : `Выключить флаг «${key}»? Это может сразу отключить затронутый сценарий.`,
+    );
+    if (!confirmed) return;
+
+    const changed = await writeFlag(key, enabled, description);
+    if (changed) {
+      setMessage(`Флаг «${key}» ${enabled ? 'включён' : 'выключен'}.`);
     }
   };
 
@@ -170,9 +328,16 @@ export default function AdministrationPage() {
     event.preventDefault();
     const key = newFlagKey.trim();
     if (!key) return;
-    await toggleFlag(key, false, newFlagDescription.trim() || null);
-    setNewFlagKey('');
-    setNewFlagDescription('');
+    const created = await writeFlag(
+      key,
+      false,
+      newFlagDescription.trim() || null,
+    );
+    if (created) {
+      setNewFlagKey('');
+      setNewFlagDescription('');
+      setMessage(`Выключенный флаг «${key}» создан.`);
+    }
   };
 
   return (
@@ -198,6 +363,7 @@ export default function AdministrationPage() {
       </header>
 
       {error ? <p className="error">{error}</p> : null}
+      {message ? <p className="muted">{message}</p> : null}
 
       <section className="panel">
         <div className="panel-header">
@@ -230,18 +396,92 @@ export default function AdministrationPage() {
       </section>
 
       {canManageRbac ? (
-        <section className="panel">
+        <section className="panel users-panel">
           <div className="panel-header">
             <div>
               <p className="eyebrow">RBAC</p>
               <h2>Назначения ролей</h2>
             </div>
+            <span className="muted small">
+              Сначала выберите аккаунт, затем измените права
+            </span>
           </div>
+
+          <form className="filter-bar" onSubmit={searchRoleTargets}>
+            <input
+              aria-label="Поиск пользователя для назначения роли"
+              onChange={(event) => setRoleQuery(event.target.value)}
+              placeholder="Email или отображаемое имя"
+              value={roleQuery}
+            />
+            <button
+              className="secondary"
+              disabled={busy === 'role-search'}
+              type="submit"
+            >
+              {busy === 'role-search' ? 'Ищем…' : 'Найти пользователя'}
+            </button>
+          </form>
+
+          {roleSearchResults ? (
+            <>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Аккаунт</th>
+                      <th scope="col">ID</th>
+                      <th scope="col">Создан</th>
+                      <th scope="col">Действие</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {roleSearchResults.users.map((user) => (
+                      <tr key={user.id}>
+                        <td>
+                          <span className="account-primary">
+                            <strong>{user.displayName || user.email}</strong>
+                            <span>{user.email}</span>
+                          </span>
+                        </td>
+                        <td className="mono-value" title={user.id}>
+                          {shortId(user.id)}
+                        </td>
+                        <td>{formatDateTimeRu(user.createdAt)}</td>
+                        <td>
+                          <button
+                            className="secondary"
+                            onClick={() => selectRoleTarget(user)}
+                            type="button"
+                          >
+                            Выбрать
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {roleSearchResults.users.length === 0 ? (
+                <div className="empty-state">Совпадений не найдено.</div>
+              ) : null}
+              {roleSearchResults.total > roleSearchResults.users.length ? (
+                <p className="muted small">
+                  Показаны первые {roleSearchResults.users.length} из{' '}
+                  {roleSearchResults.total}. Уточните запрос для точного выбора.
+                </p>
+              ) : null}
+            </>
+          ) : null}
+
           <form className="filter-bar" onSubmit={submitRole}>
             <input
-              aria-label="ID пользователя"
-              onChange={(event) => setTargetUserId(event.target.value)}
-              placeholder="UUID пользователя"
+              aria-label="ID выбранного пользователя"
+              onChange={(event) => {
+                setTargetUserId(event.target.value);
+                setSelectedRoleTarget(null);
+              }}
+              placeholder="UUID — резервный ручной путь"
               value={targetUserId}
             />
             <select
@@ -267,12 +507,36 @@ export default function AdministrationPage() {
             </label>
             <button
               className="secondary"
-              disabled={busy === 'role'}
+              disabled={busy === 'role' || !targetUserId.trim()}
               type="submit"
             >
-              {busy === 'role' ? 'Сохраняем…' : 'Назначить роль'}
+              {busy === 'role' ? 'Сохраняем…' : 'Применить роль'}
             </button>
+            {targetUserId ? (
+              <button
+                className="secondary"
+                onClick={clearRoleTarget}
+                type="button"
+              >
+                Очистить
+              </button>
+            ) : null}
           </form>
+
+          {selectedRoleTarget ? (
+            <p className="muted small">
+              Выбран:{' '}
+              {selectedRoleTarget.displayName || selectedRoleTarget.email} ·{' '}
+              {selectedRoleTarget.email} ·{' '}
+              <span className="mono-value">{selectedRoleTarget.id}</span>
+            </p>
+          ) : targetUserId ? (
+            <p className="muted small">
+              Используется резервный прямой ID. Перед применением будет показано
+              подтверждение.
+            </p>
+          ) : null}
+
           <div className="table-wrap">
             <table>
               <thead>
@@ -281,6 +545,7 @@ export default function AdministrationPage() {
                   <th scope="col">Роль</th>
                   <th scope="col">Статус</th>
                   <th scope="col">Обновлено</th>
+                  <th scope="col">Действие</th>
                 </tr>
               </thead>
               <tbody>
@@ -290,6 +555,15 @@ export default function AdministrationPage() {
                     <td>{statusLabelRu(assignment.role)}</td>
                     <td>{assignment.active ? 'Активна' : 'Отключена'}</td>
                     <td>{formatDateTimeRu(assignment.updatedAt)}</td>
+                    <td>
+                      <button
+                        className="secondary"
+                        onClick={() => selectExistingAssignment(assignment)}
+                        type="button"
+                      >
+                        Изменить
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -304,6 +578,11 @@ export default function AdministrationPage() {
             <p className="eyebrow">Управление рантаймом</p>
             <h2>Флаги функций</h2>
           </div>
+          {canWriteFlags ? (
+            <span className="muted small">
+              Включение и выключение требует подтверждения
+            </span>
+          ) : null}
         </div>
         {canWriteFlags ? (
           <form className="filter-bar" onSubmit={createFlag}>
@@ -319,7 +598,11 @@ export default function AdministrationPage() {
               placeholder="Описание"
               value={newFlagDescription}
             />
-            <button className="secondary" type="submit">
+            <button
+              className="secondary"
+              disabled={busy === `flag:${newFlagKey.trim()}`}
+              type="submit"
+            >
               Создать выключенный флаг
             </button>
           </form>
