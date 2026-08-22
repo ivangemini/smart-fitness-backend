@@ -27,7 +27,7 @@ export default function PrivacyOperationsPage() {
       if (!response.ok) throw new Error('privacy operations request failed');
       setData((await response.json()) as AdminPrivacyOperations);
     } catch {
-      setError('Не удалось загрузить данные по Приватности.');
+      setError('Не удалось загрузить данные по приватности.');
     } finally {
       setLoading(false);
     }
@@ -44,9 +44,9 @@ export default function PrivacyOperationsPage() {
           <p className="eyebrow">Жизненный цикл аккаунта</p>
           <h1>Приватность</h1>
           <p className="muted">
-            Aggregate health for data-access exports, delivery cleanup and
-            account deletion. Identifiers, secrets and exported content stay out
-            of the console.
+            Сводное состояние экспорта данных, очистки доставленных артефактов и
+            удаления аккаунтов. Идентификаторы, секреты и содержимое экспортов в
+            консоль не попадают.
           </p>
         </div>
         <div className="page-header-actions">
@@ -63,7 +63,7 @@ export default function PrivacyOperationsPage() {
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Загрузка Приватности">
+        <div className="loading-stack" aria-label="Загрузка данных по приватности">
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -80,14 +80,14 @@ export default function PrivacyOperationsPage() {
             <article className="panel hero-panel">
               <div className="hero-panel-content">
                 <div>
-                  <p className="eyebrow">Export requests · 7 days</p>
+                  <p className="eyebrow">Запросы экспорта · 7 дней</p>
                   <div className="hero-number">
                     {number.format(data.exportRequests.last7Days)}
                   </div>
                 </div>
                 <p className="hero-caption">
-                  Недавний спрос на приватный экспорт. Этот экран показывает
-                  только состояние жизненного цикла; он не может открыть артефакты
+                  Недавний спрос на приватный экспорт. Экран показывает только
+                  состояние жизненного цикла и не позволяет открыть артефакты
                   экспорта или определить запрашивающий аккаунт.
                 </p>
               </div>
@@ -96,8 +96,8 @@ export default function PrivacyOperationsPage() {
             <article className="panel quick-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Cleanup signal</p>
-                  <h2>Retention deadlines</h2>
+                  <p className="eyebrow">Сигнал очистки</p>
+                  <h2>Сроки хранения</h2>
                 </div>
               </div>
               <div className="content-boundary-item">
@@ -108,72 +108,70 @@ export default function PrivacyOperationsPage() {
                       : 'security-dot'
                   }
                 />
-                {number.format(data.cleanup.overdue)} overdue cleanup operations
+                {number.format(data.cleanup.overdue)} просроченных операций очистки
               </div>
               <p
                 className={data.cleanup.overdue === 0 ? 'muted small' : 'error'}
               >
                 {data.cleanup.overdue === 0
-                  ? 'Просроченных незавершённых операций очистки экспорта не видно.'
-                  : 'Attention required: one or more cleanup operations are past due.'}
+                  ? 'Просроченных незавершённых операций очистки экспорта нет.'
+                  : 'Требуется внимание: одна или несколько операций очистки просрочены.'}
               </p>
             </article>
           </section>
 
           <section
             className="grid metric-section"
-            aria-label="Privacy operations summary"
+            aria-label="Сводка операций приватности"
           >
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Export requests</span>
+                <span className="card-label">Запросы экспорта</span>
                 <span className="card-icon">R</span>
               </div>
               <div className="card-value">
                 {number.format(data.exportRequests.total)}
               </div>
-              <div className="card-detail">
-                All persisted preparation receipts
-              </div>
+              <div className="card-detail">Все сохранённые квитанции подготовки</div>
             </article>
 
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Export artifacts</span>
+                <span className="card-label">Артефакты экспорта</span>
                 <span className="card-icon">A</span>
               </div>
               <div className="card-value">
                 {number.format(data.exportArtifacts.total)}
               </div>
               <div className="card-detail">
-                Lifecycle records, not artifact contents
+                Записи жизненного цикла без содержимого артефактов
               </div>
             </article>
 
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Active download grants</span>
+                <span className="card-label">Активные разрешения на скачивание</span>
                 <span className="card-icon">G</span>
               </div>
               <div className="card-value">
                 {number.format(data.activeDownloadGrants)}
               </div>
               <div className="card-detail">
-                Unrevoked grants that have not expired
+                Неотозванные и ещё не истёкшие разрешения
               </div>
             </article>
 
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Deletion requests · 7 days</span>
+                <span className="card-label">Запросы удаления · 7 дней</span>
                 <span className="card-icon">D</span>
               </div>
               <div className="card-value">
                 {number.format(data.deletionReceipts.createdLast7Days)}
               </div>
               <div className="card-detail">
-                {number.format(data.deletionReceipts.completedLast7Days)}{' '}
-                completed in 7 days
+                {number.format(data.deletionReceipts.completedLast7Days)} завершено
+                за 7 дней
               </div>
             </article>
           </section>
@@ -182,8 +180,8 @@ export default function PrivacyOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Data export</p>
-                  <h2>Artifact lifecycle</h2>
+                  <p className="eyebrow">Экспорт данных</p>
+                  <h2>Жизненный цикл артефактов</h2>
                 </div>
               </div>
               <CountDistribution items={data.exportArtifacts.stateCounts} />
@@ -192,8 +190,8 @@ export default function PrivacyOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Retention worker</p>
-                  <h2>Cleanup status</h2>
+                  <p className="eyebrow">Обработчик хранения</p>
+                  <h2>Статусы очистки</h2>
                 </div>
               </div>
               <CountDistribution items={data.cleanup.statusCounts} />
@@ -204,8 +202,8 @@ export default function PrivacyOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Account deletion</p>
-                  <h2>Request status</h2>
+                  <p className="eyebrow">Удаление аккаунтов</p>
+                  <h2>Статусы запросов</h2>
                 </div>
               </div>
               <CountDistribution items={data.deletionReceipts.statusCounts} />
@@ -214,12 +212,12 @@ export default function PrivacyOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Blocked deletion</p>
-                  <h2>Blocker codes</h2>
+                  <p className="eyebrow">Заблокированное удаление</p>
+                  <h2>Коды блокировки</h2>
                 </div>
               </div>
               <CountDistribution
-                emptyLabel="Причина блокировки удаления сейчас не записана."
+                emptyLabel="Причины блокировки удаления сейчас не зафиксированы."
                 items={data.deletionReceipts.blockerCodeCounts}
               />
             </article>
@@ -229,12 +227,12 @@ export default function PrivacyOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Export failures</p>
-                  <h2>Bounded failure codes</h2>
+                  <p className="eyebrow">Сбои экспорта</p>
+                  <h2>Ограниченные коды сбоев</h2>
                 </div>
               </div>
               <CountDistribution
-                emptyLabel="Сбоев артефактов экспорта сейчас не записано."
+                emptyLabel="Сбои артефактов экспорта сейчас не зафиксированы."
                 items={data.exportArtifacts.failureCodeCounts}
               />
             </article>
@@ -242,32 +240,32 @@ export default function PrivacyOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Boundary</p>
-                  <h2>Без проверки приватных payload</h2>
+                  <p className="eyebrow">Граница данных</p>
+                  <h2>Без просмотра приватного содержимого</h2>
                 </div>
               </div>
               <div className="editorial-boundary-copy">
                 <p>
-                  Account IDs, request references, object keys, filenames,
-                  fingerprints, status-secret hashes and download-token hashes
-                  are deliberately absent from this response.
+                  ID аккаунтов, ссылки на запросы, ключи объектов, имена файлов,
+                  отпечатки, хэши статусных секретов и токенов скачивания
+                  намеренно отсутствуют в ответе.
                 </p>
                 <p>
-                  The console exposes no deletion, grant, artifact or cleanup
-                  mutation. Those controls need a separately reviewed operator
-                  permission and audit contract.
+                  Консоль не предоставляет операции удаления, выдачи разрешений,
+                  изменения артефактов или очистки. Для них нужен отдельно
+                  проверенный контракт прав оператора и аудита.
                 </p>
               </div>
             </article>
           </section>
 
           <p className="muted small operations-footnote">
-            Updated {new Date(data.generatedAt).toLocaleString('ru-RU')}.
+            Обновлено {new Date(data.generatedAt).toLocaleString('ru-RU')}.
             {data.exportRequests.latestCreatedAt
-              ? ` Latest export request ${new Date(data.exportRequests.latestCreatedAt).toLocaleString('ru-RU')}.`
+              ? ` Последний запрос экспорта: ${new Date(data.exportRequests.latestCreatedAt).toLocaleString('ru-RU')}.`
               : ''}
             {data.deletionReceipts.latestCreatedAt
-              ? ` Latest deletion request ${new Date(data.deletionReceipts.latestCreatedAt).toLocaleString('ru-RU')}.`
+              ? ` Последний запрос удаления: ${new Date(data.deletionReceipts.latestCreatedAt).toLocaleString('ru-RU')}.`
               : ''}
           </p>
         </>
