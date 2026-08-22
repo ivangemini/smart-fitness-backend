@@ -1,0 +1,323 @@
+{
+  "schemaVersion": 1,
+  "repository": "ivangemini/smart-fitness-backend",
+  "defaultBaseCandidates": ["origin/main", "main"],
+  "validationProfiles": {
+    "agent-tooling-tests": {
+      "label": "Agent tooling tests",
+      "command": "npx",
+      "args": ["vitest", "run", "scripts/agent-toolkit.test.mjs"]
+    },
+    "lint": {
+      "label": "Backend lint",
+      "command": "npm",
+      "args": ["run", "lint"]
+    },
+    "format": {
+      "label": "Backend format check",
+      "command": "npm",
+      "args": ["run", "format:check"]
+    },
+    "build": {
+      "label": "Backend TypeScript build",
+      "command": "npm",
+      "args": ["run", "build"]
+    },
+    "tests": {
+      "label": "Backend regression suite",
+      "command": "npm",
+      "args": ["test"]
+    }
+  },
+  "nodes": [
+    {
+      "id": "agent-tooling",
+      "label": "Backend agent tooling",
+      "authority": "repository operational tooling",
+      "paths": [
+        "config/agent-backend-graph.json",
+        "docs/agent/**",
+        "scripts/agent-*.mjs",
+        "scripts/check-agent-navigation.mjs"
+      ],
+      "changeClasses": ["tooling"],
+      "validation": ["agent-tooling-tests"],
+      "gates": ["Backend CI"]
+    },
+    {
+      "id": "app-composition",
+      "label": "Application composition and plugins",
+      "authority": "Fastify composition boundary",
+      "paths": ["src/app/**", "src/plugins/**"],
+      "changeClasses": ["high-fan-out", "runtime"],
+      "validation": ["lint", "format", "build", "tests"],
+      "gates": ["Backend CI"]
+    },
+    {
+      "id": "auth",
+      "label": "Authentication, sessions and account",
+      "authority": "backend session/device/account authority",
+      "paths": [
+        "src/routes/auth/**",
+        "src/services/auth/**",
+        "src/plugins/auth.ts",
+        "tests/session-management.test.ts",
+        "tests/auth*.test.ts"
+      ],
+      "changeClasses": [
+        "api-contract",
+        "security-sensitive",
+        "server-authoritative"
+      ],
+      "validation": ["lint", "format", "build", "tests"],
+      "gates": ["Backend CI"],
+      "crossRepo": ["mobile-auth-contract"]
+    },
+    {
+      "id": "sync",
+      "label": "Revisioned private synchronization",
+      "authority": "backend revision/conflict/idempotency authority",
+      "paths": [
+        "src/routes/sync/**",
+        "src/sync/**",
+        "src/services/sync/**",
+        "tests/sync*.test.ts"
+      ],
+      "changeClasses": [
+        "api-contract",
+        "high-fan-out",
+        "postgres-sensitive",
+        "server-authoritative"
+      ],
+      "validation": ["lint", "format", "build", "tests"],
+      "gates": ["Backend CI", "Backend PostgreSQL CI"],
+      "crossRepo": ["mobile-sync-contract"]
+    },
+    {
+      "id": "coach",
+      "label": "Coach authority",
+      "authority": "backend Coach orchestration/provenance/confirmation authority",
+      "paths": [
+        "src/routes/coach/**",
+        "src/modules/coach/**",
+        "src/services/coach/**",
+        "tests/coach*.test.ts"
+      ],
+      "changeClasses": [
+        "api-contract",
+        "provider-sensitive",
+        "server-authoritative"
+      ],
+      "validation": ["lint", "format", "build", "tests"],
+      "gates": ["Backend CI"],
+      "crossRepo": ["mobile-coach-contract"]
+    },
+    {
+      "id": "labs",
+      "label": "Labs and analyses",
+      "authority": "backend Labs document/result/interpretation authority",
+      "paths": [
+        "src/routes/labs/**",
+        "src/modules/labs/**",
+        "src/services/labs/**",
+        "src/app/lab-*.ts",
+        "tests/lab*.test.ts",
+        "tests/labs*.test.ts"
+      ],
+      "changeClasses": [
+        "api-contract",
+        "privacy-sensitive",
+        "provider-sensitive",
+        "server-authoritative"
+      ],
+      "validation": ["lint", "format", "build", "tests"],
+      "gates": ["Backend CI"],
+      "crossRepo": ["mobile-labs-contract"]
+    },
+    {
+      "id": "social",
+      "label": "Social, Stories and managed media",
+      "authority": "backend social/media/moderation authority",
+      "paths": [
+        "src/routes/social/**",
+        "src/modules/social-media/**",
+        "src/modules/media-*/**",
+        "src/services/social/**",
+        "tests/social*.test.ts"
+      ],
+      "changeClasses": [
+        "api-contract",
+        "privacy-sensitive",
+        "provider-sensitive",
+        "server-authoritative"
+      ],
+      "validation": ["lint", "format", "build", "tests"],
+      "gates": ["Backend CI", "Backend PostgreSQL CI"],
+      "crossRepo": ["mobile-social-contract"]
+    },
+    {
+      "id": "knowledge",
+      "label": "Knowledge and learning",
+      "authority": "backend canonical content and account learning authority",
+      "paths": [
+        "src/routes/knowledge/**",
+        "src/modules/knowledge/**",
+        "src/services/knowledge/**",
+        "tests/knowledge*.test.ts"
+      ],
+      "changeClasses": ["api-contract", "server-authoritative"],
+      "validation": ["lint", "format", "build", "tests"],
+      "gates": ["Backend CI"],
+      "crossRepo": ["mobile-knowledge-contract"]
+    },
+    {
+      "id": "privacy",
+      "label": "Privacy, export and deletion",
+      "authority": "backend privacy lifecycle authority",
+      "paths": [
+        "src/routes/privacy/**",
+        "src/privacy/**",
+        "src/services/privacy/**",
+        "tests/data-access-export*.test.ts",
+        "tests/account-deletion*.test.ts"
+      ],
+      "changeClasses": [
+        "api-contract",
+        "privacy-sensitive",
+        "server-authoritative"
+      ],
+      "validation": ["lint", "format", "build", "tests"],
+      "gates": ["Backend CI"],
+      "crossRepo": ["mobile-privacy-contract"]
+    },
+    {
+      "id": "repositories",
+      "label": "Repositories",
+      "authority": "PostgreSQL ownership/query boundary",
+      "paths": ["src/repositories/**"],
+      "changeClasses": ["high-fan-out", "postgres-sensitive"],
+      "validation": ["lint", "format", "build", "tests"],
+      "gates": ["Backend CI", "Backend PostgreSQL CI"]
+    },
+    {
+      "id": "schema-db",
+      "label": "Schema, DB and migrations",
+      "authority": "Drizzle/PostgreSQL durable data shape",
+      "paths": [
+        "src/schema/**",
+        "src/db/**",
+        "drizzle/**",
+        "tests/*migration*.test.ts",
+        "tests/*postgres*.test.ts"
+      ],
+      "changeClasses": [
+        "migration-sensitive",
+        "postgres-sensitive",
+        "production-sensitive"
+      ],
+      "validation": ["lint", "format", "build", "tests"],
+      "gates": ["Backend CI", "Backend PostgreSQL CI"]
+    },
+    {
+      "id": "account-deletion",
+      "label": "Account deletion receipt lifecycle",
+      "authority": "backend deletion receipt/purge authority",
+      "paths": [
+        "src/**/account-deletion-receipt*",
+        "src/**/accountDeletionReceipt*",
+        "tests/account-deletion-receipt*.test.ts"
+      ],
+      "changeClasses": ["privacy-sensitive", "postgres-sensitive"],
+      "validation": ["lint", "format", "build", "tests"],
+      "gates": ["Backend CI", "Account Deletion Receipt CI"]
+    },
+    {
+      "id": "providers",
+      "label": "Provider/runtime isolation",
+      "authority": "backend provider credentials/adapters and safe defaults",
+      "paths": [
+        "src/app/provider-runtime.ts",
+        "src/modules/object-storage/**",
+        "src/modules/content-moderation/**",
+        "src/modules/media-delivery/**",
+        "src/modules/media-moderation/**",
+        "src/config/**"
+      ],
+      "changeClasses": ["provider-sensitive", "production-sensitive"],
+      "validation": ["lint", "format", "build", "tests"],
+      "gates": ["Backend CI"]
+    },
+    {
+      "id": "admin",
+      "label": "Admin API and web console",
+      "authority": "operator RBAC/control-plane surface and BFF boundary",
+      "paths": [
+        "src/plugins/admin.ts",
+        "src/routes/admin/**",
+        "src/services/admin/**",
+        "src/repositories/admin-*.ts",
+        "admin-console/**"
+      ],
+      "changeClasses": [
+        "privacy-sensitive",
+        "security-sensitive",
+        "production-sensitive",
+        "server-authoritative"
+      ],
+      "validation": ["lint", "format", "build", "tests"],
+      "gates": ["Backend CI"],
+      "deploymentBoundary": "Admin source on main deploys through the VPS/GitHub Actions Admin path. Automatic Vercel Git deployments are disabled; Vercel is temporary rollback infrastructure only. This does not authorize backend restart, database migration execution, provider activation, credential changes or destructive production actions."
+    },
+    {
+      "id": "release-ci",
+      "label": "CI, deployment and package boundary",
+      "authority": "repository release/runtime configuration",
+      "paths": [
+        ".github/workflows/**",
+        "deploy/**",
+        "docker-compose*.yml",
+        "package.json",
+        "package-lock.json",
+        "scripts/start-production.*",
+        "scripts/peptonio-admin-deploy.sh",
+        ".env*.example"
+      ],
+      "changeClasses": [
+        "high-fan-out",
+        "production-sensitive",
+        "release-sensitive"
+      ],
+      "validation": ["lint", "format", "build", "tests"],
+      "gates": ["Backend CI"]
+    },
+    {
+      "id": "docs",
+      "label": "Backend documentation",
+      "authority": "focused documentation only; source overrides prose",
+      "paths": ["docs/**", "README.md", "AGENTS.md", "CLAUDE.md"],
+      "changeClasses": ["documentation"],
+      "validation": [],
+      "gates": []
+    }
+  ],
+  "edges": [
+    { "from": "app-composition", "to": "auth" },
+    { "from": "app-composition", "to": "sync" },
+    { "from": "app-composition", "to": "coach" },
+    { "from": "app-composition", "to": "labs" },
+    { "from": "app-composition", "to": "social" },
+    { "from": "app-composition", "to": "knowledge" },
+    { "from": "app-composition", "to": "privacy" },
+    { "from": "auth", "to": "repositories" },
+    { "from": "sync", "to": "repositories" },
+    { "from": "coach", "to": "repositories" },
+    { "from": "labs", "to": "repositories" },
+    { "from": "social", "to": "repositories" },
+    { "from": "knowledge", "to": "repositories" },
+    { "from": "privacy", "to": "repositories" },
+    { "from": "repositories", "to": "schema-db" },
+    { "from": "providers", "to": "app-composition" },
+    { "from": "admin", "to": "repositories" },
+    { "from": "account-deletion", "to": "schema-db" }
+  ]
+}
