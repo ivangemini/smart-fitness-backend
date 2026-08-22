@@ -51,4 +51,39 @@ describe('admin session v2 contract', () => {
       "permissions.includes('admin.audit.read')",
     );
   });
+
+  it('accepts the same RBAC-aware session v2 contract before persisting browser auth cookies', async () => {
+    const loginRoute = await readUtf8(
+      resolve(
+        repositoryRoot,
+        'admin-console',
+        'app',
+        'api',
+        'auth',
+        'login',
+        'route.ts',
+      ),
+    );
+
+    expect(loginRoute).toContain('schemaVersion: z.literal(2)');
+    expect(loginRoute).toContain("role: z.enum(['owner', 'admin', 'moderator', 'support', 'editor'])");
+    expect(loginRoute).toContain('permissions: z.array(');
+    expect(loginRoute).toContain("source: z.enum(['bootstrap', 'persisted'])");
+    expect(loginRoute).not.toContain('schemaVersion: z.literal(1)');
+    expect(loginRoute).not.toContain("role: z.literal('admin')");
+
+    const validationIndex = loginRoute.indexOf(
+      'const adminSession = adminSessionResponseSchema.safeParse(',
+    );
+    const accessCookieIndex = loginRoute.indexOf(
+      'cookieStore.set(\n    ADMIN_ACCESS_COOKIE,',
+    );
+    const refreshCookieIndex = loginRoute.indexOf(
+      'cookieStore.set(\n    ADMIN_REFRESH_COOKIE,',
+    );
+
+    expect(validationIndex).toBeGreaterThanOrEqual(0);
+    expect(accessCookieIndex).toBeGreaterThan(validationIndex);
+    expect(refreshCookieIndex).toBeGreaterThan(accessCookieIndex);
+  });
 });
