@@ -98,12 +98,12 @@ export default function ProductAnalyticsPage() {
       <header className="page-header">
         <div className="page-header-copy">
           <p className="eyebrow">Аналитика продукта</p>
-          <h1>Принятие и активация</h1>
+          <h1>Использование и активация</h1>
           <p className="muted">
-            Сводная 7- и 30-дневная продуктовая активность по Тренировкам,
-            Питанию, Coach, Анализам, Соцсети и Знаниям. Детали тренировок,
-            записи питания, вопросы, результаты Анализов, контент Соцсети и
-            идентификаторы свидетельств обучения не возвращаются.
+            Сводная активность за 7 и 30 дней по тренировкам, питанию, Coach,
+            анализам, соцсети и знаниям. Детали тренировок, записи питания,
+            вопросы, результаты анализов, контент соцсети и идентификаторы
+            учебных данных не возвращаются.
           </p>
         </div>
         <div className="page-header-actions">
@@ -137,16 +137,16 @@ export default function ProductAnalyticsPage() {
             <article className="panel hero-panel">
               <div className="hero-panel-content">
                 <div>
-                  <p className="eyebrow">New accounts · 30d</p>
+                  <p className="eyebrow">Новые аккаунты · 30 дней</p>
                   <div className="hero-number">
                     {number.format(data.newUsersLast30Days)}
                   </div>
                 </div>
                 <p className="hero-caption">
-                  Активация означает, что новая учётная запись, созданная за
-                  последние 30 дней, породила хотя бы одну подходящую запись
-                  домена после создания аккаунта. Знания используют чтение точной
-                  версии. Это не показатель удержания, соблюдения или успеха.
+                  Активация означает, что новый аккаунт, созданный за последние
+                  30 дней, породил хотя бы одну подходящую запись домена после
+                  регистрации. Для знаний учитывается прочтение точной версии.
+                  Это не показатель удержания, соблюдения рекомендаций или успеха.
                 </p>
               </div>
             </article>
@@ -154,7 +154,7 @@ export default function ProductAnalyticsPage() {
             <article className="panel quick-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Largest 30d reach</p>
+                  <p className="eyebrow">Максимальный охват · 30 дней</p>
                   <h2>{mostAdopted?.label ?? 'Пока нет активности'}</h2>
                 </div>
               </div>
@@ -163,35 +163,35 @@ export default function ProductAnalyticsPage() {
                 {number.format(
                   mostAdopted?.value.uniqueUsersLast30Days ?? 0,
                 )}{' '}
-                unique accounts
+                уникальных аккаунтов
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                Aggregate account counts only
+                Только агрегированные счётчики аккаунтов
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                Нет индивидуальных поведенческих профилей по аккаунтам
+                Нет индивидуальных поведенческих профилей
               </div>
             </article>
           </section>
 
           <section
             className="grid metric-section"
-            aria-label="Thirty day domain reach"
+            aria-label="Охват доменов за 30 дней"
           >
             {rows.map((row) => (
               <article className="card" key={row.key}>
                 <div className="card-topline">
-                  <span className="card-label">{row.label} · 30d users</span>
+                  <span className="card-label">{row.label} · пользователи за 30 дней</span>
                   <span className="card-icon">{row.shortLabel}</span>
                 </div>
                 <div className="card-value">
                   {number.format(row.value.uniqueUsersLast30Days)}
                 </div>
                 <div className="card-detail">
-                  {number.format(row.value.eventsLast7Days)} events in 7d ·{' '}
-                  {number.format(row.value.eventsLast30Days)} in 30d
+                  {number.format(row.value.eventsLast7Days)} событий за 7 дней ·{' '}
+                  {number.format(row.value.eventsLast30Days)} за 30 дней
                 </div>
               </article>
             ))}
@@ -201,8 +201,8 @@ export default function ProductAnalyticsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">New-account activation · 30d</p>
-                  <h2>First recorded domain use</h2>
+                  <p className="eyebrow">Активация новых аккаунтов · 30 дней</p>
+                  <h2>Первое зафиксированное использование домена</h2>
                 </div>
               </div>
               <div className="distribution-list">
@@ -239,8 +239,8 @@ export default function ProductAnalyticsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Latest activity</p>
-                  <h2>Freshness by domain</h2>
+                  <p className="eyebrow">Последняя активность</p>
+                  <h2>Актуальность по доменам</h2>
                 </div>
               </div>
               <div className="content-boundary-list">
@@ -253,7 +253,7 @@ export default function ProductAnalyticsPage() {
                         ? new Date(row.value.latestActivityAt).toLocaleString(
                             'ru-RU',
                           )
-                        : 'no recorded activity'}
+                        : 'активность не зафиксирована'}
                     </span>
                   </div>
                 ))}
@@ -263,21 +263,21 @@ export default function ProductAnalyticsPage() {
 
           <article className="panel boundary-panel">
             <div>
-              <p className="eyebrow">Interpretation boundary</p>
-              <h2>Operational product signals, not user scoring</h2>
+              <p className="eyebrow">Граница интерпретации</p>
+              <h2>Операционные сигналы продукта, а не оценка пользователей</h2>
             </div>
             <p className="muted">
               Счётчики описывают зафиксированное использование функций. События
-              Знаний — exact-version read-state records, not quiz attempts or
-              repeated page views. Metrics do not measure workout quality,
-              nutrition приверженность, медицинские исходы, полезность Coach,
-              статус Анализов, Соцсеть quality or learning quality, and they
-              never rank individual accounts.
+              знаний — это состояния прочтения точных версий, а не попытки
+              викторин или повторные просмотры страницы. Метрики не оценивают
+              качество тренировок, соблюдение питания, медицинские исходы,
+              полезность Coach, состояние анализов, качество соцсети или обучения
+              и никогда не ранжируют отдельные аккаунты.
             </p>
           </article>
 
           <p className="muted small operations-footnote">
-            Updated {new Date(data.generatedAt).toLocaleString('ru-RU')}.
+            Обновлено {new Date(data.generatedAt).toLocaleString('ru-RU')}.
           </p>
         </>
       ) : null}
