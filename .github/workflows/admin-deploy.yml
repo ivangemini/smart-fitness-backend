@@ -1,0 +1,77 @@
+name: Admin Production Deploy
+
+on:
+  workflow_run:
+    workflows: ['Backend CI']
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: [self-hosted, linux, x64, hermes-backend-ci]
+    timeout-minutes: 20
+    steps:
+      - name: Checkout CI-approved SHA
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Validate CI-approved SHA
+        shell: bash
+        env:
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo 'Invalid workflow_run head SHA.' >&2
+            exit 64
+          fi
+          test "$(git rev-parse HEAD)" = "$TARGET_SHA"
+          git cat-file -e "${TARGET_SHA}^{commit}"
+
+      - name: Detect admin deployment changes
+        id: admin_diff
+        shell: bash
+        env:
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          parent_sha="$(git rev-parse "${TARGET_SHA}^1")"
+          changed_files="$(
+            git diff --name-only "$parent_sha" "$TARGET_SHA" -- \
+              admin-console/ \
+              docker-compose.prod.yml
+          )"
+
+          if [[ -n "$changed_files" ]]; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+            printf '%s\n' "$changed_files"
+          else
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo "Admin deploy skipped cleanly: no admin deployment files changed in $TARGET_SHA."
+          fi
+
+      - name: Deploy admin-console on production VPS
+        if: steps.admin_diff.outputs.changed == 'true'
+        shell: bash
+        env:
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          sudo -n /usr/local/sbin/peptonio-admin-deploy "$TARGET_SHA"
+
+      - name: Confirm skip
+        if: steps.admin_diff.outputs.changed != 'true'
+        run: echo 'Deployment skipped cleanly.'
