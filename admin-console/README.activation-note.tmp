@@ -1,0 +1,1 @@
+Administration global navigation activation is tracked by the current source commit after production migration/RBAC verification. This temporary marker exists only to force explicit review of the activation boundary and must not be merged.
