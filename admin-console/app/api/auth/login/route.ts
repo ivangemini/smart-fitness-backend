@@ -23,12 +23,28 @@ const tokenResponseSchema = z.object({
 });
 
 const adminSessionResponseSchema = z.object({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
   admin: z.object({
     id: z.string().uuid(),
     email: z.string().email(),
     displayName: z.string().nullable(),
-    role: z.literal('admin'),
+    role: z.enum(['owner', 'admin', 'moderator', 'support', 'editor']),
+    permissions: z.array(
+      z.enum([
+        'admin.read',
+        'admin.users.suspend',
+        'admin.sessions.revoke',
+        'admin.moderation.write',
+        'admin.delivery.write',
+        'admin.sync.write',
+        'admin.privacy.write',
+        'admin.knowledge.write',
+        'admin.feature_flags.write',
+        'admin.rbac.manage',
+        'admin.audit.read',
+      ]),
+    ),
+    source: z.enum(['bootstrap', 'persisted']),
   }),
 });
 
