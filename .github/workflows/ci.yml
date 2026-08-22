@@ -7,13 +7,11 @@ on:
       - 'docs/**'
       - '**/*.md'
   pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
   workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: backend-ci-${{ github.event.pull_request.number || github.ref }}
@@ -21,62 +19,151 @@ concurrency:
 
 jobs:
   validate:
-    if: >-
-      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
-      (github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'Merge pull request #'))
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, linux, x64, hermes-backend-ci]
     timeout-minutes: 20
     steps:
+      - name: Detect already-validated PR merge push
+        id: validated-pr-merge
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -u
+          echo 'skip=false' >> "$GITHUB_OUTPUT"
+
+          pr_number="$(printf '%s\n' "$COMMIT_MESSAGE" | sed -nE '1s/.*\(#([0-9]+)\)$/\1/p')"
+          if [ -z "$pr_number" ]; then
+            pr_number="$(printf '%s\n' "$COMMIT_MESSAGE" | sed -nE '1s/^Merge pull request #([0-9]+).*/\1/p')"
+          fi
+          if [ -z "$pr_number" ] || ! command -v python3 >/dev/null 2>&1; then
+            exit 0
+          fi
+
+          response_file="${RUNNER_TEMP}/validated-pr-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+          trap 'rm -f "$response_file"' EXIT
+
+          if ! curl --fail-with-body --silent --show-error \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header 'Accept: application/vnd.github+json' \
+            --header 'X-GitHub-Api-Version: 2022-11-28' \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/pulls/${pr_number}" \
+            > "$response_file" 2>/dev/null; then
+            exit 0
+          fi
+
+          if [ ! -s "$response_file" ]; then
+            exit 0
+          fi
+
+          if python3 - "$response_file" "$GITHUB_SHA" <<'PY'
+          import json
+          import sys
+
+          path, expected_sha = sys.argv[1], sys.argv[2]
+          try:
+              with open(path, encoding='utf-8') as handle:
+                  pull = json.load(handle)
+          except (OSError, json.JSONDecodeError):
+              raise SystemExit(1)
+
+          valid = (
+              pull.get('merge_commit_sha') == expected_sha
+              and bool(pull.get('merged_at'))
+              and isinstance(pull.get('base'), dict)
+              and pull['base'].get('ref') == 'main'
+          )
+          raise SystemExit(0 if valid else 1)
+          PY
+          then
+            echo 'skip=true' >> "$GITHUB_OUTPUT"
+            echo 'Skipping duplicate push validation for an already validated merged PR.'
+          fi
+
       - name: Checkout
+        if: steps.validated-pr-merge.outputs.skip != 'true'
         uses: actions/checkout@v7
         with:
           fetch-depth: 2
 
+      - name: Determine validation scope
+        id: scope
+        if: steps.validated-pr-merge.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          full=true
+          if [ "$GITHUB_EVENT_NAME" = 'pull_request' ]; then
+            if git diff --name-only HEAD^1 HEAD^2 | grep -Ev '^(docs/|.*\.md$)' | grep -q .; then
+              full=true
+            else
+              full=false
+            fi
+          fi
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+          echo "Full validation required: $full"
+
       - name: Set up Node.js
+        if: steps.validated-pr-merge.outputs.skip != 'true'
         uses: actions/setup-node@v7
         with:
           node-version: 22
 
       - name: Enforce permanent workflow allowlist
+        if: steps.validated-pr-merge.outputs.skip != 'true'
         run: node scripts/check-workflow-policy.mjs
 
       - name: Validate admin deploy helper syntax
+        if: steps.validated-pr-merge.outputs.skip != 'true' && steps.scope.outputs.full == 'true'
         run: bash -n scripts/peptonio-admin-deploy.sh
 
       - name: Install dependencies
+        if: steps.validated-pr-merge.outputs.skip != 'true'
         run: npm ci
 
       - name: Agent navigation integrity
+        if: steps.validated-pr-merge.outputs.skip != 'true'
         run: npm run agent:check
 
       - name: Audit backend production dependencies
+        if: steps.validated-pr-merge.outputs.skip != 'true' && steps.scope.outputs.full == 'true'
         run: npm audit --omit=dev --audit-level=moderate
 
       - name: Audit backend full dependency graph
+        if: steps.validated-pr-merge.outputs.skip != 'true' && steps.scope.outputs.full == 'true'
         run: npm audit --audit-level=moderate
 
       - name: Lint
+        if: steps.validated-pr-merge.outputs.skip != 'true' && steps.scope.outputs.full == 'true'
         run: npm run lint
 
       - name: Check formatting
+        if: steps.validated-pr-merge.outputs.skip != 'true'
         run: npm run format:check
 
       - name: Build
+        if: steps.validated-pr-merge.outputs.skip != 'true' && steps.scope.outputs.full == 'true'
         run: npm run build
 
       - name: Install admin console dependencies
+        if: steps.validated-pr-merge.outputs.skip != 'true' && steps.scope.outputs.full == 'true'
         working-directory: admin-console
         run: npm ci --no-audit --no-fund
 
       - name: Audit admin production dependencies
+        if: steps.validated-pr-merge.outputs.skip != 'true' && steps.scope.outputs.full == 'true'
         working-directory: admin-console
         run: npm audit --omit=dev --audit-level=moderate
 
       - name: Audit admin full dependency graph
+        if: steps.validated-pr-merge.outputs.skip != 'true' && steps.scope.outputs.full == 'true'
         working-directory: admin-console
         run: npm audit --audit-level=moderate
 
       - name: Restore admin Next.js build cache
+        if: steps.validated-pr-merge.outputs.skip != 'true' && steps.scope.outputs.full == 'true'
         uses: actions/cache@v5
         with:
           path: admin-console/.next/cache
@@ -85,10 +172,12 @@ jobs:
             admin-next-${{ runner.os }}-${{ hashFiles('admin-console/package-lock.json') }}-
 
       - name: Typecheck admin console
+        if: steps.validated-pr-merge.outputs.skip != 'true' && steps.scope.outputs.full == 'true'
         working-directory: admin-console
         run: npm run typecheck
 
       - name: Build admin console
+        if: steps.validated-pr-merge.outputs.skip != 'true' && steps.scope.outputs.full == 'true'
         working-directory: admin-console
         env:
           ADMIN_BACKEND_BASE_URL: https://api.peptonio.com
@@ -96,6 +185,7 @@ jobs:
         run: npm run build
 
       - name: Validate production configuration
+        if: steps.validated-pr-merge.outputs.skip != 'true' && steps.scope.outputs.full == 'true'
         env:
           NODE_ENV: production
           PORT: 39000
@@ -122,9 +212,11 @@ jobs:
           })"
 
       - name: Validate isolated staging topology
+        if: steps.validated-pr-merge.outputs.skip != 'true' && steps.scope.outputs.full == 'true'
         run: npm run staging:config-check
 
       - name: Test
+        if: steps.validated-pr-merge.outputs.skip != 'true' && steps.scope.outputs.full == 'true'
         env:
           NODE_ENV: test
         run: npm test
