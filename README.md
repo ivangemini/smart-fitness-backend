@@ -23,6 +23,7 @@ Production API: `https://api.peptonio.com`.
 Start with:
 
 - [Agent instructions](AGENTS.md)
+- [Agent operating guide](docs/agent/README.md)
 - [Canonical backend baseline](docs/project-context.md)
 - [Current status](docs/current-status.md)
 - [Latest handoff](docs/handoffs/latest.md)
@@ -46,7 +47,16 @@ npm run lint
 npm run format:check
 npm run db:migrate
 npm run start:production
+
+npm run agent:check
+npm run agent:preflight -- --fetch
+npm run agent:impact
+npm run agent:graph -- --changed
+npm run agent:validate -- --plan
+npm run agent:tooling:test
 ```
+
+Agent tooling has no additional runtime dependencies. See `docs/agent/README.md` for ownership, impact, validation and exact-head CI semantics.
 
 Schema changes require a forward-safe reviewed Drizzle migration. Migration execution outside CI and deployment remain explicit operational actions.
 
