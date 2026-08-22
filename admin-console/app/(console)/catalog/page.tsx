@@ -22,10 +22,13 @@ const coverage = (value: number, total: number): number =>
   total > 0 ? value / total : 0;
 
 const sortLabel = (sort: AdminCatalogBrowseSort): string => {
-  if (sort === 'name_desc') return 'Name Z–A';
-  if (sort === 'updated_desc') return 'Recently updated';
-  return 'Name A–Z';
+  if (sort === 'name_desc') return 'Название Я–А';
+  if (sort === 'updated_desc') return 'Недавно обновлённые';
+  return 'Название А–Я';
 };
+
+const kindLabel = (kind: AdminCatalogBrowseKind): string =>
+  kind === 'exercise' ? 'упражнений' : 'продуктов';
 
 export default function CatalogOperationsPage() {
   const router = useRouter();
@@ -110,15 +113,15 @@ export default function CatalogOperationsPage() {
           <p className="eyebrow">Операции каталога</p>
           <h1>Каталог и кэш</h1>
           <p className="muted">
-            Search the shared exercise and food catalogs using bounded admin
-            projections while keeping instructions, ingredients, provider
-            payloads and synchronization internals outside the response.
+            Поиск по общим каталогам упражнений и продуктов через ограниченные
+            админ-проекции. Инструкции, ингредиенты, payload провайдеров и
+            внутренние данные синхронизации в ответ не включаются.
           </p>
         </div>
         <div className="page-header-actions">
           {browser ? (
             <span className="status-badge">
-              {number.format(browser.total)} matching {browser.kind} records
+              {number.format(browser.total)} записей {kindLabel(browser.kind)}
             </span>
           ) : null}
         </div>
@@ -143,7 +146,7 @@ export default function CatalogOperationsPage() {
             <article className="panel hero-panel">
               <div className="hero-panel-content">
                 <div>
-                  <p className="eyebrow">Shared catalog records</p>
+                  <p className="eyebrow">Записи общих каталогов</p>
                   <div className="hero-number">
                     {number.format(
                       data.catalogs.exercises.total + data.catalogs.foods.total,
@@ -151,8 +154,8 @@ export default function CatalogOperationsPage() {
                   </div>
                 </div>
                 <p className="hero-caption">
-                  Non-deleted exercise and food records. Provider cache records
-                  are tracked separately from this canonical total.
+                  Неудалённые записи упражнений и продуктов. Записи кэша
+                  провайдера учитываются отдельно от этого канонического итога.
                 </p>
               </div>
             </article>
@@ -160,8 +163,8 @@ export default function CatalogOperationsPage() {
             <article className="panel quick-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Cache attention</p>
-                  <h2>{number.format(cacheAttention)} stale</h2>
+                  <p className="eyebrow">Внимание к кэшу</p>
+                  <h2>{number.format(cacheAttention)} устаревших</h2>
                 </div>
               </div>
               <div className="content-boundary-item">
@@ -172,67 +175,67 @@ export default function CatalogOperationsPage() {
                       : 'security-dot'
                   }
                 />
-                Food-cache records not updated in 30 days
+                Записи кэша продуктов, не обновлявшиеся 30 дней
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                {number.format(data.catalogs.foodCache.verified)} verified cache
-                records
+                {number.format(data.catalogs.foodCache.verified)} проверенных
+                записей кэша
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                Browser remains read-only
+                Просмотр остаётся только для чтения
               </div>
             </article>
           </section>
 
-          <section className="grid metric-section" aria-label="Catalog summary">
+          <section className="grid metric-section" aria-label="Сводка каталога">
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Exercise catalog</span>
+                <span className="card-label">Каталог упражнений</span>
                 <span className="card-icon">E</span>
               </div>
               <div className="card-value">
                 {number.format(data.catalogs.exercises.total)}
               </div>
               <div className="card-detail">
-                {number.format(data.catalogs.exercises.custom)} marked custom
+                {number.format(data.catalogs.exercises.custom)} пользовательских
               </div>
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Food catalog</span>
+                <span className="card-label">Каталог продуктов</span>
                 <span className="card-icon">F</span>
               </div>
               <div className="card-value">
                 {number.format(data.catalogs.foods.total)}
               </div>
               <div className="card-detail">
-                {number.format(data.catalogs.foods.withBarcode)} with barcode ·{' '}
-                {number.format(data.catalogs.foods.branded)} branded
+                {number.format(data.catalogs.foods.withBarcode)} со штрихкодом ·{' '}
+                {number.format(data.catalogs.foods.branded)} брендовых
               </div>
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Food cache</span>
+                <span className="card-label">Кэш продуктов</span>
                 <span className="card-icon">C</span>
               </div>
               <div className="card-value">
                 {number.format(data.catalogs.foodCache.total)}
               </div>
               <div className="card-detail">
-                {number.format(data.catalogs.foodCache.verified)} verified ·{' '}
-                {number.format(data.catalogs.foodCache.stale30Days)} stale 30d
+                {number.format(data.catalogs.foodCache.verified)} проверено ·{' '}
+                {number.format(data.catalogs.foodCache.stale30Days)} устарело за 30 дней
               </div>
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Browse result</span>
+                <span className="card-label">Результаты просмотра</span>
                 <span className="status-badge">{sortLabel(browser.sort)}</span>
               </div>
               <div className="card-value">{number.format(browser.total)}</div>
               <div className="card-detail">
-                {query ? `Search: “${query}”` : `All ${kind} records`}
+                {query ? `Поиск: «${query}»` : `Все записи ${kindLabel(kind)}`}
               </div>
             </article>
           </section>
@@ -241,26 +244,26 @@ export default function CatalogOperationsPage() {
             <div className="panel-header">
               <div>
                 <p className="eyebrow">Просмотр каталога</p>
-                <h2>{kind === 'exercise' ? 'Exercises' : 'Foods'}</h2>
+                <h2>{kind === 'exercise' ? 'Упражнения' : 'Продукты'}</h2>
               </div>
               <span className="status-badge">
-                {sortLabel(sort)} · {number.format(browser.total)} total
+                {sortLabel(sort)} · всего {number.format(browser.total)}
               </span>
             </div>
 
             <form className="search-bar" onSubmit={applySearch}>
               <input
-                aria-label={`Search ${kind} catalog`}
+                aria-label={`Поиск в каталоге ${kindLabel(kind)}`}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder={
                   kind === 'exercise'
-                    ? 'Search name, category, muscle or equipment'
-                    : 'Search name, brand or barcode'
+                    ? 'Название, категория, мышца или оборудование'
+                    : 'Название, бренд или штрихкод'
                 }
                 value={search}
               />
               <button className="primary" type="submit">
-                Search
+                Найти
               </button>
               {query ? (
                 <button
@@ -268,7 +271,7 @@ export default function CatalogOperationsPage() {
                   onClick={clearSearch}
                   type="button"
                 >
-                  Clear
+                  Очистить
                 </button>
               ) : null}
             </form>
@@ -280,7 +283,7 @@ export default function CatalogOperationsPage() {
                 onClick={() => changeKind('exercise')}
                 type="button"
               >
-                Exercises
+                Упражнения
               </button>
               <button
                 aria-pressed={kind === 'food'}
@@ -288,7 +291,7 @@ export default function CatalogOperationsPage() {
                 onClick={() => changeKind('food')}
                 type="button"
               >
-                Foods
+                Продукты
               </button>
               <button
                 aria-pressed={sort === 'name_asc'}
@@ -296,7 +299,7 @@ export default function CatalogOperationsPage() {
                 onClick={() => changeSort('name_asc')}
                 type="button"
               >
-                A–Z
+                А–Я
               </button>
               <button
                 aria-pressed={sort === 'name_desc'}
@@ -304,7 +307,7 @@ export default function CatalogOperationsPage() {
                 onClick={() => changeSort('name_desc')}
                 type="button"
               >
-                Z–A
+                Я–А
               </button>
               <button
                 aria-pressed={sort === 'updated_desc'}
@@ -312,7 +315,7 @@ export default function CatalogOperationsPage() {
                 onClick={() => changeSort('updated_desc')}
                 type="button"
               >
-                Recently updated
+                Недавно обновлённые
               </button>
             </div>
 
@@ -321,13 +324,13 @@ export default function CatalogOperationsPage() {
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">Name</th>
-                      <th scope="col">Category</th>
-                      <th scope="col">Muscle</th>
-                      <th scope="col">Equipment</th>
-                      <th scope="col">Type</th>
-                      <th scope="col">Difficulty</th>
-                      <th scope="col">Updated</th>
+                      <th scope="col">Название</th>
+                      <th scope="col">Категория</th>
+                      <th scope="col">Мышца</th>
+                      <th scope="col">Оборудование</th>
+                      <th scope="col">Тип</th>
+                      <th scope="col">Сложность</th>
+                      <th scope="col">Обновлено</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -337,7 +340,7 @@ export default function CatalogOperationsPage() {
                           <td>
                             <strong>{item.name}</strong>
                             {item.isCustom ? (
-                              <span className="status-badge">Custom</span>
+                              <span className="status-badge">Пользовательское</span>
                             ) : null}
                           </td>
                           <td>{item.category || '—'}</td>
@@ -359,15 +362,15 @@ export default function CatalogOperationsPage() {
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">Name</th>
-                      <th scope="col">Brand</th>
-                      <th scope="col">Barcode</th>
-                      <th scope="col">Serving</th>
-                      <th scope="col">Calories</th>
-                      <th scope="col">Protein</th>
-                      <th scope="col">Carbs</th>
-                      <th scope="col">Fat</th>
-                      <th scope="col">Updated</th>
+                      <th scope="col">Название</th>
+                      <th scope="col">Бренд</th>
+                      <th scope="col">Штрихкод</th>
+                      <th scope="col">Порция</th>
+                      <th scope="col">Калории</th>
+                      <th scope="col">Белки</th>
+                      <th scope="col">Углеводы</th>
+                      <th scope="col">Жиры</th>
+                      <th scope="col">Обновлено</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -383,9 +386,9 @@ export default function CatalogOperationsPage() {
                             {item.servingSize} {item.servingUnit}
                           </td>
                           <td>{number.format(item.calories)}</td>
-                          <td>{number.format(item.proteinGrams)} g</td>
-                          <td>{number.format(item.carbsGrams)} g</td>
-                          <td>{number.format(item.fatGrams)} g</td>
+                          <td>{number.format(item.proteinGrams)} г</td>
+                          <td>{number.format(item.carbsGrams)} г</td>
+                          <td>{number.format(item.fatGrams)} г</td>
                           <td>
                             {new Date(item.updatedAt).toLocaleString('ru-RU')}
                           </td>
@@ -410,14 +413,14 @@ export default function CatalogOperationsPage() {
                 onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
                 type="button"
               >
-                Previous
+                Назад
               </button>
               <span className="muted small">
                 {browser.total === 0
-                  ? '0 results'
+                  ? '0 результатов'
                   : `${number.format(offset + 1)}–${number.format(
                       offset + browser.items.length,
-                    )} of ${number.format(browser.total)}`}
+                    )} из ${number.format(browser.total)}`}
               </span>
               <button
                 className="secondary"
@@ -425,7 +428,7 @@ export default function CatalogOperationsPage() {
                 onClick={() => setOffset(offset + PAGE_SIZE)}
                 type="button"
               >
-                Next
+                Далее
               </button>
             </div>
           </section>
@@ -434,15 +437,15 @@ export default function CatalogOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Exercise catalog</p>
-                  <h2>Metadata coverage</h2>
+                  <p className="eyebrow">Каталог упражнений</p>
+                  <h2>Заполненность метаданных</h2>
                 </div>
               </div>
               <div className="distribution-list">
                 {[
-                  ['Category', data.catalogs.exercises.withCategory],
-                  ['Muscle group', data.catalogs.exercises.withMuscleGroup],
-                  ['Instructions', data.catalogs.exercises.withInstructions],
+                  ['Категория', data.catalogs.exercises.withCategory],
+                  ['Группа мышц', data.catalogs.exercises.withMuscleGroup],
+                  ['Инструкции', data.catalogs.exercises.withInstructions],
                 ].map(([label, value]) => {
                   const count = Number(value);
                   const rate = coverage(count, data.catalogs.exercises.total);
@@ -466,8 +469,8 @@ export default function CatalogOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Food cache</p>
-                  <h2>Providers</h2>
+                  <p className="eyebrow">Кэш продуктов</p>
+                  <h2>Провайдеры</h2>
                 </div>
               </div>
               <CountDistribution
@@ -479,20 +482,20 @@ export default function CatalogOperationsPage() {
 
           <article className="panel boundary-panel">
             <div>
-              <p className="eyebrow">Data boundary</p>
-              <h2>Bounded catalog projection</h2>
+              <p className="eyebrow">Граница данных</p>
+              <h2>Ограниченная проекция каталога</h2>
             </div>
             <p className="muted">
-              Browser rows expose only the fields needed to identify and inspect
-              catalog records. Exercise instructions/tips, food ingredients,
-              metadata JSON, provider source payloads, device/update authority
-              fields and write controls remain excluded. Editing still requires
-              a separately reviewed mutation, authorization and audit model.
+              Строки показывают только поля, нужные для идентификации и проверки
+              записей каталога. Инструкции и подсказки упражнений, ингредиенты,
+              metadata JSON, исходные payload провайдеров, поля полномочий
+              устройства/обновления и элементы записи исключены. Редактирование
+              требует отдельно проверенной модели мутаций, авторизации и аудита.
             </p>
           </article>
 
           <p className="muted small operations-footnote">
-            Updated {new Date(data.generatedAt).toLocaleString('ru-RU')}.
+            Обновлено {new Date(data.generatedAt).toLocaleString('ru-RU')}.
           </p>
         </>
       ) : null}
