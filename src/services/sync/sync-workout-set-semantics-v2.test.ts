@@ -105,6 +105,17 @@ describe('workout set semantics sync v2', () => {
     ).not.toThrow();
   });
 
+  it('fails closed when schema v1 carries v2 set semantics', () => {
+    expect(() =>
+      validateSyncEntityOperation(
+        makeOperation({
+          ...makePayload(),
+          schemaVersion: 1,
+        }),
+      ),
+    ).toThrow();
+  });
+
   it('fails closed on an unknown semantic set type', () => {
     expect(() =>
       validateSyncEntityOperation(
