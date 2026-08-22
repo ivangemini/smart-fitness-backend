@@ -16,7 +16,8 @@ Repository: `ivangemini/smart-fitness-backend`.
 - Admin control-plane #325 is merged as `a3f260aca1089548202eeeee8b96624e931b7efc`;
 - #325 exact head `621efecbe5a62a3a8873e005ead65ffd49f5641c` passed Backend CI #2422, Backend PostgreSQL CI #791 and Account Deletion Receipt CI #699;
 - #335/#336/#337 RBAC guardrails, high-impact confirmations and filtered audit viewer are merged;
-- Phase 21 sync-v2 dependency #332 is merged as `b5a054e49e795a75f19c16ba85f507396e4598b6`.
+- Phase 21 sync-v2 dependency #332 is merged as `b5a054e49e795a75f19c16ba85f507396e4598b6`;
+- Administration navigation activation #340 exact head `4653d6bc105b00b5519e654f533d69b44a19983d` passed Backend CI #2453 and merged to `main` as `75c47a2a8973e41146c98d78cab07baa007f1274`.
 
 ## Production backend checkpoint
 
@@ -40,7 +41,7 @@ Verified production evidence:
 - no safe reversible production mutation target was available, so write/audit mutation smoke remains intentionally unexecuted;
 - no migration/schema/runtime errors were reported.
 
-This evidence clears the production activation gate for global Administration navigation.
+This evidence cleared the production activation gate for global Administration navigation before #340 merged.
 
 ## Admin control-plane state
 
@@ -55,9 +56,14 @@ Reviewed control-plane authority includes:
 - filtered/paginated `/administration/audit` viewer;
 - browser → Next.js BFF → backend boundary with server-side authorization.
 
-Production verification completed on 2026-08-22. The global `/administration` navigation activation is now an approved small source/deploy follow-up. Ordinary authenticated users remain fail-closed at backend authorization regardless of menu visibility.
+Global `/administration` navigation is source-activated on `main` by #340 / `75c47a2a8973e41146c98d78cab07baa007f1274`. Backend authorization remains authoritative; menu visibility does not grant permissions.
 
-Automatic Vercel Git deployment remains disabled. Admin source deployment uses the permanent exact-SHA VPS/GitHub-Actions path.
+A public production reachability smoke after that merge returned HTTP 200 from `https://admin.peptonio.com/` through Caddy, while unauthenticated `GET https://admin.peptonio.com/api/system/health` returned HTTP 401 with `AUTH_REQUIRED`. This confirms the live Admin service and fail-closed unauthenticated boundary are reachable, but it does **not** by itself prove that the exact #340 merge SHA was deployed or that an authorized production session sees the new navigation entry.
+
+Automatic Vercel Git deployment remains disabled. Admin source deployment uses the permanent exact-SHA VPS/GitHub-Actions path. Remaining Admin production-completion evidence is therefore limited to:
+
+1. confirm the `Admin Production Deploy` run used exact merge SHA `75c47a2a8973e41146c98d78cab07baa007f1274` and succeeded;
+2. perform an authorized `admin.peptonio.com` smoke confirming the Administration navigation/workspace after that deployment.
 
 ## Phase 21 backend compatibility
 
@@ -84,8 +90,8 @@ Phase 14 provider/native/device evidence remains separate:
 
 ## Next execution order
 
-1. Validate and merge the small global Administration navigation activation from exact current `main`.
-2. Confirm the Admin Production Deploy for that merge and smoke `admin.peptonio.com` with authorized Admin access.
+1. Confirm exact-SHA `Admin Production Deploy` for `75c47a2a8973e41146c98d78cab07baa007f1274` and perform the authorized production console smoke.
+2. If that passes, mark Admin production completion closed and synchronize the mobile roadmap/status checkpoint.
 3. Keep Phase 21 backend compatibility closed unless a reproduced defect appears.
 4. Keep Phase 18 closed unless a demonstrated defect or newly reviewed requirement appears.
 5. Keep Coach → Learn fail closed until approved canonical mappings exist.
