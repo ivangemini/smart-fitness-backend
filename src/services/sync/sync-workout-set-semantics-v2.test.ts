@@ -45,44 +45,41 @@ const makePayload = (setOverrides: Record<string, unknown> = {}) => ({
 });
 
 describe('workout set semantics sync v2', () => {
-  it(
-    'validates and materializes setType and supersetId without losing them',
-    async () => {
-      const upsert = vi.fn(async () => ({ id: sessionId, userId }));
-      const repositories = {
-        workoutSessions: {
-          getById: vi.fn(async () => null),
-          upsert,
-          softDelete: vi.fn(),
-        },
-      } as unknown as RepositoryLayer;
-      const operation = makeOperation(makePayload());
+  it('validates and materializes setType and supersetId without losing them', async () => {
+    const upsert = vi.fn(async () => ({ id: sessionId, userId }));
+    const repositories = {
+      workoutSessions: {
+        getById: vi.fn(async () => null),
+        upsert,
+        softDelete: vi.fn(),
+      },
+    } as unknown as RepositoryLayer;
+    const operation = makeOperation(makePayload());
 
-      validateSyncEntityOperation(operation);
-      await applySyncEntityOperation(
-        repositories,
-        userId,
-        deviceId,
-        1,
-        operation,
-        new Date('2026-08-22T09:01:00.000Z'),
-      );
+    validateSyncEntityOperation(operation);
+    await applySyncEntityOperation(
+      repositories,
+      userId,
+      deviceId,
+      1,
+      operation,
+      new Date('2026-08-22T09:01:00.000Z'),
+    );
 
-      expect(upsert).toHaveBeenCalledWith(
-        expect.objectContaining({
-          sessionData: expect.objectContaining({
-            schemaVersion: 2,
-            sets: [
-              expect.objectContaining({
-                setType: 'warmup',
-                supersetId: 'pair-a',
-              }),
-            ],
-          }),
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionData: expect.objectContaining({
+          schemaVersion: 2,
+          sets: [
+            expect.objectContaining({
+              setType: 'warmup',
+              supersetId: 'pair-a',
+            }),
+          ],
         }),
-      );
-    },
-  );
+      }),
+    );
+  });
 
   it('keeps the released schema v1 contract valid', () => {
     expect(() =>
@@ -108,9 +105,7 @@ describe('workout set semantics sync v2', () => {
 
   it('fails closed on an unknown semantic set type', () => {
     expect(() =>
-      validateSyncEntityOperation(
-        makeOperation(makePayload({ setType: 'mystery' })),
-      ),
+      validateSyncEntityOperation(makeOperation(makePayload({ setType: 'mystery' }))),
     ).toThrow();
   });
 });
