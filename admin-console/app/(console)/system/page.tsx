@@ -39,6 +39,14 @@ type AdminCapabilities = {
 const shortCommit = (value: string | null | undefined): string =>
   value ? value.slice(0, 10) : '—';
 
+const deploymentEnvironmentLabel = (value: string | null | undefined): string => {
+  if (!value) return '—';
+  if (value === 'production') return 'Продакшен';
+  if (value === 'preview') return 'Превью';
+  if (value === 'development') return 'Разработка';
+  return value;
+};
+
 function CapabilityStatus({ enabled }: { enabled: boolean | undefined }) {
   if (enabled === undefined) {
     return (
@@ -54,7 +62,7 @@ function CapabilityStatus({ enabled }: { enabled: boolean | undefined }) {
       className={enabled ? 'status-badge status-badge-live' : 'status-badge'}
     >
       <span className={enabled ? 'status-dot status-dot-live' : 'status-dot'} />
-      {enabled ? 'Enabled' : 'Disabled'}
+      {enabled ? 'Включено' : 'Выключено'}
     </span>
   );
 }
@@ -134,12 +142,12 @@ export default function SystemPage() {
       setCapabilities(nextCapabilities);
 
       const unavailable: string[] = [];
-      if (!nextHealth) unavailable.push('backend/deployment probe');
-      if (!nextSession) unavailable.push('admin session');
-      if (!nextCapabilities) unavailable.push('runtime capabilities');
+      if (!nextHealth) unavailable.push('проверка backend и развёртывания');
+      if (!nextSession) unavailable.push('админ-сессия');
+      if (!nextCapabilities) unavailable.push('возможности runtime');
       if (unavailable.length > 0) {
         setError(
-          `Partial system status: ${unavailable.join(' and ')} unavailable. Independent checks remain visible.`,
+          `Частичный статус системы: недоступно — ${unavailable.join(', ')}. Независимые проверки всё равно показаны.`,
         );
       }
     } catch {
@@ -164,7 +172,7 @@ export default function SystemPage() {
       ? 'Проверка'
       : 'Недоступно';
   const adminStatus = session
-    ? 'Authorized'
+    ? 'Авторизован'
     : loading
       ? 'Проверка'
       : 'Недоступно';
@@ -176,8 +184,9 @@ export default function SystemPage() {
           <p className="eyebrow">Платформа</p>
           <h1>Система</h1>
           <p className="muted">
-            Read-only connectivity, deployment identity, runtime capability and
-            authorization checks for the Peptonio operations console.
+            Проверки подключения, идентичности развёртывания, возможностей
+            runtime и авторизации для операционной консоли Peptonio. Экран
+            предназначен только для чтения.
           </p>
         </div>
         <div className="page-header-actions">
@@ -220,16 +229,16 @@ export default function SystemPage() {
           </div>
           <p className="system-detail">
             {health
-              ? `${health.latencyMs} ms server-side probe`
+              ? `${health.latencyMs} мс · серверная проверка`
               : loading
-                ? 'Awaiting probe'
-                : 'Probe unavailable'}
+                ? 'Ожидание проверки'
+                : 'Проверка недоступна'}
           </p>
         </article>
 
         <article className="card system-card">
           <div className="system-card-header">
-            <span className="card-label">Admin boundary</span>
+            <span className="card-label">Контур администрирования</span>
             <span
               className={
                 session
@@ -247,22 +256,22 @@ export default function SystemPage() {
           </div>
           <div className="system-value">{session?.admin.role ?? '—'}</div>
           <p className="system-detail">
-            Server validates the current account on every admin API request.
+            Сервер проверяет текущий аккаунт при каждом запросе к Admin API.
           </p>
         </article>
 
         <article className="card system-card">
           <div className="system-card-header">
-            <span className="card-label">Deployment</span>
-            <span className="status-badge">Vercel</span>
+            <span className="card-label">Развёртывание</span>
+            <span className="status-badge">VPS</span>
           </div>
           <div className="system-value">
-            {health?.deploymentEnvironment ??
+            {deploymentEnvironmentLabel(health?.deploymentEnvironment) ||
               (loading ? 'Проверка' : 'Недоступно')}
           </div>
           <p className="system-detail">
             {health?.deploymentRef ||
-              (loading ? 'Awaiting ref' : 'Unknown ref')}{' '}
+              (loading ? 'Ожидание Git ref' : 'Git ref неизвестен')}{' '}
             · {shortCommit(health?.deploymentCommit)}
           </p>
         </article>
@@ -272,25 +281,25 @@ export default function SystemPage() {
         <article className="panel">
           <div className="panel-header">
             <div>
-              <p className="eyebrow">Connection details</p>
-              <h2>Current admin session</h2>
+              <p className="eyebrow">Подключение</p>
+              <h2>Текущая админ-сессия</h2>
             </div>
           </div>
           <div className="system-list">
             <div className="system-row">
-              <span className="system-row-label">Administrator</span>
+              <span className="system-row-label">Администратор</span>
               <span className="system-row-value">
                 {session?.admin.displayName || session?.admin.email || '—'}
               </span>
             </div>
             <div className="system-row">
-              <span className="system-row-label">Admin email</span>
+              <span className="system-row-label">Email администратора</span>
               <span className="system-row-value">
                 {session?.admin.email ?? '—'}
               </span>
             </div>
             <div className="system-row">
-              <span className="system-row-label">Authorization role</span>
+              <span className="system-row-label">Роль авторизации</span>
               <span className="system-row-value">
                 {session?.admin.role ?? '—'}
               </span>
@@ -301,15 +310,15 @@ export default function SystemPage() {
         <article className="panel">
           <div className="panel-header">
             <div>
-              <p className="eyebrow">Deployment identity</p>
-              <h2>Current web build</h2>
+              <p className="eyebrow">Идентичность развёртывания</p>
+              <h2>Текущая веб-сборка</h2>
             </div>
           </div>
           <div className="system-list">
             <div className="system-row">
-              <span className="system-row-label">Environment</span>
+              <span className="system-row-label">Среда</span>
               <span className="system-row-value">
-                {health?.deploymentEnvironment ?? '—'}
+                {deploymentEnvironmentLabel(health?.deploymentEnvironment)}
               </span>
             </div>
             <div className="system-row">
@@ -332,11 +341,11 @@ export default function SystemPage() {
         <div className="panel-header">
           <div>
             <p className="eyebrow">Runtime</p>
-            <h2>Runtime capabilities</h2>
+            <h2>Возможности runtime</h2>
           </div>
           <span className="status-badge">
             {capabilities
-              ? `Checked ${new Date(capabilities.generatedAt).toLocaleTimeString()}`
+              ? `Проверено ${new Date(capabilities.generatedAt).toLocaleTimeString('ru-RU')}`
               : loading
                 ? 'Проверка'
                 : 'Недоступно'}
@@ -344,37 +353,37 @@ export default function SystemPage() {
         </div>
         <div className="system-list">
           <div className="system-row">
-            <span className="system-row-label">Admin console</span>
+            <span className="system-row-label">Админ-консоль</span>
             <CapabilityStatus
               enabled={capabilities?.capabilities.adminConsoleEnabled}
             />
           </div>
           <div className="system-row">
-            <span className="system-row-label">Food cache</span>
+            <span className="system-row-label">Кэш продуктов</span>
             <CapabilityStatus
               enabled={capabilities?.capabilities.foodCacheEnabled}
             />
           </div>
           <div className="system-row">
-            <span className="system-row-label">Coach model</span>
+            <span className="system-row-label">Модель Coach</span>
             <CapabilityStatus
               enabled={capabilities?.capabilities.coachModelEnabled}
             />
           </div>
           <div className="system-row">
-            <span className="system-row-label">Интерпретация Анализов</span>
+            <span className="system-row-label">Интерпретация анализов</span>
             <CapabilityStatus
               enabled={capabilities?.capabilities.labInterpretationEnabled}
             />
           </div>
           <div className="system-row">
-            <span className="system-row-label">Модерация Соцсети</span>
+            <span className="system-row-label">Модерация соцсети</span>
             <CapabilityStatus
               enabled={capabilities?.capabilities.socialModerationEnforced}
             />
           </div>
           <div className="system-row">
-            <span className="system-row-label">Data export delivery</span>
+            <span className="system-row-label">Доставка экспорта данных</span>
             <CapabilityStatus
               enabled={capabilities?.capabilities.dataExportDeliveryEnabled}
             />
@@ -385,13 +394,13 @@ export default function SystemPage() {
       <section className="panel">
         <div className="panel-header">
           <div>
-            <p className="eyebrow">API probe</p>
+            <p className="eyebrow">Проверка API</p>
             <h2>Последняя проверка backend</h2>
           </div>
         </div>
         <div className="system-list">
           <div className="system-row">
-            <span className="system-row-label">Last API check</span>
+            <span className="system-row-label">Последняя проверка API</span>
             <span className="system-row-value">
               {health
                 ? new Date(health.checkedAt).toLocaleString('ru-RU')
@@ -399,15 +408,15 @@ export default function SystemPage() {
             </span>
           </div>
           <div className="system-row">
-            <span className="system-row-label">Backend response</span>
+            <span className="system-row-label">Ответ backend</span>
             <span className="system-row-value">
               {health?.httpStatus ? `HTTP ${health.httpStatus}` : 'Нет ответа'}
             </span>
           </div>
           <div className="system-row">
-            <span className="system-row-label">Server-side latency</span>
+            <span className="system-row-label">Серверная задержка</span>
             <span className="system-row-value">
-              {health ? `${health.latencyMs} ms` : '—'}
+              {health ? `${health.latencyMs} мс` : '—'}
             </span>
           </div>
         </div>
@@ -420,10 +429,11 @@ export default function SystemPage() {
         </div>
         <p className="muted">
           Этот экран показывает состояние, режим развёртывания, публичную
-          идентичность Git-сборки, текущую авторизованную админ-личность и
-          выбранные булевы флаги runtime. Он не возвращает сырые значения
-          среды, allowlist, идентификаторы моделей, URL провайдеров, токены,
-          учётные данные, строки подключения к базе или secrets.
+          идентичность Git-сборки, текущего авторизованного администратора и
+          выбранные булевы флаги runtime. Он не возвращает исходные значения
+          переменных среды, списки разрешений, идентификаторы моделей, URL
+          провайдеров, токены, учётные данные, строки подключения к базе или
+          секреты.
         </p>
       </section>
     </>
