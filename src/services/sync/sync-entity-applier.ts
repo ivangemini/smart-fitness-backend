@@ -33,6 +33,11 @@ const workoutSetBaseSchema = z
   })
   .strip();
 
+const workoutSetV1Schema = workoutSetBaseSchema.extend({
+  setType: z.never().optional(),
+  supersetId: z.never().optional(),
+});
+
 const workoutSetV2Schema = workoutSetBaseSchema.extend({
   setType: z.enum(['working', 'warmup', 'backoff', 'drop', 'amrap']).optional(),
   supersetId: z.string().trim().min(1).max(160).optional(),
@@ -53,7 +58,7 @@ const workoutSessionBasePayloadSchema = z
 const workoutSessionPayloadSchema = z.union([
   workoutSessionBasePayloadSchema.extend({
     schemaVersion: z.literal(1),
-    sets: z.array(workoutSetBaseSchema).max(1000),
+    sets: z.array(workoutSetV1Schema).max(1000),
   }),
   workoutSessionBasePayloadSchema.extend({
     schemaVersion: z.literal(2),
