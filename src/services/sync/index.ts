@@ -11,4 +11,8 @@ export type {
   SyncConflictResolutionResult,
 } from './sync-conflict-resolution-contract.js';
 export { createSyncConflictResolutionService } from './sync-conflict-resolution-service.js';
-export type { SyncConflictResolutionService } from './sync-conflict-resolution-service.js';
+export type {
+  SyncConflictResolutionAuditEvent,
+  SyncConflictResolutionService,
+  SyncConflictResolutionServiceOptions,
+} from './sync-conflict-resolution-service.js';

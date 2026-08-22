@@ -1,4 +1,5 @@
 import type { Database } from '../../db/client.js';
+import type { RepositoryDb } from '../../db/repository.js';
 import {
   createRepositoryLayer,
   type SocialModerationQueueItem,
@@ -44,6 +45,19 @@ export class SocialModerationServiceError extends Error {
   }
 }
 
+export type SocialModerationTransitionAudit = {
+  db: RepositoryDb;
+  reportId: string;
+  action: SocialModerationAction;
+  fromStatus: SocialReportStatus;
+  toStatus: SocialReportStatus;
+  reasonCode: SocialModerationReasonCode;
+};
+
+export type SocialModerationServiceOptions = {
+  onTransition?: (event: SocialModerationTransitionAudit) => Promise<void>;
+};
+
 export type SocialModerationService = {
   listReports(
     status: SocialReportStatus,
@@ -64,7 +78,9 @@ const OPERATOR_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._@-]{2,79}$/;
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const toDto = (row: SocialModerationQueueItem): SocialModerationQueueItemDto => ({
+const toDto = (
+  row: SocialModerationQueueItem,
+): SocialModerationQueueItemDto => ({
   id: row.id,
   targetType: row.targetType,
   reason: row.reason,
@@ -110,6 +126,7 @@ const getTransitionRule = (
 
 export const createSocialModerationService = (
   db: Database,
+  options: SocialModerationServiceOptions = {},
 ): SocialModerationService => {
   const repositories = createRepositoryLayer(db);
 
@@ -158,9 +175,7 @@ export const createSocialModerationService = (
             toStatus,
           );
         if (!updated) {
-          throw new SocialModerationServiceError(
-            'SOCIAL_MODERATION_CONFLICT',
-          );
+          throw new SocialModerationServiceError('SOCIAL_MODERATION_CONFLICT');
         }
         await transaction.socialModeration.createAction({
           reportId: current.id,
@@ -177,6 +192,14 @@ export const createSocialModerationService = (
             'SOCIAL_MODERATION_REPORT_NOT_FOUND',
           );
         }
+        await options.onTransition?.({
+          db: transaction.db,
+          reportId: current.id,
+          action: rule.action,
+          fromStatus: current.status,
+          toStatus,
+          reasonCode: input.reasonCode,
+        });
         return toDto(result);
       });
     },

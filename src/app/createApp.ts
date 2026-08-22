@@ -30,7 +30,12 @@ import { registerCors } from '../plugins/cors.js';
 import { registerDatabase } from '../plugins/database.js';
 import { registerErrorHandling } from '../plugins/errors.js';
 import { createFastifyLoggerOptions } from '../plugins/logger.js';
+import { registerAdminControlWriteRoutes } from '../routes/admin/control-write-routes.js';
+import { registerAdminDeliverySyncWriteRoutes } from '../routes/admin/delivery-sync-write-routes.js';
 import { registerAdminRoutes } from '../routes/admin/index.js';
+import { registerAdminKnowledgeWriteRoutes } from '../routes/admin/knowledge-write-routes.js';
+import { registerAdminModerationWriteRoutes } from '../routes/admin/moderation-write-routes.js';
+import { registerAdminPrivacyWriteRoutes } from '../routes/admin/privacy-write-routes.js';
 import { registerAuthRoutes } from '../routes/auth/index.js';
 import { registerCapabilityRoutes } from '../routes/capabilities.js';
 import { registerCoachRoutes } from '../routes/coach/index.js';
@@ -192,6 +197,19 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
       : {}),
   });
   registerAdminRoutes(app);
+  registerAdminControlWriteRoutes(app);
+  registerAdminModerationWriteRoutes(app);
+  registerAdminDeliverySyncWriteRoutes(app);
+  registerAdminPrivacyWriteRoutes(app, {
+    ...(providerRuntime.objectStorageProvider
+      ? { objectStorageProvider: providerRuntime.objectStorageProvider }
+      : {}),
+    ...(labObjectStorageProvider ? { labObjectStorageProvider } : {}),
+    ...(providerRuntime.mediaDeliveryProvider
+      ? { mediaDeliveryProvider: providerRuntime.mediaDeliveryProvider }
+      : {}),
+  });
+  registerAdminKnowledgeWriteRoutes(app);
   if (options.dataAccessExportRoutes) {
     registerDataAccessExportRoutes(app, options.dataAccessExportRoutes);
   }

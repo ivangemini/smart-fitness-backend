@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 
 import type { Database } from '../../db/client.js';
+import type { RepositoryDb } from '../../db/repository.js';
 import { AppError } from '../../lib/errors.js';
 import type { SyncOperationInput } from '../../lib/sync.js';
 import { createRepositoryLayer } from '../../repositories/index.js';
@@ -18,6 +19,21 @@ import {
   applyRoutedSyncEntityOperation,
   validateRoutedSyncEntityOperation,
 } from './sync-operation-router.js';
+
+export type SyncConflictResolutionAuditEvent = {
+  db: RepositoryDb;
+  userId: string;
+  conflictId: string;
+  entityType: string;
+  entityId: string;
+  choice: SyncConflictResolutionChoice;
+  revision: number;
+  duplicate: boolean;
+};
+
+export type SyncConflictResolutionServiceOptions = {
+  onResolved?: (event: SyncConflictResolutionAuditEvent) => Promise<void>;
+};
 
 export type SyncConflictResolutionService = {
   resolve(
@@ -92,6 +108,26 @@ const toResult = (
     resolvedAt: conflict.resolvedAt.toISOString(),
     duplicate,
   };
+};
+
+const auditResolved = async (
+  options: SyncConflictResolutionServiceOptions,
+  db: RepositoryDb,
+  userId: string,
+  conflict: ConflictRow,
+  choice: SyncConflictResolutionChoice,
+  duplicate: boolean,
+): Promise<void> => {
+  await options.onResolved?.({
+    db,
+    userId,
+    conflictId: conflict.id,
+    entityType: conflict.entityType,
+    entityId: conflict.entityId,
+    choice,
+    revision: Number(conflict.revision),
+    duplicate,
+  });
 };
 
 const assertEquivalentResolutionReplay = (
@@ -200,6 +236,7 @@ const assertPendingResolvableConflict = (
 
 export const createSyncConflictResolutionService = (
   db: Database,
+  options: SyncConflictResolutionServiceOptions = {},
 ): SyncConflictResolutionService => {
   const repositories = createRepositoryLayer(db);
 
@@ -248,6 +285,16 @@ export const createSyncConflictResolutionService = (
           input,
           requestHash,
         );
+        await db.transaction(async (tx) =>
+          auditResolved(
+            options,
+            tx,
+            userId,
+            existingConflict,
+            input.choice,
+            true,
+          ),
+        );
         return toResult(existingConflict, input.choice, true);
       }
 
@@ -277,6 +324,14 @@ export const createSyncConflictResolutionService = (
             replayOperation,
             input,
             requestHash,
+          );
+          await auditResolved(
+            options,
+            txRepositories.db,
+            userId,
+            replayConflict,
+            input.choice,
+            true,
           );
           return toResult(replayConflict, input.choice, true);
         }
@@ -376,6 +431,14 @@ export const createSyncConflictResolutionService = (
           );
         }
 
+        await auditResolved(
+          options,
+          txRepositories.db,
+          userId,
+          resolved,
+          input.choice,
+          false,
+        );
         return toResult(resolved, input.choice, false);
       });
     },

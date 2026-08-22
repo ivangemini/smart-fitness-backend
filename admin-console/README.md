@@ -6,7 +6,9 @@ Private web operations console for Smart Fitness / Peptonio.
 
 - production hostname: `admin.peptonio.com`;
 - backend authority: `https://api.peptonio.com`;
-- hosting: standalone Vercel project with `admin-console` as Root Directory;
+- hosting: `admin-console` Docker Compose service on the production VPS behind Caddy;
+- source deployment: the permanent `Admin Production Deploy` GitHub Actions workflow deploys an exact CI-approved `main` SHA and recreates only `admin-console`;
+- Vercel is retained only as temporary rollback infrastructure; automatic Vercel Git deployments are disabled;
 - the mobile application remains independent and never bundles this package.
 
 ## Security model
@@ -21,7 +23,10 @@ The browser talks only to the Next.js BFF. The BFF calls the backend server-to-s
 - a missing/expired access cookie may trigger one bounded refresh-token rotation;
 - protected multi-source reads are serialized so the single-use refresh token cannot be raced by the console itself;
 - invalid/forbidden admin authority clears the web session, while transient upstream failures do not opportunistically destroy otherwise valid cookies;
-- backend admin access remains fail-closed unless explicitly enabled.
+- backend admin access remains fail-closed unless explicitly enabled;
+- persisted RBAC is enforced server-side and every control-plane mutation is permission-gated;
+- durable audit events are written for implemented administrative mutations;
+- the configured `ADMIN_USER_EMAILS` allowlist remains a bootstrap owner/recovery path rather than the primary day-to-day authorization model.
 
 Runtime activation remains server-only:
 
@@ -30,7 +35,7 @@ ADMIN_CONSOLE_ENABLED=true
 ADMIN_USER_EMAILS=owner@example.com
 ```
 
-`ADMIN_USER_EMAILS` is an exact-email allowlist, not persisted multi-role RBAC.
+`ADMIN_USER_EMAILS` is an exact-email bootstrap allowlist. Persisted role assignments provide the operational RBAC layer once the control-plane migration is installed.
 
 ## Console environment
 
@@ -38,7 +43,7 @@ ADMIN_USER_EMAILS=owner@example.com
 ADMIN_BACKEND_BASE_URL=https://api.peptonio.com
 ```
 
-This variable is server-only. Outside Vercel production it must be explicitly configured; preview/dev environments do not silently fall through to the production backend.
+This variable is server-only. Production Docker Compose sets it explicitly; non-production environments must also configure their backend authority deliberately and must not silently fall through to the production backend.
 
 ## Current operations workspaces
 
@@ -71,7 +76,7 @@ Aggregate adoption for custom exercises, training programs, meal templates and s
 
 ### Catalog & Cache
 
-Aggregate exercise/food catalog coverage plus food-cache freshness, verification and provider/confidence distributions. The same workspace now includes a bounded read-only catalog browser:
+Aggregate exercise/food catalog coverage plus food-cache freshness, verification and provider/confidence distributions. The same workspace includes a bounded read-only catalog browser:
 
 - Exercises: ID, name, category, muscle group, equipment, movement/type, difficulty, custom flag and update time.
 - Foods: ID, name, brand, barcode, serving amount/unit, calories, macro amounts and update time.
@@ -95,7 +100,7 @@ Canonical publication/evidence/quiz health plus aggregate account learning-state
 - total and seven-day understood evidence;
 - latest aggregate learning-state activity timestamp.
 
-Article bodies, claim text, source URLs, quiz options/answer keys/feedback, account identifiers and per-user quiz-item evidence are excluded.
+Article bodies, claim text, source URLs, quiz options/answer keys/feedback, account identifiers and per-user quiz-item evidence are excluded from the aggregate workspace. Separately permissioned administration routes expose only the bounded editorial actions implemented by the write-plane.
 
 ### AI Operations · schema v2
 
@@ -122,19 +127,35 @@ Filenames, object keys, uploads, marker/value/reference data, provider/model ide
 
 ### Social & Moderation · schema v2
 
-Aggregate reports, moderation, restrictions, managed-media lifecycle/review/appeal/cleanup/legal-hold telemetry. Authored Social content, evidence payloads, operator identities and provider/model payloads are excluded.
+Aggregate reports, moderation, restrictions, managed-media lifecycle/review/appeal/cleanup/legal-hold telemetry. Authored Social content, evidence payloads, operator identities and provider/model payloads are excluded from aggregate reads. The administration workspace adds permission-gated report transitions and restriction actions without returning user-authored report snapshots.
 
 ### Delivery, Notifications & Sync · schema v2
 
-Aggregate push-registration/outbox, sync/conflict and in-app notification lifecycle telemetry. Notification content, push tokens/device IDs/provider IDs and sync/conflict payloads are excluded.
+Aggregate push-registration/outbox, sync/conflict and in-app notification lifecycle telemetry. Notification content, push tokens/device IDs/provider IDs and sync/conflict payloads are excluded from aggregate reads. The administration workspace exposes bounded retry, registration invalidation and conflict-resolution actions with audit coverage.
 
 ### Privacy & Data Operations · schema v1
 
-Aggregate export, artifact, download-grant, cleanup and deletion-receipt lifecycle health. Account identifiers, object keys, hashes and secret material are excluded.
+Aggregate export, artifact, download-grant, cleanup and deletion-receipt lifecycle health. Account identifiers, object keys, hashes and secret material are excluded from aggregate reads. Separately permissioned administration routes expose only explicitly implemented recovery/cleanup actions.
 
 ### Security & Access · dashboard schema v5
 
-Aggregate expired-unrevoked sessions, stale devices and password-reset lifecycle telemetry. Session/password-reset mutations and secret hashes are unavailable.
+Aggregate expired-unrevoked sessions, stale devices and password-reset lifecycle telemetry. Secret hashes remain unavailable. Account suspension and active-session revocation live in the separate Administration workspace and require write-plane permissions.
+
+### Administration · control plane v1
+
+Persisted operational authority and audited mutations:
+
+- roles: `owner`, `admin`, `moderator`, `support`, `editor`;
+- permission-gated RBAC assignment management;
+- searchable account lookup by email/display name plus direct UUID fallback;
+- account suspension/removal and active-session revocation with self-action guards;
+- persisted feature flags;
+- durable administrative audit feed;
+- moderation report transitions and Social restrictions;
+- delivery retry / registration invalidation and bounded sync conflict resolution;
+- bounded Privacy and Knowledge operator actions exposed by their dedicated administration workspaces.
+
+High-impact account actions require an explicit browser confirmation in addition to backend permission checks and audit recording. Suspension revokes active sessions and invalidates push registrations transactionally.
 
 ### System
 
@@ -142,9 +163,11 @@ Bounded backend health/latency, current admin authorization, deployment identity
 
 ## Mutation boundary
 
-The console remains read-only. User/session/password-reset mutation, notification mutation, export/grant cleanup mutation, push retry/token mutation, sync conflict resolution, feature flags, moderation/report/appeal/restriction actions, media review decisions, legal-hold changes, catalog edits, canonical editorial publication and subscription actions require separately reviewed authorization, audit and rollback semantics.
+The console is no longer globally read-only. Mutations are allowed only through the explicit Administration write-plane and remain deny-by-default outside those reviewed routes.
 
-Do not add database-backed admin RBAC/audit or persisted feature-flag authority opportunistically. Those capabilities require an explicit schema/migration and authorization package.
+Implemented write operations are protected by persisted permissions, backend self-action guards where applicable, transactional domain invariants and durable audit events. Read-only operational workspaces do not gain mutation authority merely because a write-plane exists elsewhere in the console.
+
+Still excluded unless separately implemented and reviewed: arbitrary account/profile editing, password-reset secret handling, direct database editing, unrestricted notification sending, raw push-token changes, arbitrary sync payload rewriting, catalog edits, subscription/billing actions, provider credential changes, environment/secrets changes, DNS/deployment control and any mutation that bypasses the audited service layer.
 
 ## Validation
 
@@ -156,4 +179,4 @@ npm run typecheck
 npm run build
 ```
 
-Backend CI also validates the console. Vercel preview availability is external deployment evidence, not source correctness; preview quota exhaustion must not be treated as an application build failure.
+Backend CI validates the console before source acceptance. Production Admin deployment is handled by the permanent exact-SHA GitHub Actions workflow and is health/smoke-gated on the VPS. Vercel Git deployment is disabled and is not source-acceptance evidence.

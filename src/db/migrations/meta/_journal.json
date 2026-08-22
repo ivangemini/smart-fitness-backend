@@ -393,6 +393,13 @@
       "when": 1787253300000,
       "tag": "0055_knowledge_paths",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1787329800000,
+      "tag": "0056_admin_control_plane",
+      "breakpoints": true
     }
   ]
 }

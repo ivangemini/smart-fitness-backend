@@ -15,6 +15,12 @@ const tokenResponseSchema = z.object({
   refreshToken: z.string().min(1),
 });
 
+const backendErrorSchema = z.object({
+  error: z.object({
+    code: z.string(),
+  }),
+});
+
 type RefreshAttempt =
   | {
       status: 'success';
@@ -23,10 +29,15 @@ type RefreshAttempt =
   | { status: 'unauthorized' }
   | { status: 'unavailable' };
 
+type AdminRequestMethod = 'GET' | 'POST' | 'PUT';
+type AdminRouteContext = { params: Promise<{ path: string[] }> };
+
+const SAFE_ADMIN_SEGMENT = /^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?$/u;
+
 const safeAdminPath = (segments: string[]): string | null => {
   if (
     segments.length === 0 ||
-    segments.some((segment) => !/^[a-z0-9-]+$/u.test(segment))
+    segments.some((segment) => !SAFE_ADMIN_SEGMENT.test(segment))
   ) {
     return null;
   }
@@ -45,9 +56,16 @@ const copyResponse = async (response: Response) => {
   });
 };
 
-const fetchAdmin = (target: string, accessToken: string) =>
+const fetchAdmin = (
+  target: string,
+  accessToken: string,
+  method: AdminRequestMethod,
+  body?: string,
+) =>
   backendFetch(target, {
+    method,
     headers: { authorization: `Bearer ${accessToken}` },
+    ...(body === undefined ? {} : { body }),
   }).catch(() => null);
 
 const refreshAdminSession = async (
@@ -78,10 +96,31 @@ const refreshAdminSession = async (
     : { status: 'unavailable' };
 };
 
-export async function GET(
+const shouldClearAdminSession = async (
+  response: Response,
+): Promise<boolean> => {
+  if (response.status === 401) return true;
+  if (response.status !== 403) return false;
+
+  const parsed = backendErrorSchema.safeParse(
+    await response
+      .clone()
+      .json()
+      .catch(() => null),
+  );
+  if (!parsed.success) return false;
+
+  return (
+    parsed.data.error.code === 'ADMIN_FORBIDDEN' ||
+    parsed.data.error.code === 'AUTH_ACCOUNT_SUSPENDED'
+  );
+};
+
+const proxyAdminRequest = async (
   request: Request,
-  context: { params: Promise<{ path: string[] }> },
-) {
+  context: AdminRouteContext,
+  method: AdminRequestMethod,
+) => {
   const { path: segments } = await context.params;
   const backendPath = safeAdminPath(segments);
   if (!backendPath) {
@@ -91,11 +130,15 @@ export async function GET(
   const incomingUrl = new URL(request.url);
   const query = incomingUrl.searchParams.toString();
   const target = `${backendPath}${query ? `?${query}` : ''}`;
+  const requestBody = method === 'GET' ? undefined : await request.text();
+  const body = requestBody ? requestBody : undefined;
   const cookieStore = await cookies();
   const accessToken = cookieStore.get(ADMIN_ACCESS_COOKIE)?.value;
   const refreshToken = cookieStore.get(ADMIN_REFRESH_COOKIE)?.value;
 
-  let response = accessToken ? await fetchAdmin(target, accessToken) : null;
+  let response = accessToken
+    ? await fetchAdmin(target, accessToken, method, body)
+    : null;
 
   if (accessToken && !response) {
     return NextResponse.json(
@@ -136,7 +179,12 @@ export async function GET(
       refreshCookieOptions(),
     );
 
-    response = await fetchAdmin(target, refreshAttempt.tokens.accessToken);
+    response = await fetchAdmin(
+      target,
+      refreshAttempt.tokens.accessToken,
+      method,
+      body,
+    );
     if (!response) {
       return NextResponse.json(
         { error: 'ADMIN_UPSTREAM_UNAVAILABLE' },
@@ -152,10 +200,22 @@ export async function GET(
     );
   }
 
-  if (response.status === 401 || response.status === 403) {
+  if (await shouldClearAdminSession(response)) {
     cookieStore.delete(ADMIN_ACCESS_COOKIE);
     cookieStore.delete(ADMIN_REFRESH_COOKIE);
   }
 
   return copyResponse(response);
+};
+
+export async function GET(request: Request, context: AdminRouteContext) {
+  return proxyAdminRequest(request, context, 'GET');
+}
+
+export async function POST(request: Request, context: AdminRouteContext) {
+  return proxyAdminRequest(request, context, 'POST');
+}
+
+export async function PUT(request: Request, context: AdminRouteContext) {
+  return proxyAdminRequest(request, context, 'PUT');
 }
