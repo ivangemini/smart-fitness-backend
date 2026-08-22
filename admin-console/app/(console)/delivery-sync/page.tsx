@@ -54,7 +54,7 @@ export default function DeliverySyncOperationsPage() {
       }
       setData((await response.json()) as AdminDeliverySyncOperations);
     } catch {
-      setError('Не удалось загрузить данные по Доставке, уведомлениям и Sync.');
+      setError('Не удалось загрузить данные доставки, уведомлений и Sync.');
     } finally {
       setLoading(false);
     }
@@ -76,9 +76,9 @@ export default function DeliverySyncOperationsPage() {
           <p className="eyebrow">Надёжность и сообщения</p>
           <h1>Доставка, уведомления и Sync</h1>
           <p className="muted">
-            Aggregate in-app notification, push-delivery and synchronization
-            health without message content, account identifiers, tokens or sync
-            payloads.
+            Сводное состояние внутренних уведомлений, push-доставки и
+            синхронизации без содержимого сообщений, идентификаторов аккаунтов,
+            токенов и Sync payload.
           </p>
         </div>
         <div className="page-header-actions">
@@ -95,7 +95,7 @@ export default function DeliverySyncOperationsPage() {
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Загрузка Доставки и Sync">
+        <div className="loading-stack" aria-label="Загрузка доставки и Sync">
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -112,16 +112,16 @@ export default function DeliverySyncOperationsPage() {
             <article className="panel hero-panel">
               <div className="hero-panel-content">
                 <div>
-                  <p className="eyebrow">In-app notifications · 7d</p>
+                  <p className="eyebrow">Внутренние уведомления · 7 дней</p>
                   <div className="hero-number">
                     {number.format(data.notifications.createdLast7Days)}
                   </div>
                 </div>
                 <p className="hero-caption">
-                  Created across{' '}
+                  Создано для{' '}
                   {number.format(data.notifications.uniqueRecipientsLast7Days)}{' '}
-                  recipient accounts. Notification recipients, actors, targets
-                  and dedupe keys are not returned.
+                  аккаунтов-получателей. Получатели, инициаторы, цели уведомлений
+                  и ключи дедупликации не возвращаются.
                 </p>
               </div>
             </article>
@@ -129,8 +129,8 @@ export default function DeliverySyncOperationsPage() {
             <article className="panel quick-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Push queue attention</p>
-                  <h2>{number.format(queueAttention)} records</h2>
+                  <p className="eyebrow">Внимание к push-очереди</p>
+                  <h2>{number.format(queueAttention)} записей</h2>
                 </div>
               </div>
               <div className="content-boundary-item">
@@ -141,7 +141,7 @@ export default function DeliverySyncOperationsPage() {
                       : 'security-dot'
                   }
                 />
-                {number.format(data.pushOutbox.dueNow)} due pending/retryable
+                {number.format(data.pushOutbox.dueNow)} ожидают обработки или повтора
               </div>
               <div className="content-boundary-item">
                 <span
@@ -151,42 +151,41 @@ export default function DeliverySyncOperationsPage() {
                       : 'security-dot'
                   }
                 />
-                {number.format(data.pushOutbox.staleClaims)} expired claim
-                leases
+                {number.format(data.pushOutbox.staleClaims)} истёкших блокировок обработки
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                Read-only delivery diagnostics
+                Диагностика доставки только для чтения
               </div>
             </article>
           </section>
 
           <section
             className="grid metric-section"
-            aria-label="Messaging summary"
+            aria-label="Сводка сообщений"
           >
             <MetricCard
-              detail={`${number.format(data.notifications.total)} lifetime records`}
+              detail={`${number.format(data.notifications.total)} записей за всё время`}
               icon="N"
-              label="Notifications · 7d"
+              label="Уведомления · 7 дней"
               value={data.notifications.createdLast7Days}
             />
             <MetricCard
-              detail={`${number.format(data.notifications.readLast7Days)} read events in 7d`}
+              detail={`${number.format(data.notifications.readLast7Days)} прочтений за 7 дней`}
               icon="U"
-              label="Unread notifications"
+              label="Непрочитанные уведомления"
               value={data.notifications.unread}
             />
             <MetricCard
-              detail={`${number.format(data.pushOutbox.deliveredLast7Days)} delivered · ${number.format(data.pushOutbox.terminalLast7Days)} terminal`}
+              detail={`${number.format(data.pushOutbox.deliveredLast7Days)} доставлено · ${number.format(data.pushOutbox.terminalLast7Days)} завершено окончательно`}
               icon="P"
-              label="Push created · 7d"
+              label="Создано push · 7 дней"
               value={data.pushOutbox.createdLast7Days}
             />
             <MetricCard
-              detail={`${number.format(data.pushRegistrations.uniqueUsers)} accounts`}
+              detail={`${number.format(data.pushRegistrations.uniqueUsers)} аккаунтов`}
               icon="D"
-              label="Active push registrations"
+              label="Активные push-регистрации"
               value={data.pushRegistrations.active}
             />
           </section>
@@ -195,8 +194,8 @@ export default function DeliverySyncOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">In-app notifications</p>
-                  <h2>Types created · 7d</h2>
+                  <p className="eyebrow">Внутренние уведомления</p>
+                  <h2>Созданные типы · 7 дней</h2>
                 </div>
               </div>
               <CountDistribution
@@ -207,8 +206,8 @@ export default function DeliverySyncOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">In-app notifications</p>
-                  <h2>Unread by type</h2>
+                  <p className="eyebrow">Внутренние уведомления</p>
+                  <h2>Непрочитанные по типам</h2>
                 </div>
               </div>
               <CountDistribution
@@ -218,29 +217,29 @@ export default function DeliverySyncOperationsPage() {
             </article>
           </section>
 
-          <section className="grid metric-section" aria-label="Sync summary">
+          <section className="grid metric-section" aria-label="Сводка Sync">
             <MetricCard
-              detail={`${number.format(data.syncOperations.appliedLast7Days)} applied · ${number.format(data.syncOperations.withErrorLast7Days)} with error`}
+              detail={`${number.format(data.syncOperations.appliedLast7Days)} применено · ${number.format(data.syncOperations.withErrorLast7Days)} с ошибкой`}
               icon="S"
-              label="Sync operations · 7d"
+              label="Операции Sync · 7 дней"
               value={data.syncOperations.totalLast7Days}
             />
             <MetricCard
-              detail={`${number.format(data.conflicts.detectedLast7Days)} detected · ${number.format(data.conflicts.resolvedLast7Days)} resolved in 7d`}
+              detail={`${number.format(data.conflicts.detectedLast7Days)} обнаружено · ${number.format(data.conflicts.resolvedLast7Days)} разрешено за 7 дней`}
               icon="C"
-              label="Unresolved conflicts"
+              label="Неразрешённые конфликты"
               value={data.conflicts.unresolved}
             />
             <MetricCard
-              detail="Accounts with active push delivery"
+              detail="Аккаунты с активной push-доставкой"
               icon="A"
-              label="Registration accounts"
+              label="Аккаунты с регистрациями"
               value={data.pushRegistrations.uniqueUsers}
             />
             <MetricCard
-              detail="In-app notification records currently unread"
+              detail="Текущие непрочитанные внутренние уведомления"
               icon="R"
-              label="Unread in-app"
+              label="Непрочитанные"
               value={data.notifications.unread}
             />
           </section>
@@ -249,8 +248,8 @@ export default function DeliverySyncOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Push outbox</p>
-                  <h2>Lifecycle states</h2>
+                  <p className="eyebrow">Push-очередь</p>
+                  <h2>Состояния жизненного цикла</h2>
                 </div>
               </div>
               <CountDistribution items={data.pushOutbox.statusCounts} />
@@ -259,12 +258,12 @@ export default function DeliverySyncOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Push outbox</p>
-                  <h2>Failure codes · 7d</h2>
+                  <p className="eyebrow">Push-очередь</p>
+                  <h2>Коды сбоев · 7 дней</h2>
                 </div>
               </div>
               <CountDistribution
-                emptyLabel="No push failure codes in this window."
+                emptyLabel="За этот период кодов сбоев push нет."
                 items={data.pushOutbox.failureCodeCountsLast7Days}
               />
             </article>
@@ -274,8 +273,8 @@ export default function DeliverySyncOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Push registrations</p>
-                  <h2>Platforms</h2>
+                  <p className="eyebrow">Push-регистрации</p>
+                  <h2>Платформы</h2>
                 </div>
               </div>
               <CountDistribution
@@ -286,8 +285,8 @@ export default function DeliverySyncOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Push registrations</p>
-                  <h2>Providers</h2>
+                  <p className="eyebrow">Push-регистрации</p>
+                  <h2>Провайдеры</h2>
                 </div>
               </div>
               <CountDistribution
@@ -300,8 +299,8 @@ export default function DeliverySyncOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Synchronization</p>
-                  <h2>Operation status · 7d</h2>
+                  <p className="eyebrow">Синхронизация</p>
+                  <h2>Статусы операций · 7 дней</h2>
                 </div>
               </div>
               <CountDistribution
@@ -312,8 +311,8 @@ export default function DeliverySyncOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Conflicts</p>
-                  <h2>Current status</h2>
+                  <p className="eyebrow">Конфликты</p>
+                  <h2>Текущие статусы</h2>
                 </div>
               </div>
               <CountDistribution items={data.conflicts.statusCounts} />
@@ -323,8 +322,8 @@ export default function DeliverySyncOperationsPage() {
           <article className="panel distribution-panel">
             <div className="panel-header">
               <div>
-                <p className="eyebrow">Conflicts</p>
-                <h2>Types detected · 7d</h2>
+                <p className="eyebrow">Конфликты</p>
+                <h2>Обнаруженные типы · 7 дней</h2>
               </div>
             </div>
             <CountDistribution items={data.conflicts.typeCountsLast7Days} />
@@ -333,25 +332,25 @@ export default function DeliverySyncOperationsPage() {
           <article className="panel boundary-panel">
             <div>
               <p className="eyebrow">Граница безопасности</p>
-              <h2>Lifecycle telemetry, not message payloads</h2>
+              <h2>Телеметрия жизненного цикла без содержимого сообщений</h2>
             </div>
             <p className="muted">
-              The admin DTO excludes notification recipient/actor IDs, post,
-              comment and story IDs, dedupe keys, push title/body/destination,
-              provider message identifiers, push tokens, device IDs, sync
-              payload/error JSON and conflict payloads. Send, retry and
-              mark-read mutations remain unavailable.
+              Admin DTO не содержит ID получателей и инициаторов уведомлений,
+              ID постов, комментариев и историй, ключи дедупликации, заголовок,
+              текст и адрес push, идентификаторы сообщений провайдеров, push-токены,
+              ID устройств, Sync payload и error JSON, а также содержимое конфликтов.
+              Операции отправки, повтора и отметки прочтения здесь недоступны.
             </p>
           </article>
 
           <p className="muted small operations-footnote">
-            Latest notification{' '}
+            Последнее уведомление:{' '}
             {data.notifications.latestCreatedAt
               ? new Date(data.notifications.latestCreatedAt).toLocaleString(
                   'ru-RU',
                 )
-              : 'none'}{' '}
-            · snapshot generated{' '}
+              : 'нет'}{' '}
+            · снимок сформирован{' '}
             {new Date(data.generatedAt).toLocaleString('ru-RU')}.
           </p>
         </>
