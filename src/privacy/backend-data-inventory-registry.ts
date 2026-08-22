@@ -3,6 +3,29 @@ import {
   type BackendDataInventoryGroup,
 } from './backend-data-inventory.js';
 
+export const ADMIN_CONTROL_PLANE_DATA_INVENTORY: BackendDataInventoryGroup = {
+  id: 'admin_control_plane',
+  tables: [
+    'admin_role_assignments',
+    'admin_audit_events',
+    'admin_account_controls',
+    'admin_feature_flags',
+  ],
+  category: 'restricted_operational_control_plane',
+  contains:
+    'Persisted administrator role assignments, bounded administrative audit metadata, account suspension state/reason codes and operational feature-flag state. Password hashes, refresh-token hashes, provider credentials, raw user-authored payloads and arbitrary operator notes are excluded.',
+  purpose:
+    'Authorize reviewed administrative operations, preserve durable accountability for control-plane mutations, enforce account suspension and store explicit operational feature switches.',
+  ownership: 'mixed_policy_controlled',
+  retention:
+    'Role assignments and account controls follow the referenced account lifecycle; feature flags follow the service operational lifecycle. Audit events are retained under the administrative audit policy even when actor identity is later removed, with actor references set null on account deletion.',
+  deletion:
+    'Account deletion cascades that account’s role assignment and account-control row. Actor/updater references in audit events and feature flags are set null so shared operational history/state is not deleted merely because one operator account is removed.',
+  transmission: ['authenticated_api', 'internal_only'],
+  userControls:
+    'Only authenticated administrators with the required persisted permission may read or mutate the reviewed control-plane surfaces. Ordinary user APIs cannot read role assignments, audit events, account controls or feature flags.',
+};
+
 export const KNOWLEDGE_CANONICAL_DATA_INVENTORY: BackendDataInventoryGroup = {
   id: 'knowledge_canonical_content',
   tables: [
@@ -56,6 +79,7 @@ export const KNOWLEDGE_LEARNING_STATE_DATA_INVENTORY: BackendDataInventoryGroup 
 
 export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
   ...BASE_BACKEND_DATA_INVENTORY,
+  ADMIN_CONTROL_PLANE_DATA_INVENTORY,
   KNOWLEDGE_CANONICAL_DATA_INVENTORY,
   KNOWLEDGE_LEARNING_STATE_DATA_INVENTORY,
 ];

@@ -1,5 +1,9 @@
 export const EXPECTED_PUBLIC_TABLES = [
   'account_deletion_receipts',
+  'admin_account_controls',
+  'admin_audit_events',
+  'admin_feature_flags',
+  'admin_role_assignments',
   'body_measurements',
   'coach_agent_runs',
   'coach_runs',

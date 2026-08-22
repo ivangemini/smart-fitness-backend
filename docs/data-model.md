@@ -1,6 +1,6 @@
 # Backend Data Model Reference
 
-Updated: 2026-08-20
+Updated: 2026-08-22
 
 This reference maps the current exported Drizzle schema surface and its ownership domains. Exact columns, types, constraints, indexes, foreign keys and migration history remain authoritative in `src/schema/**/*.ts` and `src/db/migrations/`.
 
@@ -12,6 +12,7 @@ This reference maps the current exported Drizzle schema surface and its ownershi
 - private fitness entities use the revisioned synchronization contracts where applicable;
 - Social/Stories, Labs and Knowledge learning state are server-authoritative domains outside private mobile `AppState` synchronization;
 - Knowledge canonical articles and curriculum paths are service-shared backend authority, while `knowledgeLearningStates` is private account-owned exact-version learning evidence;
+- the administrative control plane is restricted operational authority: account-scoped role/control rows follow account lifecycle, while audit history and feature flags are service-operational state;
 - push delivery outbox rows are operational delivery state and must not expose reusable provider credentials;
 - catalog/cache tables are server data/provider normalization surfaces, not mobile ownership authority.
 
@@ -27,6 +28,13 @@ This reference maps the current exported Drizzle schema surface and its ownershi
 - `dataAccessExportArtifacts`
 - `dataAccessExportDownloadGrants`
 - `dataAccessExportCleanupOperations`
+
+### Administrative control plane
+
+- `adminAccountControls`
+- `adminAuditEvents`
+- `adminFeatureFlags`
+- `adminRoleAssignments`
 
 ### Accounts, sessions and push
 
@@ -135,6 +143,10 @@ This reference maps the current exported Drizzle schema surface and its ownershi
 <!-- schema-inventory:end -->
 
 ## Persistent-domain notes
+
+### Administrative control plane
+
+`adminRoleAssignments` stores persisted role authority for reviewed administrators; bootstrap allowlist authority remains configuration rather than a database row. `adminAccountControls` stores bounded account suspension state and a reason code. Both rows are account-scoped and cascade when the target account is deleted. `adminAuditEvents` stores bounded administrative action metadata and keeps historical events when an actor account is deleted by nulling the actor reference. `adminFeatureFlags` stores reviewed operational switches; updater identity is nullable on account deletion. Password hashes, refresh-token hashes, provider credentials, user-authored report snapshots and arbitrary operator notes do not belong in these tables.
 
 ### Push
 

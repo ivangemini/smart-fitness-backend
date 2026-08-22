@@ -1,4 +1,5 @@
 import type { Database } from '../../db/client.js';
+import type { RepositoryDb } from '../../db/repository.js';
 import { createRepositoryLayer } from '../../repositories/index.js';
 import type {
   SocialModerationHideReason,
@@ -44,6 +45,19 @@ export class SocialModerationRestrictionServiceError extends Error {
     this.name = 'SocialModerationRestrictionServiceError';
   }
 }
+
+export type SocialModerationRestrictionAudit = {
+  db: RepositoryDb;
+  reportId: string;
+  action: 'hide' | 'restore';
+  reason: SocialModerationHideReason | SocialModerationRestoreReason;
+  targetType: SocialModerationRestrictionTargetType;
+  duplicate: boolean;
+};
+
+export type SocialModerationRestrictionServiceOptions = {
+  onApply?: (event: SocialModerationRestrictionAudit) => Promise<void>;
+};
 
 export type SocialModerationRestrictionService = {
   apply(
@@ -118,7 +132,9 @@ const requireTargetExists = async (
     return;
   }
   if (target.targetType === 'workout_post' && target.postId) {
-    if (!(await repositories.socialReports.getWorkoutPostTarget(target.postId))) {
+    if (
+      !(await repositories.socialReports.getWorkoutPostTarget(target.postId))
+    ) {
       throw new SocialModerationRestrictionServiceError(
         'SOCIAL_MODERATION_RESTRICTION_TARGET_NOT_FOUND',
       );
@@ -147,6 +163,7 @@ const requireTargetExists = async (
 
 export const createSocialModerationRestrictionService = (
   db: Database,
+  options: SocialModerationRestrictionServiceOptions = {},
 ): SocialModerationRestrictionService => {
   const repositories = createRepositoryLayer(db);
 
@@ -180,7 +197,17 @@ export const createSocialModerationRestrictionService = (
             await transaction.socialModerationRestrictions.getByTargetKey(
               targetKey,
             );
-          if (existing?.active) return toDto(input.reportId, existing);
+          if (existing?.active) {
+            await options.onApply?.({
+              db: transaction.db,
+              reportId: input.reportId,
+              action: input.action,
+              reason: input.reason,
+              targetType: target.targetType,
+              duplicate: true,
+            });
+            return toDto(input.reportId, existing);
+          }
           await requireTargetExists(transaction, target);
 
           const hidden = existing
@@ -205,7 +232,17 @@ export const createSocialModerationRestrictionService = (
               await transaction.socialModerationRestrictions.getByTargetKey(
                 targetKey,
               );
-            if (raced?.active) return toDto(input.reportId, raced);
+            if (raced?.active) {
+              await options.onApply?.({
+                db: transaction.db,
+                reportId: input.reportId,
+                action: input.action,
+                reason: input.reason,
+                targetType: target.targetType,
+                duplicate: true,
+              });
+              return toDto(input.reportId, raced);
+            }
             throw new SocialModerationRestrictionServiceError(
               'SOCIAL_MODERATION_RESTRICTION_CONFLICT',
             );
@@ -216,6 +253,14 @@ export const createSocialModerationRestrictionService = (
             operatorId: input.operatorId,
             action: 'hide',
             reasonCode: input.reason,
+          });
+          await options.onApply?.({
+            db: transaction.db,
+            reportId: input.reportId,
+            action: input.action,
+            reason: input.reason,
+            targetType: target.targetType,
+            duplicate: false,
           });
           return toDto(input.reportId, hidden);
         }
@@ -234,7 +279,17 @@ export const createSocialModerationRestrictionService = (
             'SOCIAL_MODERATION_RESTRICTION_NOT_FOUND',
           );
         }
-        if (!existing.active) return toDto(input.reportId, existing);
+        if (!existing.active) {
+          await options.onApply?.({
+            db: transaction.db,
+            reportId: input.reportId,
+            action: input.action,
+            reason: input.reason,
+            targetType: target.targetType,
+            duplicate: true,
+          });
+          return toDto(input.reportId, existing);
+        }
 
         const restored =
           await transaction.socialModerationRestrictions.restoreIfActive(
@@ -253,6 +308,14 @@ export const createSocialModerationRestrictionService = (
           operatorId: input.operatorId,
           action: 'restore',
           reasonCode: input.reason,
+        });
+        await options.onApply?.({
+          db: transaction.db,
+          reportId: input.reportId,
+          action: input.action,
+          reason: input.reason,
+          targetType: target.targetType,
+          duplicate: false,
         });
         return toDto(input.reportId, restored);
       });

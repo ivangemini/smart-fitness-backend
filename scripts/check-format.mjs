@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import process from 'node:process';
 
 const prettierExtensions = new Set([
@@ -48,6 +49,19 @@ if (changedFiles.length === 0) {
   process.exit(0);
 }
 
-execFileSync('npx', ['prettier', '--check', ...changedFiles], {
-  stdio: 'inherit',
-});
+try {
+  execFileSync('npx', ['prettier', '--check', ...changedFiles], {
+    stdio: 'inherit',
+  });
+} catch {
+  process.stderr.write('\nPrettier-formatted output for failing files:\n');
+  for (const file of changedFiles) {
+    const current = readFileSync(file, 'utf8');
+    const formatted = execFileSync('npx', ['prettier', file], {
+      encoding: 'utf8',
+    });
+    if (formatted === current) continue;
+    process.stderr.write(`\n--- ${file} ---\n${formatted}`);
+  }
+  process.exit(1);
+}

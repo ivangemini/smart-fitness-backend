@@ -1,6 +1,6 @@
 # Backend API Reference
 
-Updated: 2026-08-20
+Updated: 2026-08-22
 
 This is the current source-checked Fastify route inventory. Exact request/response shapes, authentication guards, validation and error codes remain defined in `src/routes/**/*.ts`, route schemas and services.
 
@@ -10,7 +10,7 @@ Important current exceptions/boundaries:
 
 - food proxy routes remain under `/foods/*`; they are not silently renamed to `/v1/*`;
 - most account-owned `/v1/*` routes require authenticated ownership; inspect the handler for the exact guard;
-- `/v1/admin/*` routes require normal authentication plus the fail-closed admin console switch and server-side operator allowlist; the current admin slice is read-only;
+- `/v1/admin/*` routes require normal authentication plus `ADMIN_CONSOLE_ENABLED=true` and either bootstrap owner authority from the server-only `ADMIN_USER_EMAILS` allowlist or an active persisted admin role. Read-only operational surfaces remain bounded; mutations exist only on explicit permission-gated Administration routes and write durable audit events where implemented;
 - Knowledge article/path reader routes require normal authentication and read only service-shared publication-eligible canonical content. P18-E learning-state routes are separately authenticated/account-scoped by the current session and operate only on exact article-version identities; shared reader projections never expose private learning state, and learning-state/quiz projections never expose hidden answer keys or editorial internals;
 - data-access export preparation routes are only registered when an explicit runtime option is supplied; delivery routes are additionally gated by `DATA_ACCESS_EXPORT_DELIVERY_ENABLED` and a runtime implementation;
 - Labs/provider-backed and managed-media capabilities may be registered but fail closed when their provider/runtime dependency is unavailable;
@@ -50,6 +50,9 @@ Important current exceptions/boundaries:
 - `GET /v1/admin/dashboard`
 - `GET /v1/admin/users`
 - `GET /v1/admin/users/:userId`
+- `GET /v1/admin/users/:userId/control`
+- `PUT /v1/admin/users/:userId/suspension`
+- `POST /v1/admin/users/:userId/sessions/revoke`
 - `GET /v1/admin/content`
 - `GET /v1/admin/product`
 - `GET /v1/admin/knowledge`
@@ -59,8 +62,33 @@ Important current exceptions/boundaries:
 - `GET /v1/admin/delivery-sync`
 - `GET /v1/admin/privacy`
 - `GET /v1/admin/capabilities`
+- `GET /v1/admin/roles`
+- `PUT /v1/admin/roles/:userId`
+- `GET /v1/admin/audit`
+- `GET /v1/admin/feature-flags`
+- `PUT /v1/admin/feature-flags/:key`
+- `GET /v1/admin/social/reports`
+- `POST /v1/admin/social/reports/:reportId/transition`
+- `POST /v1/admin/social/reports/:reportId/restriction`
+- `GET /v1/admin/delivery/jobs`
+- `POST /v1/admin/delivery/jobs/:jobId/retry`
+- `POST /v1/admin/delivery/jobs/:jobId/invalidate-registration`
+- `GET /v1/admin/sync/conflicts`
+- `POST /v1/admin/sync/conflicts/:conflictId/resolve`
+- `GET /v1/admin/privacy/exports`
+- `POST /v1/admin/privacy/exports/:artifactReference/revoke`
+- `POST /v1/admin/privacy/exports/:artifactReference/schedule-cleanup`
+- `GET /v1/admin/privacy/deletions/blocked`
+- `POST /v1/admin/privacy/deletions/:requestId/retry-cleanup`
+- `GET /v1/admin/knowledge/review-queue`
+- `POST /v1/admin/knowledge/versions/:versionId/review`
+- `POST /v1/admin/knowledge/versions/:versionId/publish`
+- `GET /v1/admin/knowledge/sources`
+- `PUT /v1/admin/knowledge/sources/:sourceId/allowlist`
 
-The admin routes reuse normal access-token authentication, then require `ADMIN_CONSOLE_ENABLED=true` and an exact normalized account email in the server-only `ADMIN_USER_EMAILS` allowlist. The current contract is read-only. User detail exposes bounded account/session/device metadata; content and operational surfaces expose privacy-safe aggregates; runtime capabilities expose only selected booleans. Product Analytics exposes aggregate 7/30-day event volume, 30-day distinct-account reach, new-account activation counts and latest qualifying timestamps across Workouts, Nutrition, Coach, Labs and Social without underlying user content or per-account behavioral profiles. Knowledge operations expose only canonical counts/review/publication/evidence/quiz distributions plus a Tier-3 human-review integrity signal. Social operations expose aggregate report/restriction/moderation pipeline state without report evidence, user text, account identifiers, provider/model identifiers or operator identities. Delivery & Sync exposes only aggregate push-registration/outbox/synchronization/conflict lifecycle state, excluding push content/tokens/device identifiers and sync/conflict payloads. Privacy operations expose only aggregate export/deletion lifecycle state. The admin API does not expose password hashes, refresh-token hashes, provider credentials, raw Labs documents, user-authored content payloads, Knowledge article/claim/source/answer-key payloads, export object keys/tokens/hashes, or other private provider payloads.
+The admin routes reuse normal access-token authentication and fail closed unless `ADMIN_CONSOLE_ENABLED=true`. `ADMIN_USER_EMAILS` is a bootstrap owner/recovery path; persisted roles provide day-to-day RBAC. Read-only operational surfaces expose bounded privacy-safe account/aggregate/system metadata. The explicit Administration write-plane adds permission-gated role management, account suspension/session revocation, feature flags, moderation transitions/restrictions, delivery/sync recovery, Privacy recovery/cleanup and Knowledge editorial actions. Self-role changes, self-suspension and admin self-session revocation are rejected, and lower roles cannot suspend or revoke sessions for another privileged admin account. Implemented mutations use reviewed domain services and durable administrative audit events rather than direct arbitrary database editing.
+
+The admin API does not expose password hashes, refresh-token hashes, provider credentials, raw Labs documents, arbitrary user-authored content payloads, Knowledge answer keys, export object keys/tokens/hashes, push tokens/device identifiers, unrestricted sync payload rewriting, or environment/secrets mutation.
 
 ### Food proxy
 
