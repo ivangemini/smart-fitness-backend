@@ -117,6 +117,13 @@ export default function PrivacyAdministrationPage() {
     artifactReference: string,
     action: 'revoke' | 'schedule-cleanup',
   ) => {
+    const confirmed = window.confirm(
+      action === 'revoke'
+        ? `Отозвать экспорт ${artifactReference}? Пользователь потеряет доступ к этому артефакту.`
+        : `Запланировать очистку экспорта ${artifactReference}? Артефакт будет удалён штатным cleanup-процессом.`,
+    );
+    if (!confirmed) return;
+
     setBusy(`artifact:${artifactReference}`);
     setError(null);
     try {
@@ -144,6 +151,11 @@ export default function PrivacyAdministrationPage() {
   };
 
   const retryDeletion = async (requestId: string) => {
+    const confirmed = window.confirm(
+      `Повторить проверки очистки для запроса ${requestId}? Если блокирующие условия сняты, штатный процесс удаления сможет продолжиться.`,
+    );
+    if (!confirmed) return;
+
     setBusy(`deletion:${requestId}`);
     setError(null);
     try {

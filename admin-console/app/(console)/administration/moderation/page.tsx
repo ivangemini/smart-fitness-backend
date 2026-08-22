@@ -75,6 +75,15 @@ export default function ModerationAdministrationPage() {
     toStatus: ReportStatus,
     reasonCode: string,
   ) => {
+    if (toStatus === 'actioned' || toStatus === 'dismissed') {
+      const confirmed = window.confirm(
+        toStatus === 'actioned'
+          ? `Применить меры по жалобе ${report.id}? Это зафиксирует решение модерации.`
+          : `Отклонить жалобу ${report.id}? Это зафиксирует решение «нарушения нет».`,
+      );
+      if (!confirmed) return;
+    }
+
     setBusy(report.id);
     setError(null);
     try {
@@ -104,6 +113,13 @@ export default function ModerationAdministrationPage() {
   };
 
   const restriction = async (report: Report, action: 'hide' | 'restore') => {
+    const confirmed = window.confirm(
+      action === 'hide'
+        ? `Скрыть объект по жалобе ${report.id}? Контент станет недоступен пользователям.`
+        : `Восстановить объект по жалобе ${report.id}? Контент снова станет доступен пользователям.`,
+    );
+    if (!confirmed) return;
+
     setBusy(report.id);
     setError(null);
     try {
