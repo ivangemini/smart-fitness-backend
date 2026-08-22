@@ -7,9 +7,6 @@ on:
       - 'docs/**'
       - '**/*.md'
   pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
   workflow_dispatch:
 
 permissions:
@@ -32,6 +29,22 @@ jobs:
         with:
           fetch-depth: 2
 
+      - name: Determine validation scope
+        id: scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          full=true
+          if [ "$GITHUB_EVENT_NAME" = 'pull_request' ]; then
+            if git diff --name-only HEAD^1 HEAD^2 | grep -Ev '^(docs/|.*\.md$)' | grep -q .; then
+              full=true
+            else
+              full=false
+            fi
+          fi
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+          echo "Full validation required: $full"
+
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -41,6 +54,7 @@ jobs:
         run: node scripts/check-workflow-policy.mjs
 
       - name: Validate admin deploy helper syntax
+        if: steps.scope.outputs.full == 'true'
         run: bash -n scripts/peptonio-admin-deploy.sh
 
       - name: Install dependencies
@@ -50,33 +64,41 @@ jobs:
         run: npm run agent:check
 
       - name: Audit backend production dependencies
+        if: steps.scope.outputs.full == 'true'
         run: npm audit --omit=dev --audit-level=moderate
 
       - name: Audit backend full dependency graph
+        if: steps.scope.outputs.full == 'true'
         run: npm audit --audit-level=moderate
 
       - name: Lint
+        if: steps.scope.outputs.full == 'true'
         run: npm run lint
 
       - name: Check formatting
         run: npm run format:check
 
       - name: Build
+        if: steps.scope.outputs.full == 'true'
         run: npm run build
 
       - name: Install admin console dependencies
+        if: steps.scope.outputs.full == 'true'
         working-directory: admin-console
         run: npm ci --no-audit --no-fund
 
       - name: Audit admin production dependencies
+        if: steps.scope.outputs.full == 'true'
         working-directory: admin-console
         run: npm audit --omit=dev --audit-level=moderate
 
       - name: Audit admin full dependency graph
+        if: steps.scope.outputs.full == 'true'
         working-directory: admin-console
         run: npm audit --audit-level=moderate
 
       - name: Restore admin Next.js build cache
+        if: steps.scope.outputs.full == 'true'
         uses: actions/cache@v5
         with:
           path: admin-console/.next/cache
@@ -85,10 +107,12 @@ jobs:
             admin-next-${{ runner.os }}-${{ hashFiles('admin-console/package-lock.json') }}-
 
       - name: Typecheck admin console
+        if: steps.scope.outputs.full == 'true'
         working-directory: admin-console
         run: npm run typecheck
 
       - name: Build admin console
+        if: steps.scope.outputs.full == 'true'
         working-directory: admin-console
         env:
           ADMIN_BACKEND_BASE_URL: https://api.peptonio.com
@@ -96,6 +120,7 @@ jobs:
         run: npm run build
 
       - name: Validate production configuration
+        if: steps.scope.outputs.full == 'true'
         env:
           NODE_ENV: production
           PORT: 39000
@@ -122,9 +147,11 @@ jobs:
           })"
 
       - name: Validate isolated staging topology
+        if: steps.scope.outputs.full == 'true'
         run: npm run staging:config-check
 
       - name: Test
+        if: steps.scope.outputs.full == 'true'
         env:
           NODE_ENV: test
         run: npm test
