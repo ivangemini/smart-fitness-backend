@@ -66,7 +66,9 @@ describe('admin session v2 contract', () => {
     );
 
     expect(loginRoute).toContain('schemaVersion: z.literal(2)');
-    expect(loginRoute).toContain("role: z.enum(['owner', 'admin', 'moderator', 'support', 'editor'])");
+    expect(loginRoute).toContain(
+      "role: z.enum(['owner', 'admin', 'moderator', 'support', 'editor'])",
+    );
     expect(loginRoute).toContain('permissions: z.array(');
     expect(loginRoute).toContain("source: z.enum(['bootstrap', 'persisted'])");
     expect(loginRoute).not.toContain('schemaVersion: z.literal(1)');
