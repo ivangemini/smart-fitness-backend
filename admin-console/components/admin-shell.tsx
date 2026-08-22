@@ -23,6 +23,7 @@ const navItems = [
   { href: '/delivery-sync', label: 'Доставка', icon: 'delivery' },
   { href: '/privacy', label: 'Приватность', icon: 'privacy' },
   { href: '/security', label: 'Безопасность', icon: 'security' },
+  { href: '/administration', label: 'Администрирование', icon: 'security' },
   { href: '/system', label: 'Система', icon: 'system' },
 ] as const;
 
