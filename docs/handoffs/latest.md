@@ -14,37 +14,46 @@ Exact source, migrations, tests, CI and production evidence override prose if st
 - #335/#336/#337 Admin guardrails and audit-viewer follow-ups are merged;
 - #330 leaves VPS/GitHub Actions as authoritative Admin deployment; automatic Vercel Git deployment is disabled;
 - Phase 21 workout-session schema-v2 dependency #332 is merged as `b5a054e49e795a75f19c16ba85f507396e4598b6`;
-- production backend is deployed at `8a2c539ecfbf7842bf37a02491de9f844ec83c81`, a descendant of #325 and #332;
+- #340 Administration navigation activation merged as `75c47a2a8973e41146c98d78cab07baa007f1274` after Backend CI #2453;
+- #342 Admin session-v2 repair passed Backend CI #2458 and merged as `62cb9846b3ba644b8f5e2a7ffcc520d7bfc9058c`;
+- #343 browser-login session-v2 repair passed Backend CI #2461 and merged as `5a2ff9bb0bb006522576ff2eb3c588bf3d08fd50`;
+- production backend is deployed at exact SHA `62cb9846b3ba644b8f5e2a7ffcc520d7bfc9058c`;
+- production Admin-console is deployed at exact SHA `5a2ff9bb0bb006522576ff2eb3c588bf3d08fd50`;
 - backend/PostgreSQL health and `/health` HTTP 200 are verified;
 - migration `0056` is applied and expected Admin tables/constraints exist;
-- Admin session/RBAC, account search, roles, feature flags, audit viewer and ordinary-user 403 gating were verified in production;
-- no safe reversible production mutation target existed, so destructive/live write smoke was intentionally not performed;
-- #340 Administration navigation activation exact head `4653d6bc105b00b5519e654f533d69b44a19983d` passed Backend CI #2453 and merged to `main` as `75c47a2a8973e41146c98d78cab07baa007f1274`;
+- Admin session schema v2 resolves `owner / bootstrap` with permissions in production;
+- account search, roles, feature flags, audit read paths and ordinary-user 403 gating were verified;
+- no safe reversible production mutation target existed, so live write/audit mutation smoke was intentionally not performed;
+- final authorized browser smoke passed for login, global Administration navigation, `/administration`, `/administration/audit`, refresh persistence and direct-navigation persistence with 0 browser JS exceptions;
 - Phase 21 v1/v2 sync compatibility smoke passed;
 - Phase 18 P18-A through P18-H remains closed for reviewed source/CI scope.
 
 ## Admin activation state
 
-The production control-plane activation gate was cleared before #340. The global `/administration` navigation entry is now present in source on `main`.
+**Admin production activation is closed.**
 
-Verified pre-activation live evidence includes:
+Production evidence is now complete for the reviewed activation gate:
 
 - migration `0056_admin_control_plane.sql` applied;
-- Admin schema present;
-- authorized Admin session works;
-- ordinary user is denied Admin session and representative Admin routes;
-- account search works;
-- role/permission, feature-flag and audit read paths work;
-- no migration/schema/runtime errors observed.
+- expected Admin schema present;
+- backend exact SHA `62cb9846b3ba644b8f5e2a7ffcc520d7bfc9058c` healthy;
+- Admin-console exact SHA `5a2ff9bb0bb006522576ff2eb3c588bf3d08fd50` healthy;
+- authorized Admin session uses schema v2 with resolved `role`, `permissions` and `source`;
+- ordinary-user Admin access denial was verified;
+- account search, role/permission, feature-flag and audit read paths work;
+- global `Администрирование` navigation is visible under authorized browser access;
+- `/administration` works;
+- `/administration/audit` works;
+- refresh and direct-navigation preserve the authenticated session;
+- browser JavaScript exceptions: 0;
+- recent backend/Admin-console logs had no new `error|exception|failed|FATAL|panic` entries during final smoke.
 
-Post-merge public reachability smoke returned HTTP 200 from `https://admin.peptonio.com/` through Caddy. Unauthenticated `GET https://admin.peptonio.com/api/system/health` returned HTTP 401 with `AUTH_REQUIRED`, preserving the fail-closed web boundary.
+Two production defects were found and closed during activation:
 
-Those public checks do not establish exact-SHA deployment or authorized navigation visibility. Remaining Admin release evidence is only:
+1. the backend Admin session route still returned legacy schema v1 while the root Administration UI consumed schema-v2 permissions; #342 aligned the backend response with the resolved RBAC principal;
+2. the Admin login BFF still accepted only schema v1 / hardcoded `role: admin`, which revoked valid v2 sessions before cookies were written; #343 aligned login validation with schema v2 while remaining fail closed.
 
-1. confirm the permanent `Admin Production Deploy` completed successfully for exact merge SHA `75c47a2a8973e41146c98d78cab07baa007f1274`;
-2. smoke the deployed console with authorized Admin access and confirm the Administration navigation/workspace is visible and usable.
-
-Backend authorization remains authoritative; menu visibility does not grant permissions.
+Do not reopen Admin activation unless a reproduced production defect appears. Backend authorization remains authoritative; menu visibility does not grant permissions.
 
 ## Phase 21 backend boundary
 
@@ -66,12 +75,11 @@ Phase 14 configured-provider/native/device evidence remains separate and require
 
 ## Immediate continuation
 
-1. Confirm exact-SHA Admin Production Deploy for `75c47a2a8973e41146c98d78cab07baa007f1274` and perform authorized production smoke.
-2. If successful, close Admin production completion and synchronize the mobile roadmap/status checkpoint.
-3. Keep Phase 21 backend compatibility closed unless a reproduced defect appears.
-4. Keep Phase 18 closed unless a demonstrated defect or new reviewed requirement appears.
-5. Keep Coach → Learn mappings fail closed until approved canonical mappings exist.
-6. Continue Phase 14 provider/native/device evidence only when prerequisites exist.
+1. Keep Admin production activation closed unless a reproduced defect appears.
+2. Keep Phase 21 backend compatibility closed unless a reproduced defect appears.
+3. Keep Phase 18 closed unless a demonstrated defect or new reviewed requirement appears.
+4. Keep Coach → Learn mappings fail closed until approved canonical mappings exist.
+5. Continue Phase 14 provider/native/device evidence only when prerequisites are actually present.
 
 ## References
 
