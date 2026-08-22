@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 
 import type { RepositoryDb } from '../../db/repository.js';
 import {
@@ -187,7 +187,16 @@ export const recordAdminAuditEvent = async (
 
 export const listAdminAuditEvents = async (
   db: RepositoryDb,
-  input: { limit: number; offset: number },
+  input: {
+    limit: number;
+    offset: number;
+    actorRole?: AdminRole | undefined;
+    outcome?: 'succeeded' | 'rejected' | 'failed' | undefined;
+    action?: string | undefined;
+    targetType?: string | undefined;
+    targetId?: string | undefined;
+    requestId?: string | undefined;
+  },
 ) =>
   db
     .select({
@@ -203,6 +212,24 @@ export const listAdminAuditEvents = async (
       createdAt: adminAuditEvents.createdAt,
     })
     .from(adminAuditEvents)
+    .where(
+      and(
+        input.actorRole
+          ? eq(adminAuditEvents.actorRole, input.actorRole)
+          : undefined,
+        input.outcome ? eq(adminAuditEvents.outcome, input.outcome) : undefined,
+        input.action ? eq(adminAuditEvents.action, input.action) : undefined,
+        input.targetType
+          ? eq(adminAuditEvents.targetType, input.targetType)
+          : undefined,
+        input.targetId
+          ? eq(adminAuditEvents.targetId, input.targetId)
+          : undefined,
+        input.requestId
+          ? eq(adminAuditEvents.requestId, input.requestId)
+          : undefined,
+      ),
+    )
     .orderBy(desc(adminAuditEvents.createdAt), desc(adminAuditEvents.id))
     .limit(input.limit)
     .offset(input.offset);

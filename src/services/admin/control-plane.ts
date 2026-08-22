@@ -105,7 +105,16 @@ export class AdminControlPlaneService {
     return { ok: true as const };
   }
 
-  async listAudit(input: { limit: number; offset: number }) {
+  async listAudit(input: {
+    limit: number;
+    offset: number;
+    actorRole?: AdminRole | undefined;
+    outcome?: 'succeeded' | 'rejected' | 'failed' | undefined;
+    action?: string | undefined;
+    targetType?: string | undefined;
+    targetId?: string | undefined;
+    requestId?: string | undefined;
+  }) {
     const events = await listAdminAuditEvents(this.db, input);
     return {
       schemaVersion: 1 as const,
