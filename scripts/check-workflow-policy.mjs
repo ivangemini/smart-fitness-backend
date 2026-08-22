@@ -6,6 +6,7 @@ import process from 'node:process';
 const workflowDirectory = path.resolve('.github/workflows');
 const allowedWorkflows = [
   'account-deletion-receipt-ci.yml',
+  'admin-deploy.yml',
   'ci.yml',
   'coach-model-smoke.yml',
   'postgres-ci.yml',
