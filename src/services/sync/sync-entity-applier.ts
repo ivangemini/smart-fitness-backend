@@ -294,9 +294,7 @@ const applyWorkoutSessionOperation = async (
     completed: set.completed,
     ...(set.targetRpe === undefined ? {} : { targetRpe: set.targetRpe }),
     ...(set.actualRpe === undefined ? {} : { actualRpe: set.actualRpe }),
-    ...('setType' in set && set.setType !== undefined
-      ? { setType: set.setType }
-      : {}),
+    ...('setType' in set && set.setType !== undefined ? { setType: set.setType } : {}),
     ...('supersetId' in set && set.supersetId !== undefined
       ? { supersetId: set.supersetId }
       : {}),
