@@ -20,6 +20,12 @@ export const adminWriteAuditQuerySchema = z
   .object({
     limit: z.coerce.number().int().min(1).max(100).default(50),
     offset: z.coerce.number().int().min(0).max(100_000).default(0),
+    actorRole: z.enum(adminRoles).optional(),
+    outcome: z.enum(['succeeded', 'rejected', 'failed']).optional(),
+    action: z.string().trim().min(1).max(160).optional(),
+    targetType: z.string().trim().min(1).max(120).optional(),
+    targetId: z.string().trim().min(1).max(200).optional(),
+    requestId: z.string().trim().min(1).max(200).optional(),
   })
   .strict();
 

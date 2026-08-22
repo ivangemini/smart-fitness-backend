@@ -8,6 +8,7 @@ const administrationLinks = [
   { href: '/administration/delivery-sync', label: 'Доставка и синхронизация' },
   { href: '/administration/privacy', label: 'Приватность' },
   { href: '/administration/knowledge', label: 'Знания' },
+  { href: '/administration/audit', label: 'Аудит' },
 ] as const;
 
 export default function AdministrationLayout({
