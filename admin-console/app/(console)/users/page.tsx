@@ -13,17 +13,17 @@ type UserSort = 'newest' | 'oldest';
 const shortId = (id: string): string => `${id.slice(0, 8)}…${id.slice(-4)}`;
 
 const formatOptionalDate = (value: string | null): string =>
-  value ? new Date(value).toLocaleString() : '—';
+  value ? new Date(value).toLocaleString('ru-RU') : '—';
 
 const activityLabel = (activity: AdminUsersActivity): string => {
-  if (activity === 'active_session') return 'Active session';
-  if (activity === 'has_workouts') return 'Has workouts';
-  if (activity === 'no_workouts') return 'No workouts';
-  if (activity === 'has_coach') return 'Has Coach';
-  if (activity === 'has_labs') return 'Has Labs';
-  if (activity === 'has_social') return 'Has Social';
-  if (activity === 'has_learning') return 'Has learning';
-  return 'All accounts';
+  if (activity === 'active_session') return 'Активная сессия';
+  if (activity === 'has_workouts') return 'Есть тренировки';
+  if (activity === 'no_workouts') return 'Нет тренировок';
+  if (activity === 'has_coach') return 'Есть Coach';
+  if (activity === 'has_labs') return 'Есть анализы';
+  if (activity === 'has_social') return 'Есть соцсеть';
+  if (activity === 'has_learning') return 'Есть обучение';
+  return 'Все аккаунты';
 };
 
 export default function UsersPage() {
@@ -62,7 +62,7 @@ export default function UsersPage() {
         if (active && payload) setPage(payload);
       })
       .catch(() => {
-        if (active) setError('User data could not be loaded.');
+        if (active) setError('Не удалось загрузить данные пользователей.');
       });
 
     return () => {
@@ -100,18 +100,18 @@ export default function UsersPage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Account operations</p>
-          <h1>Users</h1>
+          <p className="eyebrow">Операции с аккаунтами</p>
+          <h1>Пользователи</h1>
           <p className="muted">
-            Search and filter production accounts using bounded operational
-            metadata. Product activity filters are evaluated server-side before
-            pagination and do not expose the underlying domain payloads.
+            Поиск и фильтрация рабочих аккаунтов по ограниченному набору
+            операционных метаданных. Фильтры активности применяются на сервере
+            до пагинации и не раскрывают содержимое пользовательских данных.
           </p>
         </div>
         <div className="page-header-actions">
           {page ? (
             <span className="status-badge">
-              {page.total} {filtered ? 'matching' : 'accounts'}
+              {page.total} {filtered ? 'совпадений' : 'аккаунтов'}
             </span>
           ) : null}
         </div>
@@ -120,28 +120,28 @@ export default function UsersPage() {
       <section className="panel users-panel">
         <div className="panel-header">
           <div>
-            <p className="eyebrow">Directory</p>
-            <h2>Account search</h2>
+            <p className="eyebrow">Каталог аккаунтов</p>
+            <h2>Поиск пользователей</h2>
           </div>
           <span className="status-badge">
             {activityLabel(activity)} ·{' '}
-            {sort === 'newest' ? 'Newest first' : 'Oldest first'}
+            {sort === 'newest' ? 'сначала новые' : 'сначала старые'}
           </span>
         </div>
 
         <form className="search-bar" onSubmit={applySearch}>
           <input
-            aria-label="Search users"
+            aria-label="Поиск пользователей"
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search email or display name"
+            placeholder="Поиск по почте или отображаемому имени"
             value={search}
           />
           <button className="primary" type="submit">
-            Search
+            Найти
           </button>
           {query ? (
             <button className="secondary" onClick={clearSearch} type="button">
-              Clear
+              Очистить
             </button>
           ) : null}
           <button
@@ -150,7 +150,7 @@ export default function UsersPage() {
             onClick={() => changeSort('newest')}
             type="button"
           >
-            Newest
+            Новые
           </button>
           <button
             aria-pressed={sort === 'oldest'}
@@ -158,21 +158,21 @@ export default function UsersPage() {
             onClick={() => changeSort('oldest')}
             type="button"
           >
-            Oldest
+            Старые
           </button>
         </form>
 
-        <div className="search-bar" aria-label="Account activity filter">
+        <div className="search-bar" aria-label="Фильтр активности аккаунтов">
           {(
             [
-              ['all', 'All'],
-              ['active_session', 'Active session'],
-              ['has_workouts', 'Has workouts'],
-              ['no_workouts', 'No workouts'],
+              ['all', 'Все'],
+              ['active_session', 'Активная сессия'],
+              ['has_workouts', 'Тренировки'],
+              ['no_workouts', 'Без тренировок'],
               ['has_coach', 'Coach'],
-              ['has_labs', 'Labs'],
-              ['has_social', 'Social'],
-              ['has_learning', 'Learning'],
+              ['has_labs', 'Анализы'],
+              ['has_social', 'Соцсеть'],
+              ['has_learning', 'Обучение'],
             ] as const
           ).map(([value, label]) => (
             <button
@@ -189,7 +189,7 @@ export default function UsersPage() {
 
         {error ? <p className="error">{error}</p> : null}
         {!page && !error ? (
-          <div className="loading-stack" aria-label="Loading users">
+          <div className="loading-stack" aria-label="Загрузка пользователей">
             <div className="skeleton" />
           </div>
         ) : null}
@@ -200,14 +200,14 @@ export default function UsersPage() {
               <table>
                 <thead>
                   <tr>
-                    <th scope="col">Account</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Account ID</th>
-                    <th scope="col">Active sessions</th>
-                    <th scope="col">Workouts</th>
-                    <th scope="col">Latest active session</th>
-                    <th scope="col">Last workout</th>
-                    <th scope="col">Created</th>
+                    <th scope="col">Аккаунт</th>
+                    <th scope="col">Статус</th>
+                    <th scope="col">ID аккаунта</th>
+                    <th scope="col">Активные сессии</th>
+                    <th scope="col">Тренировки</th>
+                    <th scope="col">Последняя сессия</th>
+                    <th scope="col">Последняя тренировка</th>
+                    <th scope="col">Создан</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -238,8 +238,8 @@ export default function UsersPage() {
                             }
                           />
                           {user.activeSessions > 0
-                            ? 'Active'
-                            : 'No active session'}
+                            ? 'Активен'
+                            : 'Нет активной сессии'}
                         </span>
                       </td>
                       <td title={user.id}>{shortId(user.id)}</td>
@@ -247,7 +247,9 @@ export default function UsersPage() {
                       <td>{user.completedWorkouts}</td>
                       <td>{formatOptionalDate(user.lastSessionAt)}</td>
                       <td>{formatOptionalDate(user.lastWorkoutAt)}</td>
-                      <td>{new Date(user.createdAt).toLocaleString()}</td>
+                      <td>
+                        {new Date(user.createdAt).toLocaleString('ru-RU')}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -256,7 +258,8 @@ export default function UsersPage() {
 
             {page.users.length === 0 ? (
               <div className="empty-state">
-                No accounts matched the current search and activity filter.
+                Нет аккаунтов, соответствующих текущему поиску и фильтру
+                активности.
               </div>
             ) : null}
 
@@ -269,11 +272,11 @@ export default function UsersPage() {
                 }
                 type="button"
               >
-                Previous
+                Назад
               </button>
               <span className="muted small">
                 {page.total === 0 ? 0 : offset + 1}–{offset + page.users.length}{' '}
-                of {page.total}
+                из {page.total}
               </span>
               <button
                 className="secondary"
@@ -281,7 +284,7 @@ export default function UsersPage() {
                 onClick={() => setOffset((value) => value + PAGE_SIZE)}
                 type="button"
               >
-                Next
+                Далее
               </button>
             </div>
           </>
@@ -290,16 +293,17 @@ export default function UsersPage() {
 
       <section className="panel boundary-panel">
         <div>
-          <p className="eyebrow">Privacy</p>
-          <h2>Existence checks, not domain contents</h2>
+          <p className="eyebrow">Конфиденциальность</p>
+          <h2>Проверка наличия данных без раскрытия содержимого</h2>
         </div>
         <p className="muted">
-          Directory filters use server-side existence checks for active
-          sessions, completed workouts, Coach runs, Labs documents, non-deleted
-          Social posts and Knowledge learning state. Filters execute before
-          pagination. The response still excludes Coach questions/answers, Labs
-          files/results, Social authored content, quiz evidence, authentication
-          secrets and all account-level mutation controls.
+          Фильтры каталога используют серверные проверки наличия активных
+          сессий, завершённых тренировок, запусков Coach, документов анализов,
+          неудалённых публикаций соцсети и состояния обучения. Фильтрация
+          выполняется до пагинации. Ответ по-прежнему не содержит вопросы и
+          ответы Coach, файлы и результаты анализов, пользовательский контент
+          соцсети, данные викторин, секреты аутентификации и элементы управления
+          аккаунтом.
         </p>
       </section>
     </>

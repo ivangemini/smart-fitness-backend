@@ -6,13 +6,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CountDistribution } from '@/components/count-distribution';
 import type { AdminCountByKey, AdminLabsOperations } from '@/lib/admin-types';
 
-const number = new Intl.NumberFormat('en-US');
+const number = new Intl.NumberFormat('ru-RU');
 const countFor = (items: AdminCountByKey[], key: string): number =>
   items.find((item) => item.key === key)?.count ?? 0;
 const durationLabel = (durationMs: number): string => {
   if (durationMs <= 0) return '—';
-  if (durationMs < 1000) return `${Math.round(durationMs)} ms`;
-  return `${(durationMs / 1000).toFixed(1)} s`;
+  if (durationMs < 1000) return `${Math.round(durationMs)} мс`;
+  return `${(durationMs / 1000).toFixed(1)} с`;
 };
 
 export default function LabsOperationsPage() {
@@ -33,7 +33,7 @@ export default function LabsOperationsPage() {
       if (!response.ok) throw new Error('Labs operations request failed');
       setData((await response.json()) as AdminLabsOperations);
     } catch {
-      setError('Labs operations data could not be loaded.');
+      setError('Не удалось загрузить данные по анализам.');
     } finally {
       setLoading(false);
     }
@@ -60,12 +60,12 @@ export default function LabsOperationsPage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Private processing</p>
-          <h1>Labs Operations</h1>
+          <p className="eyebrow">Приватная обработка</p>
+          <h1>Анализы</h1>
           <p className="muted">
-            Pipeline-level document, extraction-review and interpretation
-            telemetry. Filenames, files, markers, values, reference intervals
-            and interpretation content remain excluded.
+            Телеметрия уровня конвейера: документы, проверка извлечения и
+            интерпретация. Имена файлов, сами файлы, маркеры, значения,
+            референсные интервалы и содержимое интерпретаций исключены.
           </p>
         </div>
         <div className="page-header-actions">
@@ -75,14 +75,14 @@ export default function LabsOperationsPage() {
             onClick={() => void load()}
             type="button"
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? 'Обновление…' : 'Обновить'}
           </button>
         </div>
       </header>
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Loading Labs operations">
+        <div className="loading-stack" aria-label="Загрузка данных анализов">
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -97,45 +97,45 @@ export default function LabsOperationsPage() {
         <>
           <section
             className="grid metric-section"
-            aria-label="Labs operations summary"
+            aria-label="Сводка операций с анализами"
           >
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Documents</span>
+                <span className="card-label">Документы</span>
                 <span className="card-icon">L</span>
               </div>
               <div className="card-value">
                 {number.format(data.totalDocuments)}
               </div>
               <div className="card-detail">
-                {number.format(data.documentsLast7Days)} created in 7 days
+                {number.format(data.documentsLast7Days)} создано за 7 дней
               </div>
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Draft rows</span>
+                <span className="card-label">Черновые строки</span>
                 <span className="card-icon">D</span>
               </div>
               <div className="card-value">
                 {number.format(data.drafts.total)}
               </div>
-              <div className="card-detail">Reviewable extraction records</div>
+              <div className="card-detail">Записи извлечения для проверки</div>
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Confirmed results</span>
+                <span className="card-label">Подтверждённые результаты</span>
                 <span className="card-icon">✓</span>
               </div>
               <div className="card-value">
                 {number.format(data.confirmedResults)}
               </div>
               <div className="card-detail">
-                Structured confirmed result rows
+                Структурированные подтверждённые строки результатов
               </div>
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Pipeline exceptions</span>
+                <span className="card-label">Исключения конвейера</span>
                 <span
                   className={
                     summary.failedDocuments +
@@ -150,8 +150,8 @@ export default function LabsOperationsPage() {
                     summary.failedJobs +
                     summary.failedInterpretations >
                   0
-                    ? 'Attention'
-                    : 'Clear'}
+                    ? 'Требует внимания'
+                    : 'В норме'}
                 </span>
               </div>
               <div className="card-value">
@@ -162,7 +162,7 @@ export default function LabsOperationsPage() {
                 )}
               </div>
               <div className="card-detail">
-                Documents + jobs + interpretations
+                Документы + задачи + интерпретации
               </div>
             </article>
           </section>
@@ -171,11 +171,11 @@ export default function LabsOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Documents</p>
-                  <h2>Lifecycle state</h2>
+                  <p className="eyebrow">Документы</p>
+                  <h2>Состояние жизненного цикла</h2>
                 </div>
                 <span className="muted small">
-                  {summary.reviewRequired} review required
+                  {summary.reviewRequired} требуют проверки
                 </span>
               </div>
               <CountDistribution items={data.documentStatusCounts} />
@@ -183,8 +183,8 @@ export default function LabsOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Extraction review</p>
-                  <h2>Draft review states</h2>
+                  <p className="eyebrow">Проверка извлечения</p>
+                  <h2>Состояния проверки черновиков</h2>
                 </div>
               </div>
               <CountDistribution items={data.drafts.reviewStateCounts} />
@@ -194,8 +194,8 @@ export default function LabsOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Worker queue</p>
-                  <h2>Processing status</h2>
+                  <p className="eyebrow">Очередь обработчиков</p>
+                  <h2>Статусы обработки</h2>
                 </div>
               </div>
               <CountDistribution items={data.processingJobStatusCounts} />
@@ -203,8 +203,8 @@ export default function LabsOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Worker mix</p>
-                  <h2>Processing job kinds</h2>
+                  <p className="eyebrow">Типы обработчиков</p>
+                  <h2>Виды задач обработки</h2>
                 </div>
               </div>
               <CountDistribution items={data.processingJobKindCounts} />
@@ -214,11 +214,11 @@ export default function LabsOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Interpretation runtime</p>
-                  <h2>Status · 7 days</h2>
+                  <p className="eyebrow">Выполнение интерпретаций</p>
+                  <h2>Статусы · 7 дней</h2>
                 </div>
                 <span className="muted small">
-                  Avg success latency{' '}
+                  Средняя задержка успешных запусков{' '}
                   {durationLabel(data.interpretation.averageSucceededLatencyMs)}
                 </span>
               </div>
@@ -229,8 +229,8 @@ export default function LabsOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Interpretation failures</p>
-                  <h2>Failure codes · 7 days</h2>
+                  <p className="eyebrow">Сбои интерпретаций</p>
+                  <h2>Коды сбоев · 7 дней</h2>
                 </div>
               </div>
               <CountDistribution
@@ -241,27 +241,30 @@ export default function LabsOperationsPage() {
 
           <section className="panel boundary-panel">
             <div>
-              <p className="eyebrow">Sensitive-data boundary</p>
-              <h2>Pipeline metadata only</h2>
+              <p className="eyebrow">Граница чувствительных данных</p>
+              <h2>Только метаданные конвейера</h2>
             </div>
             <p className="muted">
-              This workspace exposes aggregate lifecycle, review, queue and
-              interpretation runtime metadata only. It excludes document
-              identities, filenames, object keys, raw uploads, extracted values,
-              marker names, reference intervals, provider/model identifiers,
-              token counts and generated interpretation content.
+              Экран показывает только агрегированные метаданные жизненного
+              цикла, проверки, очередей и выполнения интерпретаций. Он исключает
+              идентичности документов, имена файлов, object keys, исходные
+              загрузки, извлечённые значения, названия маркеров, референсные
+              интервалы, идентификаторы провайдеров и моделей, счётчики токенов
+              и сгенерированное содержимое интерпретаций.
             </p>
           </section>
           <p className="muted small operations-footnote">
-            Updated {new Date(data.generatedAt).toLocaleString()}. Latest
-            document:{' '}
+            Обновлено {new Date(data.generatedAt).toLocaleString('ru-RU')}.
+            Последний документ:{' '}
             {data.latestDocumentAt
-              ? new Date(data.latestDocumentAt).toLocaleString()
-              : 'none'}
-            . Latest interpretation run:{' '}
+              ? new Date(data.latestDocumentAt).toLocaleString('ru-RU')
+              : 'нет'}
+            . Последний запуск интерпретации:{' '}
             {data.interpretation.latestRunAt
-              ? new Date(data.interpretation.latestRunAt).toLocaleString()
-              : 'none'}
+              ? new Date(data.interpretation.latestRunAt).toLocaleString(
+                  'ru-RU',
+                )
+              : 'нет'}
             .
           </p>
         </>

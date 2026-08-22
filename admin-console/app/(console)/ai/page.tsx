@@ -6,13 +6,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CountDistribution } from '@/components/count-distribution';
 import type { AdminAiOperations, AdminCountByKey } from '@/lib/admin-types';
 
-const number = new Intl.NumberFormat('en-US');
+const number = new Intl.NumberFormat('ru-RU');
 const countFor = (items: AdminCountByKey[], key: string): number =>
   items.find((item) => item.key === key)?.count ?? 0;
 const durationLabel = (durationMs: number): string => {
   if (durationMs <= 0) return '—';
-  if (durationMs < 1000) return `${Math.round(durationMs)} ms`;
-  return `${(durationMs / 1000).toFixed(1)} s`;
+  if (durationMs < 1000) return `${Math.round(durationMs)} мс`;
+  return `${(durationMs / 1000).toFixed(1)} с`;
 };
 
 export default function AiOperationsPage() {
@@ -33,7 +33,7 @@ export default function AiOperationsPage() {
       if (!response.ok) throw new Error('AI operations request failed');
       setData((await response.json()) as AdminAiOperations);
     } catch {
-      setError('AI operations data could not be loaded.');
+      setError('Не удалось загрузить данные по ИИ.');
     } finally {
       setLoading(false);
     }
@@ -55,12 +55,12 @@ export default function AiOperationsPage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Coach runtime</p>
-          <h1>AI Operations</h1>
+          <p className="eyebrow">Работа Coach</p>
+          <h1>ИИ</h1>
           <p className="muted">
-            Aggregate Coach and agent execution telemetry. Questions, context
-            snapshots, model outputs, provider payloads and arbitrary error
-            detail remain excluded.
+            Сводная телеметрия запусков Coach и агентов. Вопросы, снимки
+            контекста, ответы моделей, данные провайдеров и произвольные детали
+            ошибок в этот экран не попадают.
           </p>
         </div>
         <div className="page-header-actions">
@@ -70,14 +70,14 @@ export default function AiOperationsPage() {
             onClick={() => void load()}
             type="button"
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? 'Обновление…' : 'Обновить'}
           </button>
         </div>
       </header>
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Loading AI operations">
+        <div className="loading-stack" aria-label="Загрузка данных по ИИ">
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -90,48 +90,47 @@ export default function AiOperationsPage() {
 
       {data && summary ? (
         <>
-          <section
-            className="grid metric-section"
-            aria-label="AI operations summary"
-          >
+          <section className="grid metric-section" aria-label="Сводка по ИИ">
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Coach runs · 7d</span>
+                <span className="card-label">Запуски Coach · 7 дней</span>
                 <span className="card-icon">AI</span>
               </div>
               <div className="card-value">
                 {number.format(data.totalRunsLast7Days)}
               </div>
               <div className="card-detail">
-                {number.format(data.uniqueUsersLast7Days)} distinct accounts
+                {number.format(data.uniqueUsersLast7Days)} уникальных аккаунтов
               </div>
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Agent runs · 7d</span>
+                <span className="card-label">Запуски агентов · 7 дней</span>
                 <span className="card-icon">AG</span>
               </div>
               <div className="card-value">
                 {number.format(data.agents.totalRunsLast7Days)}
               </div>
               <div className="card-detail">
-                {number.format(data.agents.uniqueUsersLast7Days)} distinct
-                accounts
+                {number.format(data.agents.uniqueUsersLast7Days)} уникальных
+                аккаунтов
               </div>
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Avg Coach runtime</span>
-                <span className="status-badge">Latency</span>
+                <span className="card-label">Среднее время Coach</span>
+                <span className="status-badge">Задержка</span>
               </div>
               <div className="card-value compact-card-value">
                 {durationLabel(data.averageCompletedDurationMs)}
               </div>
-              <div className="card-detail">Completed Coach runs · 7d</div>
+              <div className="card-detail">
+                Завершённые запуски Coach · 7 дней
+              </div>
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Execution failures · 7d</span>
+                <span className="card-label">Сбои выполнения · 7 дней</span>
                 <span
                   className={
                     summary.failed + summary.agentFailed > 0
@@ -140,15 +139,15 @@ export default function AiOperationsPage() {
                   }
                 >
                   {summary.failed + summary.agentFailed > 0
-                    ? 'Attention'
-                    : 'Clear'}
+                    ? 'Требует внимания'
+                    : 'В норме'}
                 </span>
               </div>
               <div className="card-value">
                 {number.format(summary.failed + summary.agentFailed)}
               </div>
               <div className="card-detail">
-                {summary.failed} Coach · {summary.agentFailed} agent
+                {summary.failed} Coach · {summary.agentFailed} агент
               </div>
             </article>
           </section>
@@ -157,8 +156,8 @@ export default function AiOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Coach execution</p>
-                  <h2>Status · 7 days</h2>
+                  <p className="eyebrow">Выполнение Coach</p>
+                  <h2>Статусы · 7 дней</h2>
                 </div>
               </div>
               <CountDistribution items={data.statusCounts} />
@@ -166,8 +165,8 @@ export default function AiOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Coach routing</p>
-                  <h2>Domains · 7 days</h2>
+                  <p className="eyebrow">Маршрутизация Coach</p>
+                  <h2>Домены · 7 дней</h2>
                 </div>
               </div>
               <CountDistribution items={data.domainCounts} />
@@ -177,8 +176,8 @@ export default function AiOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Agent execution</p>
-                  <h2>Status · 7 days</h2>
+                  <p className="eyebrow">Выполнение агентов</p>
+                  <h2>Статусы · 7 дней</h2>
                 </div>
               </div>
               <CountDistribution items={data.agents.statusCountsLast7Days} />
@@ -186,12 +185,12 @@ export default function AiOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Agent mix</p>
-                  <h2>Agent names · 7 days</h2>
+                  <p className="eyebrow">Состав агентов</p>
+                  <h2>Агенты · 7 дней</h2>
                 </div>
                 <span className="muted small">
-                  {number.format(data.agents.withPolicyVersionLast7Days)} with
-                  policy version
+                  {number.format(data.agents.withPolicyVersionLast7Days)} с
+                  версией политики
                 </span>
               </div>
               <CountDistribution items={data.agents.agentNameCountsLast7Days} />
@@ -201,8 +200,8 @@ export default function AiOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Intent mix</p>
-                  <h2>Request types · 7 days</h2>
+                  <p className="eyebrow">Типы запросов</p>
+                  <h2>Запросы · 7 дней</h2>
                 </div>
               </div>
               <CountDistribution items={data.requestTypeCounts} />
@@ -210,8 +209,8 @@ export default function AiOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Failure telemetry</p>
-                  <h2>Coach failure codes · 7 days</h2>
+                  <p className="eyebrow">Телеметрия сбоев</p>
+                  <h2>Коды сбоев Coach · 7 дней</h2>
                 </div>
               </div>
               <CountDistribution items={data.failureCodeCounts} />
@@ -220,26 +219,27 @@ export default function AiOperationsPage() {
 
           <section className="panel boundary-panel">
             <div>
-              <p className="eyebrow">Privacy boundary</p>
-              <h2>Execution metadata, not conversations</h2>
+              <p className="eyebrow">Граница конфиденциальности</p>
+              <h2>Метаданные выполнения, а не переписки</h2>
             </div>
             <p className="muted">
-              The workspace exposes aggregate status, routing, agent name,
-              policy-version presence, timestamps, duration and bounded failure
-              codes only. Input snapshots, outputs, questions, answers, hidden
-              reasoning, detailed errors and credentials stay private.
+              Панель показывает только агрегированные статусы, маршрутизацию,
+              имена агентов, наличие версии политики, временные метки,
+              длительность и ограниченные коды сбоев. Снимки входных данных,
+              ответы, вопросы, скрытые рассуждения, подробные ошибки и учётные
+              данные остаются закрытыми.
             </p>
           </section>
           <p className="muted small operations-footnote">
-            Updated {new Date(data.generatedAt).toLocaleString()}. Latest Coach
-            run:{' '}
+            Обновлено {new Date(data.generatedAt).toLocaleString('ru-RU')}.
+            Последний запуск Coach:{' '}
             {data.latestRunAt
-              ? new Date(data.latestRunAt).toLocaleString()
-              : 'none'}
-            . Latest agent run:{' '}
+              ? new Date(data.latestRunAt).toLocaleString('ru-RU')
+              : 'нет'}
+            . Последний запуск агента:{' '}
             {data.agents.latestRunAt
-              ? new Date(data.agents.latestRunAt).toLocaleString()
-              : 'none'}
+              ? new Date(data.agents.latestRunAt).toLocaleString('ru-RU')
+              : 'нет'}
             .
           </p>
         </>

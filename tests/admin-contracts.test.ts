@@ -234,7 +234,7 @@ describe('admin console contracts', () => {
     expect(globalStyleSource).toContain('.sidebar {');
     expect(globalStyleSource).toContain('display: none;');
     expect(shellSource).toContain('styles.mobileLogoutButton');
-    expect(shellSource).toContain("'Retry sign out'");
+    expect(shellSource).toContain("'Повторить выход'");
     expect(shellSource).toContain('onClick={logout}');
   });
 

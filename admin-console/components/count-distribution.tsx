@@ -1,16 +1,13 @@
 import type { AdminCountByKey } from '@/lib/admin-types';
+import { labelForCountKeyRu, ruNumber } from '@/lib/ru-ui';
 
-const number = new Intl.NumberFormat('en-US');
+const number = ruNumber;
 
-const labelFor = (key: string): string =>
-  key
-    .split('_')
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
+const labelFor = (key: string): string => labelForCountKeyRu(key);
 
 export function CountDistribution({
   items,
-  emptyLabel = 'No records yet.',
+  emptyLabel = 'Пока нет записей.',
 }: {
   items: AdminCountByKey[];
   emptyLabel?: string;

@@ -14,7 +14,7 @@ import type {
   AdminSocialOperations,
 } from '@/lib/admin-types';
 
-const number = new Intl.NumberFormat('en-US');
+const number = new Intl.NumberFormat('ru-RU');
 type OperationsSnapshot = {
   dashboard: AdminDashboard;
   ai: AdminAiOperations;
@@ -74,7 +74,7 @@ export default function OperationsCenterPage() {
         loadError.message === 'admin authorization required'
       )
         return;
-      setError('Operations Center data could not be loaded.');
+      setError('Не удалось загрузить данные центра операций.');
     } finally {
       setLoading(false);
     }
@@ -122,49 +122,49 @@ export default function OperationsCenterPage() {
         label: 'Coach',
         href: '/ai',
         count: coachFailures,
-        detail: 'Failed Coach or agent executions',
+        detail: 'Сбои запусков Coach или агентов',
       },
       {
         key: 'labs',
-        label: 'Labs',
+        label: 'Анализы',
         href: '/labs',
         count: labFailures,
-        detail: 'Failed documents, jobs or interpretations',
+        detail: 'Сбои документов, задач обработки или интерпретаций',
       },
       {
         key: 'knowledge',
-        label: 'Knowledge',
+        label: 'Знания',
         href: '/knowledge',
         count: knowledgeIntegrity,
-        detail: 'Tier-3 publication-integrity violations',
+        detail: 'Нарушения инварианта публикаций Tier-3',
       },
       {
         key: 'security',
-        label: 'Security',
+        label: 'Безопасность',
         href: '/security',
         count: securityAttention,
-        detail: 'Expired sessions, stale devices or expired reset records',
+        detail: 'Истёкшие сессии, устаревшие устройства или записи сброса',
       },
       {
         key: 'social',
-        label: 'Social',
+        label: 'Соцсеть',
         href: '/social',
         count: openReports + moderationFailures + mediaGovernanceAttention,
-        detail: 'Reports, moderation failures and media backlog',
+        detail: 'Жалобы, сбои модерации и очередь обработки медиа',
       },
       {
         key: 'delivery',
-        label: 'Delivery & Sync',
+        label: 'Доставка и Sync',
         href: '/delivery-sync',
         count: deliveryAttention,
-        detail: 'Due queue work, stale claims or conflicts',
+        detail: 'Просроченная очередь, истёкшие блокировки или конфликты',
       },
       {
         key: 'privacy',
-        label: 'Privacy',
+        label: 'Приватность',
         href: '/privacy',
         count: privacyOverdue,
-        detail: 'Overdue cleanup operations',
+        detail: 'Просроченные операции очистки',
       },
     ];
     return {
@@ -178,11 +178,11 @@ export default function OperationsCenterPage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Operations center</p>
-          <h1>Attention Queue</h1>
+          <p className="eyebrow">Центр операций</p>
+          <h1>Очередь внимания</h1>
           <p className="muted">
-            Consolidated read-only operational signals across Coach, Labs,
-            Knowledge, Security, Social, Delivery/Sync and Privacy.
+            Сводные сигналы только для чтения по Coach, анализам, знаниям,
+            безопасности, соцсети, доставке/Sync и приватности.
           </p>
         </div>
         <div className="page-header-actions">
@@ -192,13 +192,13 @@ export default function OperationsCenterPage() {
             onClick={() => void load()}
             type="button"
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? 'Обновление…' : 'Обновить'}
           </button>
         </div>
       </header>
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Loading operations center">
+        <div className="loading-stack" aria-label="Загрузка центра операций">
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -214,22 +214,23 @@ export default function OperationsCenterPage() {
             <article className="panel hero-panel">
               <div className="hero-panel-content">
                 <div>
-                  <p className="eyebrow">Attention records</p>
+                  <p className="eyebrow">Записи, требующие внимания</p>
                   <div className="hero-number">
                     {number.format(signals.attentionTotal)}
                   </div>
                 </div>
                 <p className="hero-caption">
-                  Sum of bounded backlog, failure and invariant signals. This is
-                  queue volume, not a severity, user or health score.
+                  Итог ограниченных сигналов по очередям, сбоям и инвариантам.
+                  Это объём операционной очереди, а не показатель серьёзности,
+                  пользователя или общего здоровья системы.
                 </p>
               </div>
             </article>
             <article className="panel quick-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Domains requiring review</p>
-                  <h2>{signals.domainsWithAttention} of 7</h2>
+                  <p className="eyebrow">Домены, требующие проверки</p>
+                  <h2>{signals.domainsWithAttention} из 7</h2>
                 </div>
               </div>
               <div className="content-boundary-item">
@@ -241,20 +242,23 @@ export default function OperationsCenterPage() {
                   }
                 />
                 {signals.domainsWithAttention === 0
-                  ? 'No bounded attention signals detected'
-                  : 'One or more operational queues need review'}
+                  ? 'Сигналов внимания не обнаружено'
+                  : 'Одна или несколько операционных очередей требуют проверки'}
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                Read-only diagnostics
+                Защищённые данные только для чтения
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                No private payload aggregation
+                Приватное содержимое не агрегируется
               </div>
             </article>
           </section>
-          <section className="grid metric-section" aria-label="Attention queue">
+          <section
+            className="grid metric-section"
+            aria-label="Очередь внимания"
+          >
             {signals.rows.map((row) => (
               <article className="card" key={row.key}>
                 <div className="card-topline">
@@ -271,8 +275,8 @@ export default function OperationsCenterPage() {
                 <div className="card-detail">{row.detail}</div>
                 <Link className="quick-link" href={row.href}>
                   <span className="quick-link-copy">
-                    <strong>Open {row.label}</strong>
-                    <span>Inspect aggregate diagnostics</span>
+                    <strong>Открыть: {row.label}</strong>
+                    <span>Проверить агрегированные диагностические данные</span>
                   </span>
                   <span className="quick-link-arrow">→</span>
                 </Link>
@@ -281,19 +285,19 @@ export default function OperationsCenterPage() {
           </section>
           <article className="panel boundary-panel">
             <div>
-              <p className="eyebrow">Request boundary</p>
-              <h2>Serialized protected reads</h2>
+              <p className="eyebrow">Граница запросов</p>
+              <h2>Последовательные защищённые чтения</h2>
             </div>
             <p className="muted">
-              Operations Center deliberately reads protected admin sources
-              sequentially. This avoids refresh-token rotation races and
-              preserves the existing fail-closed authorization boundary. No
-              operation here performs a mutation.
+              Центр операций намеренно читает защищённые админ-источники
+              последовательно. Это предотвращает гонки ротации refresh-токена и
+              сохраняет существующую закрытую границу авторизации. Изменений
+              данных этот экран не выполняет.
             </p>
           </article>
           <p className="muted small operations-footnote">
-            Refresh reads seven protected aggregate sources again in a fixed
-            sequence.
+            Обновление повторно читает семь защищённых агрегированных источников
+            в фиксированной последовательности.
           </p>
         </>
       ) : null}

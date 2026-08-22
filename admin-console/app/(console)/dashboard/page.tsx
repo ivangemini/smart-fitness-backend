@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 
 import type { AdminDashboard } from '@/lib/admin-types';
+import { formatUtcDayRu } from '@/lib/ru-ui';
 
-const number = new Intl.NumberFormat('en-US');
+const number = new Intl.NumberFormat('ru-RU');
 
 type SystemHealth = {
   status: 'healthy' | 'unavailable';
@@ -17,124 +18,119 @@ type SystemHealth = {
 const metricGroups = (dashboard: AdminDashboard) =>
   [
     {
-      label: 'Accounts',
+      label: 'Аккаунты',
       metrics: [
         {
-          label: 'Total users',
+          label: 'Всего пользователей',
           value: dashboard.totalUsers,
-          detail: 'Non-deleted accounts',
+          detail: 'Неудалённые аккаунты',
           symbol: 'U',
         },
         {
-          label: 'New users · 7d',
+          label: 'Новые пользователи · 7 дней',
           value: dashboard.newUsersLast7Days,
-          detail: 'Recent registrations',
+          detail: 'Недавние регистрации',
           symbol: '7',
         },
         {
-          label: 'New users · 30d',
+          label: 'Новые пользователи · 30 дней',
           value: dashboard.newUsersLast30Days,
-          detail: 'Monthly registrations',
+          detail: 'Регистрации за месяц',
           symbol: '30',
         },
         {
-          label: 'Active accounts',
+          label: 'Активные аккаунты',
           value: dashboard.activeUsers,
-          detail: 'Accounts with active sessions',
+          detail: 'Аккаунты с активными сессиями',
           symbol: 'A',
         },
       ],
     },
     {
-      label: 'Client fleet',
+      label: 'Клиентские устройства',
       metrics: [
         {
-          label: 'Registered devices',
+          label: 'Зарегистрированные устройства',
           value: dashboard.totalDevices,
-          detail: 'Non-deleted device records',
+          detail: 'Неудалённые записи устройств',
           symbol: 'D',
         },
         {
-          label: 'Seen devices · 7d',
+          label: 'Активные устройства · 7 дней',
           value: dashboard.devicesSeenLast7Days,
-          detail: 'Devices with recent activity',
+          detail: 'Устройства с недавней активностью',
           symbol: 'S',
         },
         {
-          label: 'Seen accounts · 7d',
+          label: 'Активные аккаунты · 7 дней',
           value: dashboard.uniqueDeviceUsersLast7Days,
-          detail: 'Distinct accounts with seen devices',
+          detail: 'Уникальные аккаунты с активными устройствами',
           symbol: 'U',
         },
         {
-          label: 'Active sessions',
+          label: 'Активные сессии',
           value: dashboard.activeSessions,
-          detail: 'Valid non-revoked sessions',
+          detail: 'Действующие и неотозванные сессии',
           symbol: 'A',
         },
         {
-          label: 'Sessions · 7d',
+          label: 'Создано сессий · 7 дней',
           value: dashboard.sessionsCreatedLast7Days,
-          detail: 'Authentication sessions created',
+          detail: 'Недавно созданные сессии аутентификации',
           symbol: '7',
         },
         {
-          label: 'Revocations · 7d',
+          label: 'Отозвано сессий · 7 дней',
           value: dashboard.revokedSessionsLast7Days,
-          detail: 'Sessions revoked recently',
+          detail: 'Недавно отозванные сессии',
           symbol: 'R',
         },
       ],
     },
     {
-      label: 'Product activity · 7 days',
+      label: 'Активность продукта · 7 дней',
       metrics: [
         {
-          label: 'Completed workouts',
+          label: 'Завершённые тренировки',
           value: dashboard.completedWorkoutsLast7Days,
-          detail: 'Completed sessions',
+          detail: 'Завершённые тренировочные сессии',
           symbol: 'W',
         },
         {
-          label: 'Food entries',
+          label: 'Записи питания',
           value: dashboard.foodEntriesLast7Days,
-          detail: 'Nutrition log activity',
+          detail: 'Активность дневника питания',
           symbol: 'N',
         },
         {
-          label: 'Coach runs',
+          label: 'Запуски Coach',
           value: dashboard.coachRunsLast7Days,
-          detail: 'Coach executions',
+          detail: 'Выполнения Coach',
           symbol: 'C',
         },
         {
-          label: 'Lab documents',
+          label: 'Документы анализов',
           value: dashboard.labDocumentsLast7Days,
-          detail: 'Private Labs uploads',
+          detail: 'Приватные загрузки анализов',
           symbol: 'L',
         },
         {
-          label: 'Social workout posts',
+          label: 'Посты о тренировках',
           value: dashboard.socialPostsLast7Days,
-          detail: 'Published workout posts',
+          detail: 'Опубликованные посты в соцсети',
           symbol: 'S',
         },
       ],
     },
   ] as const;
 
-const dayLabel = (date: string): string =>
-  new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${date}T00:00:00.000Z`));
+const dayLabel = (date: string): string => formatUtcDayRu(date);
 
 const platformLabel = (key: string): string => {
   if (key === 'ios') return 'iOS';
   if (key === 'android') return 'Android';
-  if (key === 'web-admin') return 'Web Admin';
-  return 'Other';
+  if (key === 'web-admin') return 'Веб-админка';
+  return 'Другое';
 };
 
 export default function DashboardPage() {
@@ -159,7 +155,7 @@ export default function DashboardPage() {
         if (active && payload) setDashboard(payload);
       })
       .catch(() => {
-        if (active) setError('Dashboard data could not be loaded.');
+        if (active) setError('Не удалось загрузить данные панели.');
       });
 
     void fetch('/api/system/health', { cache: 'no-store' })
@@ -231,11 +227,11 @@ export default function DashboardPage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Operations overview</p>
-          <h1>Production at a glance</h1>
+          <p className="eyebrow">Обзор операций</p>
+          <h1>Продакшен в одном экране</h1>
           <p className="muted">
-            Server-authoritative account, client and product activity signals
-            from the live Peptonio backend.
+            Серверные сигналы по аккаунтам, устройствам и активности продукта из
+            рабочего backend Peptonio.
           </p>
         </div>
         <div className="page-header-actions">
@@ -254,17 +250,17 @@ export default function DashboardPage() {
               }
             />
             {health?.status === 'healthy'
-              ? 'API healthy'
+              ? 'API работает'
               : health
-                ? 'API unavailable'
-                : 'Checking API'}
+                ? 'API недоступен'
+                : 'Проверка API'}
           </span>
         </div>
       </header>
 
       {error ? <p className="error">{error}</p> : null}
       {!dashboard && !error ? (
-        <div className="loading-stack" aria-label="Loading dashboard">
+        <div className="loading-stack" aria-label="Загрузка панели">
           <div className="skeleton" />
           <div className="grid">
             <div className="skeleton" />
@@ -281,15 +277,15 @@ export default function DashboardPage() {
             <article className="panel hero-panel">
               <div className="hero-panel-content">
                 <div>
-                  <p className="eyebrow">Seven-day signal volume</p>
+                  <p className="eyebrow">Объём сигналов · 7 дней</p>
                   <div className="hero-number">
                     {number.format(totalActivity)}
                   </div>
                 </div>
                 <p className="hero-caption">
-                  Combined completed workouts, nutrition entries, Coach runs,
-                  Labs documents and Social workout posts. This is an operations
-                  volume indicator, not an engagement score.
+                  Сумма завершённых тренировок, записей питания, запусков Coach,
+                  документов анализов и постов о тренировках. Это показатель
+                  операционного объёма, а не оценка вовлечённости.
                 </p>
               </div>
             </article>
@@ -297,28 +293,28 @@ export default function DashboardPage() {
             <article className="panel quick-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Quick access</p>
-                  <h2>Operations</h2>
+                  <p className="eyebrow">Быстрый доступ</p>
+                  <h2>Операции</h2>
                 </div>
               </div>
               <Link className="quick-link" href="/users">
                 <span className="quick-link-copy">
-                  <strong>Account directory</strong>
-                  <span>Search and inspect users</span>
+                  <strong>Каталог аккаунтов</strong>
+                  <span>Поиск и просмотр пользователей</span>
                 </span>
                 <span className="quick-link-arrow">→</span>
               </Link>
               <Link className="quick-link" href="/content">
                 <span className="quick-link-copy">
-                  <strong>Content & usage</strong>
-                  <span>Feature adoption without private payloads</span>
+                  <strong>Контент и использование</strong>
+                  <span>Использование функций без приватных данных</span>
                 </span>
                 <span className="quick-link-arrow">→</span>
               </Link>
               <Link className="quick-link" href="/system">
                 <span className="quick-link-copy">
-                  <strong>System status</strong>
-                  <span>Authorization, runtime and API connectivity</span>
+                  <strong>Состояние системы</strong>
+                  <span>Авторизация, runtime и соединение с API</span>
                 </span>
                 <span className="quick-link-arrow">→</span>
               </Link>
@@ -330,20 +326,20 @@ export default function DashboardPage() {
               <article className="panel trend-panel">
                 <div className="panel-header">
                   <div>
-                    <p className="eyebrow">14-day UTC trend</p>
-                    <h2>Product signal volume</h2>
+                    <p className="eyebrow">Тренд за 14 дней UTC</p>
+                    <h2>Объём сигналов продукта</h2>
                   </div>
-                  <span className="muted small">Daily aggregate</span>
+                  <span className="muted small">Суточная агрегация</span>
                 </div>
                 <div
                   className="trend-chart"
-                  aria-label="Fourteen-day product signal volume"
+                  aria-label="Объём сигналов продукта за 14 дней"
                 >
                   {trend.days.map((day) => (
                     <div
                       className="trend-column"
                       key={day.date}
-                      title={`${day.date}: ${day.signals} signals`}
+                      title={`${day.date}: ${day.signals} сигналов`}
                     >
                       <div className="trend-value">{day.signals}</div>
                       <div className="trend-bar-zone">
@@ -363,20 +359,20 @@ export default function DashboardPage() {
               <article className="panel trend-panel">
                 <div className="panel-header">
                   <div>
-                    <p className="eyebrow">14-day UTC trend</p>
-                    <h2>New accounts</h2>
+                    <p className="eyebrow">Тренд за 14 дней UTC</p>
+                    <h2>Новые аккаунты</h2>
                   </div>
-                  <span className="muted small">Registrations</span>
+                  <span className="muted small">Регистрации</span>
                 </div>
                 <div
                   className="trend-chart"
-                  aria-label="Fourteen-day account registrations"
+                  aria-label="Регистрации аккаунтов за 14 дней"
                 >
                   {trend.days.map((day) => (
                     <div
                       className="trend-column"
                       key={day.date}
-                      title={`${day.date}: ${day.newUsers} new users`}
+                      title={`${day.date}: ${day.newUsers} новых пользователей`}
                     >
                       <div className="trend-value">{day.newUsers}</div>
                       <div className="trend-bar-zone">
@@ -399,9 +395,10 @@ export default function DashboardPage() {
             <section className="metric-section" key={group.label}>
               <div className="section-heading">
                 <p className="eyebrow">{group.label}</p>
-                {group.label === 'Accounts' ? (
+                {group.label === 'Аккаунты' ? (
                   <span className="muted small">
-                    Updated {new Date(dashboard.generatedAt).toLocaleString()}
+                    Обновлено{' '}
+                    {new Date(dashboard.generatedAt).toLocaleString('ru-RU')}
                   </span>
                 ) : null}
               </div>
@@ -428,11 +425,11 @@ export default function DashboardPage() {
             <section className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Client fleet</p>
-                  <h2>Platform distribution</h2>
+                  <p className="eyebrow">Клиентские устройства</p>
+                  <h2>Распределение по платформам</h2>
                 </div>
                 <span className="status-badge">
-                  {number.format(platforms.total)} devices
+                  {number.format(platforms.total)} устройств
                 </span>
               </div>
               <div className="distribution-list">
@@ -453,24 +450,24 @@ export default function DashboardPage() {
                 ))}
               </div>
               <p className="muted small operations-footnote">
-                Platform values are collapsed into fixed buckets. Device names,
-                device IDs and app-version strings are not included in this
-                aggregate surface.
+                Значения платформ сведены в фиксированные группы. Имена и ID
+                устройств, а также строки версии приложения не входят в этот
+                агрегированный экран.
               </p>
             </section>
           ) : null}
 
           <section className="panel boundary-panel">
             <div>
-              <p className="eyebrow">Security boundary</p>
-              <h2>Read-only by design</h2>
+              <p className="eyebrow">Граница безопасности</p>
+              <h2>Только для чтения по замыслу</h2>
             </div>
             <p className="muted">
-              This console derives operational signals without exposing password
-              hashes, refresh-token hashes, raw Labs documents, provider
-              credentials or hidden model payloads. Mutating controls stay
-              disabled until durable admin roles and audit semantics are
-              introduced.
+              Эта консоль выводит операционные сигналы без раскрытия хэшей
+              паролей и refresh-токенов, сырых документов анализов, учётных
+              данных провайдеров или скрытых payload модели. Изменяющие элементы
+              управления остаются отключёнными, пока не появятся постоянные
+              админ-роли и семантика аудита.
             </p>
           </section>
         </>

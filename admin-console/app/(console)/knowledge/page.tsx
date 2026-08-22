@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CountDistribution } from '@/components/count-distribution';
 import type { AdminKnowledgeOperations } from '@/lib/admin-types';
 
-const number = new Intl.NumberFormat('en-US');
+const number = new Intl.NumberFormat('ru-RU');
 
 export default function KnowledgeOperationsPage() {
   const router = useRouter();
@@ -28,7 +28,7 @@ export default function KnowledgeOperationsPage() {
       if (!response.ok) throw new Error('knowledge operations request failed');
       setData((await response.json()) as AdminKnowledgeOperations);
     } catch {
-      setError('Knowledge operations data could not be loaded.');
+      setError('Не удалось загрузить данные раздела «Знания».');
     } finally {
       setLoading(false);
     }
@@ -42,12 +42,13 @@ export default function KnowledgeOperationsPage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Canonical education</p>
-          <h1>Knowledge Operations</h1>
+          <p className="eyebrow">База знаний</p>
+          <h1>Знания</h1>
           <p className="muted">
-            Publication, evidence, quiz-bank and aggregate learning-state
-            health. Article text, source URLs, answer keys and per-user learning
-            evidence stay outside this workspace.
+            Состояние публикаций, доказательной базы, банка вопросов и
+            агрегированных состояний обучения. Тексты статей, URL источников,
+            ключи ответов и данные обучения отдельных пользователей здесь не
+            показываются.
           </p>
         </div>
         <div className="page-header-actions">
@@ -57,17 +58,14 @@ export default function KnowledgeOperationsPage() {
             onClick={() => void load()}
             type="button"
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? 'Обновление…' : 'Обновить'}
           </button>
         </div>
       </header>
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div
-          className="loading-stack"
-          aria-label="Loading Knowledge operations"
-        >
+        <div className="loading-stack" aria-label="Загрузка раздела «Знания»">
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -84,22 +82,23 @@ export default function KnowledgeOperationsPage() {
             <article className="panel hero-panel">
               <div className="hero-panel-content">
                 <div>
-                  <p className="eyebrow">Published versions</p>
+                  <p className="eyebrow">Опубликованные версии</p>
                   <div className="hero-number">
                     {number.format(data.versions.published)}
                   </div>
                 </div>
                 <p className="hero-caption">
-                  Immutable localized versions currently published. Approval and
-                  publication remain backend editorial authority.
+                  Опубликованные неизменяемые локализованные версии. Право
+                  одобрения и публикации остаётся за редакционным контуром
+                  backend.
                 </p>
               </div>
             </article>
             <article className="panel quick-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Integrity signal</p>
-                  <h2>Tier-3 review gate</h2>
+                  <p className="eyebrow">Сигнал целостности</p>
+                  <h2>Проверка Tier-3</h2>
                 </div>
               </div>
               <div className="content-boundary-item">
@@ -111,7 +110,7 @@ export default function KnowledgeOperationsPage() {
                   }
                 />
                 {number.format(data.versions.tier3PublishedWithoutHumanReview)}{' '}
-                published Tier-3 versions without human review
+                опубликованных версий Tier-3 без проверки человеком
               </div>
               <p
                 className={
@@ -121,60 +120,62 @@ export default function KnowledgeOperationsPage() {
                 }
               >
                 {data.versions.tier3PublishedWithoutHumanReview === 0
-                  ? 'No publication-gate violation is visible in the current aggregate.'
-                  : 'Attention required: the Tier-3 publication invariant is violated.'}
+                  ? 'Нарушений инварианта публикации в текущем агрегате нет.'
+                  : 'Требуется внимание: инвариант публикации Tier-3 нарушен.'}
               </p>
             </article>
           </section>
 
           <section
             className="grid metric-section"
-            aria-label="Knowledge summary"
+            aria-label="Сводка по знаниям"
           >
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Concepts</span>
+                <span className="card-label">Концепции</span>
                 <span className="card-icon">C</span>
               </div>
               <div className="card-value">
                 {number.format(data.concepts.total)}
               </div>
-              <div className="card-detail">Stable educational concepts</div>
+              <div className="card-detail">
+                Стабильные образовательные концепции
+              </div>
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Articles</span>
+                <span className="card-label">Статьи</span>
                 <span className="card-icon">A</span>
               </div>
               <div className="card-value">
                 {number.format(data.articles.total)}
               </div>
               <div className="card-detail">
-                {number.format(data.versions.total)} localized versions
+                {number.format(data.versions.total)} локализованных версий
               </div>
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Evidence sources</span>
+                <span className="card-label">Источники доказательств</span>
                 <span className="card-icon">S</span>
               </div>
               <div className="card-value">
                 {number.format(data.sources.total)}
               </div>
               <div className="card-detail">
-                {number.format(data.sources.allowlisted)} allowlisted
+                {number.format(data.sources.allowlisted)} в списке разрешённых
               </div>
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Quiz items</span>
+                <span className="card-label">Вопросы</span>
                 <span className="card-icon">Q</span>
               </div>
               <div className="card-value">
                 {number.format(data.quizItems.total)}
               </div>
               <div className="card-detail">
-                {number.format(data.claims.total)} linked claim records
+                {number.format(data.claims.total)} связанных утверждений
               </div>
             </article>
           </section>
@@ -182,61 +183,61 @@ export default function KnowledgeOperationsPage() {
           <section className="metric-section">
             <div className="section-heading">
               <div>
-                <p className="eyebrow">Learning telemetry</p>
-                <h2>Account learning-state adoption</h2>
+                <p className="eyebrow">Телеметрия обучения</p>
+                <h2>Использование обучения аккаунтами</h2>
               </div>
               <span className="muted small">
-                Aggregate exact-version evidence only
+                Только агрегированные данные точных версий
               </span>
             </div>
-            <div className="grid" aria-label="Learning-state summary">
+            <div className="grid" aria-label="Сводка состояний обучения">
               <article className="card">
                 <div className="card-topline">
-                  <span className="card-label">Learning states</span>
+                  <span className="card-label">Состояния обучения</span>
                   <span className="card-icon">LS</span>
                 </div>
                 <div className="card-value">
                   {number.format(data.learning.totalStates)}
                 </div>
                 <div className="card-detail">
-                  Exact article-version state records
+                  Записи состояний для точных версий статей
                 </div>
               </article>
               <article className="card">
                 <div className="card-topline">
-                  <span className="card-label">Unique learners</span>
+                  <span className="card-label">Уникальные учащиеся</span>
                   <span className="card-icon">U</span>
                 </div>
                 <div className="card-value">
                   {number.format(data.learning.uniqueLearners)}
                 </div>
                 <div className="card-detail">
-                  Distinct accounts with learning state
+                  Аккаунты, у которых есть состояние обучения
                 </div>
               </article>
               <article className="card">
                 <div className="card-topline">
-                  <span className="card-label">Reads · 7d</span>
+                  <span className="card-label">Прочтения · 7 дней</span>
                   <span className="card-icon">7</span>
                 </div>
                 <div className="card-value">
                   {number.format(data.learning.readsLast7Days)}
                 </div>
                 <div className="card-detail">
-                  Read evidence recorded in seven days
+                  События прочтения, записанные за семь дней
                 </div>
               </article>
               <article className="card">
                 <div className="card-topline">
-                  <span className="card-label">Understood · 7d</span>
+                  <span className="card-label">Понято · 7 дней</span>
                   <span className="card-icon">✓</span>
                 </div>
                 <div className="card-value">
                   {number.format(data.learning.understoodLast7Days)}
                 </div>
                 <div className="card-detail">
-                  {number.format(data.learning.understoodTotal)} understood
-                  states total
+                  {number.format(data.learning.understoodTotal)} состояний
+                  «понято» всего
                 </div>
               </article>
             </div>
@@ -246,12 +247,12 @@ export default function KnowledgeOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Article versions</p>
-                  <h2>Review states</h2>
+                  <p className="eyebrow">Версии статей</p>
+                  <h2>Состояния проверки</h2>
                 </div>
                 <span className="muted small">
-                  {number.format(data.versions.approvedUnpublished)} approved,
-                  unpublished
+                  {number.format(data.versions.approvedUnpublished)} одобрено,
+                  но не опубликовано
                 </span>
               </div>
               <CountDistribution items={data.versions.reviewStateCounts} />
@@ -259,8 +260,8 @@ export default function KnowledgeOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Articles</p>
-                  <h2>Risk tiers</h2>
+                  <p className="eyebrow">Статьи</p>
+                  <h2>Уровни риска</h2>
                 </div>
               </div>
               <CountDistribution items={data.articles.riskTierCounts} />
@@ -270,8 +271,8 @@ export default function KnowledgeOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Evidence</p>
-                  <h2>Claim strength</h2>
+                  <p className="eyebrow">Доказательства</p>
+                  <h2>Сила утверждений</h2>
                 </div>
               </div>
               <CountDistribution items={data.claims.evidenceStrengthCounts} />
@@ -279,8 +280,8 @@ export default function KnowledgeOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Question bank</p>
-                  <h2>Question types</h2>
+                  <p className="eyebrow">Банк вопросов</p>
+                  <h2>Типы вопросов</h2>
                 </div>
               </div>
               <CountDistribution items={data.quizItems.questionTypeCounts} />
@@ -290,8 +291,8 @@ export default function KnowledgeOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Localization</p>
-                  <h2>Version locales</h2>
+                  <p className="eyebrow">Локализация</p>
+                  <h2>Локали версий</h2>
                 </div>
               </div>
               <CountDistribution items={data.versions.localeCounts} />
@@ -299,8 +300,8 @@ export default function KnowledgeOperationsPage() {
             <article className="panel distribution-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Evidence registry</p>
-                  <h2>Source types</h2>
+                  <p className="eyebrow">Реестр доказательств</p>
+                  <h2>Типы источников</h2>
                 </div>
               </div>
               <CountDistribution items={data.sources.sourceTypeCounts} />
@@ -309,31 +310,32 @@ export default function KnowledgeOperationsPage() {
 
           <article className="panel boundary-panel">
             <div>
-              <p className="eyebrow">Privacy & authority</p>
-              <h2>Read-only canonical and learning telemetry</h2>
+              <p className="eyebrow">Приватность и полномочия</p>
+              <h2>Каноническая и учебная телеметрия только для чтения</h2>
             </div>
             <div className="editorial-boundary-copy">
               <p>
-                Counts, states and integrity signals only. No article bodies,
-                claim text, source URLs, provider metadata, quiz options,
-                correct answers, feedback, account identities or quiz-item
-                evidence are returned.
+                Возвращаются только счётчики, состояния и сигналы целостности.
+                Тексты статей и утверждений, URL источников, метаданные
+                провайдеров, варианты и правильные ответы викторин, обратная
+                связь, идентичности аккаунтов и данные отдельных вопросов не
+                возвращаются.
               </p>
               <p>
-                Publication and evidence changes remain separate editorial
-                authority; learning-state mutation remains authenticated account
-                authority.
+                Изменение публикаций и доказательств остаётся отдельным
+                редакционным полномочием, а изменение состояния обучения —
+                полномочием аутентифицированного аккаунта.
               </p>
             </div>
           </article>
 
           <p className="muted small operations-footnote">
-            Updated {new Date(data.generatedAt).toLocaleString()}.
+            Обновлено {new Date(data.generatedAt).toLocaleString('ru-RU')}.
             {data.versions.latestCreatedAt
-              ? ` Latest canonical version ${new Date(data.versions.latestCreatedAt).toLocaleString()}.`
+              ? ` Последняя каноническая версия: ${new Date(data.versions.latestCreatedAt).toLocaleString('ru-RU')}.`
               : ''}
             {data.learning.latestActivityAt
-              ? ` Latest learning activity ${new Date(data.learning.latestActivityAt).toLocaleString()}.`
+              ? ` Последняя учебная активность: ${new Date(data.learning.latestActivityAt).toLocaleString('ru-RU')}.`
               : ''}
           </p>
         </>
