@@ -312,7 +312,7 @@ export function AdminShell({
         {children}
       </main>
 
-      <nav className="mobile-nav" aria-label="Mobile admin navigation">
+      <nav className="mobile-nav" aria-label="Мобильная навигация администратора">
         {navItems.map((item) => {
           const active = isActive(pathname, item.href);
           return (
