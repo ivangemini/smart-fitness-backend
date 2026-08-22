@@ -12,7 +12,9 @@ const deviceId = '22222222-2222-4222-8222-222222222222';
 const sessionId = '33333333-3333-4333-8333-333333333333';
 const setId = '44444444-4444-4444-8444-444444444444';
 
-const makeOperation = (payload: Record<string, unknown>): SyncOperationInput => ({
+const makeOperation = (
+  payload: Record<string, unknown>,
+): SyncOperationInput => ({
   entityType: 'workoutSessions',
   entityId: sessionId,
   operationType: 'upsert',
@@ -105,7 +107,9 @@ describe('workout set semantics sync v2', () => {
 
   it('fails closed on an unknown semantic set type', () => {
     expect(() =>
-      validateSyncEntityOperation(makeOperation(makePayload({ setType: 'mystery' }))),
+      validateSyncEntityOperation(
+        makeOperation(makePayload({ setType: 'mystery' })),
+      ),
     ).toThrow();
   });
 });
