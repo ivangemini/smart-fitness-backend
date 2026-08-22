@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type { AppConfig } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
 import { AppError } from '../../lib/errors.js';
-import { requireAdmin } from '../../plugins/admin.js';
+import { getAdminPrincipal, requireAdmin } from '../../plugins/admin.js';
 import { AdminService } from '../../services/admin/index.js';
 import {
   adminContentQuerySchema,
@@ -34,13 +34,16 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
     { preHandler: requireAdmin },
     async (request) => {
       const auth = requireAdminContext(request);
+      const admin = getAdminPrincipal(request);
       return {
-        schemaVersion: 1 as const,
+        schemaVersion: 2 as const,
         admin: {
           id: auth.user.id,
           email: auth.user.email,
           displayName: auth.user.displayName,
-          role: 'admin' as const,
+          role: admin.role,
+          permissions: [...admin.permissions],
+          source: admin.source,
         },
       };
     },
