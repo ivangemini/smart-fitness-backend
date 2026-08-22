@@ -19,14 +19,15 @@ Exact source, migrations, tests, CI and production evidence override prose if st
 - migration `0056` is applied and expected Admin tables/constraints exist;
 - Admin session/RBAC, account search, roles, feature flags, audit viewer and ordinary-user 403 gating were verified in production;
 - no safe reversible production mutation target existed, so destructive/live write smoke was intentionally not performed;
+- #340 Administration navigation activation exact head `4653d6bc105b00b5519e654f533d69b44a19983d` passed Backend CI #2453 and merged to `main` as `75c47a2a8973e41146c98d78cab07baa007f1274`;
 - Phase 21 v1/v2 sync compatibility smoke passed;
 - Phase 18 P18-A through P18-H remains closed for reviewed source/CI scope.
 
 ## Admin activation state
 
-The production activation gate for the Admin control plane is cleared.
+The production control-plane activation gate was cleared before #340. The global `/administration` navigation entry is now present in source on `main`.
 
-Verified live evidence includes:
+Verified pre-activation live evidence includes:
 
 - migration `0056_admin_control_plane.sql` applied;
 - Admin schema present;
@@ -36,9 +37,14 @@ Verified live evidence includes:
 - role/permission, feature-flag and audit read paths work;
 - no migration/schema/runtime errors observed.
 
-The approved next change is only the global `/administration` navigation entry. Backend authorization remains authoritative; menu visibility does not grant permissions.
+Post-merge public reachability smoke returned HTTP 200 from `https://admin.peptonio.com/` through Caddy. Unauthenticated `GET https://admin.peptonio.com/api/system/health` returned HTTP 401 with `AUTH_REQUIRED`, preserving the fail-closed web boundary.
 
-After that source change merges, confirm the permanent Admin Production Deploy completed for the exact merge SHA and smoke the production console with authorized Admin access.
+Those public checks do not establish exact-SHA deployment or authorized navigation visibility. Remaining Admin release evidence is only:
+
+1. confirm the permanent `Admin Production Deploy` completed successfully for exact merge SHA `75c47a2a8973e41146c98d78cab07baa007f1274`;
+2. smoke the deployed console with authorized Admin access and confirm the Administration navigation/workspace is visible and usable.
+
+Backend authorization remains authoritative; menu visibility does not grant permissions.
 
 ## Phase 21 backend boundary
 
@@ -60,8 +66,8 @@ Phase 14 configured-provider/native/device evidence remains separate and require
 
 ## Immediate continuation
 
-1. Validate and merge the bounded Administration sidebar activation from exact current `main`.
-2. Confirm exact-SHA Admin Production Deploy and authorized production smoke.
+1. Confirm exact-SHA Admin Production Deploy for `75c47a2a8973e41146c98d78cab07baa007f1274` and perform authorized production smoke.
+2. If successful, close Admin production completion and synchronize the mobile roadmap/status checkpoint.
 3. Keep Phase 21 backend compatibility closed unless a reproduced defect appears.
 4. Keep Phase 18 closed unless a demonstrated defect or new reviewed requirement appears.
 5. Keep Coach → Learn mappings fail closed until approved canonical mappings exist.
