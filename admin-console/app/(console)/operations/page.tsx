@@ -122,49 +122,49 @@ export default function OperationsCenterPage() {
         label: 'Coach',
         href: '/ai',
         count: coachFailures,
-        detail: 'Failed Coach or agent executions',
+        detail: 'Сбои запусков Coach или агентов',
       },
       {
         key: 'labs',
-        label: 'Labs',
+        label: 'Анализы',
         href: '/labs',
         count: labFailures,
-        detail: 'Failed documents, jobs or interpretations',
+        detail: 'Сбои документов, задач обработки или интерпретаций',
       },
       {
         key: 'knowledge',
-        label: 'Knowledge',
+        label: 'Знания',
         href: '/knowledge',
         count: knowledgeIntegrity,
-        detail: 'Tier-3 publication-integrity violations',
+        detail: 'Нарушения инварианта публикаций Tier-3',
       },
       {
         key: 'security',
-        label: 'Security',
+        label: 'Безопасность',
         href: '/security',
         count: securityAttention,
-        detail: 'Expired sessions, stale devices or expired reset records',
+        detail: 'Истёкшие сессии, устаревшие устройства или записи сброса',
       },
       {
         key: 'social',
-        label: 'Social',
+        label: 'Соцсеть',
         href: '/social',
         count: openReports + moderationFailures + mediaGovernanceAttention,
-        detail: 'Reports, moderation failures and media backlog',
+        detail: 'Жалобы, сбои модерации и очередь обработки медиа',
       },
       {
         key: 'delivery',
-        label: 'Delivery & Sync',
+        label: 'Доставка и Sync',
         href: '/delivery-sync',
         count: deliveryAttention,
-        detail: 'Due queue work, stale claims or conflicts',
+        detail: 'Просроченная очередь, истёкшие блокировки или конфликты',
       },
       {
         key: 'privacy',
-        label: 'Privacy',
+        label: 'Приватность',
         href: '/privacy',
         count: privacyOverdue,
-        detail: 'Overdue cleanup operations',
+        detail: 'Просроченные операции очистки',
       },
     ];
     return {
@@ -181,8 +181,8 @@ export default function OperationsCenterPage() {
           <p className="eyebrow">Центр операций</p>
           <h1>Очередь внимания</h1>
           <p className="muted">
-            Сводные только для чтения сигналы по Coach, Анализам, Знаниям,
-            Безопасности, Соцсети, Доставке/Sync и Приватности.
+            Сводные сигналы только для чтения по Coach, анализам, знаниям,
+            безопасности, соцсети, доставке/Sync и приватности.
           </p>
         </div>
         <div className="page-header-actions">
@@ -214,23 +214,23 @@ export default function OperationsCenterPage() {
             <article className="panel hero-panel">
               <div className="hero-panel-content">
                 <div>
-                  <p className="eyebrow">Attention records</p>
+                  <p className="eyebrow">Записи, требующие внимания</p>
                   <div className="hero-number">
                     {number.format(signals.attentionTotal)}
                   </div>
                 </div>
                 <p className="hero-caption">
-                  Итог ограниченных сигналов по бэклогу, сбоям и инвариантам.
-                  Это объём очереди, а не показатель серьёзности, пользователя
-                  или здоровья.
+                  Итог ограниченных сигналов по очередям, сбоям и инвариантам.
+                  Это объём операционной очереди, а не показатель серьёзности,
+                  пользователя или общего здоровья системы.
                 </p>
               </div>
             </article>
             <article className="panel quick-panel">
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">Domains requiring review</p>
-                  <h2>{signals.domainsWithAttention} of 7</h2>
+                  <p className="eyebrow">Домены, требующие проверки</p>
+                  <h2>{signals.domainsWithAttention} из 7</h2>
                 </div>
               </div>
               <div className="content-boundary-item">
@@ -242,20 +242,20 @@ export default function OperationsCenterPage() {
                   }
                 />
                 {signals.domainsWithAttention === 0
-                  ? 'Ограниченных сигналов внимания не обнаружено'
+                  ? 'Сигналов внимания не обнаружено'
                   : 'Одна или несколько операционных очередей требуют проверки'}
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                Защита только для чтения
+                Защищённые данные только для чтения
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                Нет агрегации приватных payload
+                Приватное содержимое не агрегируется
               </div>
             </article>
           </section>
-          <section className="grid metric-section" aria-label="Attention queue">
+          <section className="grid metric-section" aria-label="Очередь внимания">
             {signals.rows.map((row) => (
               <article className="card" key={row.key}>
                 <div className="card-topline">
@@ -272,7 +272,7 @@ export default function OperationsCenterPage() {
                 <div className="card-detail">{row.detail}</div>
                 <Link className="quick-link" href={row.href}>
                   <span className="quick-link-copy">
-                    <strong>Открыть {row.label}</strong>
+                    <strong>Открыть: {row.label}</strong>
                     <span>Проверить агрегированные диагностические данные</span>
                   </span>
                   <span className="quick-link-arrow">→</span>
@@ -282,19 +282,19 @@ export default function OperationsCenterPage() {
           </section>
           <article className="panel boundary-panel">
             <div>
-              <p className="eyebrow">Request boundary</p>
-              <h2>Serialized protected reads</h2>
+              <p className="eyebrow">Граница запросов</p>
+              <h2>Последовательные защищённые чтения</h2>
             </div>
             <p className="muted">
               Центр операций намеренно читает защищённые админ-источники
-              sequentially. Это предотвращает гонки ротации refresh-token и
-              сохраняет существующую закрытую границу авторизации. Эта операция
-              не выполняет изменений.
+              последовательно. Это предотвращает гонки ротации refresh-токена и
+              сохраняет существующую закрытую границу авторизации. Изменений
+              данных этот экран не выполняет.
             </p>
           </article>
           <p className="muted small operations-footnote">
             Обновление повторно читает семь защищённых агрегированных источников
-            в фиксированном sequence.
+            в фиксированной последовательности.
           </p>
         </>
       ) : null}
