@@ -6,7 +6,7 @@ import { useState } from 'react';
 
 const loginErrorMessage = (code: string | undefined): string => {
   if (code === 'ADMIN_FORBIDDEN') {
-    return 'У этой учетной записи нет доступа администратора.';
+    return 'У этой учётной записи нет доступа администратора.';
   }
   if (code === 'LOGIN_RATE_LIMITED') {
     return 'Слишком много попыток входа. Попробуйте чуть позже.';
@@ -19,7 +19,7 @@ const loginErrorMessage = (code: string | undefined): string => {
   ) {
     return 'Служба администрирования временно недоступна.';
   }
-  return 'Не удалось войти с этими учетными данными.';
+  return 'Не удалось войти с указанными учётными данными.';
 };
 
 export default function LoginPage() {
@@ -52,7 +52,7 @@ export default function LoginPage() {
       router.replace('/dashboard');
       router.refresh();
     } catch {
-      setError('The admin service is currently unreachable.');
+      setError('Служба администрирования сейчас недоступна.');
     } finally {
       setSubmitting(false);
     }
@@ -68,16 +68,16 @@ export default function LoginPage() {
             </div>
             <div className="brand-copy">
               <strong>Peptonio</strong>
-              <span>Админка</span>
+              <span>Админ-панель</span>
             </div>
           </div>
 
           <div className="login-context-copy">
             <p className="eyebrow">Закрытая операционная панель</p>
-            <h1>Панель управления Peptonio.</h1>
+            <h1>Управление Peptonio.</h1>
             <p className="muted">
-              Производственный доступ к аккаунтам и состоянию платформы через
-              серверную админ-границу.
+              Доступ к рабочим аккаунтам и состоянию платформы через защищённый
+              серверный контур администрирования.
             </p>
           </div>
 
@@ -88,11 +88,11 @@ export default function LoginPage() {
             </div>
             <div className="login-security-item">
               <span className="security-dot" />
-              Серверный allowlist администраторов
+              Серверный список разрешённых администраторов
             </div>
             <div className="login-security-item">
               <span className="security-dot" />
-              Учетные данные не хранятся в браузере
+              Учётные данные не хранятся в браузере
             </div>
           </div>
         </div>
@@ -102,14 +102,14 @@ export default function LoginPage() {
             <p className="eyebrow">admin.peptonio.com</p>
             <h2>Вход</h2>
             <p className="muted small">
-              Используйте существующую учетную запись Peptonio с правами
+              Используйте существующую учётную запись Peptonio с правами
               администратора.
             </p>
           </div>
 
           <form className="form" onSubmit={submit}>
             <label className="field">
-              Почта
+              Электронная почта
               <input
                 autoComplete="username"
                 inputMode="email"
@@ -135,7 +135,7 @@ export default function LoginPage() {
             </label>
             {error ? <p className="error">{error}</p> : null}
             <button className="primary" disabled={submitting} type="submit">
-              {submitting ? 'Входим…' : 'Перейти в консоль'}
+              {submitting ? 'Входим…' : 'Открыть консоль'}
             </button>
           </form>
         </div>
