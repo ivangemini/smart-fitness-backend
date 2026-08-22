@@ -20,7 +20,7 @@ const workoutRpeSchema = z
     message: 'RPE must be between 6 and 10 in 0.5 increments',
   });
 
-const workoutSetSchema = z
+const workoutSetBaseSchema = z
   .object({
     id: z.string().uuid(),
     exerciseId: z.string().trim().min(1).max(160),
@@ -33,19 +33,33 @@ const workoutSetSchema = z
   })
   .strip();
 
-const workoutSessionPayloadSchema = z
+const workoutSetV2Schema = workoutSetBaseSchema.extend({
+  setType: z.enum(['working', 'warmup', 'backoff', 'drop', 'amrap']).optional(),
+  supersetId: z.string().trim().min(1).max(160).optional(),
+});
+
+const workoutSessionBasePayloadSchema = z
   .object({
-    schemaVersion: z.literal(1),
     id: z.string().uuid().optional(),
     workoutId: z.string().trim().min(1).max(255),
     workoutTitle: z.string().trim().min(1).max(255),
     startedAt: z.string().min(1),
     finishedAt: z.string().min(1),
-    sets: z.array(workoutSetSchema).max(1000),
     notes: z.string().trim().max(5000).optional(),
     updatedAt: z.string().min(1).optional(),
   })
   .strip();
+
+const workoutSessionPayloadSchema = z.union([
+  workoutSessionBasePayloadSchema.extend({
+    schemaVersion: z.literal(1),
+    sets: z.array(workoutSetBaseSchema).max(1000),
+  }),
+  workoutSessionBasePayloadSchema.extend({
+    schemaVersion: z.literal(2),
+    sets: z.array(workoutSetV2Schema).max(1000),
+  }),
+]);
 
 const foodSourceSchema = z.enum([
   'manual',
@@ -280,6 +294,12 @@ const applyWorkoutSessionOperation = async (
     completed: set.completed,
     ...(set.targetRpe === undefined ? {} : { targetRpe: set.targetRpe }),
     ...(set.actualRpe === undefined ? {} : { actualRpe: set.actualRpe }),
+    ...('setType' in set && set.setType !== undefined
+      ? { setType: set.setType }
+      : {}),
+    ...('supersetId' in set && set.supersetId !== undefined
+      ? { supersetId: set.supersetId }
+      : {}),
   }));
 
   await repositories.workoutSessions.upsert({
