@@ -40,6 +40,9 @@ jobs:
       - name: Enforce permanent workflow allowlist
         run: node scripts/check-workflow-policy.mjs
 
+      - name: Validate admin deploy helper syntax
+        run: bash -n scripts/peptonio-admin-deploy.sh
+
       - name: Install dependencies
         run: npm ci
 
