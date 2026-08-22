@@ -120,8 +120,8 @@ export default function DeliverySyncOperationsPage() {
                 <p className="hero-caption">
                   Создано для{' '}
                   {number.format(data.notifications.uniqueRecipientsLast7Days)}{' '}
-                  аккаунтов-получателей. Получатели, инициаторы, цели уведомлений
-                  и ключи дедупликации не возвращаются.
+                  аккаунтов-получателей. Получатели, инициаторы, цели
+                  уведомлений и ключи дедупликации не возвращаются.
                 </p>
               </div>
             </article>
@@ -141,7 +141,8 @@ export default function DeliverySyncOperationsPage() {
                       : 'security-dot'
                   }
                 />
-                {number.format(data.pushOutbox.dueNow)} ожидают обработки или повтора
+                {number.format(data.pushOutbox.dueNow)} ожидают обработки или
+                повтора
               </div>
               <div className="content-boundary-item">
                 <span
@@ -151,7 +152,8 @@ export default function DeliverySyncOperationsPage() {
                       : 'security-dot'
                   }
                 />
-                {number.format(data.pushOutbox.staleClaims)} истёкших блокировок обработки
+                {number.format(data.pushOutbox.staleClaims)} истёкших блокировок
+                обработки
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
@@ -335,11 +337,12 @@ export default function DeliverySyncOperationsPage() {
               <h2>Телеметрия жизненного цикла без содержимого сообщений</h2>
             </div>
             <p className="muted">
-              Admin DTO не содержит ID получателей и инициаторов уведомлений,
-              ID постов, комментариев и историй, ключи дедупликации, заголовок,
-              текст и адрес push, идентификаторы сообщений провайдеров, push-токены,
-              ID устройств, Sync payload и error JSON, а также содержимое конфликтов.
-              Операции отправки, повтора и отметки прочтения здесь недоступны.
+              Admin DTO не содержит ID получателей и инициаторов уведомлений, ID
+              постов, комментариев и историй, ключи дедупликации, заголовок,
+              текст и адрес push, идентификаторы сообщений провайдеров,
+              push-токены, ID устройств, Sync payload и error JSON, а также
+              содержимое конфликтов. Операции отправки, повтора и отметки
+              прочтения здесь недоступны.
             </p>
           </article>
 

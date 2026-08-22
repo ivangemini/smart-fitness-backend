@@ -225,7 +225,8 @@ export default function CatalogOperationsPage() {
               </div>
               <div className="card-detail">
                 {number.format(data.catalogs.foodCache.verified)} проверено ·{' '}
-                {number.format(data.catalogs.foodCache.stale30Days)} устарело за 30 дней
+                {number.format(data.catalogs.foodCache.stale30Days)} устарело за
+                30 дней
               </div>
             </article>
             <article className="card">
@@ -340,7 +341,9 @@ export default function CatalogOperationsPage() {
                           <td>
                             <strong>{item.name}</strong>
                             {item.isCustom ? (
-                              <span className="status-badge">Пользовательское</span>
+                              <span className="status-badge">
+                                Пользовательское
+                              </span>
                             ) : null}
                           </td>
                           <td>{item.category || '—'}</td>

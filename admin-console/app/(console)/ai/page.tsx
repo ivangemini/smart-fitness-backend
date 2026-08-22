@@ -90,10 +90,7 @@ export default function AiOperationsPage() {
 
       {data && summary ? (
         <>
-          <section
-            className="grid metric-section"
-            aria-label="Сводка по ИИ"
-          >
+          <section className="grid metric-section" aria-label="Сводка по ИИ">
             <article className="card">
               <div className="card-topline">
                 <span className="card-label">Запуски Coach · 7 дней</span>
@@ -127,7 +124,9 @@ export default function AiOperationsPage() {
               <div className="card-value compact-card-value">
                 {durationLabel(data.averageCompletedDurationMs)}
               </div>
-              <div className="card-detail">Завершённые запуски Coach · 7 дней</div>
+              <div className="card-detail">
+                Завершённые запуски Coach · 7 дней
+              </div>
             </article>
             <article className="card">
               <div className="card-topline">

@@ -39,7 +39,9 @@ type AdminCapabilities = {
 const shortCommit = (value: string | null | undefined): string =>
   value ? value.slice(0, 10) : '—';
 
-const deploymentEnvironmentLabel = (value: string | null | undefined): string => {
+const deploymentEnvironmentLabel = (
+  value: string | null | undefined,
+): string => {
   if (!value) return '—';
   if (value === 'production') return 'Продакшен';
   if (value === 'preview') return 'Превью';

@@ -138,7 +138,9 @@ export default function KnowledgeOperationsPage() {
               <div className="card-value">
                 {number.format(data.concepts.total)}
               </div>
-              <div className="card-detail">Стабильные образовательные концепции</div>
+              <div className="card-detail">
+                Стабильные образовательные концепции
+              </div>
             </article>
             <article className="card">
               <div className="card-topline">
@@ -234,7 +236,8 @@ export default function KnowledgeOperationsPage() {
                   {number.format(data.learning.understoodLast7Days)}
                 </div>
                 <div className="card-detail">
-                  {number.format(data.learning.understoodTotal)} состояний «понято» всего
+                  {number.format(data.learning.understoodTotal)} состояний
+                  «понято» всего
                 </div>
               </article>
             </div>
@@ -248,7 +251,8 @@ export default function KnowledgeOperationsPage() {
                   <h2>Состояния проверки</h2>
                 </div>
                 <span className="muted small">
-                  {number.format(data.versions.approvedUnpublished)} одобрено, но не опубликовано
+                  {number.format(data.versions.approvedUnpublished)} одобрено,
+                  но не опубликовано
                 </span>
               </div>
               <CountDistribution items={data.versions.reviewStateCounts} />

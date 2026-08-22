@@ -258,7 +258,8 @@ export default function UsersPage() {
 
             {page.users.length === 0 ? (
               <div className="empty-state">
-                Нет аккаунтов, соответствующих текущему поиску и фильтру активности.
+                Нет аккаунтов, соответствующих текущему поиску и фильтру
+                активности.
               </div>
             ) : null}
 

@@ -62,8 +62,8 @@ export default function ContentUsagePage() {
           <h1>Контент и использование</h1>
           <p className="muted">
             Агрегированное использование программ, упражнений и функций
-            библиотеки питания, принадлежащих аккаунтам. Пользовательские названия
-            и содержимое остаются приватными.
+            библиотеки питания, принадлежащих аккаунтам. Пользовательские
+            названия и содержимое остаются приватными.
           </p>
         </div>
         <div className="page-header-actions">
@@ -149,8 +149,8 @@ export default function ContentUsagePage() {
                 {number.format(data.customExercises.total)}
               </div>
               <div className="card-detail">
-                {number.format(data.customExercises.uniqueUsers)} аккаунтов используют
-                пользовательские упражнения
+                {number.format(data.customExercises.uniqueUsers)} аккаунтов
+                используют пользовательские упражнения
               </div>
             </article>
 
@@ -191,8 +191,8 @@ export default function ContentUsagePage() {
                 {number.format(data.nutritionLibraryItems.total)}
               </div>
               <div className="card-detail">
-                {number.format(data.nutritionLibraryItems.uniqueUsers)} аккаунтов
-                с сохранёнными элементами
+                {number.format(data.nutritionLibraryItems.uniqueUsers)}{' '}
+                аккаунтов с сохранёнными элементами
               </div>
             </article>
           </section>

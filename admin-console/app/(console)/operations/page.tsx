@@ -255,7 +255,10 @@ export default function OperationsCenterPage() {
               </div>
             </article>
           </section>
-          <section className="grid metric-section" aria-label="Очередь внимания">
+          <section
+            className="grid metric-section"
+            aria-label="Очередь внимания"
+          >
             {signals.rows.map((row) => (
               <article className="card" key={row.key}>
                 <div className="card-topline">

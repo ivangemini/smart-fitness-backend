@@ -63,7 +63,10 @@ export default function PrivacyOperationsPage() {
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Загрузка данных по приватности">
+        <div
+          className="loading-stack"
+          aria-label="Загрузка данных по приватности"
+        >
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -108,7 +111,8 @@ export default function PrivacyOperationsPage() {
                       : 'security-dot'
                   }
                 />
-                {number.format(data.cleanup.overdue)} просроченных операций очистки
+                {number.format(data.cleanup.overdue)} просроченных операций
+                очистки
               </div>
               <p
                 className={data.cleanup.overdue === 0 ? 'muted small' : 'error'}
@@ -132,7 +136,9 @@ export default function PrivacyOperationsPage() {
               <div className="card-value">
                 {number.format(data.exportRequests.total)}
               </div>
-              <div className="card-detail">Все сохранённые квитанции подготовки</div>
+              <div className="card-detail">
+                Все сохранённые квитанции подготовки
+              </div>
             </article>
 
             <article className="card">
@@ -150,7 +156,9 @@ export default function PrivacyOperationsPage() {
 
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Активные разрешения на скачивание</span>
+                <span className="card-label">
+                  Активные разрешения на скачивание
+                </span>
                 <span className="card-icon">G</span>
               </div>
               <div className="card-value">
@@ -170,8 +178,8 @@ export default function PrivacyOperationsPage() {
                 {number.format(data.deletionReceipts.createdLast7Days)}
               </div>
               <div className="card-detail">
-                {number.format(data.deletionReceipts.completedLast7Days)} завершено
-                за 7 дней
+                {number.format(data.deletionReceipts.completedLast7Days)}{' '}
+                завершено за 7 дней
               </div>
             </article>
           </section>

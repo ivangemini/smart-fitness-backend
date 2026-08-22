@@ -108,7 +108,9 @@ export default function UserDetailPage() {
               <div className="card-value">
                 {number.format(user.activeSessions)}
               </div>
-              <div className="card-detail">Неистёкшие и неотозванные сессии</div>
+              <div className="card-detail">
+                Неистёкшие и неотозванные сессии
+              </div>
             </article>
             <article className="card">
               <div className="card-topline">
@@ -143,9 +145,14 @@ export default function UserDetailPage() {
           <section className="metric-section">
             <div className="section-heading">
               <p className="eyebrow">Данные продукта аккаунта</p>
-              <span className="muted small">Только счётчики · без содержимого</span>
+              <span className="muted small">
+                Только счётчики · без содержимого
+              </span>
             </div>
-            <div className="grid" aria-label="Сводка состояния продукта аккаунта">
+            <div
+              className="grid"
+              aria-label="Сводка состояния продукта аккаунта"
+            >
               <article className="card">
                 <div className="card-topline">
                   <span className="card-label">Документы анализов</span>
@@ -164,17 +171,23 @@ export default function UserDetailPage() {
                 <div className="card-value">
                   {number.format(user.socialPosts)}
                 </div>
-                <div className="card-detail">Неудалённые посты о тренировках</div>
+                <div className="card-detail">
+                  Неудалённые посты о тренировках
+                </div>
               </article>
               <article className="card">
                 <div className="card-topline">
-                  <span className="card-label">Пользовательские упражнения</span>
+                  <span className="card-label">
+                    Пользовательские упражнения
+                  </span>
                   <span className="card-icon">E</span>
                 </div>
                 <div className="card-value">
                   {number.format(user.customExercises)}
                 </div>
-                <div className="card-detail">Неудалённые сохранённые записи</div>
+                <div className="card-detail">
+                  Неудалённые сохранённые записи
+                </div>
               </article>
               <article className="card">
                 <div className="card-topline">
@@ -184,7 +197,9 @@ export default function UserDetailPage() {
                 <div className="card-value">
                   {number.format(user.trainingPrograms)}
                 </div>
-                <div className="card-detail">Неудалённые сохранённые записи</div>
+                <div className="card-detail">
+                  Неудалённые сохранённые записи
+                </div>
               </article>
               <article className="card">
                 <div className="card-topline">
@@ -194,7 +209,9 @@ export default function UserDetailPage() {
                 <div className="card-value">
                   {number.format(user.mealTemplates)}
                 </div>
-                <div className="card-detail">Неудалённые сохранённые записи</div>
+                <div className="card-detail">
+                  Неудалённые сохранённые записи
+                </div>
               </article>
               <article className="card">
                 <div className="card-topline">
@@ -204,7 +221,9 @@ export default function UserDetailPage() {
                 <div className="card-value">
                   {number.format(user.nutritionLibraryItems)}
                 </div>
-                <div className="card-detail">Неудалённые сохранённые записи</div>
+                <div className="card-detail">
+                  Неудалённые сохранённые записи
+                </div>
               </article>
               <article className="card">
                 <div className="card-topline">
@@ -226,7 +245,9 @@ export default function UserDetailPage() {
                 <div className="card-value">
                   {number.format(user.knowledgeUnderstoodVersions)}
                 </div>
-                <div className="card-detail">Только количество · без данных викторин</div>
+                <div className="card-detail">
+                  Только количество · без данных викторин
+                </div>
               </article>
             </div>
           </section>

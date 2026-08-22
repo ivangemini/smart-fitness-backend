@@ -236,8 +236,7 @@ export default function ReliabilityPage() {
           data.privacy.exportRequests.latestCreatedAt,
           data.privacy.deletionReceipts.latestCreatedAt,
         ),
-        detail:
-          'Экспорт и удаление · сигналы очистки, сбоев и блокировок',
+        detail: 'Экспорт и удаление · сигналы очистки, сбоев и блокировок',
       },
       {
         key: 'security',
@@ -251,8 +250,7 @@ export default function ReliabilityPage() {
           data.dashboard.security.passwordResets.latestCreatedAt,
           data.dashboard.generatedAt,
         ),
-        detail:
-          'Сессии и сброс пароля · истёкшие и устаревшие записи',
+        detail: 'Сессии и сброс пароля · истёкшие и устаревшие записи',
       },
     ];
 
@@ -357,7 +355,9 @@ export default function ReliabilityPage() {
                 <span className="status-badge">Только чтение</span>
               </div>
               <div className="card-value compact-card-value">
-                {new Date(data.dashboard.generatedAt).toLocaleTimeString('ru-RU')}
+                {new Date(data.dashboard.generatedAt).toLocaleTimeString(
+                  'ru-RU',
+                )}
               </div>
               <div className="card-detail">
                 Исходные временные метки принадлежат своим доменам
@@ -424,11 +424,12 @@ export default function ReliabilityPage() {
             </div>
             <p className="muted">
               Эта матрица собирает уже существующие безопасные агрегаты админки.
-              Нулевая активность может означать отсутствие событий и не доказывает
-              сбой; количество исключений отражает объём очереди или нарушение
-              инварианта, а не серьёзность. Здесь не показываются пользовательский
-              контент, значения анализов, содержимое Coach, токены, данные
-              провайдеров или поведенческие профили отдельных аккаунтов.
+              Нулевая активность может означать отсутствие событий и не
+              доказывает сбой; количество исключений отражает объём очереди или
+              нарушение инварианта, а не серьёзность. Здесь не показываются
+              пользовательский контент, значения анализов, содержимое Coach,
+              токены, данные провайдеров или поведенческие профили отдельных
+              аккаунтов.
             </p>
           </section>
         </>

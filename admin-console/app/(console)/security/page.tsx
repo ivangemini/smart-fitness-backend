@@ -88,7 +88,10 @@ export default function SecurityOperationsPage() {
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Загрузка данных безопасности">
+        <div
+          className="loading-stack"
+          aria-label="Загрузка данных безопасности"
+        >
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -123,8 +126,8 @@ export default function SecurityOperationsPage() {
                 <div>
                   <p className="eyebrow">Сброс пароля</p>
                   <h2>
-                    {number.format(data.security.passwordResets.active)} активных
-                    токенов сброса
+                    {number.format(data.security.passwordResets.active)}{' '}
+                    активных токенов сброса
                   </h2>
                 </div>
               </div>
