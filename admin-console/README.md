@@ -11,6 +11,8 @@ Private web operations console for Smart Fitness / Peptonio.
 - Vercel is retained only as temporary rollback infrastructure; automatic Vercel Git deployments are disabled;
 - the mobile application remains independent and never bundles this package.
 
+Admin source deployment and backend control-plane activation are distinct. A deployed console does not prove that migration `0056_admin_control_plane.sql` was applied or that the production backend was restarted/verified. The global Administration sidebar entry remains intentionally staged until that production activation is deliberately completed and verified.
+
 ## Security model
 
 The browser talks only to the Next.js BFF. The BFF calls the backend server-to-server.
@@ -150,12 +152,12 @@ Persisted operational authority and audited mutations:
 - searchable account lookup by email/display name plus direct UUID fallback;
 - account suspension/removal and active-session revocation with self-action guards;
 - persisted feature flags;
-- durable administrative audit feed;
+- dedicated administrative audit viewer with server-side filters for actor role, outcome, action, target type/id and request ID plus bounded offset pagination;
 - moderation report transitions and Social restrictions;
 - delivery retry / registration invalidation and bounded sync conflict resolution;
 - bounded Privacy and Knowledge operator actions exposed by their dedicated administration workspaces.
 
-High-impact account actions require an explicit browser confirmation in addition to backend permission checks and audit recording. Suspension revokes active sessions and invalidates push registrations transactionally.
+High-impact mutations require explicit browser confirmation in addition to backend permission checks and audit recording. This includes reviewed role/feature-flag changes and the high-impact moderation, delivery, sync, Privacy and Knowledge actions; low-risk retry/reopen flows remain intentionally less disruptive. Account suspension revokes active sessions and invalidates push registrations transactionally.
 
 ### System
 

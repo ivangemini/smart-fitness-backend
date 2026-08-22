@@ -8,22 +8,29 @@ This file is the short mutable backend checkpoint. **Live branch/commit/PR/CI tr
 
 Repository: `ivangemini/smart-fitness-backend`.
 
-Checkpoint verified against GitHub after CI-governance PR #333.
+Checkpoint verified against GitHub after Admin audit-viewer PR #337.
 
 - routine CI class: `[self-hosted, linux, x64, hermes-backend-ci]`;
 - Phase 18 P18-A through P18-H remains source/CI-complete for reviewed scope;
-- Admin v5-v12 PR #305 is merged and no longer a pending production-authorization merge gate;
+- Admin v5-v12 PR #305 remains merged;
 - PR #330 disabled automatic Vercel Git deployments for Admin; VPS/GitHub Actions is the authoritative Admin source-deploy path and Vercel is retained only as temporary rollback infrastructure;
-- PR #324 is merged and establishes the backend impact-aware agent tooling, authority graph and permanent Agent navigation integrity gate;
-- PR #333 makes `Backend CI / validate` appear on every pull request, preserves a lightweight documentation-only path and the full non-documentation gate, and structurally deduplicates already-validated PR merge pushes.
+- PR #324 established the backend impact-aware agent tooling, authority graph and permanent Agent navigation integrity gate;
+- PR #333 makes `Backend CI / validate` appear on every pull request, preserves a lightweight documentation-only path and the full non-documentation gate, and structurally deduplicates already-validated PR merge pushes;
+- PR #325 merged the audited Admin control-plane source and additive migration `0056_admin_control_plane.sql` with staged production navigation;
+- PR #335 added searchable RBAC account selection plus role/feature-flag mutation confirmations;
+- PR #336 added confirmations for high-impact moderation, delivery, sync, Privacy and Knowledge mutations;
+- PR #337 added the dedicated filtered/paginated administrative audit viewer and passed exact-head Backend CI #2449;
+- Phase 21 backend compatibility source for workout-set semantics v2 is merged on `main` via the #332 workstream.
 
 ## Reviewed authority at this checkpoint
 
 ### Agent/tooling and CI
 
-The backend repository now owns an impact-aware agent layer through `config/agent-backend-graph.json`, `docs/agent/*` and the `agent:*` npm commands. Use that tooling rather than recreating a competing repository map or validation framework.
+The backend repository owns an impact-aware agent layer through `config/agent-backend-graph.json`, `docs/agent/*` and the `agent:*` npm commands. Use that tooling rather than recreating a competing repository map or validation framework.
 
-For pull requests, ordinary Backend CI is now protection-ready: documentation-only changes still receive the stable `Backend CI / validate` check context, while expensive audits/build/Admin/test steps remain reserved for non-documentation changes. Specialized PostgreSQL and Account Deletion Receipt workflows remain independent scope-specific gates.
+For pull requests, ordinary Backend CI is protection-ready: documentation-only changes still receive the stable `Backend CI / validate` check context, while expensive audits/build/Admin/test steps remain reserved for non-documentation changes. Specialized PostgreSQL and Account Deletion Receipt workflows remain independent scope-specific gates.
+
+GitHub branch protection itself remains an external repository setting. A green protection-ready workflow is not evidence that protection is enabled; check live repository settings before relying on required-check enforcement.
 
 ### Knowledge & Learning
 
@@ -33,23 +40,29 @@ The production mapping registry may remain intentionally empty until approved ca
 
 ### Admin
 
-The merged v5-v12 baseline from #305 provides read-only operational visibility. It preserves the browser → Next.js BFF → backend boundary and does not make ordinary authenticated users administrators.
+The Admin console now has a reviewed source-complete control plane for the currently implemented scope:
 
-Automatic Vercel Git deployment is disabled. Admin source deployment is handled through the VPS/GitHub Actions path. This does not authorize backend restart, database migration execution, provider activation, credential changes or destructive production actions.
+- persisted roles and permissions with bootstrap owner/recovery access through server-only `ADMIN_USER_EMAILS`;
+- auditable RBAC assignment management with email/display-name account search and direct UUID fallback;
+- account suspension and active-session revocation with self/privileged-target protection;
+- persisted feature flags;
+- moderation, delivery, sync, Privacy and Knowledge mutation surfaces through explicit permission-gated domain actions;
+- browser confirmations for role/flag mutations and other reviewed high-impact actions;
+- a dedicated `/administration/audit` viewer with bounded server-side filters for actor role, outcome, action, target type/id and request ID plus offset pagination.
 
-## Active workstreams observed at this checkpoint
+The browser → Next.js BFF → backend boundary remains intact. Ordinary authenticated users do not become administrators merely because the control-plane source exists.
 
-### #325 — audited Admin write-plane
+**Source completion is not production activation.** Migration `0056_admin_control_plane.sql` being present and CI-validated does not prove it was applied to the production database. A source merge does not prove the production backend was migrated/restarted or the control plane was verified against live production data.
 
-#325 remains a distinct source/migration workstream proposing persisted admin roles/permissions/audit events/account controls/feature flags and explicit permission-gated write routes, plus migration `0056_admin_control_plane.sql`.
+The global Administration sidebar entry remains intentionally staged/off in source. Do not expose it as the normal production navigation path until the production backend rollout, migration and verification have been deliberately completed.
 
-Re-check its exact current head and CI before acting. A proposed or merged source change is still not evidence that its database migration or production backend rollout executed.
+Automatic Vercel Git deployment remains disabled. Admin source deployment is handled through the VPS/GitHub Actions path. An Admin web deployment does not authorize or substitute for backend restart, database migration execution, provider activation, credential changes or destructive production actions.
 
-### #332 — Phase 21 workout-set semantics
+### Phase 21 workout-set compatibility
 
-Draft #332 is the backend compatibility dependency for the active mobile Phase 21 Workout Assistant workstream. Its reviewed direction is additive workout-session schema v2 support for explicit `setType`/`supersetId` semantics while retaining released schema v1 compatibility and avoiding a database migration.
+The backend source now accepts additive workout-session schema v2 set semantics (`setType` and `supersetId`) while retaining released schema v1 compatibility and avoiding a database migration for this compatibility layer.
 
-Re-check its exact current head and gates before relying on it. Mobile schema-v2 behavior must not be released before this backend dependency is merged and deployed.
+Backend source merge is not sufficient release evidence for mobile schema-v2 behavior. Confirm the compatible backend SHA is actually deployed before releasing mobile behavior that depends on v2 semantics.
 
 ## Independent external evidence
 
@@ -64,12 +77,12 @@ Phase 14 provider/native/device gates remain separate from source completion:
 
 1. Resolve exact current backend refs/open PRs/CI from GitHub before continuing from this checkpoint.
 2. Use the merged #324 agent tooling to classify impact and validation; do not create a competing agent framework.
-3. Continue #332 as the coordinated Phase 21 backend dependency; require exact-head ordinary Backend CI plus any triggered PostgreSQL gate before merge, then keep deployment distinct from source merge.
-4. Review #325 independently and require exact final-head Backend CI, Backend PostgreSQL CI and Account Deletion Receipt CI as applicable to its migration/control-plane scope.
-5. Treat any #325 production rollout/migration execution as a deliberate operation distinct from source merge and Admin source deployment.
-6. Keep P18-A through P18-H closed unless a reproduced defect or newly reviewed requirement appears.
-7. Keep Coach → Learn fail closed until approved canonical mappings exist.
-8. Continue Phase 14 external evidence only when prerequisites are available.
+3. Treat Admin production activation as a deliberate operation distinct from source merge: take a PostgreSQL backup, deploy the intended backend SHA, apply/verify migration `0056`, restart/verify backend runtime, verify Admin write-plane behavior, then activate the global Administration navigation in a small follow-up change.
+4. Keep mobile Phase 21 schema-v2 release behind verified deployment of the compatible backend source.
+5. Keep P18-A through P18-H closed unless a reproduced defect or newly reviewed requirement appears.
+6. Keep Coach → Learn fail closed until approved canonical mappings exist.
+7. Continue Phase 14 external evidence only when prerequisites are available.
+8. If repository governance requires it, enable branch protection separately and verify the live required-check context rather than assuming CI configuration enabled protection.
 
 ## Reference surfaces
 
