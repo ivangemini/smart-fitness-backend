@@ -41,10 +41,14 @@ describe('admin session v2 contract', () => {
     expect(clientTypes).toContain('permissions: AdminPermission[];');
     expect(clientTypes).toContain("source: 'bootstrap' | 'persisted';");
 
-    expect(administrationPage).toContain("permissions.includes('admin.rbac.manage')");
+    expect(administrationPage).toContain(
+      "permissions.includes('admin.rbac.manage')",
+    );
     expect(administrationPage).toContain(
       "permissions.includes('admin.feature_flags.write')",
     );
-    expect(administrationPage).toContain("permissions.includes('admin.audit.read')");
+    expect(administrationPage).toContain(
+      "permissions.includes('admin.audit.read')",
+    );
   });
 });
