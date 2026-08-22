@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CountDistribution } from '@/components/count-distribution';
 import type { AdminAiOperations, AdminCountByKey } from '@/lib/admin-types';
 
-const number = new Intl.NumberFormat('en-US');
+const number = new Intl.NumberFormat('ru-RU');
 const countFor = (items: AdminCountByKey[], key: string): number =>
   items.find((item) => item.key === key)?.count ?? 0;
 const durationLabel = (durationMs: number): string => {
@@ -33,7 +33,7 @@ export default function AiOperationsPage() {
       if (!response.ok) throw new Error('AI operations request failed');
       setData((await response.json()) as AdminAiOperations);
     } catch {
-      setError('AI operations data could not be loaded.');
+      setError('Не удалось загрузить данные по ИИ.');
     } finally {
       setLoading(false);
     }
@@ -55,8 +55,8 @@ export default function AiOperationsPage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Coach runtime</p>
-          <h1>AI Operations</h1>
+          <p className="eyebrow">Время работы Coach</p>
+          <h1>ИИ</h1>
           <p className="muted">
             Aggregate Coach and agent execution telemetry. Questions, context
             snapshots, model outputs, provider payloads and arbitrary error
@@ -70,14 +70,14 @@ export default function AiOperationsPage() {
             onClick={() => void load()}
             type="button"
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? 'Обновление…' : 'Обновить'}
           </button>
         </div>
       </header>
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Loading AI operations">
+        <div className="loading-stack" aria-label="Загрузка ИИ">
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -220,7 +220,7 @@ export default function AiOperationsPage() {
 
           <section className="panel boundary-panel">
             <div>
-              <p className="eyebrow">Privacy boundary</p>
+              <p className="eyebrow">Приватная граница</p>
               <h2>Execution metadata, not conversations</h2>
             </div>
             <p className="muted">
@@ -231,14 +231,14 @@ export default function AiOperationsPage() {
             </p>
           </section>
           <p className="muted small operations-footnote">
-            Updated {new Date(data.generatedAt).toLocaleString()}. Latest Coach
-            run:{' '}
+            Updated {new Date(data.generatedAt).toLocaleString('ru-RU')}. Latest
+            Coach run:{' '}
             {data.latestRunAt
-              ? new Date(data.latestRunAt).toLocaleString()
+              ? new Date(data.latestRunAt).toLocaleString('ru-RU')
               : 'none'}
             . Latest agent run:{' '}
             {data.agents.latestRunAt
-              ? new Date(data.agents.latestRunAt).toLocaleString()
+              ? new Date(data.agents.latestRunAt).toLocaleString('ru-RU')
               : 'none'}
             .
           </p>

@@ -44,7 +44,7 @@ function CapabilityStatus({ enabled }: { enabled: boolean | undefined }) {
     return (
       <span className="status-badge status-badge-warning">
         <span className="status-dot" />
-        Unavailable
+        Недоступно
       </span>
     );
   }
@@ -146,7 +146,7 @@ export default function SystemPage() {
       setHealth(null);
       setSession(null);
       setCapabilities(null);
-      setError('System status could not be loaded.');
+      setError('Не удалось загрузить состояние системы.');
     } finally {
       setLoading(false);
     }
@@ -158,23 +158,23 @@ export default function SystemPage() {
 
   const backendStatus = health
     ? health.status === 'healthy'
-      ? 'Healthy'
-      : 'Unavailable'
+      ? 'Работает'
+      : 'Недоступно'
     : loading
-      ? 'Checking'
-      : 'Unavailable';
+      ? 'Проверка'
+      : 'Недоступно';
   const adminStatus = session
     ? 'Authorized'
     : loading
-      ? 'Checking'
-      : 'Unavailable';
+      ? 'Проверка'
+      : 'Недоступно';
 
   return (
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Platform</p>
-          <h1>System status</h1>
+          <p className="eyebrow">Платформа</p>
+          <h1>Система</h1>
           <p className="muted">
             Read-only connectivity, deployment identity, runtime capability and
             authorization checks for the Peptonio operations console.
@@ -187,14 +187,14 @@ export default function SystemPage() {
             onClick={() => void load()}
             type="button"
           >
-            {loading ? 'Checking…' : 'Refresh status'}
+            {loading ? 'Проверка…' : 'Обновить статус'}
           </button>
         </div>
       </header>
 
       {error ? <p className="error">{error}</p> : null}
 
-      <section className="system-grid" aria-label="System status summary">
+      <section className="system-grid" aria-label="Сводка состояния системы">
         <article className="card system-card">
           <div className="system-card-header">
             <span className="card-label">Backend API</span>
@@ -258,7 +258,7 @@ export default function SystemPage() {
           </div>
           <div className="system-value">
             {health?.deploymentEnvironment ??
-              (loading ? 'Checking' : 'Unavailable')}
+              (loading ? 'Проверка' : 'Недоступно')}
           </div>
           <p className="system-detail">
             {health?.deploymentRef ||
@@ -338,8 +338,8 @@ export default function SystemPage() {
             {capabilities
               ? `Checked ${new Date(capabilities.generatedAt).toLocaleTimeString()}`
               : loading
-                ? 'Checking'
-                : 'Unavailable'}
+                ? 'Проверка'
+                : 'Недоступно'}
           </span>
         </div>
         <div className="system-list">
@@ -362,13 +362,13 @@ export default function SystemPage() {
             />
           </div>
           <div className="system-row">
-            <span className="system-row-label">Labs interpretation</span>
+            <span className="system-row-label">Интерпретация Анализов</span>
             <CapabilityStatus
               enabled={capabilities?.capabilities.labInterpretationEnabled}
             />
           </div>
           <div className="system-row">
-            <span className="system-row-label">Social moderation</span>
+            <span className="system-row-label">Модерация Соцсети</span>
             <CapabilityStatus
               enabled={capabilities?.capabilities.socialModerationEnforced}
             />
@@ -386,20 +386,22 @@ export default function SystemPage() {
         <div className="panel-header">
           <div>
             <p className="eyebrow">API probe</p>
-            <h2>Latest backend check</h2>
+            <h2>Последняя проверка backend</h2>
           </div>
         </div>
         <div className="system-list">
           <div className="system-row">
             <span className="system-row-label">Last API check</span>
             <span className="system-row-value">
-              {health ? new Date(health.checkedAt).toLocaleString() : '—'}
+              {health
+                ? new Date(health.checkedAt).toLocaleString('ru-RU')
+                : '—'}
             </span>
           </div>
           <div className="system-row">
             <span className="system-row-label">Backend response</span>
             <span className="system-row-value">
-              {health?.httpStatus ? `HTTP ${health.httpStatus}` : 'No response'}
+              {health?.httpStatus ? `HTTP ${health.httpStatus}` : 'Нет ответа'}
             </span>
           </div>
           <div className="system-row">
@@ -413,15 +415,15 @@ export default function SystemPage() {
 
       <section className="panel boundary-panel">
         <div>
-          <p className="eyebrow">Security</p>
-          <h2>Operational identity and boolean gates only</h2>
+          <p className="eyebrow">Безопасность</p>
+          <h2>Только рабочая идентичность и булевы проверки</h2>
         </div>
         <p className="muted">
-          This page exposes health, deployment mode, public Git build identity,
-          current authorized admin identity and selected runtime capability
-          booleans. It does not return raw environment values, allowlists, model
-          identifiers, provider URLs, tokens, credentials, database connection
-          strings or provider secrets.
+          Этот экран показывает состояние, режим развёртывания, публичную
+          идентичность Git-сборки, текущую авторизованную админ-личность и
+          выбранные булевы флаги runtime. Он не возвращает сырые значения
+          среды, allowlist, идентификаторы моделей, URL провайдеров, токены,
+          учётные данные, строки подключения к базе или secrets.
         </p>
       </section>
     </>

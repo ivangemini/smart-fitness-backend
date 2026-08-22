@@ -8,8 +8,8 @@ import type {
   AdminProductDomainAnalytics,
 } from '@/lib/admin-types';
 
-const number = new Intl.NumberFormat('en-US');
-const percent = new Intl.NumberFormat('en-US', {
+const number = new Intl.NumberFormat('ru-RU');
+const percent = new Intl.NumberFormat('ru-RU', {
   style: 'percent',
   maximumFractionDigits: 1,
 });
@@ -24,22 +24,22 @@ const domainRows = (
 }> => [
   {
     key: 'workouts',
-    label: 'Workouts',
+    label: 'Тренировки',
     shortLabel: 'W',
     value: data.workouts,
   },
   {
     key: 'nutrition',
-    label: 'Nutrition',
+    label: 'Питание',
     shortLabel: 'N',
     value: data.nutrition,
   },
   { key: 'coach', label: 'Coach', shortLabel: 'C', value: data.coach },
-  { key: 'labs', label: 'Labs', shortLabel: 'L', value: data.labs },
-  { key: 'social', label: 'Social', shortLabel: 'S', value: data.social },
+  { key: 'labs', label: 'Анализы', shortLabel: 'L', value: data.labs },
+  { key: 'social', label: 'Соцсеть', shortLabel: 'S', value: data.social },
   {
     key: 'knowledge',
-    label: 'Knowledge',
+    label: 'Знания',
     shortLabel: 'K',
     value: data.knowledge,
   },
@@ -69,7 +69,7 @@ export default function ProductAnalyticsPage() {
       if (!response.ok) throw new Error('product analytics request failed');
       setData((await response.json()) as AdminProductAnalytics);
     } catch {
-      setError('Product analytics could not be loaded.');
+      setError('Не удалось загрузить аналитику продукта.');
     } finally {
       setLoading(false);
     }
@@ -97,13 +97,13 @@ export default function ProductAnalyticsPage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Product analytics</p>
-          <h1>Adoption & Activation</h1>
+          <p className="eyebrow">Аналитика продукта</p>
+          <h1>Принятие и активация</h1>
           <p className="muted">
-            Aggregate 7-day and 30-day product usage across Workouts, Nutrition,
-            Coach, Labs, Social and Knowledge. No workout details, food records,
-            questions, Labs results, Social content or learning evidence
-            identities are returned.
+            Сводная 7- и 30-дневная продуктовая активность по Тренировкам,
+            Питанию, Coach, Анализам, Соцсети и Знаниям. Детали тренировок,
+            записи питания, вопросы, результаты Анализов, контент Соцсети и
+            идентификаторы свидетельств обучения не возвращаются.
           </p>
         </div>
         <div className="page-header-actions">
@@ -113,14 +113,14 @@ export default function ProductAnalyticsPage() {
             onClick={() => void load()}
             type="button"
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? 'Обновление…' : 'Обновить'}
           </button>
         </div>
       </header>
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Loading product analytics">
+        <div className="loading-stack" aria-label="Загрузка аналитики продукта">
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -143,10 +143,10 @@ export default function ProductAnalyticsPage() {
                   </div>
                 </div>
                 <p className="hero-caption">
-                  Activation means a new account created in the last 30 days
-                  produced at least one qualifying domain record after account
-                  creation. Knowledge uses exact-version read evidence. This is
-                  not a retention, adherence or success score.
+                  Активация означает, что новая учётная запись, созданная за
+                  последние 30 дней, породила хотя бы одну подходящую запись
+                  домена после создания аккаунта. Знания используют чтение точной
+                  версии. Это не показатель удержания, соблюдения или успеха.
                 </p>
               </div>
             </article>
@@ -155,7 +155,7 @@ export default function ProductAnalyticsPage() {
               <div className="panel-header">
                 <div>
                   <p className="eyebrow">Largest 30d reach</p>
-                  <h2>{mostAdopted?.label ?? 'No activity yet'}</h2>
+                  <h2>{mostAdopted?.label ?? 'Пока нет активности'}</h2>
                 </div>
               </div>
               <div className="content-boundary-item">
@@ -171,7 +171,7 @@ export default function ProductAnalyticsPage() {
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                No per-account behavioral profiles
+                Нет индивидуальных поведенческих профилей по аккаунтам
               </div>
             </article>
           </section>
@@ -250,7 +250,9 @@ export default function ProductAnalyticsPage() {
                     <span>
                       {row.label}:{' '}
                       {row.value.latestActivityAt
-                        ? new Date(row.value.latestActivityAt).toLocaleString()
+                        ? new Date(row.value.latestActivityAt).toLocaleString(
+                            'ru-RU',
+                          )
                         : 'no recorded activity'}
                     </span>
                   </div>
@@ -265,17 +267,17 @@ export default function ProductAnalyticsPage() {
               <h2>Operational product signals, not user scoring</h2>
             </div>
             <p className="muted">
-              Counts describe recorded feature use. Knowledge events are
-              exact-version read-state records, not quiz attempts or repeated
-              page views. Metrics do not measure workout quality, nutrition
-              adherence, health outcomes, Coach usefulness, Labs status, Social
-              quality or learning quality, and they never rank individual
-              accounts.
+              Счётчики описывают зафиксированное использование функций. События
+              Знаний — exact-version read-state records, not quiz attempts or
+              repeated page views. Metrics do not measure workout quality,
+              nutrition приверженность, медицинские исходы, полезность Coach,
+              статус Анализов, Соцсеть quality or learning quality, and they
+              never rank individual accounts.
             </p>
           </article>
 
           <p className="muted small operations-footnote">
-            Updated {new Date(data.generatedAt).toLocaleString()}.
+            Updated {new Date(data.generatedAt).toLocaleString('ru-RU')}.
           </p>
         </>
       ) : null}

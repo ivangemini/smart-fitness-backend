@@ -14,7 +14,7 @@ import type {
   AdminSocialOperations,
 } from '@/lib/admin-types';
 
-const number = new Intl.NumberFormat('en-US');
+const number = new Intl.NumberFormat('ru-RU');
 
 type ReliabilitySnapshot = {
   dashboard: AdminDashboard;
@@ -56,7 +56,7 @@ const latestTimestamp = (...values: Array<string | null>): string | null => {
 };
 
 const formatDate = (value: string | null): string =>
-  value ? new Date(value).toLocaleString() : 'No recorded activity';
+  value ? new Date(value).toLocaleString('ru-RU') : 'Нет записей';
 
 export default function ReliabilityPage() {
   const router = useRouter();
@@ -103,7 +103,7 @@ export default function ReliabilityPage() {
       ) {
         return;
       }
-      setError('Reliability telemetry could not be loaded.');
+      setError('Не удалось загрузить телеметрию надёжности.');
     } finally {
       setLoading(false);
     }
@@ -268,7 +268,7 @@ export default function ReliabilityPage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Reliability</p>
+          <p className="eyebrow">Надёжность</p>
           <h1>Runtime matrix</h1>
           <p className="muted">
             One read-only view of recent operational volume, bounded exception
@@ -282,14 +282,14 @@ export default function ReliabilityPage() {
             onClick={() => void load()}
             type="button"
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? 'Обновление…' : 'Обновить'}
           </button>
         </div>
       </header>
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Loading reliability matrix">
+        <div className="loading-stack" aria-label="Загрузка матрицы надёжности">
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -368,7 +368,7 @@ export default function ReliabilityPage() {
             <div className="panel-header">
               <div>
                 <p className="eyebrow">Cross-domain telemetry</p>
-                <h2>Reliability matrix</h2>
+                <h2>Матрица надёжности</h2>
               </div>
               <span className="muted small">7-day volume where available</span>
             </div>
@@ -422,12 +422,13 @@ export default function ReliabilityPage() {
               <h2>Telemetry, not an SLO or user score</h2>
             </div>
             <p className="muted">
-              This matrix composes existing privacy-safe admin aggregates. A
-              zero volume can mean no activity and does not prove an outage; an
-              exception count is queue or invariant volume and does not encode
-              severity. No user-authored content, Labs values, Coach payloads,
-              tokens, provider payloads or account-level behavioral profiles are
-              introduced by this workspace.
+              Эта матрица собирает уже существующие безопасные агрегаты админки.
+              Нулевая активность может означать отсутствие событий и не доказывает
+              сбой; количество исключений — это объём очереди или инварианта и не
+              отражает серьёзность. В этом рабочем пространстве не появляются
+              пользовательский контент, значения Анализов, полезные нагрузки Coach,
+              токены, payload'ы провайдеров или поведенческие профили на уровне
+              аккаунта.
             </p>
           </section>
         </>

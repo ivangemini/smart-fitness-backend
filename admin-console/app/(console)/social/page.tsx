@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CountDistribution } from '@/components/count-distribution';
 import type { AdminSocialOperations } from '@/lib/admin-types';
 
-const number = new Intl.NumberFormat('en-US');
+const number = new Intl.NumberFormat('ru-RU');
 
 const countFor = (
   items: readonly { key: string; count: number }[],
@@ -55,7 +55,7 @@ export default function SocialOperationsPage() {
       if (!response.ok) throw new Error('social operations request failed');
       setData((await response.json()) as AdminSocialOperations);
     } catch {
-      setError('Social operations data could not be loaded.');
+      setError('Не удалось загрузить данные по Соцсети.');
     } finally {
       setLoading(false);
     }
@@ -88,8 +88,8 @@ export default function SocialOperationsPage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Trust, safety & media governance</p>
-          <h1>Social & Moderation</h1>
+          <p className="eyebrow">Доверие, безопасность и модерация медиа</p>
+          <h1>Соцсеть</h1>
           <p className="muted">
             Aggregate report, automated moderation, media review, appeal,
             retention and cleanup health without exposing user-authored content
@@ -103,14 +103,14 @@ export default function SocialOperationsPage() {
             onClick={() => void load()}
             type="button"
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? 'Обновление…' : 'Обновить'}
           </button>
         </div>
       </header>
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Loading Social operations">
+        <div className="loading-stack" aria-label="Загрузка Соцсети">
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -133,9 +133,10 @@ export default function SocialOperationsPage() {
                   </div>
                 </div>
                 <p className="hero-caption">
-                  Open Social reports plus review-required media, pending
-                  appeals, stale processing leases and due/stale cleanup work.
-                  This is queue volume only, not a severity or user score.
+                  Открытые отчёты Соцсети, медиа на проверке, ожидающие апелляции,
+                  устаревшие leases обработки и просроченные/запланированные
+                  задачи очистки. Это только объём очереди, а не показатель
+                  серьёзности или пользователя.
                 </p>
               </div>
             </article>
@@ -158,7 +159,7 @@ export default function SocialOperationsPage() {
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                No moderation or appeal write actions exposed
+                Действия записи модерации или апелляций не доступны
               </div>
             </article>
           </section>
@@ -233,7 +234,7 @@ export default function SocialOperationsPage() {
                 </div>
               </div>
               <CountDistribution
-                emptyLabel="No moderation failures in this window."
+                emptyLabel="В этом окне нет сбоев модерации."
                 items={data.automatedModeration.failureCodeCounts}
               />
             </article>
@@ -241,7 +242,7 @@ export default function SocialOperationsPage() {
 
           <section className="section-heading">
             <p className="eyebrow">Media governance</p>
-            <span className="muted small">Social schema v2</span>
+            <span className="muted small">Схема Соцсети v2</span>
           </section>
 
           <section
@@ -346,7 +347,7 @@ export default function SocialOperationsPage() {
 
           <article className="panel boundary-panel">
             <div>
-              <p className="eyebrow">Security boundary</p>
+              <p className="eyebrow">Граница безопасности</p>
               <h2>Lifecycle telemetry, not moderation evidence</h2>
             </div>
             <p className="muted">
@@ -358,7 +359,7 @@ export default function SocialOperationsPage() {
           </article>
 
           <p className="muted small operations-footnote">
-            Updated {new Date(data.generatedAt).toLocaleString()}.
+            Updated {new Date(data.generatedAt).toLocaleString('ru-RU')}.
           </p>
         </>
       ) : null}

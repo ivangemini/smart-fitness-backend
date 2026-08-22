@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CountDistribution } from '@/components/count-distribution';
 import type { AdminPrivacyOperations } from '@/lib/admin-types';
 
-const number = new Intl.NumberFormat('en-US');
+const number = new Intl.NumberFormat('ru-RU');
 
 export default function PrivacyOperationsPage() {
   const router = useRouter();
@@ -27,7 +27,7 @@ export default function PrivacyOperationsPage() {
       if (!response.ok) throw new Error('privacy operations request failed');
       setData((await response.json()) as AdminPrivacyOperations);
     } catch {
-      setError('Privacy operations data could not be loaded.');
+      setError('Не удалось загрузить данные по Приватности.');
     } finally {
       setLoading(false);
     }
@@ -41,8 +41,8 @@ export default function PrivacyOperationsPage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Account lifecycle</p>
-          <h1>Privacy & Data Operations</h1>
+          <p className="eyebrow">Жизненный цикл аккаунта</p>
+          <h1>Приватность</h1>
           <p className="muted">
             Aggregate health for data-access exports, delivery cleanup and
             account deletion. Identifiers, secrets and exported content stay out
@@ -56,14 +56,14 @@ export default function PrivacyOperationsPage() {
             onClick={() => void load()}
             type="button"
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? 'Обновление…' : 'Обновить'}
           </button>
         </div>
       </header>
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Loading privacy operations">
+        <div className="loading-stack" aria-label="Загрузка Приватности">
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -86,9 +86,9 @@ export default function PrivacyOperationsPage() {
                   </div>
                 </div>
                 <p className="hero-caption">
-                  Recent privacy export demand. This surface observes lifecycle
-                  state only; it cannot open export artifacts or identify the
-                  requesting account.
+                  Недавний спрос на приватный экспорт. Этот экран показывает
+                  только состояние жизненного цикла; он не может открыть артефакты
+                  экспорта или определить запрашивающий аккаунт.
                 </p>
               </div>
             </article>
@@ -114,7 +114,7 @@ export default function PrivacyOperationsPage() {
                 className={data.cleanup.overdue === 0 ? 'muted small' : 'error'}
               >
                 {data.cleanup.overdue === 0
-                  ? 'No overdue non-completed export cleanup operation is visible.'
+                  ? 'Просроченных незавершённых операций очистки экспорта не видно.'
                   : 'Attention required: one or more cleanup operations are past due.'}
               </p>
             </article>
@@ -219,7 +219,7 @@ export default function PrivacyOperationsPage() {
                 </div>
               </div>
               <CountDistribution
-                emptyLabel="No blocked-deletion reason is currently recorded."
+                emptyLabel="Причина блокировки удаления сейчас не записана."
                 items={data.deletionReceipts.blockerCodeCounts}
               />
             </article>
@@ -234,7 +234,7 @@ export default function PrivacyOperationsPage() {
                 </div>
               </div>
               <CountDistribution
-                emptyLabel="No export artifact failure is currently recorded."
+                emptyLabel="Сбоев артефактов экспорта сейчас не записано."
                 items={data.exportArtifacts.failureCodeCounts}
               />
             </article>
@@ -243,7 +243,7 @@ export default function PrivacyOperationsPage() {
               <div className="panel-header">
                 <div>
                   <p className="eyebrow">Boundary</p>
-                  <h2>No private payload inspection</h2>
+                  <h2>Без проверки приватных payload</h2>
                 </div>
               </div>
               <div className="editorial-boundary-copy">
@@ -262,12 +262,12 @@ export default function PrivacyOperationsPage() {
           </section>
 
           <p className="muted small operations-footnote">
-            Updated {new Date(data.generatedAt).toLocaleString()}.
+            Updated {new Date(data.generatedAt).toLocaleString('ru-RU')}.
             {data.exportRequests.latestCreatedAt
-              ? ` Latest export request ${new Date(data.exportRequests.latestCreatedAt).toLocaleString()}.`
+              ? ` Latest export request ${new Date(data.exportRequests.latestCreatedAt).toLocaleString('ru-RU')}.`
               : ''}
             {data.deletionReceipts.latestCreatedAt
-              ? ` Latest deletion request ${new Date(data.deletionReceipts.latestCreatedAt).toLocaleString()}.`
+              ? ` Latest deletion request ${new Date(data.deletionReceipts.latestCreatedAt).toLocaleString('ru-RU')}.`
               : ''}
           </p>
         </>

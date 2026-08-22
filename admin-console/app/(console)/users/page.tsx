@@ -13,12 +13,12 @@ type UserSort = 'newest' | 'oldest';
 const shortId = (id: string): string => `${id.slice(0, 8)}…${id.slice(-4)}`;
 
 const formatOptionalDate = (value: string | null): string =>
-  value ? new Date(value).toLocaleString() : '—';
+  value ? new Date(value).toLocaleString('ru-RU') : '—';
 
 const activityLabel = (activity: AdminUsersActivity): string => {
   if (activity === 'active_session') return 'Active session';
   if (activity === 'has_workouts') return 'Has workouts';
-  if (activity === 'no_workouts') return 'No workouts';
+  if (activity === 'no_workouts') return 'Нет тренировок';
   if (activity === 'has_coach') return 'Has Coach';
   if (activity === 'has_labs') return 'Has Labs';
   if (activity === 'has_social') return 'Has Social';
@@ -101,7 +101,7 @@ export default function UsersPage() {
       <header className="page-header">
         <div className="page-header-copy">
           <p className="eyebrow">Account operations</p>
-          <h1>Users</h1>
+          <h1>Пользователи</h1>
           <p className="muted">
             Search and filter production accounts using bounded operational
             metadata. Product activity filters are evaluated server-side before
@@ -189,7 +189,7 @@ export default function UsersPage() {
 
         {error ? <p className="error">{error}</p> : null}
         {!page && !error ? (
-          <div className="loading-stack" aria-label="Loading users">
+          <div className="loading-stack" aria-label="Загрузка пользователей">
             <div className="skeleton" />
           </div>
         ) : null}
@@ -205,7 +205,7 @@ export default function UsersPage() {
                     <th scope="col">Account ID</th>
                     <th scope="col">Active sessions</th>
                     <th scope="col">Workouts</th>
-                    <th scope="col">Latest active session</th>
+                    <th scope="col">Последняя активная сессия</th>
                     <th scope="col">Last workout</th>
                     <th scope="col">Created</th>
                   </tr>
@@ -239,7 +239,7 @@ export default function UsersPage() {
                           />
                           {user.activeSessions > 0
                             ? 'Active'
-                            : 'No active session'}
+                            : 'Нет активной сессии'}
                         </span>
                       </td>
                       <td title={user.id}>{shortId(user.id)}</td>
@@ -247,7 +247,9 @@ export default function UsersPage() {
                       <td>{user.completedWorkouts}</td>
                       <td>{formatOptionalDate(user.lastSessionAt)}</td>
                       <td>{formatOptionalDate(user.lastWorkoutAt)}</td>
-                      <td>{new Date(user.createdAt).toLocaleString()}</td>
+                      <td>
+                        {new Date(user.createdAt).toLocaleString('ru-RU')}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -256,7 +258,7 @@ export default function UsersPage() {
 
             {page.users.length === 0 ? (
               <div className="empty-state">
-                No accounts matched the current search and activity filter.
+                Нет аккаунтов, соответствующих текущему поиску и фильтру активности.
               </div>
             ) : null}
 
@@ -290,7 +292,7 @@ export default function UsersPage() {
 
       <section className="panel boundary-panel">
         <div>
-          <p className="eyebrow">Privacy</p>
+          <p className="eyebrow">Приватность</p>
           <h2>Existence checks, not domain contents</h2>
         </div>
         <p className="muted">

@@ -6,10 +6,10 @@ import { useState } from 'react';
 
 const loginErrorMessage = (code: string | undefined): string => {
   if (code === 'ADMIN_FORBIDDEN') {
-    return 'This account does not have admin access.';
+    return 'У этой учетной записи нет доступа администратора.';
   }
   if (code === 'LOGIN_RATE_LIMITED') {
-    return 'Too many sign-in attempts. Try again shortly.';
+    return 'Слишком много попыток входа. Попробуйте чуть позже.';
   }
   if (
     code === 'AUTH_UPSTREAM_UNAVAILABLE' ||
@@ -17,9 +17,9 @@ const loginErrorMessage = (code: string | undefined): string => {
     code === 'ADMIN_CHECK_UNAVAILABLE' ||
     code === 'ADMIN_RESPONSE_INVALID'
   ) {
-    return 'The admin authentication service is temporarily unavailable.';
+    return 'Служба администрирования временно недоступна.';
   }
-  return 'Unable to sign in with these credentials.';
+  return 'Не удалось войти с этими учетными данными.';
 };
 
 export default function LoginPage() {
@@ -60,7 +60,7 @@ export default function LoginPage() {
 
   return (
     <main className="login-page">
-      <section className="login-shell" aria-label="Peptonio admin sign in">
+      <section className="login-shell" aria-label="Вход в Peptonio Admin">
         <div className="login-context">
           <div className="brand">
             <div className="brand-mark" aria-hidden="true">
@@ -68,31 +68,31 @@ export default function LoginPage() {
             </div>
             <div className="brand-copy">
               <strong>Peptonio</strong>
-              <span>Operations</span>
+              <span>Админка</span>
             </div>
           </div>
 
           <div className="login-context-copy">
-            <p className="eyebrow">Private operations console</p>
-            <h1>Control room for Peptonio.</h1>
+            <p className="eyebrow">Закрытая операционная панель</p>
+            <h1>Панель управления Peptonio.</h1>
             <p className="muted">
-              Production visibility for accounts and platform health behind a
-              server-authorized admin boundary.
+              Производственный доступ к аккаунтам и состоянию платформы через
+              серверную админ-границу.
             </p>
           </div>
 
           <div className="login-security-list">
             <div className="login-security-item">
               <span className="security-dot" />
-              HttpOnly session cookies
+              Сессионные cookie с флагом HttpOnly
             </div>
             <div className="login-security-item">
               <span className="security-dot" />
-              Server-side admin allowlist
+              Серверный allowlist администраторов
             </div>
             <div className="login-security-item">
               <span className="security-dot" />
-              No credentials stored in browser storage
+              Учетные данные не хранятся в браузере
             </div>
           </div>
         </div>
@@ -100,15 +100,16 @@ export default function LoginPage() {
         <div className="login-card">
           <div>
             <p className="eyebrow">admin.peptonio.com</p>
-            <h2>Sign in</h2>
+            <h2>Вход</h2>
             <p className="muted small">
-              Use an existing Peptonio account authorized for administration.
+              Используйте существующую учетную запись Peptonio с правами
+              администратора.
             </p>
           </div>
 
           <form className="form" onSubmit={submit}>
             <label className="field">
-              Email
+              Почта
               <input
                 autoComplete="username"
                 inputMode="email"
@@ -121,7 +122,7 @@ export default function LoginPage() {
               />
             </label>
             <label className="field">
-              Password
+              Пароль
               <input
                 autoComplete="current-password"
                 name="password"
@@ -134,7 +135,7 @@ export default function LoginPage() {
             </label>
             {error ? <p className="error">{error}</p> : null}
             <button className="primary" disabled={submitting} type="submit">
-              {submitting ? 'Signing in…' : 'Continue to console'}
+              {submitting ? 'Входим…' : 'Перейти в консоль'}
             </button>
           </form>
         </div>

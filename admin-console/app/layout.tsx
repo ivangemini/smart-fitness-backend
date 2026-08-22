@@ -8,13 +8,13 @@ import './admin-navigation.css';
 
 export const metadata: Metadata = {
   title: 'Peptonio Admin',
-  description: 'Private Peptonio operations console',
+  description: 'Закрытая операционная панель Peptonio',
   robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="ru">
       <body>{children}</body>
     </html>
   );

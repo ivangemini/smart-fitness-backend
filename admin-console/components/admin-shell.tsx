@@ -6,22 +6,24 @@ import { useState, type ReactNode } from 'react';
 
 import styles from './admin-shell.module.css';
 
+import { environmentLabelRu } from '@/lib/ru-ui';
+
 const navItems = [
-  { href: '/dashboard', label: 'Overview', icon: 'overview' },
-  { href: '/operations', label: 'Operations', icon: 'operations' },
-  { href: '/reliability', label: 'Reliability', icon: 'system' },
-  { href: '/users', label: 'Users', icon: 'users' },
-  { href: '/content', label: 'Content', icon: 'content' },
-  { href: '/catalog', label: 'Catalog', icon: 'catalog' },
-  { href: '/product', label: 'Product', icon: 'product' },
-  { href: '/knowledge', label: 'Knowledge', icon: 'knowledge' },
-  { href: '/ai', label: 'AI', icon: 'ai' },
-  { href: '/labs', label: 'Labs', icon: 'labs' },
-  { href: '/social', label: 'Social', icon: 'social' },
-  { href: '/delivery-sync', label: 'Delivery', icon: 'delivery' },
-  { href: '/privacy', label: 'Privacy', icon: 'privacy' },
-  { href: '/security', label: 'Security', icon: 'security' },
-  { href: '/system', label: 'System', icon: 'system' },
+  { href: '/dashboard', label: 'Обзор', icon: 'overview' },
+  { href: '/operations', label: 'Операции', icon: 'operations' },
+  { href: '/reliability', label: 'Надёжность', icon: 'system' },
+  { href: '/users', label: 'Пользователи', icon: 'users' },
+  { href: '/content', label: 'Контент', icon: 'content' },
+  { href: '/catalog', label: 'Каталог', icon: 'catalog' },
+  { href: '/product', label: 'Продукт', icon: 'product' },
+  { href: '/knowledge', label: 'Знания', icon: 'knowledge' },
+  { href: '/ai', label: 'ИИ', icon: 'ai' },
+  { href: '/labs', label: 'Анализы', icon: 'labs' },
+  { href: '/social', label: 'Соцсеть', icon: 'social' },
+  { href: '/delivery-sync', label: 'Доставка', icon: 'delivery' },
+  { href: '/privacy', label: 'Приватность', icon: 'privacy' },
+  { href: '/security', label: 'Безопасность', icon: 'security' },
+  { href: '/system', label: 'Система', icon: 'system' },
 ] as const;
 
 type IconName = (typeof navItems)[number]['icon'] | 'logout';
@@ -215,20 +217,20 @@ export function AdminShell({
             </div>
             <div className="brand-copy">
               <strong>Peptonio</strong>
-              <span>Operations</span>
+              <span>Операции</span>
             </div>
           </Link>
 
           <div
             className="environment-pill"
-            title={`${environment} admin console`}
+            title={`${environmentLabelRu(environment)} · панель администратора`}
           >
             <span className="status-dot status-dot-live" />
-            {environment}
+            {environmentLabelRu(environment)}
           </div>
 
-          <nav className="nav" aria-label="Admin navigation">
-            <p className="nav-label">Workspace</p>
+          <nav className="nav" aria-label="Навигация администратора">
+            <p className="nav-label">Рабочее пространство</p>
             {navItems.map((item) => {
               const active = isActive(pathname, item.href);
               return (
@@ -251,11 +253,11 @@ export function AdminShell({
         <div className="sidebar-footer">
           <div className="sidebar-security">
             <span className="security-dot" />
-            Server-authorized access
+            Доступ с серверной авторизацией
           </div>
           {logoutError ? (
             <p className="error small" role="alert">
-              Sign out failed. Retry.
+              Не удалось выйти. Повторите попытку.
             </p>
           ) : null}
           <button
@@ -268,7 +270,7 @@ export function AdminShell({
             <span className="nav-icon">
               <NavIcon name="logout" />
             </span>
-            <span>{logoutPending ? 'Signing out…' : 'Sign out'}</span>
+            <span>{logoutPending ? 'Выходим…' : 'Выйти'}</span>
           </button>
         </div>
       </aside>
@@ -281,15 +283,17 @@ export function AdminShell({
         <div className={styles.mobileHeaderActions}>
           <span className="mobile-environment">
             <span className="status-dot status-dot-live" />
-            {environment === 'Production' ? 'Prod' : environment}
+            {environmentLabelRu(environment) === 'Продакшен'
+              ? 'Прод'
+              : environmentLabelRu(environment)}
           </span>
           <button
             aria-busy={logoutPending ? 'true' : undefined}
-            aria-label={logoutError ? 'Retry sign out' : 'Sign out'}
+            aria-label={logoutError ? 'Повторить выход' : 'Выйти'}
             className={styles.mobileLogoutButton}
             disabled={logoutPending}
             onClick={logout}
-            title={logoutError ? 'Retry sign out' : 'Sign out'}
+            title={logoutError ? 'Повторить выход' : 'Выйти'}
             type="button"
           >
             <span className="nav-icon">
@@ -302,7 +306,7 @@ export function AdminShell({
       <main className="content">
         {logoutError ? (
           <p className={`${styles.mobileLogoutError} error`} role="alert">
-            Sign out failed. Retry from the header.
+            Не удалось выйти. Повторите попытку из шапки.
           </p>
         ) : null}
         {children}

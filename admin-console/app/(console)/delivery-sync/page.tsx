@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CountDistribution } from '@/components/count-distribution';
 import type { AdminDeliverySyncOperations } from '@/lib/admin-types';
 
-const number = new Intl.NumberFormat('en-US');
+const number = new Intl.NumberFormat('ru-RU');
 
 function MetricCard({
   label,
@@ -54,7 +54,7 @@ export default function DeliverySyncOperationsPage() {
       }
       setData((await response.json()) as AdminDeliverySyncOperations);
     } catch {
-      setError('Delivery, notifications and sync data could not be loaded.');
+      setError('Не удалось загрузить данные по Доставке, уведомлениям и Sync.');
     } finally {
       setLoading(false);
     }
@@ -73,8 +73,8 @@ export default function DeliverySyncOperationsPage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Reliability & messaging</p>
-          <h1>Delivery, Notifications & Sync</h1>
+          <p className="eyebrow">Надёжность и сообщения</p>
+          <h1>Доставка, уведомления и Sync</h1>
           <p className="muted">
             Aggregate in-app notification, push-delivery and synchronization
             health without message content, account identifiers, tokens or sync
@@ -88,14 +88,14 @@ export default function DeliverySyncOperationsPage() {
             onClick={() => void load()}
             type="button"
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? 'Обновление…' : 'Обновить'}
           </button>
         </div>
       </header>
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Loading delivery and sync">
+        <div className="loading-stack" aria-label="Загрузка Доставки и Sync">
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -212,7 +212,7 @@ export default function DeliverySyncOperationsPage() {
                 </div>
               </div>
               <CountDistribution
-                emptyLabel="No unread notification records."
+                emptyLabel="Нет непрочитанных уведомлений."
                 items={data.notifications.unreadTypeCounts}
               />
             </article>
@@ -332,7 +332,7 @@ export default function DeliverySyncOperationsPage() {
 
           <article className="panel boundary-panel">
             <div>
-              <p className="eyebrow">Security boundary</p>
+              <p className="eyebrow">Граница безопасности</p>
               <h2>Lifecycle telemetry, not message payloads</h2>
             </div>
             <p className="muted">
@@ -347,9 +347,12 @@ export default function DeliverySyncOperationsPage() {
           <p className="muted small operations-footnote">
             Latest notification{' '}
             {data.notifications.latestCreatedAt
-              ? new Date(data.notifications.latestCreatedAt).toLocaleString()
+              ? new Date(data.notifications.latestCreatedAt).toLocaleString(
+                  'ru-RU',
+                )
               : 'none'}{' '}
-            · snapshot generated {new Date(data.generatedAt).toLocaleString()}.
+            · snapshot generated{' '}
+            {new Date(data.generatedAt).toLocaleString('ru-RU')}.
           </p>
         </>
       ) : null}

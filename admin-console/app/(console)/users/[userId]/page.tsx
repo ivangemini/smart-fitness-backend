@@ -6,9 +6,9 @@ import { useEffect, useState } from 'react';
 
 import type { AdminUserDetail } from '@/lib/admin-types';
 
-const number = new Intl.NumberFormat('en-US');
+const number = new Intl.NumberFormat('ru-RU');
 const formatOptionalDate = (value: string | null): string =>
-  value ? new Date(value).toLocaleString() : '—';
+  value ? new Date(value).toLocaleString('ru-RU') : '—';
 const sessionBadgeClass = (
   status: 'active' | 'expired' | 'revoked',
 ): string => {
@@ -74,7 +74,7 @@ export default function UserDetailPage() {
 
       {error ? <p className="error">{error}</p> : null}
       {!user && !error ? (
-        <div className="loading-stack" aria-label="Loading account">
+        <div className="loading-stack" aria-label="Загрузка аккаунта">
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -147,7 +147,7 @@ export default function UserDetailPage() {
             <div className="grid" aria-label="Account product state summary">
               <article className="card">
                 <div className="card-topline">
-                  <span className="card-label">Labs documents</span>
+                  <span className="card-label">Документы Анализов</span>
                   <span className="card-icon">L</span>
                 </div>
                 <div className="card-value">
@@ -157,7 +157,7 @@ export default function UserDetailPage() {
               </article>
               <article className="card">
                 <div className="card-topline">
-                  <span className="card-label">Social posts</span>
+                  <span className="card-label">Посты Соцсети</span>
                   <span className="card-icon">S</span>
                 </div>
                 <div className="card-value">
@@ -207,7 +207,7 @@ export default function UserDetailPage() {
               </article>
               <article className="card">
                 <div className="card-topline">
-                  <span className="card-label">Knowledge read</span>
+                  <span className="card-label">Чтение Знаний</span>
                   <span className="card-icon">KR</span>
                 </div>
                 <div className="card-value">
@@ -219,7 +219,7 @@ export default function UserDetailPage() {
               </article>
               <article className="card">
                 <div className="card-topline">
-                  <span className="card-label">Knowledge understood</span>
+                  <span className="card-label">Понимание Знаний</span>
                   <span className="card-icon">KU</span>
                 </div>
                 <div className="card-value">
@@ -256,13 +256,13 @@ export default function UserDetailPage() {
               <div className="system-row">
                 <span className="system-row-label">Created</span>
                 <span className="system-row-value">
-                  {new Date(user.createdAt).toLocaleString()}
+                  {new Date(user.createdAt).toLocaleString('ru-RU')}
                 </span>
               </div>
               <div className="system-row">
                 <span className="system-row-label">Updated</span>
                 <span className="system-row-value">
-                  {new Date(user.updatedAt).toLocaleString()}
+                  {new Date(user.updatedAt).toLocaleString('ru-RU')}
                 </span>
               </div>
             </div>
@@ -275,7 +275,7 @@ export default function UserDetailPage() {
                 <h2>Recent sessions & devices</h2>
               </div>
               <span className="muted small">
-                Latest {user.sessions.length} non-deleted sessions
+                Последние {user.sessions.length} сессий без удаления
               </span>
             </div>
             <div className="table-wrap">
@@ -304,8 +304,12 @@ export default function UserDetailPage() {
                       <td>{session.platform || '—'}</td>
                       <td>{session.appVersion || '—'}</td>
                       <td>{formatOptionalDate(session.deviceLastSeenAt)}</td>
-                      <td>{new Date(session.createdAt).toLocaleString()}</td>
-                      <td>{new Date(session.expiresAt).toLocaleString()}</td>
+                      <td>
+                        {new Date(session.createdAt).toLocaleString('ru-RU')}
+                      </td>
+                      <td>
+                        {new Date(session.expiresAt).toLocaleString('ru-RU')}
+                      </td>
                       <td>{formatOptionalDate(session.revokedAt)}</td>
                     </tr>
                   ))}
@@ -314,14 +318,14 @@ export default function UserDetailPage() {
             </div>
             {user.sessions.length === 0 ? (
               <div className="empty-state">
-                No session records for this account.
+                Для этого аккаунта нет записей сессий.
               </div>
             ) : null}
           </section>
 
           <section className="panel boundary-panel">
             <div>
-              <p className="eyebrow">Security boundary</p>
+              <p className="eyebrow">Граница безопасности</p>
               <h2>Sensitive account content remains hidden</h2>
             </div>
             <p className="muted">

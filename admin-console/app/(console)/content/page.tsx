@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { AdminContentUsage } from '@/lib/admin-types';
 
-const number = new Intl.NumberFormat('en-US');
+const number = new Intl.NumberFormat('ru-RU');
 
 const labelFor = (key: string): string =>
   key
@@ -63,8 +63,8 @@ export default function ContentUsagePage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Product content</p>
-          <h1>Content & Usage</h1>
+          <p className="eyebrow">Контент продукта</p>
+          <h1>Контент и использование</h1>
           <p className="muted">
             Aggregate adoption of account-owned programs, exercises and
             nutrition library features. User-authored names and payloads stay
@@ -78,14 +78,17 @@ export default function ContentUsagePage() {
             onClick={() => void load()}
             type="button"
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? 'Обновление…' : 'Обновить'}
           </button>
         </div>
       </header>
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Loading content usage">
+        <div
+          className="loading-stack"
+          aria-label="Загрузка контента и использования"
+        >
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -129,18 +132,18 @@ export default function ContentUsagePage() {
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                No names, descriptions or JSON payloads
+                Имена, описания и JSON payloads не показываются
               </div>
               <div className="content-boundary-item">
                 <span className="security-dot" />
-                No cross-account editing controls
+                Нет межаккаунтных controls редактирования
               </div>
             </article>
           </section>
 
           <section
             className="grid metric-section"
-            aria-label="Content usage summary"
+            aria-label="Сводка по контенту и использованию"
           >
             <article className="card">
               <div className="card-topline">
@@ -210,7 +213,7 @@ export default function ContentUsagePage() {
               <div className="distribution-list">
                 {data.nutritionLibraryItems.kindCounts.length === 0 ? (
                   <p className="muted small">
-                    No saved nutrition-library items.
+                    Нет сохранённых элементов библиотеки питания.
                   </p>
                 ) : (
                   data.nutritionLibraryItems.kindCounts.map((item) => (
@@ -255,7 +258,7 @@ export default function ContentUsagePage() {
           </section>
 
           <p className="muted small operations-footnote">
-            Updated {new Date(data.generatedAt).toLocaleString()}.
+            Updated {new Date(data.generatedAt).toLocaleString('ru-RU')}.
           </p>
         </>
       ) : null}

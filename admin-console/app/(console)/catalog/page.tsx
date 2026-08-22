@@ -12,8 +12,8 @@ import type {
 } from '@/lib/admin-types';
 
 const PAGE_SIZE = 25;
-const number = new Intl.NumberFormat('en-US');
-const percent = new Intl.NumberFormat('en-US', {
+const number = new Intl.NumberFormat('ru-RU');
+const percent = new Intl.NumberFormat('ru-RU', {
   style: 'percent',
   maximumFractionDigits: 1,
 });
@@ -63,7 +63,7 @@ export default function CatalogOperationsPage() {
         if (active && payload) setData(payload);
       })
       .catch(() => {
-        if (active) setError('Catalog operations data could not be loaded.');
+        if (active) setError('Не удалось загрузить данные каталога.');
       });
 
     return () => {
@@ -107,8 +107,8 @@ export default function CatalogOperationsPage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Catalog operations</p>
-          <h1>Catalog & Cache</h1>
+          <p className="eyebrow">Операции каталога</p>
+          <h1>Каталог и кэш</h1>
           <p className="muted">
             Search the shared exercise and food catalogs using bounded admin
             projections while keeping instructions, ingredients, provider
@@ -126,7 +126,7 @@ export default function CatalogOperationsPage() {
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Loading catalog operations">
+        <div className="loading-stack" aria-label="Загрузка операций каталога">
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -240,7 +240,7 @@ export default function CatalogOperationsPage() {
           <section className="panel users-panel">
             <div className="panel-header">
               <div>
-                <p className="eyebrow">Catalog browser</p>
+                <p className="eyebrow">Просмотр каталога</p>
                 <h2>{kind === 'exercise' ? 'Exercises' : 'Foods'}</h2>
               </div>
               <span className="status-badge">
@@ -273,7 +273,7 @@ export default function CatalogOperationsPage() {
               ) : null}
             </form>
 
-            <div className="search-bar" aria-label="Catalog kind and sort">
+            <div className="search-bar" aria-label="Тип и сортировка каталога">
               <button
                 aria-pressed={kind === 'exercise'}
                 className={kind === 'exercise' ? 'primary' : 'secondary'}
@@ -347,7 +347,9 @@ export default function CatalogOperationsPage() {
                             {item.exerciseType || item.movementPattern || '—'}
                           </td>
                           <td>{item.difficulty || '—'}</td>
-                          <td>{new Date(item.updatedAt).toLocaleString()}</td>
+                          <td>
+                            {new Date(item.updatedAt).toLocaleString('ru-RU')}
+                          </td>
                         </tr>
                       ) : null,
                     )}
@@ -384,7 +386,9 @@ export default function CatalogOperationsPage() {
                           <td>{number.format(item.proteinGrams)} g</td>
                           <td>{number.format(item.carbsGrams)} g</td>
                           <td>{number.format(item.fatGrams)} g</td>
-                          <td>{new Date(item.updatedAt).toLocaleString()}</td>
+                          <td>
+                            {new Date(item.updatedAt).toLocaleString('ru-RU')}
+                          </td>
                         </tr>
                       ) : null,
                     )}
@@ -395,7 +399,7 @@ export default function CatalogOperationsPage() {
 
             {browser.items.length === 0 ? (
               <div className="empty-state">
-                No catalog records match this filter.
+                Нет записей каталога, соответствующих этому фильтру.
               </div>
             ) : null}
 
@@ -468,7 +472,7 @@ export default function CatalogOperationsPage() {
               </div>
               <CountDistribution
                 items={data.catalogs.foodCache.providerCounts}
-                emptyLabel="No cached provider records."
+                emptyLabel="Нет закэшированных записей провайдера."
               />
             </article>
           </section>
@@ -488,7 +492,7 @@ export default function CatalogOperationsPage() {
           </article>
 
           <p className="muted small operations-footnote">
-            Updated {new Date(data.generatedAt).toLocaleString()}.
+            Updated {new Date(data.generatedAt).toLocaleString('ru-RU')}.
           </p>
         </>
       ) : null}

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CountDistribution } from '@/components/count-distribution';
 import type { AdminDashboard } from '@/lib/admin-types';
 
-const number = new Intl.NumberFormat('en-US');
+const number = new Intl.NumberFormat('ru-RU');
 
 function MetricCard({
   label,
@@ -52,7 +52,7 @@ export default function SecurityOperationsPage() {
       if (!response.ok) throw new Error('security operations request failed');
       setData((await response.json()) as AdminDashboard);
     } catch {
-      setError('Security operations data could not be loaded.');
+      setError('Не удалось загрузить данные по Безопасности.');
     } finally {
       setLoading(false);
     }
@@ -66,8 +66,8 @@ export default function SecurityOperationsPage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Security & access</p>
-          <h1>Authentication Hygiene</h1>
+          <p className="eyebrow">Безопасность и доступ</p>
+          <h1>Безопасность</h1>
           <p className="muted">
             Aggregate session, device and password-reset lifecycle telemetry.
             Credentials, token hashes and account-level reset controls stay
@@ -81,14 +81,14 @@ export default function SecurityOperationsPage() {
             onClick={() => void load()}
             type="button"
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? 'Обновление…' : 'Обновить'}
           </button>
         </div>
       </header>
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Loading security operations">
+        <div className="loading-stack" aria-label="Загрузка Безопасности">
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -144,7 +144,7 @@ export default function SecurityOperationsPage() {
               </div>
               <div className="content-boundary-item">
                 <span className="status-dot status-dot-live" />
-                No token hashes or reset actions exposed
+                Хеши токенов и действия сброса не показываются
               </div>
             </article>
           </section>
@@ -257,21 +257,23 @@ export default function SecurityOperationsPage() {
               <h2>Aggregate security metadata only</h2>
             </div>
             <p className="muted">
-              This workspace never returns password hashes, password-reset token
-              hashes, refresh-token hashes, session IDs, device IDs/names,
-              account email addresses or reset-token recipients. Session
-              revocation and password-reset mutation remain unavailable.
+              Это рабочее пространство никогда не возвращает хеши паролей,
+              хеши токенов сброса пароля, хеши refresh-token, идентификаторы
+              сессий, идентификаторы/имена устройств, адреса электронной почты
+              аккаунтов или получателей токенов сброса. Отзыв сессий и сброс пароля
+              остаются недоступны.
             </p>
           </article>
 
           <p className="muted small operations-footnote">
-            Latest reset request{' '}
+            Последний запрос на сброс{' '}
             {data.security.passwordResets.latestCreatedAt
               ? new Date(
                   data.security.passwordResets.latestCreatedAt,
-                ).toLocaleString()
+                ).toLocaleString('ru-RU')
               : 'none'}{' '}
-            · snapshot generated {new Date(data.generatedAt).toLocaleString()}.
+            · snapshot generated{' '}
+            {new Date(data.generatedAt).toLocaleString('ru-RU')}.
           </p>
         </>
       ) : null}

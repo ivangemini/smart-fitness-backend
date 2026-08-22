@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CountDistribution } from '@/components/count-distribution';
 import type { AdminCountByKey, AdminLabsOperations } from '@/lib/admin-types';
 
-const number = new Intl.NumberFormat('en-US');
+const number = new Intl.NumberFormat('ru-RU');
 const countFor = (items: AdminCountByKey[], key: string): number =>
   items.find((item) => item.key === key)?.count ?? 0;
 const durationLabel = (durationMs: number): string => {
@@ -33,7 +33,7 @@ export default function LabsOperationsPage() {
       if (!response.ok) throw new Error('Labs operations request failed');
       setData((await response.json()) as AdminLabsOperations);
     } catch {
-      setError('Labs operations data could not be loaded.');
+      setError('Не удалось загрузить данные по Анализам.');
     } finally {
       setLoading(false);
     }
@@ -60,8 +60,8 @@ export default function LabsOperationsPage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Private processing</p>
-          <h1>Labs Operations</h1>
+          <p className="eyebrow">Приватная обработка</p>
+          <h1>Анализы</h1>
           <p className="muted">
             Pipeline-level document, extraction-review and interpretation
             telemetry. Filenames, files, markers, values, reference intervals
@@ -75,14 +75,14 @@ export default function LabsOperationsPage() {
             onClick={() => void load()}
             type="button"
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? 'Обновление…' : 'Обновить'}
           </button>
         </div>
       </header>
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div className="loading-stack" aria-label="Loading Labs operations">
+        <div className="loading-stack" aria-label="Загрузка Анализов">
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -245,22 +245,25 @@ export default function LabsOperationsPage() {
               <h2>Pipeline metadata only</h2>
             </div>
             <p className="muted">
-              This workspace exposes aggregate lifecycle, review, queue and
-              interpretation runtime metadata only. It excludes document
-              identities, filenames, object keys, raw uploads, extracted values,
-              marker names, reference intervals, provider/model identifiers,
-              token counts and generated interpretation content.
+              Этот экран показывает только агрегированные метаданные жизненного
+              цикла, ревью, очередей и выполнения интерпретации. Он исключает
+              идентичности документов, имена файлов, object keys, raw uploads,
+              извлечённые значения, имена маркеров, reference intervals,
+              идентификаторы провайдеров/моделей, счётчики токенов и сгенерированный
+              контент интерпретации.
             </p>
           </section>
           <p className="muted small operations-footnote">
-            Updated {new Date(data.generatedAt).toLocaleString()}. Latest
+            Updated {new Date(data.generatedAt).toLocaleString('ru-RU')}. Latest
             document:{' '}
             {data.latestDocumentAt
-              ? new Date(data.latestDocumentAt).toLocaleString()
+              ? new Date(data.latestDocumentAt).toLocaleString('ru-RU')
               : 'none'}
             . Latest interpretation run:{' '}
             {data.interpretation.latestRunAt
-              ? new Date(data.interpretation.latestRunAt).toLocaleString()
+              ? new Date(data.interpretation.latestRunAt).toLocaleString(
+                  'ru-RU',
+                )
               : 'none'}
             .
           </p>

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CountDistribution } from '@/components/count-distribution';
 import type { AdminKnowledgeOperations } from '@/lib/admin-types';
 
-const number = new Intl.NumberFormat('en-US');
+const number = new Intl.NumberFormat('ru-RU');
 
 export default function KnowledgeOperationsPage() {
   const router = useRouter();
@@ -28,7 +28,7 @@ export default function KnowledgeOperationsPage() {
       if (!response.ok) throw new Error('knowledge operations request failed');
       setData((await response.json()) as AdminKnowledgeOperations);
     } catch {
-      setError('Knowledge operations data could not be loaded.');
+      setError('Не удалось загрузить данные по Знаниям.');
     } finally {
       setLoading(false);
     }
@@ -42,8 +42,8 @@ export default function KnowledgeOperationsPage() {
     <>
       <header className="page-header">
         <div className="page-header-copy">
-          <p className="eyebrow">Canonical education</p>
-          <h1>Knowledge Operations</h1>
+          <p className="eyebrow">Базовые знания</p>
+          <h1>Знания</h1>
           <p className="muted">
             Publication, evidence, quiz-bank and aggregate learning-state
             health. Article text, source URLs, answer keys and per-user learning
@@ -57,17 +57,14 @@ export default function KnowledgeOperationsPage() {
             onClick={() => void load()}
             type="button"
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? 'Обновление…' : 'Обновить'}
           </button>
         </div>
       </header>
 
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? (
-        <div
-          className="loading-stack"
-          aria-label="Loading Knowledge operations"
-        >
+        <div className="loading-stack" aria-label="Загрузка Знаний">
           <div className="grid">
             <div className="skeleton" />
             <div className="skeleton" />
@@ -121,7 +118,7 @@ export default function KnowledgeOperationsPage() {
                 }
               >
                 {data.versions.tier3PublishedWithoutHumanReview === 0
-                  ? 'No publication-gate violation is visible in the current aggregate.'
+                  ? 'В текущем агрегате не видно нарушения инварианта публикации.'
                   : 'Attention required: the Tier-3 publication invariant is violated.'}
               </p>
             </article>
@@ -129,7 +126,7 @@ export default function KnowledgeOperationsPage() {
 
           <section
             className="grid metric-section"
-            aria-label="Knowledge summary"
+            aria-label="Сводка по Знаниям"
           >
             <article className="card">
               <div className="card-topline">
@@ -314,7 +311,7 @@ export default function KnowledgeOperationsPage() {
             </div>
             <div className="editorial-boundary-copy">
               <p>
-                Counts, states and integrity signals only. No article bodies,
+                Счётчики, состояния и сигналы целостности. Тексты статей,
                 claim text, source URLs, provider metadata, quiz options,
                 correct answers, feedback, account identities or quiz-item
                 evidence are returned.
@@ -328,12 +325,12 @@ export default function KnowledgeOperationsPage() {
           </article>
 
           <p className="muted small operations-footnote">
-            Updated {new Date(data.generatedAt).toLocaleString()}.
+            Updated {new Date(data.generatedAt).toLocaleString('ru-RU')}.
             {data.versions.latestCreatedAt
-              ? ` Latest canonical version ${new Date(data.versions.latestCreatedAt).toLocaleString()}.`
+              ? ` Latest canonical version ${new Date(data.versions.latestCreatedAt).toLocaleString('ru-RU')}.`
               : ''}
             {data.learning.latestActivityAt
-              ? ` Latest learning activity ${new Date(data.learning.latestActivityAt).toLocaleString()}.`
+              ? ` Latest learning activity ${new Date(data.learning.latestActivityAt).toLocaleString('ru-RU')}.`
               : ''}
           </p>
         </>
