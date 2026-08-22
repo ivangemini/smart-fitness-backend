@@ -168,11 +168,11 @@ export default function ReliabilityPage() {
           data.ai.latestRunAt,
           data.ai.agents.latestRunAt,
         ),
-        detail: 'Coach runs + agent executions · failed terminal records only',
+        detail: 'Запуски Coach и агентов · только завершённые записи со сбоем',
       },
       {
         key: 'labs',
-        label: 'Labs',
+        label: 'Анализы',
         href: '/labs',
         volume:
           data.labs.documentsLast7Days +
@@ -182,11 +182,11 @@ export default function ReliabilityPage() {
           data.labs.latestDocumentAt,
           data.labs.interpretation.latestRunAt,
         ),
-        detail: 'Documents + interpretation runs · failed pipeline records',
+        detail: 'Документы и интерпретации · записи со сбоем конвейера',
       },
       {
         key: 'knowledge',
-        label: 'Knowledge',
+        label: 'Знания',
         href: '/knowledge',
         volume:
           data.knowledge.learning.readsLast7Days +
@@ -196,11 +196,11 @@ export default function ReliabilityPage() {
           data.knowledge.learning.latestActivityAt,
           data.knowledge.versions.latestCreatedAt,
         ),
-        detail: 'Learning evidence · canonical Tier-3 publication invariant',
+        detail: 'Сигналы обучения · инвариант публикации Tier-3',
       },
       {
         key: 'social',
-        label: 'Social',
+        label: 'Соцсеть',
         href: '/social',
         volume:
           data.social.reports.last7Days +
@@ -209,11 +209,11 @@ export default function ReliabilityPage() {
         exceptions: socialExceptions,
         latestAt: data.social.reports.latestCreatedAt,
         detail:
-          'Reports + moderation/media flow · bounded review/backlog signals',
+          'Жалобы, модерация и медиа · ограниченные сигналы проверки и очереди',
       },
       {
         key: 'delivery',
-        label: 'Delivery & Sync',
+        label: 'Доставка и Sync',
         href: '/delivery-sync',
         volume:
           data.delivery.pushOutbox.createdLast7Days +
@@ -222,11 +222,11 @@ export default function ReliabilityPage() {
         exceptions: deliveryExceptions,
         latestAt: data.delivery.notifications.latestCreatedAt,
         detail:
-          'Push + sync + in-app notifications · queue/conflict/error signals',
+          'Push, sync и уведомления · сигналы очереди, конфликтов и ошибок',
       },
       {
         key: 'privacy',
-        label: 'Privacy',
+        label: 'Приватность',
         href: '/privacy',
         volume:
           data.privacy.exportRequests.last7Days +
@@ -237,11 +237,11 @@ export default function ReliabilityPage() {
           data.privacy.deletionReceipts.latestCreatedAt,
         ),
         detail:
-          'Export/deletion requests · cleanup, failure and blocker signals',
+          'Экспорт и удаление · сигналы очистки, сбоев и блокировок',
       },
       {
         key: 'security',
-        label: 'Security',
+        label: 'Безопасность',
         href: '/security',
         volume:
           data.dashboard.sessionsCreatedLast7Days +
@@ -252,7 +252,7 @@ export default function ReliabilityPage() {
           data.dashboard.generatedAt,
         ),
         detail:
-          'Sessions + password reset flow · expired/stale hygiene records',
+          'Сессии и сброс пароля · истёкшие и устаревшие записи',
       },
     ];
 
@@ -269,10 +269,11 @@ export default function ReliabilityPage() {
       <header className="page-header">
         <div className="page-header-copy">
           <p className="eyebrow">Надёжность</p>
-          <h1>Runtime matrix</h1>
+          <h1>Матрица runtime</h1>
           <p className="muted">
-            One read-only view of recent operational volume, bounded exception
-            signals and latest recorded activity across seven backend domains.
+            Единый экран только для чтения: недавний операционный объём,
+            ограниченные сигналы исключений и последняя зафиксированная
+            активность по семи доменам backend.
           </p>
         </div>
         <div className="page-header-actions">
@@ -304,23 +305,23 @@ export default function ReliabilityPage() {
         <>
           <section
             className="grid metric-section"
-            aria-label="Reliability summary"
+            aria-label="Сводка надёжности"
           >
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Observed volume · 7d</span>
+                <span className="card-label">Наблюдаемый объём · 7 дней</span>
                 <span className="card-icon">7</span>
               </div>
               <div className="card-value">
                 {number.format(matrix.observedVolume)}
               </div>
               <div className="card-detail">
-                Summed operational events represented below
+                Сумма операционных событий, представленных ниже
               </div>
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Exception records</span>
+                <span className="card-label">Записи-исключения</span>
                 <span
                   className={
                     matrix.exceptionTotal > 0
@@ -328,38 +329,38 @@ export default function ReliabilityPage() {
                       : 'status-badge status-badge-live'
                   }
                 >
-                  {matrix.exceptionTotal > 0 ? 'Review' : 'Clear'}
+                  {matrix.exceptionTotal > 0 ? 'Проверить' : 'В норме'}
                 </span>
               </div>
               <div className="card-value">
                 {number.format(matrix.exceptionTotal)}
               </div>
               <div className="card-detail">
-                Bounded queue, failure, stale or invariant records
+                Ограниченные записи очередей, сбоев, устаревания и инвариантов
               </div>
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Domains with exceptions</span>
+                <span className="card-label">Домены с исключениями</span>
                 <span className="card-icon">D</span>
               </div>
               <div className="card-value">
                 {matrix.domainsWithExceptions} / 7
               </div>
               <div className="card-detail">
-                Not a severity or availability score
+                Это не оценка серьёзности или доступности
               </div>
             </article>
             <article className="card">
               <div className="card-topline">
-                <span className="card-label">Snapshot generated</span>
-                <span className="status-badge">Read only</span>
+                <span className="card-label">Снимок сформирован</span>
+                <span className="status-badge">Только чтение</span>
               </div>
               <div className="card-value compact-card-value">
-                {new Date(data.dashboard.generatedAt).toLocaleTimeString()}
+                {new Date(data.dashboard.generatedAt).toLocaleTimeString('ru-RU')}
               </div>
               <div className="card-detail">
-                Source timestamps remain domain-owned
+                Исходные временные метки принадлежат своим доменам
               </div>
             </article>
           </section>
@@ -367,21 +368,21 @@ export default function ReliabilityPage() {
           <section className="panel users-panel">
             <div className="panel-header">
               <div>
-                <p className="eyebrow">Cross-domain telemetry</p>
+                <p className="eyebrow">Междоменная телеметрия</p>
                 <h2>Матрица надёжности</h2>
               </div>
-              <span className="muted small">7-day volume where available</span>
+              <span className="muted small">Объём за 7 дней, где доступно</span>
             </div>
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th scope="col">Domain</th>
-                    <th scope="col">Observed volume</th>
-                    <th scope="col">Exceptions</th>
-                    <th scope="col">Latest signal</th>
-                    <th scope="col">Definition</th>
-                    <th scope="col">Workspace</th>
+                    <th scope="col">Домен</th>
+                    <th scope="col">Объём</th>
+                    <th scope="col">Исключения</th>
+                    <th scope="col">Последний сигнал</th>
+                    <th scope="col">Определение</th>
+                    <th scope="col">Раздел</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -406,7 +407,7 @@ export default function ReliabilityPage() {
                       <td className="muted small">{row.detail}</td>
                       <td>
                         <Link className="quick-link" href={row.href}>
-                          Inspect →
+                          Открыть →
                         </Link>
                       </td>
                     </tr>
@@ -418,17 +419,16 @@ export default function ReliabilityPage() {
 
           <section className="panel boundary-panel">
             <div>
-              <p className="eyebrow">Interpretation boundary</p>
-              <h2>Telemetry, not an SLO or user score</h2>
+              <p className="eyebrow">Граница интерпретации</p>
+              <h2>Телеметрия, а не SLO и не оценка пользователя</h2>
             </div>
             <p className="muted">
               Эта матрица собирает уже существующие безопасные агрегаты админки.
               Нулевая активность может означать отсутствие событий и не доказывает
-              сбой; количество исключений — это объём очереди или инварианта и не
-              отражает серьёзность. В этом рабочем пространстве не появляются
-              пользовательский контент, значения Анализов, полезные нагрузки Coach,
-              токены, payload'ы провайдеров или поведенческие профили на уровне
-              аккаунта.
+              сбой; количество исключений отражает объём очереди или нарушение
+              инварианта, а не серьёзность. Здесь не показываются пользовательский
+              контент, значения анализов, содержимое Coach, токены, данные
+              провайдеров или поведенческие профили отдельных аккаунтов.
             </p>
           </section>
         </>
