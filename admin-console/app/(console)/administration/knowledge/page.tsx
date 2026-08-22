@@ -151,6 +151,11 @@ export default function KnowledgeAdministrationPage() {
   };
 
   const publishVersion = async (versionId: string) => {
+    const confirmed = window.confirm(
+      `Опубликовать каноническую версию ${versionId}? После публикации материал станет доступен пользователям как действующая версия знаний.`,
+    );
+    if (!confirmed) return;
+
     setBusy(`version:${versionId}`);
     setError(null);
     try {
@@ -175,6 +180,13 @@ export default function KnowledgeAdministrationPage() {
   };
 
   const setAllowlisted = async (sourceId: string, allowlisted: boolean) => {
+    const confirmed = window.confirm(
+      allowlisted
+        ? `Добавить источник ${sourceId} в доверенные? Он сможет удовлетворять требованиям публикации материалов.`
+        : `Убрать источник ${sourceId} из доверенных? Зависимые материалы могут перестать проходить требования публикации.`,
+    );
+    if (!confirmed) return;
+
     setBusy(`source:${sourceId}`);
     setError(null);
     try {

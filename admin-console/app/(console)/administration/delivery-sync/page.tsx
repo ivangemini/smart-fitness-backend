@@ -119,6 +119,13 @@ export default function DeliverySyncAdministrationPage() {
     jobId: string,
     action: 'retry' | 'invalidate-registration',
   ) => {
+    if (action === 'invalidate-registration') {
+      const confirmed = window.confirm(
+        `Аннулировать push-регистрацию для задания ${jobId}? Устройство перестанет получать push до повторной регистрации.`,
+      );
+      if (!confirmed) return;
+    }
+
     setBusy(`delivery:${jobId}`);
     setError(null);
     try {
@@ -146,6 +153,13 @@ export default function DeliverySyncAdministrationPage() {
     conflict: SyncConflict,
     choice: 'keep_local' | 'keep_remote',
   ) => {
+    const confirmed = window.confirm(
+      choice === 'keep_local'
+        ? `Разрешить конфликт ${conflict.id} в пользу локального состояния? Удалённое состояние будет отброшено для этого конфликта.`
+        : `Разрешить конфликт ${conflict.id} в пользу удалённого состояния? Локальное состояние будет отброшено для этого конфликта.`,
+    );
+    if (!confirmed) return;
+
     setBusy(`sync:${conflict.id}`);
     setError(null);
     try {
