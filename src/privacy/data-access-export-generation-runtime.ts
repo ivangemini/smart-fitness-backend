@@ -251,5 +251,6 @@ export const createPreparedDataAccessExportConvergenceRuntime = (input: {
     storage: input.storage,
     ...(input.now ? { now: input.now } : {}),
     ...(input.retentionMs !== undefined
-      ? { retentionMs: input.retentionMs } : {}),
+      ? { retentionMs: input.retentionMs }
+      : {}),
   });
