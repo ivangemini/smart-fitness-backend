@@ -11,6 +11,7 @@ import { DataAccessExportNutritionRepository } from '../repositories/data-access
 import { DataAccessExportProfileRepository } from '../repositories/data-access-export-profile-repository.js';
 import { DataAccessExportProgressRepository } from '../repositories/data-access-export-progress-repository.js';
 import { DataAccessExportSocialCompleteRepository } from '../repositories/data-access-export-social-complete-repository.js';
+import { DataAccessExportTrainerCollaborationRepository } from '../repositories/data-access-export-trainer-collaboration-repository.js';
 import { DataAccessExportWorkoutsRepository } from '../repositories/data-access-export-workouts-repository.js';
 import { KnowledgeLearningStateRepository } from '../repositories/knowledge-learning-state-repository.js';
 import { KnowledgeReadRepository } from '../repositories/knowledge-read-repository.js';
@@ -27,6 +28,7 @@ import { projectDataAccessExportProfile } from './data-access-export-profile-pro
 import { projectDataAccessExportProgress } from './data-access-export-progress-projection.js';
 import { createSharedSnapshotDataAccessExportArtifactBuilder } from './data-access-export-shared-snapshot-builder.js';
 import { projectDataAccessExportSocial } from './data-access-export-social-complete-projection.js';
+import { projectDataAccessExportTrainerCollaboration } from './data-access-export-trainer-collaboration-projection.js';
 import {
   convergeCommittedDataAccessExportStorage,
   type DataAccessExportCommittedArtifactBuilder,
@@ -53,6 +55,10 @@ export type DataAccessExportProjectionSources = {
   coach: Pick<DataAccessExportCoachRepository, 'loadForUser'>;
   knowledgeLearning?: DataAccessExportKnowledgeLearningSource;
   social: Pick<DataAccessExportSocialCompleteRepository, 'loadForUser'>;
+  trainerCollaboration: Pick<
+    DataAccessExportTrainerCollaborationRepository,
+    'loadForUser'
+  >;
 };
 
 const requireOwnedRecords = <Records>(records: Records | null): Records => {
@@ -115,6 +121,13 @@ export const createDataAccessExportProjectionLoaders = (
   social_relationships_and_account_activity: async ({ userId }) =>
     projectDataAccessExportSocial(
       requireOwnedRecords(await sources.social.loadForUser(userId)),
+    ),
+  trainer_collaboration_relationships_and_scope_history: async ({ userId }) =>
+    projectDataAccessExportTrainerCollaboration(
+      requireOwnedRecords(
+        await sources.trainerCollaboration.loadForUser(userId),
+      ),
+      userId,
     ),
 });
 
@@ -216,6 +229,10 @@ export const createDataAccessExportSnapshotProjectionLoaders = (
       snapshotDb,
       snapshotOptions,
     ),
+    trainerCollaboration: new DataAccessExportTrainerCollaborationRepository(
+      snapshotDb,
+      snapshotOptions,
+    ),
   });
 };
 
@@ -234,6 +251,5 @@ export const createPreparedDataAccessExportConvergenceRuntime = (input: {
     storage: input.storage,
     ...(input.now ? { now: input.now } : {}),
     ...(input.retentionMs !== undefined
-      ? { retentionMs: input.retentionMs }
-      : {}),
+      ? { retentionMs: input.retentionMs } : {}),
   });
