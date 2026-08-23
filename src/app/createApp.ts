@@ -59,6 +59,7 @@ import { registerPushRoutes } from '../routes/push/index.js';
 import { registerSocialRoutes } from '../routes/social/index.js';
 import { registerSocialReportRoutes } from '../routes/social/report-routes.js';
 import { registerSyncRoutes } from '../routes/sync/index.js';
+import { registerTrainerCollaborationRoutes } from '../routes/trainer-collaboration.js';
 import type { PasswordResetDelivery } from '../services/auth/index.js';
 import type { LabInterpretationExecutionProvider } from '../services/labs/index.js';
 import { createConfiguredLabExtractionProvider } from './lab-extraction-runtime.js';
@@ -253,6 +254,7 @@ export const createApp = (options: CreateAppOptions = {}): FastifyInstance => {
     socialMediaImageValidator,
   });
   registerSocialReportRoutes(app);
+  registerTrainerCollaborationRoutes(app);
   registerSyncRoutes(app);
 
   return app;
