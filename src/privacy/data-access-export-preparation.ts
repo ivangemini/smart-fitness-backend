@@ -10,6 +10,7 @@ export type DataAccessExportSurfaceId =
   | 'coach_reviews_proposals_and_run_history'
   | 'knowledge_learning_state_and_completion_evidence'
   | 'social_relationships_and_account_activity'
+  | 'trainer_collaboration_relationships_and_scope_history'
   | 'managed_media_metadata'
   | 'sync_conflict_and_recovery_metadata'
   | 'provider_and_operational_copies';
@@ -297,6 +298,23 @@ export const DATA_ACCESS_EXPORT_TABLE_POLICIES: readonly DataAccessExportTablePo
       ['internal_revision_metadata', 'account_ownership_id'],
     ),
     ...[
+      'trainer_relationships',
+      'trainer_relationship_events',
+    ].map((table) =>
+      tablePolicy(
+        table,
+        'trainer_collaboration_authority',
+        'trainer_collaboration_relationships_and_scope_history',
+        'candidate_export',
+        'authenticated_user',
+        [
+          'other_participant_private_fields',
+          'internal_account_ids',
+          'internal_relationship_ids',
+        ],
+      ),
+    ),
+    ...[
       'social_profiles',
       'social_follows',
       'social_follow_requests',
@@ -417,6 +435,7 @@ export const DATA_ACCESS_EXPORT_SURFACE_IDS = [
   'coach_reviews_proposals_and_run_history',
   'knowledge_learning_state_and_completion_evidence',
   'social_relationships_and_account_activity',
+  'trainer_collaboration_relationships_and_scope_history',
   'managed_media_metadata',
   'sync_conflict_and_recovery_metadata',
   'provider_and_operational_copies',
