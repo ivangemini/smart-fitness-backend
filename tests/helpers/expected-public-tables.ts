@@ -78,6 +78,8 @@ export const EXPECTED_PUBLIC_TABLES = [
   'social_workout_reactions',
   'social_write_rate_limits',
   'sync_operations',
+  'trainer_relationship_events',
+  'trainer_relationships',
   'training_programs',
   'user_limitations',
   'users',
