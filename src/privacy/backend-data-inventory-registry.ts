@@ -77,9 +77,28 @@ export const KNOWLEDGE_LEARNING_STATE_DATA_INVENTORY: BackendDataInventoryGroup 
       'Authenticated users can explicitly mark the current exact article version read, submit reviewed quiz selections for server evaluation, read their private state and include the state in account export.',
   };
 
+export const TRAINER_COLLABORATION_DATA_INVENTORY: BackendDataInventoryGroup = {
+  id: 'trainer_collaboration_authority',
+  tables: ['trainer_relationships', 'trainer_relationship_events'],
+  category: 'private_cross_account_authorization',
+  contains:
+    'Explicit client/trainer relationship state, allowlisted read scopes and bounded invitation/acceptance/revocation lifecycle timestamps/events. Social follows, AI Coach authority, private fitness payloads, account emails, credentials and free-form trainer notes are not stored in this group.',
+  purpose:
+    'Persist explicit revocable human-trainer delegation state without treating Social relationships or AI Coach access as authorization to private fitness data.',
+  ownership: 'mixed_policy_controlled',
+  retention:
+    'Relationship and lifecycle-event rows exist only while both participant accounts exist. Revoked rows may remain for bounded relationship history until either participant account is deleted.',
+  deletion:
+    'Both client and trainer foreign keys cascade on account deletion, immediately removing the relationship and its lifecycle events so no authorization-capable orphan survives deletion of either participant.',
+  transmission: ['authenticated_api', 'internal_only'],
+  userControls:
+    'An authenticated client explicitly creates a scoped invitation; the invited trainer explicitly accepts; either participant can revoke. C1 exposes relationship state only and does not expose private fitness reads or direct fitness mutation.',
+};
+
 export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [
   ...BASE_BACKEND_DATA_INVENTORY,
   ADMIN_CONTROL_PLANE_DATA_INVENTORY,
   KNOWLEDGE_CANONICAL_DATA_INVENTORY,
   KNOWLEDGE_LEARNING_STATE_DATA_INVENTORY,
+  TRAINER_COLLABORATION_DATA_INVENTORY,
 ];
