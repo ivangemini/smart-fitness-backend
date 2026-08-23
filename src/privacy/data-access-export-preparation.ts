@@ -297,10 +297,7 @@ export const DATA_ACCESS_EXPORT_TABLE_POLICIES: readonly DataAccessExportTablePo
       'authenticated_user',
       ['internal_revision_metadata', 'account_ownership_id'],
     ),
-    ...[
-      'trainer_relationships',
-      'trainer_relationship_events',
-    ].map((table) =>
+    ...['trainer_relationships', 'trainer_relationship_events'].map((table) =>
       tablePolicy(
         table,
         'trainer_collaboration_authority',
