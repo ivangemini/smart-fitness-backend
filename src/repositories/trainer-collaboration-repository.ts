@@ -49,7 +49,8 @@ export class TrainerCollaborationRepository extends BaseRepository {
               scopes: input.scopes,
             })
             .returning();
-          if (!row) throw new Error('Trainer invitation insert returned no row');
+          if (!row)
+            throw new Error('Trainer invitation insert returned no row');
           await transaction.insert(trainerRelationshipEvents).values({
             relationshipId: row.id,
             actorUserId: input.clientUserId,
@@ -209,7 +210,9 @@ export class TrainerCollaborationRepository extends BaseRepository {
         this.db
           .select()
           .from(trainerRelationshipEvents)
-          .where(inArray(trainerRelationshipEvents.relationshipId, relationshipIds))
+          .where(
+            inArray(trainerRelationshipEvents.relationshipId, relationshipIds),
+          )
           .orderBy(
             trainerRelationshipEvents.createdAt,
             trainerRelationshipEvents.id,

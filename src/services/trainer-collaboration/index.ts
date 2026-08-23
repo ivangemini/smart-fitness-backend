@@ -68,8 +68,9 @@ export const normalizeTrainerReadScopes = (
   return TRAINER_READ_SCOPES.filter((scope) => unique.has(scope));
 };
 
-const relationshipStatus = (row: TrainerRelationshipRow): TrainerRelationshipStatus =>
-  row.status as TrainerRelationshipStatus;
+const relationshipStatus = (
+  row: TrainerRelationshipRow,
+): TrainerRelationshipStatus => row.status as TrainerRelationshipStatus;
 
 export const createTrainerCollaborationService = (
   db: Database,

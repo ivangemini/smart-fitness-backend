@@ -26,7 +26,10 @@ const requireUserId = (request: FastifyRequest): string => {
 const invitationBodySchema = z
   .object({
     trainerUserId: z.string().uuid(),
-    scopes: z.array(z.enum(TRAINER_READ_SCOPES)).min(1).max(TRAINER_READ_SCOPES.length),
+    scopes: z
+      .array(z.enum(TRAINER_READ_SCOPES))
+      .min(1)
+      .max(TRAINER_READ_SCOPES.length),
   })
   .strict();
 
