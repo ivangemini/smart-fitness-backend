@@ -85,6 +85,8 @@ describe('database schema foundation', () => {
       'socialWorkoutReactions',
       'socialWriteRateLimits',
       'syncOperations',
+      'trainerRelationshipEvents',
+      'trainerRelationships',
       'trainingPrograms',
       'userLimitations',
       'users',
