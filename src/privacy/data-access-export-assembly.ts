@@ -40,6 +40,11 @@ import {
   type DataAccessExportSocialCompleteProjection as SocialProjection,
 } from './data-access-export-social-complete-projection.js';
 import {
+  DATA_ACCESS_EXPORT_TRAINER_COLLABORATION_PROJECTION_SCHEMA_VERSION as TRAINER_COLLABORATION_VERSION,
+  DATA_ACCESS_EXPORT_TRAINER_COLLABORATION_SURFACE_ID as TRAINER_COLLABORATION_SURFACE,
+  type DataAccessExportTrainerCollaborationProjection as TrainerCollaborationProjection,
+} from './data-access-export-trainer-collaboration-projection.js';
+import {
   DATA_ACCESS_EXPORT_WORKOUTS_PROJECTION_SCHEMA_VERSION as WORKOUTS_VERSION,
   DATA_ACCESS_EXPORT_WORKOUTS_SURFACE_ID as WORKOUTS_SURFACE,
   type DataAccessExportWorkoutsProjection as WorkoutsProjection,
@@ -57,6 +62,7 @@ export const DATA_ACCESS_EXPORT_CANDIDATE_SURFACE_IDS = [
   COACH_SURFACE,
   KNOWLEDGE_LEARNING_SURFACE,
   SOCIAL_SURFACE,
+  TRAINER_COLLABORATION_SURFACE,
 ] as const satisfies readonly DataAccessExportSurfaceId[];
 
 export type DataAccessExportCandidateSurfaceId =
@@ -72,6 +78,7 @@ type ProjectionBySurfaceId = {
   coach_reviews_proposals_and_run_history: CoachProjection;
   knowledge_learning_state_and_completion_evidence: KnowledgeLearningProjection;
   social_relationships_and_account_activity: SocialProjection;
+  trainer_collaboration_relationships_and_scope_history: TrainerCollaborationProjection;
 };
 
 export type DataAccessExportCandidateProjection =
@@ -122,6 +129,8 @@ const EXPECTED_SCHEMA_VERSION_BY_SURFACE_ID: Readonly<
   coach_reviews_proposals_and_run_history: COACH_VERSION,
   knowledge_learning_state_and_completion_evidence: KNOWLEDGE_LEARNING_VERSION,
   social_relationships_and_account_activity: SOCIAL_VERSION,
+  trainer_collaboration_relationships_and_scope_history:
+    TRAINER_COLLABORATION_VERSION,
 };
 
 const candidateSurfaceIdSet = new Set<DataAccessExportSurfaceId>(

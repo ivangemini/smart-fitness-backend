@@ -32,6 +32,7 @@ export * from './social-media-assets.js';
 export * from './social-media-cleanup-operations.js';
 export * from './social-media-review-actions.js';
 export * from './social-media-review-evidence-exports.js';
+export * from './trainer-collaboration.js';
 export * from './fitness/index.js';
 export * from './catalog/index.js';
 export * from './sync/index.js';
@@ -136,6 +137,10 @@ import { socialWorkoutReactions } from './social-workout-reactions.js';
 import { socialWriteRateLimits } from './social-write-rate-limits.js';
 import { conflicts } from './sync/conflicts.js';
 import { syncOperations } from './sync/sync-operations.js';
+import {
+  trainerRelationshipEvents,
+  trainerRelationships,
+} from './trainer-collaboration.js';
 import { users } from './users.js';
 import { weightHistory } from './fitness/weight-history.js';
 import { coachRuns } from './coach/coach-runs.js';
@@ -193,6 +198,8 @@ export const schema = {
   socialMediaLegalHolds,
   socialMediaReviewActions,
   socialMediaReviewEvidenceExports,
+  trainerRelationships,
+  trainerRelationshipEvents,
   workoutTemplates,
   workoutSessions,
   workoutSessionExercises,

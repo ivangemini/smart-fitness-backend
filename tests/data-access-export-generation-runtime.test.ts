@@ -122,6 +122,9 @@ const createProjectionSources = (): DataAccessExportProjectionSources => ({
       authoredComments: [],
     })),
   },
+  trainerCollaboration: {
+    loadForUser: vi.fn(async () => ({ relationships: [], events: [] })),
+  },
 });
 
 const createStorage = (): PrivateObjectStorageProvider => ({

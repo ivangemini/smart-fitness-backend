@@ -1,6 +1,6 @@
 # Backend Data Model Reference
 
-Updated: 2026-08-22
+Updated: 2026-08-23
 
 This reference maps the current exported Drizzle schema surface and its ownership domains. Exact columns, types, constraints, indexes, foreign keys and migration history remain authoritative in `src/schema/**/*.ts` and `src/db/migrations/`.
 
@@ -9,6 +9,7 @@ This reference maps the current exported Drizzle schema surface and its ownershi
 ## Ownership model
 
 - account/auth/push, Labs, Social, Coach and Knowledge learning state are backend-owned;
+- human-trainer collaboration is a separate cross-account authorization domain whose relationship rows require explicit invitation/acceptance and remain distinct from Social follows and AI Coach authority;
 - private fitness entities use the revisioned synchronization contracts where applicable;
 - Social/Stories, Labs and Knowledge learning state are server-authoritative domains outside private mobile `AppState` synchronization;
 - Knowledge canonical articles and curriculum paths are service-shared backend authority, while `knowledgeLearningStates` is private account-owned exact-version learning evidence;
@@ -52,6 +53,11 @@ This reference maps the current exported Drizzle schema surface and its ownershi
 - `labResults`
 - `labProcessingJobs`
 - `labInterpretationRuns`
+
+### Human trainer collaboration
+
+- `trainerRelationships`
+- `trainerRelationshipEvents`
 
 ### Social and Stories
 
@@ -155,6 +161,10 @@ This reference maps the current exported Drizzle schema surface and its ownershi
 ### Labs
 
 `labDocuments` and `labResultDrafts` represent the reviewable ingestion lifecycle. `labResults` is confirmed structured data. `labProcessingJobs` and `labInterpretationRuns` are operational/audit state and remain provider-gated.
+
+### Human trainer collaboration
+
+`trainerRelationships` stores the explicit client/trainer relationship, allowlisted read scopes and invited/active/revoked lifecycle timestamps. `trainerRelationshipEvents` stores bounded invitation-created, invitation-accepted and relationship-revoked history for that relationship. Neither table makes Social relationships or AI Coach state authoritative, and C1 stores no private fitness payload or direct workout/program mutation authority. Both participant foreign keys cascade on account deletion so deleting either account removes the relationship and its lifecycle events; revocation removes authorization immediately while the bounded relationship history may remain until participant deletion.
 
 ### Social / Stories
 
