@@ -7,6 +7,10 @@ import { repositoryErrorToAppError } from '../lib/repository-errors.js';
 import { requireAuth } from '../plugins/auth.js';
 import { createTrainerCollaborationC3Service } from '../services/trainer-collaboration/c3.js';
 import {
+  createTrainerCollaborationC4Service,
+  TRAINER_PROPOSAL_TYPE,
+} from '../services/trainer-collaboration/c4.js';
+import {
   createTrainerCollaborationService,
   TRAINER_READ_SCOPES,
   TrainerCollaborationServiceError,
@@ -45,6 +49,13 @@ const evidenceParamsSchema = z
   })
   .strict();
 
+const proposalParamsSchema = z
+  .object({
+    relationshipId: z.string().uuid(),
+    proposalId: z.string().uuid(),
+  })
+  .strict();
+
 const commentBodySchema = z
   .object({
     body: z.string().trim().min(1).max(2000),
@@ -52,16 +63,48 @@ const commentBodySchema = z
   })
   .strict();
 
+const workoutTemplateMetadataPatchSchema = z
+  .object({
+    name: z.string().trim().min(1).max(160).optional(),
+    goal: z.string().trim().min(1).max(160).optional(),
+    difficulty: z.string().trim().min(1).max(32).optional(),
+    durationWeeks: z.number().int().min(1).max(104).optional(),
+    cadencePerWeek: z.number().int().min(1).max(14).optional(),
+  })
+  .strict()
+  .refine((patch) => Object.keys(patch).length > 0, {
+    message: 'At least one proposal field is required',
+  });
+
+const proposalBodySchema = z
+  .object({
+    proposalType: z.literal(TRAINER_PROPOSAL_TYPE),
+    targetId: z.string().uuid(),
+    patch: workoutTemplateMetadataPatchSchema,
+    message: z.string().trim().min(1).max(2000).nullable().optional(),
+    idempotencyKey: z.string().trim().min(1).max(128),
+  })
+  .strict();
+
 const mapTrainerError = (error: unknown): AppError | null => {
   if (!(error instanceof TrainerCollaborationServiceError)) return null;
-  if (error.code === 'TRAINER_INVITATION_INVALID') {
-    return new AppError(400, error.code, 'Invalid trainer invitation');
+  if (
+    error.code === 'TRAINER_INVITATION_INVALID' ||
+    error.code === 'TRAINER_PROPOSAL_INVALID'
+  ) {
+    return new AppError(400, error.code, 'Invalid trainer collaboration request');
   }
   if (error.code === 'TRAINER_INVITATION_ALREADY_OPEN') {
     return new AppError(409, error.code, 'Trainer relationship already exists');
   }
   if (error.code === 'TRAINER_SCOPE_NOT_AUTHORIZED') {
     return new AppError(403, error.code, 'Trainer scope is not authorized');
+  }
+  if (
+    error.code === 'TRAINER_PROPOSAL_NOT_FOUND' ||
+    error.code === 'TRAINER_PROPOSAL_TARGET_NOT_FOUND'
+  ) {
+    return new AppError(404, error.code, 'Trainer proposal was not found');
   }
   return new AppError(404, error.code, 'Trainer relationship was not found');
 };
@@ -89,6 +132,9 @@ export const registerTrainerCollaborationRoutes = (
           readScopes: TRAINER_READ_SCOPES,
           privateFitnessReadsEnabled: true,
           humanCommentsEnabled: true,
+          proposalsEnabled: true,
+          proposalTypes: [TRAINER_PROPOSAL_TYPE] as const,
+          proposalApplyEnabled: false,
           directFitnessMutationEnabled: false,
         },
       };
@@ -232,6 +278,72 @@ export const registerTrainerCollaborationRoutes = (
             trainerUserId,
             body: body.body,
             idempotencyKey: body.idempotencyKey,
+          }),
+        };
+      } catch (error) {
+        return rethrowTrainerError(error);
+      }
+    },
+  );
+
+  app.get(
+    '/v1/trainer/relationships/:relationshipId/proposals',
+    { preHandler: requireAuth },
+    async (request) => {
+      const actorUserId = requireUserId(request);
+      const params = relationshipParamsSchema.parse(request.params);
+      try {
+        return {
+          proposals: await createTrainerCollaborationC4Service(
+            getDb(request.server),
+          ).listProposals({ relationshipId: params.relationshipId, actorUserId }),
+        };
+      } catch (error) {
+        return rethrowTrainerError(error);
+      }
+    },
+  );
+
+  app.post(
+    '/v1/trainer/relationships/:relationshipId/proposals',
+    { preHandler: requireAuth },
+    async (request) => {
+      const trainerUserId = requireUserId(request);
+      const params = relationshipParamsSchema.parse(request.params);
+      const body = proposalBodySchema.parse(request.body);
+      try {
+        return {
+          proposal: await createTrainerCollaborationC4Service(
+            getDb(request.server),
+          ).createProposal({
+            relationshipId: params.relationshipId,
+            trainerUserId,
+            targetId: body.targetId,
+            patch: body.patch,
+            message: body.message,
+            idempotencyKey: body.idempotencyKey,
+          }),
+        };
+      } catch (error) {
+        return rethrowTrainerError(error);
+      }
+    },
+  );
+
+  app.post(
+    '/v1/trainer/relationships/:relationshipId/proposals/:proposalId/withdraw',
+    { preHandler: requireAuth },
+    async (request) => {
+      const trainerUserId = requireUserId(request);
+      const params = proposalParamsSchema.parse(request.params);
+      try {
+        return {
+          proposal: await createTrainerCollaborationC4Service(
+            getDb(request.server),
+          ).withdrawProposal({
+            relationshipId: params.relationshipId,
+            proposalId: params.proposalId,
+            trainerUserId,
           }),
         };
       } catch (error) {
