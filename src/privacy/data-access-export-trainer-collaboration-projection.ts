@@ -2,7 +2,7 @@ import type { DataAccessExportTrainerCollaborationRecords } from '../repositorie
 import { TRAINER_READ_SCOPES } from '../services/trainer-collaboration/index.js';
 
 export const DATA_ACCESS_EXPORT_TRAINER_COLLABORATION_PROJECTION_SCHEMA_VERSION =
-  1 as const;
+  2 as const;
 export const DATA_ACCESS_EXPORT_TRAINER_COLLABORATION_SURFACE_ID =
   'trainer_collaboration_relationships_and_scope_history' as const;
 
@@ -16,6 +16,12 @@ const EVENT_TYPES = [
 type RelationshipStatus = (typeof RELATIONSHIP_STATUSES)[number];
 type EventType = (typeof EVENT_TYPES)[number];
 type TrainerReadScope = (typeof TRAINER_READ_SCOPES)[number];
+
+type ExportComment = {
+  authorRole: 'trainer';
+  body: string;
+  createdAt: string;
+};
 
 export type DataAccessExportTrainerCollaborationProjection = {
   schemaVersion: typeof DATA_ACCESS_EXPORT_TRAINER_COLLABORATION_PROJECTION_SCHEMA_VERSION;
@@ -32,6 +38,7 @@ export type DataAccessExportTrainerCollaborationProjection = {
       eventType: EventType;
       createdAt: string;
     }[];
+    comments: readonly ExportComment[];
   }[];
 };
 
@@ -76,11 +83,11 @@ export const projectDataAccessExportTrainerCollaboration = (
     throw new Error('Missing trainer collaboration export subject');
   }
 
+  const relationshipIds = new Set(records.relationships.map((row) => row.id));
   const eventsByRelationship = new Map<
     string,
     { eventType: EventType; createdAt: string }[]
   >();
-  const relationshipIds = new Set(records.relationships.map((row) => row.id));
   for (const event of records.events) {
     if (!relationshipIds.has(event.relationshipId)) {
       throw new Error('Trainer export event is outside subject relationships');
@@ -91,6 +98,26 @@ export const projectDataAccessExportTrainerCollaboration = (
       createdAt: event.createdAt.toISOString(),
     });
     eventsByRelationship.set(event.relationshipId, events);
+  }
+
+  const commentsByRelationship = new Map<string, ExportComment[]>();
+  for (const comment of records.comments) {
+    if (!relationshipIds.has(comment.relationshipId)) {
+      throw new Error('Trainer export comment is outside subject relationships');
+    }
+    const relationship = records.relationships.find(
+      (row) => row.id === comment.relationshipId,
+    );
+    if (!relationship || relationship.trainerUserId !== comment.trainerUserId) {
+      throw new Error('Trainer export comment has invalid author provenance');
+    }
+    const comments = commentsByRelationship.get(comment.relationshipId) ?? [];
+    comments.push({
+      authorRole: 'trainer',
+      body: comment.body,
+      createdAt: comment.createdAt.toISOString(),
+    });
+    commentsByRelationship.set(comment.relationshipId, comments);
   }
 
   return {
@@ -116,6 +143,7 @@ export const projectDataAccessExportTrainerCollaboration = (
         acceptedAt: row.acceptedAt?.toISOString() ?? null,
         revokedAt: row.revokedAt?.toISOString() ?? null,
         lifecycle: eventsByRelationship.get(row.id) ?? [],
+        comments: commentsByRelationship.get(row.id) ?? [],
       };
     }),
   };
