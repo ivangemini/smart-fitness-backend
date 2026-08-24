@@ -1,6 +1,6 @@
 # Backend API Reference
 
-Updated: 2026-08-23
+Updated: 2026-08-24
 
 This is the current source-checked Fastify route inventory. Exact request/response shapes, authentication guards, validation and error codes remain defined in `src/routes/**/*.ts`, route schemas and services.
 
@@ -12,7 +12,7 @@ Important current exceptions/boundaries:
 - most account-owned `/v1/*` routes require authenticated ownership; inspect the handler for the exact guard;
 - `/v1/admin/*` routes require normal authentication plus `ADMIN_CONSOLE_ENABLED=true` and either bootstrap owner authority from the server-only `ADMIN_USER_EMAILS` allowlist or an active persisted admin role. Read-only operational surfaces remain bounded; mutations exist only on explicit permission-gated Administration routes and write durable audit events where implemented;
 - Knowledge article/path reader routes require normal authentication and read only service-shared publication-eligible canonical content. P18-E learning-state routes are separately authenticated/account-scoped by the current session and operate only on exact article-version identities; shared reader projections never expose private learning state, and learning-state/quiz projections never expose hidden answer keys or editorial internals;
-- human-trainer collaboration is separate from Social follows and AI Coach. C1 exposes explicit invitation/acceptance/revocation relationship state and allowlisted scopes only; it does not expose private fitness reads or direct workout/program mutation endpoints;
+- human-trainer collaboration is separate from Social follows and AI Coach. C3 exposes explicit invitation/acceptance/revocation relationship state, exact allowlisted read scopes, bounded purpose-specific client evidence and human trainer comments. It still exposes no direct workout/program mutation endpoint;
 - data-access export preparation routes are only registered when an explicit runtime option is supplied; delivery routes are additionally gated by `DATA_ACCESS_EXPORT_DELIVERY_ENABLED` and a runtime implementation;
 - Labs/provider-backed and managed-media capabilities may be registered but fail closed when their provider/runtime dependency is unavailable;
 - Coach question answering is authenticated, read-only, provider-backed, and fail-closed when the structured model client is unavailable;
@@ -143,11 +143,14 @@ The P18-E learning routes are account-scoped from the authenticated session rath
 
 - `GET /v1/trainer/capabilities`
 - `GET /v1/trainer/relationships`
+- `GET /v1/trainer/relationships/:relationshipId/evidence/:scope`
+- `GET /v1/trainer/relationships/:relationshipId/comments`
 - `POST /v1/trainer/invitations`
 - `POST /v1/trainer/invitations/:relationshipId/accept`
+- `POST /v1/trainer/relationships/:relationshipId/comments`
 - `POST /v1/trainer/relationships/:relationshipId/revoke`
 
-C1 relationship authority is explicit and revocable. A client creates an invitation with an exact allowlisted scope set, only the invited trainer may accept it, and either participant may revoke the active relationship. Missing or unknown scope authority fails closed. These routes expose relationship lifecycle/capabilities only: no private fitness read route and no direct workout/program mutation route is enabled by C1.
+Relationship authority is explicit and revocable. A client creates an invitation with an exact allowlisted scope set, only the invited trainer may accept it, and either participant may revoke the relationship. C3 evidence reads require the authenticated trainer, an active relationship and the exact granted scope on every request. Returned fitness data is purpose-specific and excludes notes, raw JSON/session data and sync/device internals. Human comments are relationship-scoped server-authoritative content: only the active trainer authors them, both active participants may read them, and retries are idempotent. Revocation immediately blocks protected evidence reads and new comments. No trainer endpoint directly mutates workout, program, progress or recovery state.
 
 ### Labs / Analyses
 
