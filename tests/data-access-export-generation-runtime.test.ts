@@ -127,6 +127,7 @@ const createProjectionSources = (): DataAccessExportProjectionSources => ({
       relationships: [],
       events: [],
       comments: [],
+      proposals: [],
     })),
   },
 });
