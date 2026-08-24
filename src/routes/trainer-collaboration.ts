@@ -326,7 +326,23 @@ export const registerTrainerCollaborationRoutes = (
             relationshipId: params.relationshipId,
             trainerUserId,
             targetId: body.targetId,
-            patch: body.patch,
+            patch: {
+              ...(body.patch.name === undefined
+                ? {}
+                : { name: body.patch.name }),
+              ...(body.patch.goal === undefined
+                ? {}
+                : { goal: body.patch.goal }),
+              ...(body.patch.difficulty === undefined
+                ? {}
+                : { difficulty: body.patch.difficulty }),
+              ...(body.patch.durationWeeks === undefined
+                ? {}
+                : { durationWeeks: body.patch.durationWeeks }),
+              ...(body.patch.cadencePerWeek === undefined
+                ? {}
+                : { cadencePerWeek: body.patch.cadencePerWeek }),
+            },
             message: body.message,
             idempotencyKey: body.idempotencyKey,
           }),
