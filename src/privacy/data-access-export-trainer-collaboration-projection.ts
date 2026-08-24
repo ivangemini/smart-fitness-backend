@@ -171,7 +171,8 @@ export const projectDataAccessExportTrainerCollaboration = (
     ) {
       throw new Error('Trainer export proposal has invalid provenance');
     }
-    const proposals = proposalsByRelationship.get(proposal.relationshipId) ?? [];
+    const proposals =
+      proposalsByRelationship.get(proposal.relationshipId) ?? [];
     proposals.push({
       proposalReference: `proposal-${proposals.length + 1}`,
       authorRole: 'trainer',
