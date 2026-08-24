@@ -61,7 +61,11 @@ type Proposal = {
     cadencePerWeek: number;
   };
   patch: Record<string, string | number>;
-  changes: Array<{ field: string; before: string | number; after: string | number }>;
+  changes: Array<{
+    field: string;
+    before: string | number;
+    after: string | number;
+  }>;
   message: string | null;
   withdrawnAt: string | null;
 };
@@ -172,7 +176,7 @@ runTests('human trainer collaboration C4 against PostgreSQL', () => {
       payload: {
         proposalType: 'workout_template_metadata_patch',
         targetId,
-        patch: { goal: 'hypertrophy', cadencePerWeek: 4 },
+        patch: { cadencePerWeek: 4, goal: 'hypertrophy' },
         message: 'Shift the next block toward hypertrophy.',
         idempotencyKey,
       },
@@ -192,7 +196,8 @@ runTests('human trainer collaboration C4 against PostgreSQL', () => {
       (await createProposal(client, relationship.id, templateId)).statusCode,
     ).toBe(403);
     expect(
-      (await createProposal(trainer, relationship.id, foreignTemplateId)).statusCode,
+      (await createProposal(trainer, relationship.id, foreignTemplateId))
+        .statusCode,
     ).toBe(404);
 
     const idempotencyKey = randomUUID();
@@ -218,7 +223,7 @@ runTests('human trainer collaboration C4 against PostgreSQL', () => {
       durationWeeks: 8,
       cadencePerWeek: 3,
     });
-    expect(proposal.patch).toEqual({ goal: 'hypertrophy', cadencePerWeek: 4 });
+    expect(proposal.patch).toEqual({ cadencePerWeek: 4, goal: 'hypertrophy' });
     expect(proposal.changes).toEqual([
       { field: 'goal', before: 'strength', after: 'hypertrophy' },
       { field: 'cadencePerWeek', before: 3, after: 4 },
@@ -240,7 +245,10 @@ runTests('human trainer collaboration C4 against PostgreSQL', () => {
       'select goal, cadence_per_week from workout_templates where id = $1;',
       [templateId],
     );
-    expect(unchanged.rows[0]).toMatchObject({ goal: 'strength', cadence_per_week: 3 });
+    expect(unchanged.rows[0]).toMatchObject({
+      goal: 'strength',
+      cadence_per_week: 3,
+    });
 
     const clientList = await app.inject({
       method: 'GET',
@@ -282,7 +290,9 @@ runTests('human trainer collaboration C4 against PostgreSQL', () => {
       url: `/v1/trainer/relationships/${relationship.id}/proposals`,
       headers: bearer(client),
     });
-    expect((staleList.json() as ProposalListEnvelope).proposals[0]?.target).toMatchObject({
+    expect(
+      (staleList.json() as ProposalListEnvelope).proposals[0]?.target,
+    ).toMatchObject({
       expectedRevision: '1',
       currentRevision: '2',
       state: 'stale',
@@ -302,8 +312,12 @@ runTests('human trainer collaboration C4 against PostgreSQL', () => {
       url: `/v1/trainer/relationships/${relationship.id}/proposals/${proposal.id}/withdraw`,
       headers: bearer(trainer),
     });
-    expect((withdrawn.json() as ProposalEnvelope).proposal.status).toBe('withdrawn');
-    expect((withdrawn.json() as ProposalEnvelope).proposal.withdrawnAt).toBeTruthy();
+    expect((withdrawn.json() as ProposalEnvelope).proposal.status).toBe(
+      'withdrawn',
+    );
+    expect(
+      (withdrawn.json() as ProposalEnvelope).proposal.withdrawnAt,
+    ).toBeTruthy();
   });
 
   it('requires an active workout-template scope and fails closed after revoke', async () => {
