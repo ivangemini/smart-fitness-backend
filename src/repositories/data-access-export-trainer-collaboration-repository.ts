@@ -92,7 +92,9 @@ export class DataAccessExportTrainerCollaborationRepository extends DataAccessEx
           ) {
             throw new ValidationRepositoryError(
               'Data export trainer relationship limit exceeded',
-              { maxRelationships: DATA_ACCESS_EXPORT_MAX_TRAINER_RELATIONSHIPS },
+              {
+                maxRelationships: DATA_ACCESS_EXPORT_MAX_TRAINER_RELATIONSHIPS,
+              },
             );
           }
 
@@ -142,7 +144,9 @@ export class DataAccessExportTrainerCollaborationRepository extends DataAccessEx
                     createdAt: trainerComments.createdAt,
                   })
                   .from(trainerComments)
-                  .where(inArray(trainerComments.relationshipId, relationshipIds))
+                  .where(
+                    inArray(trainerComments.relationshipId, relationshipIds),
+                  )
                   .orderBy(
                     asc(trainerComments.createdAt),
                     asc(trainerComments.id),
