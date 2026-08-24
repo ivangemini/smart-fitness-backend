@@ -24,10 +24,7 @@ const throwUnauthorized = (message: string): never => {
 };
 
 const throwStale = (message: string): never => {
-  throw new TrainerCollaborationServiceError(
-    'TRAINER_PROPOSAL_STALE',
-    message,
-  );
+  throw new TrainerCollaborationServiceError('TRAINER_PROPOSAL_STALE', message);
 };
 
 const throwTerminal = (): never => {
@@ -175,7 +172,8 @@ export const createTrainerCollaborationC5Service = (
         const currentServerRevision = Number(
           await tx.sync.getServerRevision(input.clientUserId),
         );
-        const revision = Math.max(currentServerRevision, Number(target.revision)) + 1;
+        const revision =
+          Math.max(currentServerRevision, Number(target.revision)) + 1;
         const patch = proposal.patch;
         const title = patch.name ?? target.name;
         const goal = patch.goal ?? target.goal;
