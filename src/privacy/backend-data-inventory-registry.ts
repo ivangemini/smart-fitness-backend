@@ -83,20 +83,21 @@ export const TRAINER_COLLABORATION_DATA_INVENTORY: BackendDataInventoryGroup = {
     'trainer_relationships',
     'trainer_relationship_events',
     'trainer_comments',
+    'trainer_proposals',
   ],
   category: 'private_cross_account_authorization',
   contains:
-    'Explicit client/trainer relationship state, allowlisted read scopes, bounded invitation/acceptance/revocation lifecycle events and bounded trainer-authored collaboration comments with human provenance. Social follows, AI Coach authority, raw private fitness rows, fitness notes, sync revisions, account emails and credentials are excluded.',
+    'Explicit client/trainer relationship state, allowlisted read scopes, bounded invitation/acceptance/revocation lifecycle events, bounded trainer-authored collaboration comments and C4 workout-template metadata proposals with exact target identity/revision and human provenance. Social follows, AI Coach authority, raw private fitness rows, fitness notes, sync internals, account emails and credentials are excluded.',
   purpose:
-    'Persist explicit revocable human-trainer delegation and human comments while authorizing only purpose-specific minimized fitness projections for exact granted scopes.',
+    'Persist explicit revocable human-trainer delegation, comments and deterministic client-review proposals while authorizing only purpose-specific minimized fitness projections for exact granted scopes. C4 proposal rows do not grant direct fitness mutation authority.',
   ownership: 'mixed_policy_controlled',
   retention:
-    'Relationship, lifecycle-event and trainer-comment rows exist only while both participant accounts exist. Revoked relationship history remains bounded until either participant account is deleted.',
+    'Relationship, lifecycle-event, trainer-comment and trainer-proposal rows exist only while both participant accounts exist. Revoked relationship history remains bounded until either participant account is deleted. Final proposal export/audit outcome hardening belongs to the reviewed C5 package before production activation.',
   deletion:
-    'Both client and trainer foreign keys cascade on account deletion, immediately removing the relationship, lifecycle events and trainer comments so no authorization-capable orphan survives either participant.',
+    'Both client and trainer foreign keys cascade on account deletion, immediately removing the relationship, lifecycle events, trainer comments and trainer proposals so no authorization-capable orphan survives either participant.',
   transmission: ['authenticated_api', 'internal_only'],
   userControls:
-    'An authenticated client creates a scoped invitation; the invited trainer accepts; either participant can revoke. C3 permits only exact-scope minimized read projections and trainer-authored comments. Direct mutation of workouts, programs, progress or recovery remains disabled.',
+    'An authenticated client creates a scoped invitation; the invited trainer accepts; either participant can revoke. C3 permits exact-scope minimized reads and trainer-authored comments. C4 permits trainer-authored, client-visible workout-template metadata proposals and trainer withdrawal only; Apply remains disabled until C5 explicit client authority is implemented and revalidated.',
 };
 
 export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [

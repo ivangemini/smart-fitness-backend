@@ -414,6 +414,13 @@
       "when": 1787558400000,
       "tag": "0058_trainer_collaboration_c3_comments",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1787563500000,
+      "tag": "0059_trainer_collaboration_c4_proposals",
+      "breakpoints": true
     }
   ]
 }

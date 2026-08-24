@@ -59,6 +59,7 @@ This reference maps the current exported Drizzle schema surface and its ownershi
 - `trainerRelationships`
 - `trainerRelationshipEvents`
 - `trainerComments`
+- `trainerProposals`
 
 ### Social and Stories
 
@@ -165,7 +166,11 @@ This reference maps the current exported Drizzle schema surface and its ownershi
 
 ### Human trainer collaboration
 
-`trainerRelationships` stores the explicit client/trainer relationship, allowlisted read scopes and invited/active/revoked lifecycle timestamps. `trainerRelationshipEvents` stores bounded invitation-created, invitation-accepted and relationship-revoked history for that relationship. `trainerComments` stores bounded trainer-authored free-form collaboration comments with immutable trainer/client/relationship provenance, schema version, creation time and relationship-scoped idempotency; it is separate from Social comments and carries no direct mutation authority. C3 read endpoints project only purpose-specific granted fitness evidence and exclude user notes, raw JSON/session data and sync/device internals. Participant/relationship foreign keys cascade so deletion cannot leave authorization-capable or comment orphans, and revocation immediately blocks new protected reads and comments.
+`trainerRelationships` stores the explicit client/trainer relationship, allowlisted read scopes and invited/active/revoked lifecycle timestamps. `trainerRelationshipEvents` stores bounded invitation-created, invitation-accepted and relationship-revoked history for that relationship. `trainerComments` stores bounded trainer-authored free-form collaboration comments with immutable trainer/client/relationship provenance, schema version, creation time and relationship-scoped idempotency; it is separate from Social comments and carries no direct mutation authority. C3 read endpoints project only purpose-specific granted fitness evidence and exclude user notes, raw JSON/session data and sync/device internals.
+
+C4 adds `trainerProposals` for the reviewed `workout_template_metadata_patch` proposal type only. Each row stores exact relationship/trainer/client identities, exact workout-template UUID and captured target revision, a server-generated bounded metadata before-snapshot, an allowlisted metadata patch, optional bounded human message, relationship-scoped idempotency, and `pending|withdrawn` lifecycle timestamps. The table does not store arbitrary private template JSON or completed workout history. Reads revalidate the current client-owned target and expose `current`, `stale` or `unavailable` preview state. C4 has no Apply persistence path; target-domain mutation remains reserved for C5 explicit client confirmation and stale/revocation revalidation.
+
+Participant/relationship foreign keys cascade so deletion cannot leave authorization-capable comment/proposal orphans. Revocation immediately blocks new protected reads, comments and proposal operations. Final proposal Apply/reject audit and subject-export hardening remain C5 work before production activation.
 
 ### Social / Stories
 

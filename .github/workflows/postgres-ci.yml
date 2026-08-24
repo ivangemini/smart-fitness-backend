@@ -129,6 +129,7 @@ jobs:
           npx vitest run
           tests/trainer-collaboration-postgres.test.ts
           tests/trainer-collaboration-c3-postgres.test.ts
+          tests/trainer-collaboration-c4-postgres.test.ts
           --maxWorkers=1 --no-file-parallelism
 
       - name: Validate push logout lifecycle against PostgreSQL
