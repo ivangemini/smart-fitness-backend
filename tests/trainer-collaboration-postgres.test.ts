@@ -323,7 +323,7 @@ runTests('human trainer collaboration foundation against PostgreSQL', () => {
       client.user.id,
     );
     expect(projection).toMatchObject({
-      schemaVersion: 2,
+      schemaVersion: 3,
       surfaceId: 'trainer_collaboration_relationships_and_scope_history',
       relationships: [
         {
@@ -336,6 +336,7 @@ runTests('human trainer collaboration foundation against PostgreSQL', () => {
             { eventType: 'invitation_accepted' },
           ],
           comments: [],
+          proposals: [],
         },
       ],
     });
