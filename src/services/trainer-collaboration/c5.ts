@@ -9,28 +9,10 @@ import { TrainerCollaborationServiceError } from './index.js';
 
 const APPLY_IDEMPOTENCY_PREFIX = 'trainer-proposal-apply:';
 
-const throwNotFound = (): never => {
-  throw new TrainerCollaborationServiceError(
-    'TRAINER_PROPOSAL_NOT_FOUND',
-    'Trainer proposal was not found',
-  );
-};
-
 const throwUnauthorized = (message: string): never => {
   throw new TrainerCollaborationServiceError(
     'TRAINER_SCOPE_NOT_AUTHORIZED',
     message,
-  );
-};
-
-const throwStale = (message: string): never => {
-  throw new TrainerCollaborationServiceError('TRAINER_PROPOSAL_STALE', message);
-};
-
-const throwTerminal = (): never => {
-  throw new TrainerCollaborationServiceError(
-    'TRAINER_PROPOSAL_TERMINAL',
-    'Trainer proposal already has a terminal outcome',
   );
 };
 
@@ -87,7 +69,12 @@ const loadLockedProposal = async (input: {
   clientUserId: string;
 }): Promise<TrainerProposalRow> => {
   const proposal = await input.proposals.getForClientForUpdate(input);
-  if (!proposal) throwNotFound();
+  if (!proposal) {
+    throw new TrainerCollaborationServiceError(
+      'TRAINER_PROPOSAL_NOT_FOUND',
+      'Trainer proposal was not found',
+    );
+  }
   return proposal;
 };
 
@@ -119,14 +106,24 @@ export const createTrainerCollaborationC5Service = (
           clientUserId: input.clientUserId,
         });
         if (proposal.status === 'rejected') return proposal;
-        if (proposal.status !== 'pending') throwTerminal();
+        if (proposal.status !== 'pending') {
+          throw new TrainerCollaborationServiceError(
+            'TRAINER_PROPOSAL_TERMINAL',
+            'Trainer proposal already has a terminal outcome',
+          );
+        }
         const rejected = await proposals.markRejected({
           proposalId: proposal.id,
           relationshipId: proposal.relationshipId,
           clientUserId: proposal.clientUserId,
           resolvedAt: now(),
         });
-        if (!rejected) throwTerminal();
+        if (!rejected) {
+          throw new TrainerCollaborationServiceError(
+            'TRAINER_PROPOSAL_TERMINAL',
+            'Trainer proposal already has a terminal outcome',
+          );
+        }
         return rejected;
       });
       return presentTrainerProposal(db, row);
@@ -152,20 +149,37 @@ export const createTrainerCollaborationC5Service = (
           clientUserId: input.clientUserId,
         });
         if (proposal.status === 'applied') return proposal;
-        if (proposal.status !== 'pending') throwTerminal();
+        if (proposal.status !== 'pending') {
+          throw new TrainerCollaborationServiceError(
+            'TRAINER_PROPOSAL_TERMINAL',
+            'Trainer proposal already has a terminal outcome',
+          );
+        }
 
         await tx.sync.lockUserRevision(input.clientUserId);
         const target = await tx.workoutTemplates.getById(proposal.targetId);
+        if (!target) {
+          throw new TrainerCollaborationServiceError(
+            'TRAINER_PROPOSAL_STALE',
+            'Trainer proposal target changed before Apply',
+          );
+        }
         if (
-          !target ||
           target.userId !== input.clientUserId ||
           target.deletedAt ||
           target.revision !== proposal.targetRevision
         ) {
-          throwStale('Trainer proposal target changed before Apply');
+          throw new TrainerCollaborationServiceError(
+            'TRAINER_PROPOSAL_STALE',
+            'Trainer proposal target changed before Apply',
+          );
         }
-        if (!isWorkoutTemplateSnapshot(target.templateData)) {
-          throwStale('Trainer proposal target cannot be safely synchronized');
+        const templateSnapshot = target.templateData;
+        if (!isWorkoutTemplateSnapshot(templateSnapshot)) {
+          throw new TrainerCollaborationServiceError(
+            'TRAINER_PROPOSAL_STALE',
+            'Trainer proposal target cannot be safely synchronized',
+          );
         }
 
         const appliedAt = now();
@@ -181,7 +195,7 @@ export const createTrainerCollaborationC5Service = (
         const durationWeeks = patch.durationWeeks ?? target.durationWeeks;
         const cadencePerWeek = patch.cadencePerWeek ?? target.cadencePerWeek;
         const payload = {
-          ...target.templateData,
+          ...templateSnapshot,
           schemaVersion: 1 as const,
           id: target.id,
           title,
@@ -205,7 +219,7 @@ export const createTrainerCollaborationC5Service = (
           difficulty,
           durationWeeks,
           cadencePerWeek,
-          snapshot: target.templateData,
+          snapshot: templateSnapshot,
           deviceId: null,
           revision,
           createdAt: target.createdAt,
@@ -232,7 +246,12 @@ export const createTrainerCollaborationC5Service = (
           appliedRevision: revision,
           appliedSyncOperationId: operation.id,
         });
-        if (!applied) throwTerminal();
+        if (!applied) {
+          throw new TrainerCollaborationServiceError(
+            'TRAINER_PROPOSAL_TERMINAL',
+            'Trainer proposal already has a terminal outcome',
+          );
+        }
         return applied;
       });
       return presentTrainerProposal(db, row);
