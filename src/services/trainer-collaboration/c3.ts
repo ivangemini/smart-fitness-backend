@@ -117,10 +117,7 @@ export const createTrainerCollaborationC3Service = (db: Database) => {
       };
     },
 
-    async listComments(input: {
-      relationshipId: string;
-      actorUserId: string;
-    }) {
+    async listComments(input: { relationshipId: string; actorUserId: string }) {
       const relationship = await requireRelationship(
         relationships,
         input.relationshipId,
