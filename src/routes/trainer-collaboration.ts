@@ -5,6 +5,7 @@ import type { Database } from '../db/client.js';
 import { AppError } from '../lib/errors.js';
 import { repositoryErrorToAppError } from '../lib/repository-errors.js';
 import { requireAuth } from '../plugins/auth.js';
+import { createTrainerCollaborationC3Service } from '../services/trainer-collaboration/c3.js';
 import {
   createTrainerCollaborationService,
   TRAINER_READ_SCOPES,
@@ -35,6 +36,20 @@ const invitationBodySchema = z
 
 const relationshipParamsSchema = z
   .object({ relationshipId: z.string().uuid() })
+  .strict();
+
+const evidenceParamsSchema = z
+  .object({
+    relationshipId: z.string().uuid(),
+    scope: z.enum(TRAINER_READ_SCOPES),
+  })
+  .strict();
+
+const commentBodySchema = z
+  .object({
+    body: z.string().trim().min(1).max(2000),
+    idempotencyKey: z.string().trim().min(1).max(128),
+  })
   .strict();
 
 const mapTrainerError = (error: unknown): AppError | null => {
@@ -72,7 +87,8 @@ export const registerTrainerCollaborationRoutes = (
           schemaVersion: 1,
           relationshipLifecycle: ['invited', 'active', 'revoked'] as const,
           readScopes: TRAINER_READ_SCOPES,
-          privateFitnessReadsEnabled: false,
+          privateFitnessReadsEnabled: true,
+          humanCommentsEnabled: true,
           directFitnessMutationEnabled: false,
         },
       };
@@ -151,6 +167,73 @@ export const registerTrainerCollaborationRoutes = (
           actorUserId,
         });
         return { relationship };
+      } catch (error) {
+        return rethrowTrainerError(error);
+      }
+    },
+  );
+
+  app.get(
+    '/v1/trainer/relationships/:relationshipId/evidence/:scope',
+    { preHandler: requireAuth },
+    async (request) => {
+      const trainerUserId = requireUserId(request);
+      const params = evidenceParamsSchema.parse(request.params);
+      try {
+        return {
+          evidence: await createTrainerCollaborationC3Service(
+            getDb(request.server),
+          ).loadEvidence({
+            relationshipId: params.relationshipId,
+            trainerUserId,
+            scope: params.scope,
+          }),
+        };
+      } catch (error) {
+        return rethrowTrainerError(error);
+      }
+    },
+  );
+
+  app.get(
+    '/v1/trainer/relationships/:relationshipId/comments',
+    { preHandler: requireAuth },
+    async (request) => {
+      const actorUserId = requireUserId(request);
+      const params = relationshipParamsSchema.parse(request.params);
+      try {
+        return {
+          comments: await createTrainerCollaborationC3Service(
+            getDb(request.server),
+          ).listComments({
+            relationshipId: params.relationshipId,
+            actorUserId,
+          }),
+        };
+      } catch (error) {
+        return rethrowTrainerError(error);
+      }
+    },
+  );
+
+  app.post(
+    '/v1/trainer/relationships/:relationshipId/comments',
+    { preHandler: requireAuth },
+    async (request) => {
+      const trainerUserId = requireUserId(request);
+      const params = relationshipParamsSchema.parse(request.params);
+      const body = commentBodySchema.parse(request.body);
+      try {
+        return {
+          comment: await createTrainerCollaborationC3Service(
+            getDb(request.server),
+          ).createComment({
+            relationshipId: params.relationshipId,
+            trainerUserId,
+            body: body.body,
+            idempotencyKey: body.idempotencyKey,
+          }),
+        };
       } catch (error) {
         return rethrowTrainerError(error);
       }
