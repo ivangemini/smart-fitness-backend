@@ -92,7 +92,11 @@ const mapTrainerError = (error: unknown): AppError | null => {
     error.code === 'TRAINER_INVITATION_INVALID' ||
     error.code === 'TRAINER_PROPOSAL_INVALID'
   ) {
-    return new AppError(400, error.code, 'Invalid trainer collaboration request');
+    return new AppError(
+      400,
+      error.code,
+      'Invalid trainer collaboration request',
+    );
   }
   if (error.code === 'TRAINER_INVITATION_ALREADY_OPEN') {
     return new AppError(409, error.code, 'Trainer relationship already exists');
@@ -296,7 +300,10 @@ export const registerTrainerCollaborationRoutes = (
         return {
           proposals: await createTrainerCollaborationC4Service(
             getDb(request.server),
-          ).listProposals({ relationshipId: params.relationshipId, actorUserId }),
+          ).listProposals({
+            relationshipId: params.relationshipId,
+            actorUserId,
+          }),
         };
       } catch (error) {
         return rethrowTrainerError(error);
