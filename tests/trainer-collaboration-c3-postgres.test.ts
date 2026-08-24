@@ -18,8 +18,10 @@ const adminDatabaseUrl = baseDatabaseUrl ? new URL(baseDatabaseUrl) : null;
 if (databaseUrl) databaseUrl.pathname = `/${databaseName}`;
 if (adminDatabaseUrl) adminDatabaseUrl.pathname = '/postgres';
 
-process.env.AUTH_ACCESS_TOKEN_SECRET = 'trainer-c3-access-secret-00000000000000000001';
-process.env.AUTH_REFRESH_TOKEN_SECRET = 'trainer-c3-refresh-secret-0000000000000000001';
+process.env.AUTH_ACCESS_TOKEN_SECRET =
+  'trainer-c3-access-secret-00000000000000000001';
+process.env.AUTH_REFRESH_TOKEN_SECRET =
+  'trainer-c3-refresh-secret-0000000000000000001';
 process.env.AUTH_ACCESS_TOKEN_TTL_SECONDS = '900';
 process.env.AUTH_REFRESH_TOKEN_TTL_SECONDS = '3600';
 process.env.AUTH_ISSUER = 'smart-fitness-backend';
@@ -65,7 +67,9 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
   let app: ReturnType<typeof createApp>;
 
   const db = (): Database => (app as unknown as { db: Database }).db;
-  const bearer = (auth: AuthResponse) => ({ authorization: `Bearer ${auth.accessToken}` });
+  const bearer = (auth: AuthResponse) => ({
+    authorization: `Bearer ${auth.accessToken}`,
+  });
 
   beforeAll(async () => {
     if (!adminPool || !pool || !databaseUrl) return;
@@ -167,13 +171,21 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
       `insert into workout_templates
        (id,user_id,name,description,goal,difficulty,duration_weeks,cadence_per_week,template_data)
        values ($1,$2,'Strength A','PRIVATE_TEMPLATE_NOTE','strength','intermediate',8,3,$3::jsonb);`,
-      [templateId, clientUserId, JSON.stringify({ privateNote: 'PRIVATE_TEMPLATE_JSON' })],
+      [
+        templateId,
+        clientUserId,
+        JSON.stringify({ privateNote: 'PRIVATE_TEMPLATE_JSON' }),
+      ],
     );
     await pool!.query(
       `insert into training_programs
        (id,user_id,name,description,goal,difficulty,duration_weeks,is_active,program_data)
        values ($1,$2,'Program A','PRIVATE_PROGRAM_NOTE','strength','intermediate',8,true,$3::jsonb);`,
-      [programId, clientUserId, JSON.stringify({ privateNote: 'PRIVATE_PROGRAM_JSON' })],
+      [
+        programId,
+        clientUserId,
+        JSON.stringify({ privateNote: 'PRIVATE_PROGRAM_JSON' }),
+      ],
     );
     await pool!.query(
       `insert into weight_history (id,user_id,measured_at,value,unit,source,notes)
@@ -196,7 +208,12 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
       `insert into workout_sessions
        (id,user_id,workout_template_id,started_at,ended_at,duration_minutes,status,notes,session_data)
        values ($1,$2,$3,now()-interval '1 hour',now(),60,'completed','PRIVATE_SESSION_NOTE',$4::jsonb);`,
-      [sessionId, clientUserId, templateId, JSON.stringify({ privateNote: 'PRIVATE_SESSION_JSON' })],
+      [
+        sessionId,
+        clientUserId,
+        templateId,
+        JSON.stringify({ privateNote: 'PRIVATE_SESSION_JSON' }),
+      ],
     );
     await pool!.query(
       `insert into workout_session_exercises
@@ -218,12 +235,27 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
     const trainer = await register('scope-trainer');
     const stranger = await register('scope-stranger');
     const relationship = await invite(client, trainer, ['progress_summary']);
-    expect((await getEvidence(trainer, relationship.id, 'progress_summary')).statusCode).toBe(403);
+    expect(
+      (await getEvidence(trainer, relationship.id, 'progress_summary'))
+        .statusCode,
+    ).toBe(403);
     expect((await accept(trainer, relationship.id)).statusCode).toBe(200);
-    expect((await getEvidence(stranger, relationship.id, 'progress_summary')).statusCode).toBe(404);
-    expect((await getEvidence(client, relationship.id, 'progress_summary')).statusCode).toBe(403);
-    expect((await getEvidence(trainer, relationship.id, 'recovery_summary')).statusCode).toBe(403);
-    expect((await getEvidence(trainer, relationship.id, 'progress_summary')).statusCode).toBe(200);
+    expect(
+      (await getEvidence(stranger, relationship.id, 'progress_summary'))
+        .statusCode,
+    ).toBe(404);
+    expect(
+      (await getEvidence(client, relationship.id, 'progress_summary'))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (await getEvidence(trainer, relationship.id, 'recovery_summary'))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (await getEvidence(trainer, relationship.id, 'progress_summary'))
+        .statusCode,
+    ).toBe(200);
   });
 
   it('returns all five scopes without notes, raw JSON, revisions or device metadata', async () => {
@@ -244,7 +276,12 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
       const response = await getEvidence(trainer, relationship.id, scope);
       expect(response.statusCode).toBe(200);
       for (const forbidden of [
-        'PRIVATE_', 'revision', 'deviceId', 'updatedBy', 'sessionData', 'notes',
+        'PRIVATE_',
+        'revision',
+        'deviceId',
+        'updatedBy',
+        'sessionData',
+        'notes',
       ]) {
         expect(response.body).not.toContain(forbidden);
       }
@@ -273,11 +310,15 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
     expect((await accept(trainer, relationship.id)).statusCode).toBe(200);
     const idempotencyKey = randomUUID();
 
-    expect((await createComment(
-      client,
-      relationship.id,
-      'Client cannot author trainer provenance',
-    )).statusCode).toBe(403);
+    expect(
+      (
+        await createComment(
+          client,
+          relationship.id,
+          'Client cannot author trainer provenance',
+        )
+      ).statusCode,
+    ).toBe(403);
     const first = await createComment(
       trainer,
       relationship.id,
@@ -310,11 +351,15 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
         body: 'Keep the current weekly structure.',
       });
     }
-    expect((await app.inject({
-      method: 'GET',
-      url: `/v1/trainer/relationships/${relationship.id}/comments`,
-      headers: bearer(stranger),
-    })).statusCode).toBe(404);
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: `/v1/trainer/relationships/${relationship.id}/comments`,
+          headers: bearer(stranger),
+        })
+      ).statusCode,
+    ).toBe(404);
   });
 
   it('exports comments without raw relationship/account identifiers', async () => {
@@ -322,14 +367,19 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
     const trainer = await register('export-trainer');
     const relationship = await invite(client, trainer, ['progress_summary']);
     expect((await accept(trainer, relationship.id)).statusCode).toBe(200);
-    expect((await createComment(
-      trainer,
-      relationship.id,
-      'Export-safe human comment',
-    )).statusCode).toBe(200);
+    expect(
+      (
+        await createComment(
+          trainer,
+          relationship.id,
+          'Export-safe human comment',
+        )
+      ).statusCode,
+    ).toBe(200);
 
-    const records = await new DataAccessExportTrainerCollaborationRepository(db())
-      .loadForUser(client.user.id);
+    const records = await new DataAccessExportTrainerCollaborationRepository(
+      db(),
+    ).loadForUser(client.user.id);
     expect(records).not.toBeNull();
     const projection = projectDataAccessExportTrainerCollaboration(
       records!,
@@ -352,14 +402,26 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
     const trainer = await register('revoke-trainer');
     const relationship = await invite(client, trainer, ['progress_summary']);
     expect((await accept(trainer, relationship.id)).statusCode).toBe(200);
-    expect((await createComment(trainer, relationship.id, 'Before revoke')).statusCode).toBe(200);
-    expect((await app.inject({
-      method: 'POST',
-      url: `/v1/trainer/relationships/${relationship.id}/revoke`,
-      headers: bearer(client),
-    })).statusCode).toBe(200);
-    expect((await getEvidence(trainer, relationship.id, 'progress_summary')).statusCode).toBe(403);
-    expect((await createComment(trainer, relationship.id, 'After revoke')).statusCode).toBe(403);
+    expect(
+      (await createComment(trainer, relationship.id, 'Before revoke'))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: `/v1/trainer/relationships/${relationship.id}/revoke`,
+          headers: bearer(client),
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (await getEvidence(trainer, relationship.id, 'progress_summary'))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (await createComment(trainer, relationship.id, 'After revoke')).statusCode,
+    ).toBe(403);
 
     await pool!.query('delete from users where id = $1;', [client.user.id]);
     const count = await pool!.query<{ count: string }>(
