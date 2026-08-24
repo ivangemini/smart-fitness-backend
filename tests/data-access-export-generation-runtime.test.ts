@@ -147,6 +147,21 @@ const createConvergenceStore = (existing: unknown = null) => ({
   markArtifactAvailable: vi.fn(async () => null),
 });
 
+const expectedProjectionSchemaVersion = (
+  surfaceId: (typeof DATA_ACCESS_EXPORT_CANDIDATE_SURFACE_IDS)[number],
+): 1 | 2 | 3 => {
+  if (surfaceId === 'trainer_collaboration_relationships_and_scope_history') {
+    return 3;
+  }
+  if (
+    surfaceId === 'social_relationships_and_account_activity' ||
+    surfaceId === 'knowledge_learning_state_and_completion_evidence'
+  ) {
+    return 2;
+  }
+  return 1;
+};
+
 describe('data-access export generation runtime composition', () => {
   it('builds all nine candidate projection loaders from owner-scoped sources', async () => {
     const sources = createProjectionSources();
@@ -162,11 +177,7 @@ describe('data-access export generation runtime composition', () => {
       const projection = await loader?.({ userId: 'owner-123' });
       expect(projection?.surfaceId).toBe(surfaceId);
       expect(projection?.schemaVersion).toBe(
-        surfaceId === 'social_relationships_and_account_activity' ||
-          surfaceId === 'knowledge_learning_state_and_completion_evidence' ||
-          surfaceId === 'trainer_collaboration_relationships_and_scope_history'
-          ? 2
-          : 1,
+        expectedProjectionSchemaVersion(surfaceId),
       );
     }
 
