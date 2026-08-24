@@ -5,6 +5,7 @@ import { BaseRepository } from './base.js';
 
 export class TrainerCommentRepository extends BaseRepository {
   async getByIdempotencyKey(
+    relationshipId: string,
     trainerUserId: string,
     idempotencyKey: string,
   ): Promise<TrainerCommentRow | null> {
@@ -14,6 +15,7 @@ export class TrainerCommentRepository extends BaseRepository {
         .from(trainerComments)
         .where(
           and(
+            eq(trainerComments.relationshipId, relationshipId),
             eq(trainerComments.trainerUserId, trainerUserId),
             eq(trainerComments.idempotencyKey, idempotencyKey),
           ),
@@ -32,6 +34,7 @@ export class TrainerCommentRepository extends BaseRepository {
   }): Promise<TrainerCommentRow> {
     return this.execute(async () => {
       const existing = await this.getByIdempotencyKey(
+        input.relationshipId,
         input.trainerUserId,
         input.idempotencyKey,
       );
@@ -41,12 +44,17 @@ export class TrainerCommentRepository extends BaseRepository {
         .insert(trainerComments)
         .values(input)
         .onConflictDoNothing({
-          target: [trainerComments.trainerUserId, trainerComments.idempotencyKey],
+          target: [
+            trainerComments.relationshipId,
+            trainerComments.trainerUserId,
+            trainerComments.idempotencyKey,
+          ],
         })
         .returning();
       if (row) return row;
 
       const replayed = await this.getByIdempotencyKey(
+        input.relationshipId,
         input.trainerUserId,
         input.idempotencyKey,
       );
