@@ -10,6 +10,7 @@ import {
   createTrainerCollaborationC4Service,
   TRAINER_PROPOSAL_TYPE,
 } from '../services/trainer-collaboration/c4.js';
+import { createTrainerCollaborationC5Service } from '../services/trainer-collaboration/c5.js';
 import {
   createTrainerCollaborationService,
   TRAINER_READ_SCOPES,
@@ -105,6 +106,12 @@ const mapTrainerError = (error: unknown): AppError | null => {
     return new AppError(403, error.code, 'Trainer scope is not authorized');
   }
   if (
+    error.code === 'TRAINER_PROPOSAL_STALE' ||
+    error.code === 'TRAINER_PROPOSAL_TERMINAL'
+  ) {
+    return new AppError(409, error.code, error.message);
+  }
+  if (
     error.code === 'TRAINER_PROPOSAL_NOT_FOUND' ||
     error.code === 'TRAINER_PROPOSAL_TARGET_NOT_FOUND'
   ) {
@@ -138,7 +145,7 @@ export const registerTrainerCollaborationRoutes = (
           humanCommentsEnabled: true,
           proposalsEnabled: true,
           proposalTypes: [TRAINER_PROPOSAL_TYPE] as const,
-          proposalApplyEnabled: false,
+          proposalApplyEnabled: true,
           directFitnessMutationEnabled: false,
         },
       };
@@ -367,6 +374,50 @@ export const registerTrainerCollaborationRoutes = (
             relationshipId: params.relationshipId,
             proposalId: params.proposalId,
             trainerUserId,
+          }),
+        };
+      } catch (error) {
+        return rethrowTrainerError(error);
+      }
+    },
+  );
+
+  app.post(
+    '/v1/trainer/relationships/:relationshipId/proposals/:proposalId/apply',
+    { preHandler: requireAuth },
+    async (request) => {
+      const clientUserId = requireUserId(request);
+      const params = proposalParamsSchema.parse(request.params);
+      try {
+        return {
+          proposal: await createTrainerCollaborationC5Service(
+            getDb(request.server),
+          ).applyProposal({
+            relationshipId: params.relationshipId,
+            proposalId: params.proposalId,
+            clientUserId,
+          }),
+        };
+      } catch (error) {
+        return rethrowTrainerError(error);
+      }
+    },
+  );
+
+  app.post(
+    '/v1/trainer/relationships/:relationshipId/proposals/:proposalId/reject',
+    { preHandler: requireAuth },
+    async (request) => {
+      const clientUserId = requireUserId(request);
+      const params = proposalParamsSchema.parse(request.params);
+      try {
+        return {
+          proposal: await createTrainerCollaborationC5Service(
+            getDb(request.server),
+          ).rejectProposal({
+            relationshipId: params.relationshipId,
+            proposalId: params.proposalId,
+            clientUserId,
           }),
         };
       } catch (error) {
