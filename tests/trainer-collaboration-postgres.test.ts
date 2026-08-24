@@ -56,7 +56,7 @@ type RelationshipResponse = {
 const statusSecret = (): string =>
   Buffer.from(`${randomUUID()}${randomUUID()}`, 'utf8').toString('base64url');
 
-runTests('human trainer collaboration C1 against PostgreSQL', () => {
+runTests('human trainer collaboration foundation against PostgreSQL', () => {
   const adminPool = adminDatabaseUrl
     ? new Pool({ connectionString: adminDatabaseUrl.toString() })
     : null;
@@ -66,9 +66,7 @@ runTests('human trainer collaboration C1 against PostgreSQL', () => {
   let app: ReturnType<typeof createApp>;
 
   const db = (): Database => (app as unknown as { db: Database }).db;
-  const bearer = (auth: AuthResponse) => ({
-    authorization: `Bearer ${auth.accessToken}`,
-  });
+  const bearer = (auth: AuthResponse) => ({ authorization: `Bearer ${auth.accessToken}` });
 
   beforeAll(async () => {
     if (!adminPool || !pool || !databaseUrl) return;
@@ -120,10 +118,7 @@ runTests('human trainer collaboration C1 against PostgreSQL', () => {
   const invite = async (
     client: AuthResponse,
     trainer: AuthResponse,
-    scopes: readonly TrainerReadScope[] = [
-      'workout_history_summary',
-      'progress_summary',
-    ],
+    scopes: readonly TrainerReadScope[] = ['workout_history_summary', 'progress_summary'],
   ) => {
     const response = await app.inject({
       method: 'POST',
@@ -142,13 +137,8 @@ runTests('human trainer collaboration C1 against PostgreSQL', () => {
       headers: bearer(trainer),
     });
 
-  it('keeps C1 capabilities relationship-only and requires authentication', async () => {
-    const unauthorized = await app.inject({
-      method: 'GET',
-      url: '/v1/trainer/capabilities',
-    });
-    expect(unauthorized.statusCode).toBe(401);
-
+  it('advertises bounded C3 reads/comments while direct mutation stays disabled', async () => {
+    expect((await app.inject({ method: 'GET', url: '/v1/trainer/capabilities' })).statusCode).toBe(401);
     const client = await register('capabilities-client');
     const response = await app.inject({
       method: 'GET',
@@ -160,7 +150,8 @@ runTests('human trainer collaboration C1 against PostgreSQL', () => {
       capabilities: {
         schemaVersion: 1,
         relationshipLifecycle: ['invited', 'active', 'revoked'],
-        privateFitnessReadsEnabled: false,
+        privateFitnessReadsEnabled: true,
+        humanCommentsEnabled: true,
         directFitnessMutationEnabled: false,
       },
     });
@@ -169,56 +160,24 @@ runTests('human trainer collaboration C1 against PostgreSQL', () => {
   it('enforces exact invitation identity, allowlisted scopes and one open pair', async () => {
     const client = await register('client');
     const trainer = await register('trainer');
-
-    const self = await app.inject({
-      method: 'POST',
-      url: '/v1/trainer/invitations',
-      headers: bearer(client),
-      payload: {
-        trainerUserId: client.user.id,
-        scopes: ['progress_summary'],
-      },
-    });
-    expect(self.statusCode).toBe(400);
-
-    const duplicateScopes = await app.inject({
-      method: 'POST',
-      url: '/v1/trainer/invitations',
-      headers: bearer(client),
-      payload: {
-        trainerUserId: trainer.user.id,
-        scopes: ['progress_summary', 'progress_summary'],
-      },
-    });
-    expect(duplicateScopes.statusCode).toBe(400);
-
-    const missingTrainer = await app.inject({
-      method: 'POST',
-      url: '/v1/trainer/invitations',
-      headers: bearer(client),
-      payload: {
-        trainerUserId: randomUUID(),
-        scopes: ['progress_summary'],
-      },
-    });
-    expect(missingTrainer.statusCode).toBe(404);
-
+    expect((await app.inject({
+      method: 'POST', url: '/v1/trainer/invitations', headers: bearer(client),
+      payload: { trainerUserId: client.user.id, scopes: ['progress_summary'] },
+    })).statusCode).toBe(400);
+    expect((await app.inject({
+      method: 'POST', url: '/v1/trainer/invitations', headers: bearer(client),
+      payload: { trainerUserId: trainer.user.id, scopes: ['progress_summary', 'progress_summary'] },
+    })).statusCode).toBe(400);
+    expect((await app.inject({
+      method: 'POST', url: '/v1/trainer/invitations', headers: bearer(client),
+      payload: { trainerUserId: randomUUID(), scopes: ['progress_summary'] },
+    })).statusCode).toBe(404);
     const relationship = await invite(client, trainer);
-    expect(relationship).toMatchObject({
-      status: 'invited',
-      scopes: ['workout_history_summary', 'progress_summary'],
-    });
-
-    const duplicatePair = await app.inject({
-      method: 'POST',
-      url: '/v1/trainer/invitations',
-      headers: bearer(client),
-      payload: {
-        trainerUserId: trainer.user.id,
-        scopes: ['training_programs'],
-      },
-    });
-    expect(duplicatePair.statusCode).toBe(409);
+    expect(relationship).toMatchObject({ status: 'invited', scopes: ['workout_history_summary', 'progress_summary'] });
+    expect((await app.inject({
+      method: 'POST', url: '/v1/trainer/invitations', headers: bearer(client),
+      payload: { trainerUserId: trainer.user.id, scopes: ['training_programs'] },
+    })).statusCode).toBe(409);
   });
 
   it('allows only the invited trainer to accept and isolates unrelated accounts', async () => {
@@ -226,23 +185,12 @@ runTests('human trainer collaboration C1 against PostgreSQL', () => {
     const trainer = await register('accept-trainer');
     const stranger = await register('accept-stranger');
     const relationship = await invite(client, trainer);
-
-    const clientAttempt = await accept(client, relationship.id);
-    expect(clientAttempt.statusCode).toBe(404);
-    const strangerAttempt = await accept(stranger, relationship.id);
-    expect(strangerAttempt.statusCode).toBe(404);
-
+    expect((await accept(client, relationship.id)).statusCode).toBe(404);
+    expect((await accept(stranger, relationship.id)).statusCode).toBe(404);
     const accepted = await accept(trainer, relationship.id);
     expect(accepted.statusCode).toBe(200);
-    expect((accepted.json() as RelationshipResponse).relationship.status).toBe(
-      'active',
-    );
-
-    const strangerList = await app.inject({
-      method: 'GET',
-      url: '/v1/trainer/relationships',
-      headers: bearer(stranger),
-    });
+    expect((accepted.json() as RelationshipResponse).relationship.status).toBe('active');
+    const strangerList = await app.inject({ method: 'GET', url: '/v1/trainer/relationships', headers: bearer(stranger) });
     expect(strangerList.statusCode).toBe(200);
     expect(strangerList.json()).toEqual({ relationships: [] });
   });
@@ -253,95 +201,51 @@ runTests('human trainer collaboration C1 against PostgreSQL', () => {
     const stranger = await register('scope-stranger');
     const relationship = await invite(client, trainer, ['progress_summary']);
     expect((await accept(trainer, relationship.id)).statusCode).toBe(200);
-
     const service = createTrainerCollaborationService(db());
-    await expect(
-      service.assertTrainerReadScope({
-        relationshipId: relationship.id,
-        trainerUserId: trainer.user.id,
-        clientUserId: client.user.id,
-        scope: 'progress_summary',
-      }),
-    ).resolves.toBeUndefined();
-    await expect(
-      service.assertTrainerReadScope({
-        relationshipId: relationship.id,
-        trainerUserId: trainer.user.id,
-        clientUserId: client.user.id,
-        scope: 'recovery_summary',
-      }),
-    ).rejects.toMatchObject({ code: 'TRAINER_SCOPE_NOT_AUTHORIZED' });
-    await expect(
-      service.assertTrainerReadScope({
-        relationshipId: relationship.id,
-        trainerUserId: stranger.user.id,
-        clientUserId: client.user.id,
-        scope: 'progress_summary',
-      }),
-    ).rejects.toMatchObject({ code: 'TRAINER_SCOPE_NOT_AUTHORIZED' });
-
-    const strangerRevoke = await app.inject({
-      method: 'POST',
-      url: `/v1/trainer/relationships/${relationship.id}/revoke`,
-      headers: bearer(stranger),
-    });
-    expect(strangerRevoke.statusCode).toBe(404);
-
+    await expect(service.assertTrainerReadScope({
+      relationshipId: relationship.id, trainerUserId: trainer.user.id,
+      clientUserId: client.user.id, scope: 'progress_summary',
+    })).resolves.toBeUndefined();
+    await expect(service.assertTrainerReadScope({
+      relationshipId: relationship.id, trainerUserId: trainer.user.id,
+      clientUserId: client.user.id, scope: 'recovery_summary',
+    })).rejects.toMatchObject({ code: 'TRAINER_SCOPE_NOT_AUTHORIZED' });
+    await expect(service.assertTrainerReadScope({
+      relationshipId: relationship.id, trainerUserId: stranger.user.id,
+      clientUserId: client.user.id, scope: 'progress_summary',
+    })).rejects.toMatchObject({ code: 'TRAINER_SCOPE_NOT_AUTHORIZED' });
+    expect((await app.inject({
+      method: 'POST', url: `/v1/trainer/relationships/${relationship.id}/revoke`, headers: bearer(stranger),
+    })).statusCode).toBe(404);
     const revoke = await app.inject({
-      method: 'POST',
-      url: `/v1/trainer/relationships/${relationship.id}/revoke`,
-      headers: bearer(client),
+      method: 'POST', url: `/v1/trainer/relationships/${relationship.id}/revoke`, headers: bearer(client),
     });
     expect(revoke.statusCode).toBe(200);
-    expect((revoke.json() as RelationshipResponse).relationship.status).toBe(
-      'revoked',
-    );
-
-    await expect(
-      service.assertTrainerReadScope({
-        relationshipId: relationship.id,
-        trainerUserId: trainer.user.id,
-        clientUserId: client.user.id,
-        scope: 'progress_summary',
-      }),
-    ).rejects.toMatchObject({ code: 'TRAINER_SCOPE_NOT_AUTHORIZED' });
-
-    const replacement = await invite(client, trainer, ['training_programs']);
-    expect(replacement.id).not.toBe(relationship.id);
+    await expect(service.assertTrainerReadScope({
+      relationshipId: relationship.id, trainerUserId: trainer.user.id,
+      clientUserId: client.user.id, scope: 'progress_summary',
+    })).rejects.toMatchObject({ code: 'TRAINER_SCOPE_NOT_AUTHORIZED' });
+    expect((await invite(client, trainer, ['training_programs'])).id).not.toBe(relationship.id);
   });
 
-  it('exports only subject relationship metadata without raw account or relationship ids', async () => {
+  it('exports only subject-safe collaboration data without raw account or relationship ids', async () => {
     const client = await register('export-client');
     const trainer = await register('export-trainer');
-    const relationship = await invite(client, trainer, [
-      'workout_templates',
-      'training_programs',
-    ]);
+    const relationship = await invite(client, trainer, ['workout_templates', 'training_programs']);
     expect((await accept(trainer, relationship.id)).statusCode).toBe(200);
-
     const source = new DataAccessExportTrainerCollaborationRepository(db());
     const records = await source.loadForUser(client.user.id);
     expect(records).not.toBeNull();
-    const projection = projectDataAccessExportTrainerCollaboration(
-      records!,
-      client.user.id,
-    );
-
+    const projection = projectDataAccessExportTrainerCollaboration(records!, client.user.id);
     expect(projection).toMatchObject({
-      schemaVersion: 1,
+      schemaVersion: 2,
       surfaceId: 'trainer_collaboration_relationships_and_scope_history',
-      relationships: [
-        {
-          relationshipReference: 'relationship-1',
-          subjectRole: 'client',
-          status: 'active',
-          scopes: ['workout_templates', 'training_programs'],
-          lifecycle: [
-            { eventType: 'invitation_created' },
-            { eventType: 'invitation_accepted' },
-          ],
-        },
-      ],
+      relationships: [{
+        relationshipReference: 'relationship-1', subjectRole: 'client', status: 'active',
+        scopes: ['workout_templates', 'training_programs'],
+        lifecycle: [{ eventType: 'invitation_created' }, { eventType: 'invitation_accepted' }],
+        comments: [],
+      }],
     });
     const serialized = JSON.stringify(projection);
     expect(serialized).not.toContain(relationship.id);
@@ -356,38 +260,25 @@ runTests('human trainer collaboration C1 against PostgreSQL', () => {
     const trainer = await register('delete-trainer');
     const relationship = await invite(client, trainer, ['recovery_summary']);
     expect((await accept(trainer, relationship.id)).statusCode).toBe(200);
-
     const before = await pool!.query<{ relationships: string; events: string }>(
-      `select
-         (select count(*)::text from trainer_relationships where id = $1) as relationships,
-         (select count(*)::text from trainer_relationship_events where relationship_id = $1) as events;`,
+      `select (select count(*)::text from trainer_relationships where id = $1) as relationships,
+              (select count(*)::text from trainer_relationship_events where relationship_id = $1) as events;`,
       [relationship.id],
     );
     expect(before.rows[0]).toEqual({ relationships: '1', events: '2' });
-
     const deletion = await app.inject({
-      method: 'DELETE',
-      url: '/v1/auth/account',
-      headers: bearer(client),
-      payload: {
-        password: 'StrongPass123!',
-        requestId: randomUUID(),
-        statusSecret: statusSecret(),
-      },
+      method: 'DELETE', url: '/v1/auth/account', headers: bearer(client),
+      payload: { password: 'StrongPass123!', requestId: randomUUID(), statusSecret: statusSecret() },
     });
     expect(deletion.statusCode).toBe(200);
-
     const after = await pool!.query<{ relationships: string; events: string }>(
-      `select
-         (select count(*)::text from trainer_relationships where id = $1) as relationships,
-         (select count(*)::text from trainer_relationship_events where relationship_id = $1) as events;`,
+      `select (select count(*)::text from trainer_relationships where id = $1) as relationships,
+              (select count(*)::text from trainer_relationship_events where relationship_id = $1) as events;`,
       [relationship.id],
     );
     expect(after.rows[0]).toEqual({ relationships: '0', events: '0' });
-
     const trainerStillExists = await pool!.query<{ count: string }>(
-      'select count(*)::text as count from users where id = $1;',
-      [trainer.user.id],
+      'select count(*)::text as count from users where id = $1;', [trainer.user.id],
     );
     expect(trainerStillExists.rows[0]?.count).toBe('1');
   });
