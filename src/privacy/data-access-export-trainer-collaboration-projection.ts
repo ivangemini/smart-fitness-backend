@@ -2,7 +2,7 @@ import type { DataAccessExportTrainerCollaborationRecords } from '../repositorie
 import { TRAINER_READ_SCOPES } from '../services/trainer-collaboration/index.js';
 
 export const DATA_ACCESS_EXPORT_TRAINER_COLLABORATION_PROJECTION_SCHEMA_VERSION =
-  2 as const;
+  3 as const;
 export const DATA_ACCESS_EXPORT_TRAINER_COLLABORATION_SURFACE_ID =
   'trainer_collaboration_relationships_and_scope_history' as const;
 
@@ -12,15 +12,41 @@ const EVENT_TYPES = [
   'invitation_accepted',
   'relationship_revoked',
 ] as const;
+const PROPOSAL_STATUSES = [
+  'pending',
+  'withdrawn',
+  'applied',
+  'rejected',
+] as const;
 
 type RelationshipStatus = (typeof RELATIONSHIP_STATUSES)[number];
 type EventType = (typeof EVENT_TYPES)[number];
+type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 type TrainerReadScope = (typeof TRAINER_READ_SCOPES)[number];
 
 type ExportComment = {
   authorRole: 'trainer';
   body: string;
   createdAt: string;
+};
+
+type ExportProposal = {
+  proposalReference: string;
+  authorRole: 'trainer';
+  decisionRole: 'client';
+  proposalType: 'workout_template_metadata_patch';
+  status: ProposalStatus;
+  targetType: 'workout_template';
+  targetReference: string;
+  expectedRevision: string;
+  before: Record<string, unknown>;
+  patch: Record<string, unknown>;
+  message: string | null;
+  createdAt: string;
+  withdrawnAt: string | null;
+  resolvedAt: string | null;
+  appliedRevision: string | null;
+  appliedSyncOperationReference: string | null;
 };
 
 export type DataAccessExportTrainerCollaborationProjection = {
@@ -39,11 +65,13 @@ export type DataAccessExportTrainerCollaborationProjection = {
       createdAt: string;
     }[];
     comments: readonly ExportComment[];
+    proposals: readonly ExportProposal[];
   }[];
 };
 
 const statusSet = new Set<string>(RELATIONSHIP_STATUSES);
 const eventTypeSet = new Set<string>(EVENT_TYPES);
+const proposalStatusSet = new Set<string>(PROPOSAL_STATUSES);
 const scopeSet = new Set<string>(TRAINER_READ_SCOPES);
 
 const parseStatus = (value: string): RelationshipStatus => {
@@ -58,6 +86,13 @@ const parseEventType = (value: string): EventType => {
     throw new Error('Invalid trainer relationship event in data export');
   }
   return value as EventType;
+};
+
+const parseProposalStatus = (value: string): ProposalStatus => {
+  if (!proposalStatusSet.has(value)) {
+    throw new Error('Invalid trainer proposal status in data export');
+  }
+  return value as ProposalStatus;
 };
 
 const parseScopes = (values: readonly string[]): TrainerReadScope[] => {
@@ -122,6 +157,42 @@ export const projectDataAccessExportTrainerCollaboration = (
     commentsByRelationship.set(comment.relationshipId, comments);
   }
 
+  const proposalsByRelationship = new Map<string, ExportProposal[]>();
+  for (const proposal of records.proposals) {
+    const relationship = records.relationships.find(
+      (row) => row.id === proposal.relationshipId,
+    );
+    if (
+      !relationship ||
+      relationship.trainerUserId !== proposal.trainerUserId ||
+      relationship.clientUserId !== proposal.clientUserId ||
+      proposal.proposalType !== 'workout_template_metadata_patch' ||
+      proposal.targetType !== 'workout_template'
+    ) {
+      throw new Error('Trainer export proposal has invalid provenance');
+    }
+    const proposals = proposalsByRelationship.get(proposal.relationshipId) ?? [];
+    proposals.push({
+      proposalReference: `proposal-${proposals.length + 1}`,
+      authorRole: 'trainer',
+      decisionRole: 'client',
+      proposalType: 'workout_template_metadata_patch',
+      status: parseProposalStatus(proposal.status),
+      targetType: 'workout_template',
+      targetReference: proposal.targetId,
+      expectedRevision: proposal.targetRevision.toString(),
+      before: proposal.beforeSnapshot,
+      patch: proposal.patch,
+      message: proposal.message,
+      createdAt: proposal.createdAt.toISOString(),
+      withdrawnAt: proposal.withdrawnAt?.toISOString() ?? null,
+      resolvedAt: proposal.resolvedAt?.toISOString() ?? null,
+      appliedRevision: proposal.appliedRevision?.toString() ?? null,
+      appliedSyncOperationReference: proposal.appliedSyncOperationId,
+    });
+    proposalsByRelationship.set(proposal.relationshipId, proposals);
+  }
+
   return {
     schemaVersion:
       DATA_ACCESS_EXPORT_TRAINER_COLLABORATION_PROJECTION_SCHEMA_VERSION,
@@ -146,6 +217,7 @@ export const projectDataAccessExportTrainerCollaboration = (
         revokedAt: row.revokedAt?.toISOString() ?? null,
         lifecycle: eventsByRelationship.get(row.id) ?? [],
         comments: commentsByRelationship.get(row.id) ?? [],
+        proposals: proposalsByRelationship.get(row.id) ?? [],
       };
     }),
   };
