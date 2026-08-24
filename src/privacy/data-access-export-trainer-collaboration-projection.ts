@@ -103,7 +103,9 @@ export const projectDataAccessExportTrainerCollaboration = (
   const commentsByRelationship = new Map<string, ExportComment[]>();
   for (const comment of records.comments) {
     if (!relationshipIds.has(comment.relationshipId)) {
-      throw new Error('Trainer export comment is outside subject relationships');
+      throw new Error(
+        'Trainer export comment is outside subject relationships',
+      );
     }
     const relationship = records.relationships.find(
       (row) => row.id === comment.relationshipId,
