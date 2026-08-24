@@ -18,7 +18,7 @@ ALTER TABLE "trainer_comments" ADD CONSTRAINT "trainer_comments_trainer_user_id_
 --> statement-breakpoint
 ALTER TABLE "trainer_comments" ADD CONSTRAINT "trainer_comments_client_user_id_users_id_fk" FOREIGN KEY ("client_user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 --> statement-breakpoint
-CREATE UNIQUE INDEX "trainer_comments_trainer_idempotency_unique" ON "trainer_comments" USING btree ("trainer_user_id", "idempotency_key");
+CREATE UNIQUE INDEX "trainer_comments_relationship_trainer_idempotency_unique" ON "trainer_comments" USING btree ("relationship_id", "trainer_user_id", "idempotency_key");
 --> statement-breakpoint
 CREATE INDEX "trainer_comments_relationship_created_idx" ON "trainer_comments" USING btree ("relationship_id", "created_at", "id");
 --> statement-breakpoint
