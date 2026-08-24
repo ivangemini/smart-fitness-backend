@@ -274,10 +274,10 @@ runTests('human trainer collaboration C4 against PostgreSQL', () => {
         await app.inject({
           method: 'POST',
           url: `/v1/trainer/relationships/${relationship.id}/proposals/${proposal.id}/apply`,
-          headers: bearer(client),
+          headers: bearer(trainer),
         })
       ).statusCode,
-    ).toBe(404);
+    ).toBe(403);
 
     await pool!.query(
       `update workout_templates

@@ -45,6 +45,10 @@ export type UpsertWorkoutTemplateInput = {
   userId: string;
   title: string;
   description?: string | null;
+  goal?: string;
+  difficulty?: string;
+  durationWeeks?: number;
+  cadencePerWeek?: number;
   snapshot: WorkoutTemplateSnapshot;
   deviceId?: string | null;
   revision: number;
@@ -80,10 +84,10 @@ export class WorkoutTemplateRepository extends BaseRepository {
         userId: input.userId,
         name: input.title,
         description: input.description ?? null,
-        goal: 'custom',
-        difficulty: 'custom',
-        durationWeeks: 1,
-        cadencePerWeek: 1,
+        goal: input.goal ?? existing?.goal ?? 'custom',
+        difficulty: input.difficulty ?? existing?.difficulty ?? 'custom',
+        durationWeeks: input.durationWeeks ?? existing?.durationWeeks ?? 1,
+        cadencePerWeek: input.cadencePerWeek ?? existing?.cadencePerWeek ?? 1,
         templateData: input.snapshot,
         deviceId: input.deviceId ?? null,
         updatedBy: input.userId,
@@ -101,7 +105,8 @@ export class WorkoutTemplateRepository extends BaseRepository {
             createdAt: input.createdAt ?? updatedAt,
           })
           .returning();
-        if (!created) throw new Error('Workout template insert returned no row');
+        if (!created)
+          throw new Error('Workout template insert returned no row');
         return created;
       }
 
@@ -120,7 +125,9 @@ export class WorkoutTemplateRepository extends BaseRepository {
     }, 'Failed to upsert workout template');
   }
 
-  async softDelete(input: DeleteWorkoutTemplateInput): Promise<WorkoutTemplateRow | null> {
+  async softDelete(
+    input: DeleteWorkoutTemplateInput,
+  ): Promise<WorkoutTemplateRow | null> {
     return this.execute(async () => {
       const [updated] = await this.db
         .update(workoutTemplates)

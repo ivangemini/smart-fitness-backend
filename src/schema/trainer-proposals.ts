@@ -22,7 +22,8 @@ export const TRAINER_PROPOSAL_TYPES = [
   'workout_template_metadata_patch',
 ] as const;
 export type TrainerProposalType = (typeof TRAINER_PROPOSAL_TYPES)[number];
-export type TrainerProposalStatus = 'pending' | 'withdrawn';
+export type TrainerProposalStatus =
+  'pending' | 'withdrawn' | 'applied' | 'rejected';
 
 export type TrainerWorkoutTemplateMetadataSnapshot = {
   name: string;
@@ -71,6 +72,12 @@ export const trainerProposals = pgTable(
       withTimezone: true,
       mode: 'date',
     }),
+    resolvedAt: timestamp('resolved_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
+    appliedRevision: bigint('applied_revision', { mode: 'bigint' }),
+    appliedSyncOperationId: uuid('applied_sync_operation_id'),
   },
   (table) => [
     uniqueIndex('trainer_proposals_relationship_trainer_idempotency_unique').on(
@@ -105,11 +112,15 @@ export const trainerProposals = pgTable(
     ),
     check(
       'trainer_proposals_status_check',
-      sql`${table.status} in ('pending', 'withdrawn')`,
+      sql`${table.status} in ('pending', 'withdrawn', 'applied', 'rejected')`,
     ),
     check(
       'trainer_proposals_target_revision_check',
       sql`${table.targetRevision} > 0`,
+    ),
+    check(
+      'trainer_proposals_applied_revision_check',
+      sql`${table.appliedRevision} is null or ${table.appliedRevision} > 0`,
     ),
     check(
       'trainer_proposals_snapshot_object_check',
@@ -124,8 +135,8 @@ export const trainerProposals = pgTable(
       sql`${table.message} is null or char_length(${table.message}) between 1 and 2000`,
     ),
     check(
-      'trainer_proposals_withdrawn_state_check',
-      sql`(${table.status} = 'pending' and ${table.withdrawnAt} is null) or (${table.status} = 'withdrawn' and ${table.withdrawnAt} is not null)`,
+      'trainer_proposals_lifecycle_state_check',
+      sql`(${table.status} = 'pending' and ${table.withdrawnAt} is null and ${table.resolvedAt} is null and ${table.appliedRevision} is null and ${table.appliedSyncOperationId} is null) or (${table.status} = 'withdrawn' and ${table.withdrawnAt} is not null and ${table.resolvedAt} is null and ${table.appliedRevision} is null and ${table.appliedSyncOperationId} is null) or (${table.status} = 'rejected' and ${table.withdrawnAt} is null and ${table.resolvedAt} is not null and ${table.appliedRevision} is null and ${table.appliedSyncOperationId} is null) or (${table.status} = 'applied' and ${table.withdrawnAt} is null and ${table.resolvedAt} is not null and ${table.appliedRevision} is not null and ${table.appliedSyncOperationId} is not null)`,
     ),
   ],
 );
