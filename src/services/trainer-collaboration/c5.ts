@@ -39,11 +39,11 @@ const isWorkoutTemplateSnapshot = (
 ): value is WorkoutTemplateSnapshot =>
   Boolean(
     value &&
-      value.schemaVersion === 1 &&
-      typeof value.duration === 'string' &&
-      Array.isArray(value.exercises) &&
-      value.exercises.length > 0 &&
-      typeof value.isCustom === 'boolean',
+    value.schemaVersion === 1 &&
+    typeof value.duration === 'string' &&
+    Array.isArray(value.exercises) &&
+    value.exercises.length > 0 &&
+    typeof value.isCustom === 'boolean',
   );
 
 const assertClientAuthority = async (input: {
