@@ -2,7 +2,14 @@ import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 
 import { Pool } from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from 'vitest';
 
 import { createApp } from '../src/app/createApp.js';
 import type { TrainerReadScope } from '../src/services/trainer-collaboration/index.js';
@@ -38,7 +45,10 @@ type AuthResponse = {
   accessToken: string;
 };
 type RelationshipResponse = {
-  relationship: { id: string; status: 'invited' | 'active' | 'revoked' };
+  relationship: {
+    id: string;
+    status: 'invited' | 'active' | 'revoked';
+  };
 };
 type Proposal = {
   id: string;
@@ -275,7 +285,9 @@ runTests('human trainer collaboration C5 against PostgreSQL', () => {
     const targetId = await seedTemplate(client.user.id);
 
     const rejectedProposal = (
-      (await createProposal(trainer, relationship.id, targetId)).json() as ProposalEnvelope
+      (
+        await createProposal(trainer, relationship.id, targetId)
+      ).json() as ProposalEnvelope
     ).proposal;
     const rejectedResponse = await decide(
       'reject',
@@ -302,8 +314,11 @@ runTests('human trainer collaboration C5 against PostgreSQL', () => {
     ).toBe(409);
 
     const staleProposal = (
-      (await createProposal(trainer, relationship.id, targetId, { goal: 'power' }))
-        .json() as ProposalEnvelope
+      (
+        await createProposal(trainer, relationship.id, targetId, {
+          goal: 'power',
+        })
+      ).json() as ProposalEnvelope
     ).proposal;
     await pool!.query(
       'update workout_templates set revision = revision + 1, updated_at = now() where id = $1;',
@@ -316,11 +331,16 @@ runTests('human trainer collaboration C5 against PostgreSQL', () => {
       staleProposal.id,
     );
     expect(stale.statusCode).toBe(409);
-    expect(stale.json()).toMatchObject({ code: 'TRAINER_PROPOSAL_STALE' });
+    expect(stale.json()).toMatchObject({
+      error: { code: 'TRAINER_PROPOSAL_STALE' },
+    });
 
     const revokedProposal = (
-      (await createProposal(trainer, relationship.id, targetId, { goal: 'endurance' }))
-        .json() as ProposalEnvelope
+      (
+        await createProposal(trainer, relationship.id, targetId, {
+          goal: 'endurance',
+        })
+      ).json() as ProposalEnvelope
     ).proposal;
     const revoke = await app.inject({
       method: 'POST',
