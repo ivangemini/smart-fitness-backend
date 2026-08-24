@@ -1,6 +1,9 @@
 import { and, asc, eq } from 'drizzle-orm';
 
-import { trainerComments, type TrainerCommentRow } from '../schema/trainer-comments.js';
+import {
+  trainerComments,
+  type TrainerCommentRow,
+} from '../schema/trainer-comments.js';
 import { BaseRepository } from './base.js';
 
 export class TrainerCommentRepository extends BaseRepository {
