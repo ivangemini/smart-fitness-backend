@@ -91,10 +91,10 @@ docker compose --env-file .env.production --profile private-storage -f docker-co
 docker compose --env-file .env.production --profile private-storage -f docker-compose.prod.yml exec -T garage /garage status
 ```
 
-Obtain the node ID:
+Obtain the node ID in script-safe form:
 
 ```sh
-docker compose --env-file .env.production --profile private-storage -f docker-compose.prod.yml exec -T garage /garage node id
+docker compose --env-file .env.production --profile private-storage -f docker-compose.prod.yml exec -T garage /garage node id -q
 ```
 
 Choose a Garage capacity **below actual available disk**, leaving operational headroom for PostgreSQL, Docker, logs, and upgrades. Then stage and inspect the single-node layout:
