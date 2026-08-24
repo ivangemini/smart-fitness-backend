@@ -311,6 +311,19 @@ export const DATA_ACCESS_EXPORT_TABLE_POLICIES: readonly DataAccessExportTablePo
         ],
       ),
     ),
+    tablePolicy(
+      'trainer_comments',
+      'trainer_collaboration_authority',
+      'trainer_collaboration_relationships_and_scope_history',
+      'candidate_export',
+      'authenticated_user',
+      [
+        'other_participant_private_fields',
+        'internal_account_ids',
+        'internal_relationship_ids',
+        'idempotency_key',
+      ],
+    ),
     ...[
       'social_profiles',
       'social_follows',
