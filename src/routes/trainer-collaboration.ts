@@ -343,7 +343,7 @@ export const registerTrainerCollaborationRoutes = (
                 ? {}
                 : { cadencePerWeek: body.patch.cadencePerWeek }),
             },
-            message: body.message,
+            ...(body.message === undefined ? {} : { message: body.message }),
             idempotencyKey: body.idempotencyKey,
           }),
         };
