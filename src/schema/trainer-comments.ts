@@ -40,7 +40,8 @@ export const trainerComments = pgTable(
       .defaultNow(),
   },
   (table) => [
-    uniqueIndex('trainer_comments_trainer_idempotency_unique').on(
+    uniqueIndex('trainer_comments_relationship_trainer_idempotency_unique').on(
+      table.relationshipId,
       table.trainerUserId,
       table.idempotencyKey,
     ),
