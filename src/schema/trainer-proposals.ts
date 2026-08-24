@@ -23,10 +23,7 @@ export const TRAINER_PROPOSAL_TYPES = [
 ] as const;
 export type TrainerProposalType = (typeof TRAINER_PROPOSAL_TYPES)[number];
 export type TrainerProposalStatus =
-  | 'pending'
-  | 'withdrawn'
-  | 'applied'
-  | 'rejected';
+  'pending' | 'withdrawn' | 'applied' | 'rejected';
 
 export type TrainerWorkoutTemplateMetadataSnapshot = {
   name: string;
