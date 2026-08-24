@@ -12,7 +12,7 @@ Important current exceptions/boundaries:
 - most account-owned `/v1/*` routes require authenticated ownership; inspect the handler for the exact guard;
 - `/v1/admin/*` routes require normal authentication plus `ADMIN_CONSOLE_ENABLED=true` and either bootstrap owner authority from the server-only `ADMIN_USER_EMAILS` allowlist or an active persisted admin role. Read-only operational surfaces remain bounded; mutations exist only on explicit permission-gated Administration routes and write durable audit events where implemented;
 - Knowledge article/path reader routes require normal authentication and read only service-shared publication-eligible canonical content. P18-E learning-state routes are separately authenticated/account-scoped by the current session and operate only on exact article-version identities; shared reader projections never expose private learning state, and learning-state/quiz projections never expose hidden answer keys or editorial internals;
-- human-trainer collaboration is separate from Social follows and AI Coach. C3 exposes explicit invitation/acceptance/revocation relationship state, exact allowlisted read scopes, bounded purpose-specific client evidence and human trainer comments. It still exposes no direct workout/program mutation endpoint;
+- human-trainer collaboration is separate from Social follows and AI Coach. C3 exposes explicit invitation/acceptance/revocation relationship state, exact allowlisted read scopes, bounded purpose-specific client evidence and human trainer comments. C4 adds reviewed workout-template metadata proposals with exact target identity/revision and deterministic client preview, but still exposes no proposal Apply or direct workout/program mutation endpoint;
 - data-access export preparation routes are only registered when an explicit runtime option is supplied; delivery routes are additionally gated by `DATA_ACCESS_EXPORT_DELIVERY_ENABLED` and a runtime implementation;
 - Labs/provider-backed and managed-media capabilities may be registered but fail closed when their provider/runtime dependency is unavailable;
 - Coach question answering is authenticated, read-only, provider-backed, and fail-closed when the structured model client is unavailable;
@@ -145,12 +145,19 @@ The P18-E learning routes are account-scoped from the authenticated session rath
 - `GET /v1/trainer/relationships`
 - `GET /v1/trainer/relationships/:relationshipId/evidence/:scope`
 - `GET /v1/trainer/relationships/:relationshipId/comments`
+- `GET /v1/trainer/relationships/:relationshipId/proposals`
 - `POST /v1/trainer/invitations`
 - `POST /v1/trainer/invitations/:relationshipId/accept`
 - `POST /v1/trainer/relationships/:relationshipId/comments`
+- `POST /v1/trainer/relationships/:relationshipId/proposals`
+- `POST /v1/trainer/relationships/:relationshipId/proposals/:proposalId/withdraw`
 - `POST /v1/trainer/relationships/:relationshipId/revoke`
 
-Relationship authority is explicit and revocable. A client creates an invitation with an exact allowlisted scope set, only the invited trainer may accept it, and either participant may revoke the relationship. C3 evidence reads require the authenticated trainer, an active relationship and the exact granted scope on every request. Returned fitness data is purpose-specific and excludes notes, raw JSON/session data and sync/device internals. Human comments are relationship-scoped server-authoritative content: only the active trainer authors them, both active participants may read them, and retries are idempotent. Revocation immediately blocks protected evidence reads and new comments. No trainer endpoint directly mutates workout, program, progress or recovery state.
+Relationship authority is explicit and revocable. A client creates an invitation with an exact allowlisted scope set, only the invited trainer may accept it, and either participant may revoke the relationship. C3 evidence reads require the authenticated trainer, an active relationship and the exact granted scope on every request. Returned fitness data is purpose-specific and excludes notes, raw JSON/session data and sync/device internals. Human comments are relationship-scoped server-authoritative content: only the active trainer authors them, both active participants may read them, and retries are idempotent.
+
+C4 proposals are also relationship-scoped and remain preview-only. The first reviewed type is `workout_template_metadata_patch`, limited to bounded metadata fields (`name`, `goal`, `difficulty`, `durationWeeks`, `cadencePerWeek`). Creation requires the active trainer plus the exact `workout_templates` scope; target ownership is derived from the relationship’s client, not supplied ownership data. The backend captures the exact target UUID/revision and a bounded before-snapshot, stores an idempotent allowlisted patch, and revalidates the target on reads so the preview reports `current`, `stale` or `unavailable`. Both active participants may read proposals; only the trainer may withdraw a pending proposal. There is deliberately no proposal Apply endpoint in C4, and proposal creation/withdrawal never mutates the client workout template. Explicit client Apply, stale/revocation revalidation at mutation time, outcome audit and final privacy/export hardening belong to C5.
+
+Revocation immediately blocks protected evidence reads, new comments and proposal operations. No trainer endpoint directly mutates workout, program, progress or recovery state.
 
 ### Labs / Analyses
 
