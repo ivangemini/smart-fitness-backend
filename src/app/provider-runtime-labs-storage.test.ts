@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import type { AppConfig } from '../config/env.js';
-import { NamespacedS3CompatiblePrivateObjectStorageProvider } from '../modules/object-storage/index.js';
+import {
+  NamespacedS3CompatiblePrivateObjectStorageProvider,
+} from '../modules/object-storage/index.js';
 import { createProviderRuntime } from './provider-runtime.js';
 
 const storageConfig: Partial<AppConfig> = {
