@@ -7,6 +7,7 @@ import type { TrainerRelationshipRow } from '../../schema/trainer-collaboration.
 import {
   TRAINER_PROPOSAL_SCHEMA_VERSION,
   type TrainerProposalRow,
+  type TrainerProposalStatus,
   type TrainerWorkoutTemplateMetadataPatch,
   type TrainerWorkoutTemplateMetadataSnapshot,
 } from '../../schema/trainer-proposals.js';
@@ -122,6 +123,55 @@ const buildChanges = (
     after: patch[field] as string | number,
   }));
 
+export const presentTrainerProposal = async (
+  db: Database,
+  row: TrainerProposalRow,
+) => {
+  const users = new UserRepository(db);
+  const targets = new TrainerProposalTargetRepository(db);
+  const trainer = await users.getById(row.trainerUserId);
+  if (!trainer) {
+    throw new TrainerCollaborationServiceError(
+      'TRAINER_RELATIONSHIP_NOT_FOUND',
+      'Trainer account not found',
+    );
+  }
+  const currentTarget = await targets.getWorkoutTemplate(
+    row.clientUserId,
+    row.targetId,
+  );
+  const targetState = !currentTarget
+    ? ('unavailable' as const)
+    : currentTarget.revision !== row.targetRevision
+      ? ('stale' as const)
+      : ('current' as const);
+
+  return {
+    schemaVersion: TRAINER_PROPOSAL_SCHEMA_VERSION,
+    id: row.id,
+    relationshipId: row.relationshipId,
+    author: { role: 'trainer' as const, displayName: trainer.displayName },
+    status: row.status as TrainerProposalStatus,
+    proposalType: TRAINER_PROPOSAL_TYPE,
+    target: {
+      type: TRAINER_PROPOSAL_TARGET_TYPE,
+      id: row.targetId,
+      expectedRevision: row.targetRevision.toString(),
+      currentRevision: currentTarget?.revision.toString() ?? null,
+      state: targetState,
+    },
+    before: row.beforeSnapshot,
+    patch: row.patch,
+    changes: buildChanges(row.beforeSnapshot, row.patch),
+    message: row.message,
+    createdAt: row.createdAt.toISOString(),
+    withdrawnAt: row.withdrawnAt?.toISOString() ?? null,
+    resolvedAt: row.resolvedAt?.toISOString() ?? null,
+    appliedRevision: row.appliedRevision?.toString() ?? null,
+    appliedSyncOperationId: row.appliedSyncOperationId ?? null,
+  };
+};
+
 export const createTrainerCollaborationC4Service = (
   db: Database,
   options: { now?: () => Date } = {},
@@ -129,49 +179,7 @@ export const createTrainerCollaborationC4Service = (
   const relationships = new TrainerCollaborationRepository(db);
   const proposals = new TrainerProposalRepository(db);
   const targets = new TrainerProposalTargetRepository(db);
-  const users = new UserRepository(db);
   const now = options.now ?? (() => new Date());
-
-  const toDto = async (row: TrainerProposalRow) => {
-    const trainer = await users.getById(row.trainerUserId);
-    if (!trainer) {
-      throw new TrainerCollaborationServiceError(
-        'TRAINER_RELATIONSHIP_NOT_FOUND',
-        'Trainer account not found',
-      );
-    }
-    const currentTarget = await targets.getWorkoutTemplate(
-      row.clientUserId,
-      row.targetId,
-    );
-    const targetState = !currentTarget
-      ? ('unavailable' as const)
-      : currentTarget.revision !== row.targetRevision
-        ? ('stale' as const)
-        : ('current' as const);
-
-    return {
-      schemaVersion: TRAINER_PROPOSAL_SCHEMA_VERSION,
-      id: row.id,
-      relationshipId: row.relationshipId,
-      author: { role: 'trainer' as const, displayName: trainer.displayName },
-      status: row.status as 'pending' | 'withdrawn',
-      proposalType: TRAINER_PROPOSAL_TYPE,
-      target: {
-        type: TRAINER_PROPOSAL_TARGET_TYPE,
-        id: row.targetId,
-        expectedRevision: row.targetRevision.toString(),
-        currentRevision: currentTarget?.revision.toString() ?? null,
-        state: targetState,
-      },
-      before: row.beforeSnapshot,
-      patch: row.patch,
-      changes: buildChanges(row.beforeSnapshot, row.patch),
-      message: row.message,
-      createdAt: row.createdAt.toISOString(),
-      withdrawnAt: row.withdrawnAt?.toISOString() ?? null,
-    };
-  };
 
   return {
     async listProposals(input: {
@@ -184,7 +192,7 @@ export const createTrainerCollaborationC4Service = (
         input.actorUserId,
       );
       const rows = await proposals.listByRelationship(relationship.id);
-      return Promise.all(rows.map(toDto));
+      return Promise.all(rows.map((row) => presentTrainerProposal(db, row)));
     },
 
     async createProposal(input: {
@@ -236,7 +244,8 @@ export const createTrainerCollaborationC4Service = (
       const message = input.message?.trim() || null;
       if (message && message.length > 2000) throwInvalidProposal();
 
-      return toDto(
+      return presentTrainerProposal(
+        db,
         await proposals.create({
           relationshipId: relationship.id,
           trainerUserId: relationship.trainerUserId,
@@ -281,7 +290,7 @@ export const createTrainerCollaborationC4Service = (
           'Trainer proposal was not found',
         );
       }
-      return toDto(row);
+      return presentTrainerProposal(db, row);
     },
   };
 };
