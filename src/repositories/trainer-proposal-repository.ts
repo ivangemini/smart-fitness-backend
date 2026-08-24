@@ -30,6 +30,28 @@ export class TrainerProposalRepository extends BaseRepository {
     }, 'Failed to load idempotent trainer proposal');
   }
 
+  async getForClientForUpdate(input: {
+    proposalId: string;
+    relationshipId: string;
+    clientUserId: string;
+  }): Promise<TrainerProposalRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(trainerProposals)
+        .where(
+          and(
+            eq(trainerProposals.id, input.proposalId),
+            eq(trainerProposals.relationshipId, input.relationshipId),
+            eq(trainerProposals.clientUserId, input.clientUserId),
+          ),
+        )
+        .for('update')
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to lock client trainer proposal');
+  }
+
   async create(input: {
     relationshipId: string;
     trainerUserId: string;
@@ -127,5 +149,58 @@ export class TrainerProposalRepository extends BaseRepository {
         .returning();
       return row ?? null;
     }, 'Failed to withdraw trainer proposal');
+  }
+
+  async markRejected(input: {
+    proposalId: string;
+    relationshipId: string;
+    clientUserId: string;
+    resolvedAt: Date;
+  }): Promise<TrainerProposalRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .update(trainerProposals)
+        .set({ status: 'rejected', resolvedAt: input.resolvedAt })
+        .where(
+          and(
+            eq(trainerProposals.id, input.proposalId),
+            eq(trainerProposals.relationshipId, input.relationshipId),
+            eq(trainerProposals.clientUserId, input.clientUserId),
+            eq(trainerProposals.status, 'pending'),
+          ),
+        )
+        .returning();
+      return row ?? null;
+    }, 'Failed to reject trainer proposal');
+  }
+
+  async markApplied(input: {
+    proposalId: string;
+    relationshipId: string;
+    clientUserId: string;
+    resolvedAt: Date;
+    appliedRevision: number;
+    appliedSyncOperationId: string;
+  }): Promise<TrainerProposalRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .update(trainerProposals)
+        .set({
+          status: 'applied',
+          resolvedAt: input.resolvedAt,
+          appliedRevision: BigInt(input.appliedRevision),
+          appliedSyncOperationId: input.appliedSyncOperationId,
+        })
+        .where(
+          and(
+            eq(trainerProposals.id, input.proposalId),
+            eq(trainerProposals.relationshipId, input.relationshipId),
+            eq(trainerProposals.clientUserId, input.clientUserId),
+            eq(trainerProposals.status, 'pending'),
+          ),
+        )
+        .returning();
+      return row ?? null;
+    }, 'Failed to mark trainer proposal applied');
   }
 }
