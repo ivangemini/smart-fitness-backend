@@ -35,7 +35,9 @@ type TrainerCollaborationErrorCode =
   | 'TRAINER_SCOPE_NOT_AUTHORIZED'
   | 'TRAINER_PROPOSAL_INVALID'
   | 'TRAINER_PROPOSAL_NOT_FOUND'
-  | 'TRAINER_PROPOSAL_TARGET_NOT_FOUND';
+  | 'TRAINER_PROPOSAL_TARGET_NOT_FOUND'
+  | 'TRAINER_PROPOSAL_STALE'
+  | 'TRAINER_PROPOSAL_TERMINAL';
 
 export class TrainerCollaborationServiceError extends Error {
   constructor(
