@@ -18,7 +18,9 @@ import { trainerRelationships } from './trainer-collaboration.js';
 import { users } from './users.js';
 
 export const TRAINER_PROPOSAL_SCHEMA_VERSION = 1 as const;
-export const TRAINER_PROPOSAL_TYPES = ['workout_template_metadata_patch'] as const;
+export const TRAINER_PROPOSAL_TYPES = [
+  'workout_template_metadata_patch',
+] as const;
 export type TrainerProposalType = (typeof TRAINER_PROPOSAL_TYPES)[number];
 export type TrainerProposalStatus = 'pending' | 'withdrawn';
 
@@ -30,9 +32,8 @@ export type TrainerWorkoutTemplateMetadataSnapshot = {
   cadencePerWeek: number;
 };
 
-export type TrainerWorkoutTemplateMetadataPatch = Partial<
-  TrainerWorkoutTemplateMetadataSnapshot
->;
+export type TrainerWorkoutTemplateMetadataPatch =
+  Partial<TrainerWorkoutTemplateMetadataSnapshot>;
 
 export const trainerProposals = pgTable(
   'trainer_proposals',
@@ -58,13 +59,18 @@ export const trainerProposals = pgTable(
     beforeSnapshot: jsonb('before_snapshot')
       .$type<TrainerWorkoutTemplateMetadataSnapshot>()
       .notNull(),
-    patch: jsonb('patch').$type<TrainerWorkoutTemplateMetadataPatch>().notNull(),
+    patch: jsonb('patch')
+      .$type<TrainerWorkoutTemplateMetadataPatch>()
+      .notNull(),
     message: text('message'),
     idempotencyKey: varchar('idempotency_key', { length: 128 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),
-    withdrawnAt: timestamp('withdrawn_at', { withTimezone: true, mode: 'date' }),
+    withdrawnAt: timestamp('withdrawn_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
   },
   (table) => [
     uniqueIndex('trainer_proposals_relationship_trainer_idempotency_unique').on(
