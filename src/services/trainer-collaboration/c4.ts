@@ -14,6 +14,13 @@ import { TrainerCollaborationServiceError } from './index.js';
 
 export const TRAINER_PROPOSAL_TYPE = 'workout_template_metadata_patch' as const;
 export const TRAINER_PROPOSAL_TARGET_TYPE = 'workout_template' as const;
+const TRAINER_PROPOSAL_FIELDS = [
+  'name',
+  'goal',
+  'difficulty',
+  'durationWeeks',
+  'cadencePerWeek',
+] as const satisfies readonly (keyof TrainerWorkoutTemplateMetadataSnapshot)[];
 
 const requireActiveRelationship = async (
   relationships: TrainerCollaborationRepository,
@@ -59,13 +66,21 @@ const normalizePatch = (
     patch.difficulty = value;
   }
   if (input.durationWeeks !== undefined) {
-    if (!Number.isInteger(input.durationWeeks) || input.durationWeeks < 1 || input.durationWeeks > 104) {
+    if (
+      !Number.isInteger(input.durationWeeks) ||
+      input.durationWeeks < 1 ||
+      input.durationWeeks > 104
+    ) {
       throwInvalidProposal();
     }
     patch.durationWeeks = input.durationWeeks;
   }
   if (input.cadencePerWeek !== undefined) {
-    if (!Number.isInteger(input.cadencePerWeek) || input.cadencePerWeek < 1 || input.cadencePerWeek > 14) {
+    if (
+      !Number.isInteger(input.cadencePerWeek) ||
+      input.cadencePerWeek < 1 ||
+      input.cadencePerWeek > 14
+    ) {
       throwInvalidProposal();
     }
     patch.cadencePerWeek = input.cadencePerWeek;
@@ -99,13 +114,13 @@ const buildChanges = (
   before: TrainerWorkoutTemplateMetadataSnapshot,
   patch: TrainerWorkoutTemplateMetadataPatch,
 ) =>
-  (Object.keys(patch) as Array<keyof TrainerWorkoutTemplateMetadataSnapshot>)
-    .filter((field) => patch[field] !== before[field])
-    .map((field) => ({
-      field,
-      before: before[field],
-      after: patch[field] as string | number,
-    }));
+  TRAINER_PROPOSAL_FIELDS.filter(
+    (field) => patch[field] !== undefined && patch[field] !== before[field],
+  ).map((field) => ({
+    field,
+    before: before[field],
+    after: patch[field] as string | number,
+  }));
 
 export const createTrainerCollaborationC4Service = (
   db: Database,
@@ -159,7 +174,10 @@ export const createTrainerCollaborationC4Service = (
   };
 
   return {
-    async listProposals(input: { relationshipId: string; actorUserId: string }) {
+    async listProposals(input: {
+      relationshipId: string;
+      actorUserId: string;
+    }) {
       const relationship = await requireActiveRelationship(
         relationships,
         input.relationshipId,
