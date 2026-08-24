@@ -9,10 +9,12 @@ import {
   trainerRelationshipEvents,
   trainerRelationships,
 } from '../schema/trainer-collaboration.js';
+import { trainerComments } from '../schema/trainer-comments.js';
 import { users } from '../schema/users.js';
 
 export const DATA_ACCESS_EXPORT_MAX_TRAINER_RELATIONSHIPS = 500 as const;
 export const DATA_ACCESS_EXPORT_MAX_TRAINER_RELATIONSHIP_EVENTS = 1500 as const;
+export const DATA_ACCESS_EXPORT_MAX_TRAINER_COMMENTS = 2000 as const;
 
 export type DataAccessExportTrainerRelationshipRecord = {
   id: string;
@@ -31,9 +33,17 @@ export type DataAccessExportTrainerRelationshipEventRecord = {
   createdAt: Date;
 };
 
+export type DataAccessExportTrainerCommentRecord = {
+  relationshipId: string;
+  trainerUserId: string;
+  body: string;
+  createdAt: Date;
+};
+
 export type DataAccessExportTrainerCollaborationRecords = {
   relationships: readonly DataAccessExportTrainerRelationshipRecord[];
   events: readonly DataAccessExportTrainerRelationshipEventRecord[];
+  comments: readonly DataAccessExportTrainerCommentRecord[];
 };
 
 export class DataAccessExportTrainerCollaborationRepository extends DataAccessExportRepositoryBase {
@@ -82,9 +92,7 @@ export class DataAccessExportTrainerCollaborationRepository extends DataAccessEx
           ) {
             throw new ValidationRepositoryError(
               'Data export trainer relationship limit exceeded',
-              {
-                maxRelationships: DATA_ACCESS_EXPORT_MAX_TRAINER_RELATIONSHIPS,
-              },
+              { maxRelationships: DATA_ACCESS_EXPORT_MAX_TRAINER_RELATIONSHIPS },
             );
           }
 
@@ -119,13 +127,40 @@ export class DataAccessExportTrainerCollaborationRepository extends DataAccessEx
           ) {
             throw new ValidationRepositoryError(
               'Data export trainer relationship event limit exceeded',
-              {
-                maxEvents: DATA_ACCESS_EXPORT_MAX_TRAINER_RELATIONSHIP_EVENTS,
-              },
+              { maxEvents: DATA_ACCESS_EXPORT_MAX_TRAINER_RELATIONSHIP_EVENTS },
             );
           }
 
-          return { relationships: relationshipRows, events: eventRows };
+          const commentRows =
+            relationshipIds.length === 0
+              ? []
+              : await transaction
+                  .select({
+                    relationshipId: trainerComments.relationshipId,
+                    trainerUserId: trainerComments.trainerUserId,
+                    body: trainerComments.body,
+                    createdAt: trainerComments.createdAt,
+                  })
+                  .from(trainerComments)
+                  .where(inArray(trainerComments.relationshipId, relationshipIds))
+                  .orderBy(
+                    asc(trainerComments.createdAt),
+                    asc(trainerComments.id),
+                  )
+                  .limit(DATA_ACCESS_EXPORT_MAX_TRAINER_COMMENTS + 1);
+
+          if (commentRows.length > DATA_ACCESS_EXPORT_MAX_TRAINER_COMMENTS) {
+            throw new ValidationRepositoryError(
+              'Data export trainer comment limit exceeded',
+              { maxComments: DATA_ACCESS_EXPORT_MAX_TRAINER_COMMENTS },
+            );
+          }
+
+          return {
+            relationships: relationshipRows,
+            events: eventRows,
+            comments: commentRows,
+          };
         }),
       'Failed to load trainer collaboration data export projection',
     );
