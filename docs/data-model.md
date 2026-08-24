@@ -1,6 +1,6 @@
 # Backend Data Model Reference
 
-Updated: 2026-08-23
+Updated: 2026-08-24
 
 This reference maps the current exported Drizzle schema surface and its ownership domains. Exact columns, types, constraints, indexes, foreign keys and migration history remain authoritative in `src/schema/**/*.ts` and `src/db/migrations/`.
 
@@ -58,6 +58,7 @@ This reference maps the current exported Drizzle schema surface and its ownershi
 
 - `trainerRelationships`
 - `trainerRelationshipEvents`
+- `trainerComments`
 
 ### Social and Stories
 
@@ -164,7 +165,7 @@ This reference maps the current exported Drizzle schema surface and its ownershi
 
 ### Human trainer collaboration
 
-`trainerRelationships` stores the explicit client/trainer relationship, allowlisted read scopes and invited/active/revoked lifecycle timestamps. `trainerRelationshipEvents` stores bounded invitation-created, invitation-accepted and relationship-revoked history for that relationship. Neither table makes Social relationships or AI Coach state authoritative, and C1 stores no private fitness payload or direct workout/program mutation authority. Both participant foreign keys cascade on account deletion so deleting either account removes the relationship and its lifecycle events; revocation removes authorization immediately while the bounded relationship history may remain until participant deletion.
+`trainerRelationships` stores the explicit client/trainer relationship, allowlisted read scopes and invited/active/revoked lifecycle timestamps. `trainerRelationshipEvents` stores bounded invitation-created, invitation-accepted and relationship-revoked history for that relationship. `trainerComments` stores bounded trainer-authored free-form collaboration comments with immutable trainer/client/relationship provenance, schema version, creation time and relationship-scoped idempotency; it is separate from Social comments and carries no direct mutation authority. C3 read endpoints project only purpose-specific granted fitness evidence and exclude user notes, raw JSON/session data and sync/device internals. Participant/relationship foreign keys cascade so deletion cannot leave authorization-capable or comment orphans, and revocation immediately blocks new protected reads and comments.
 
 ### Social / Stories
 

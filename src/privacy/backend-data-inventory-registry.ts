@@ -79,20 +79,24 @@ export const KNOWLEDGE_LEARNING_STATE_DATA_INVENTORY: BackendDataInventoryGroup 
 
 export const TRAINER_COLLABORATION_DATA_INVENTORY: BackendDataInventoryGroup = {
   id: 'trainer_collaboration_authority',
-  tables: ['trainer_relationships', 'trainer_relationship_events'],
+  tables: [
+    'trainer_relationships',
+    'trainer_relationship_events',
+    'trainer_comments',
+  ],
   category: 'private_cross_account_authorization',
   contains:
-    'Explicit client/trainer relationship state, allowlisted read scopes and bounded invitation/acceptance/revocation lifecycle timestamps/events. Social follows, AI Coach authority, private fitness payloads, account emails, credentials and free-form trainer notes are not stored in this group.',
+    'Explicit client/trainer relationship state, allowlisted read scopes, bounded invitation/acceptance/revocation lifecycle events and bounded trainer-authored collaboration comments with human provenance. Social follows, AI Coach authority, raw private fitness rows, fitness notes, sync revisions, account emails and credentials are excluded.',
   purpose:
-    'Persist explicit revocable human-trainer delegation state without treating Social relationships or AI Coach access as authorization to private fitness data.',
+    'Persist explicit revocable human-trainer delegation and human comments while authorizing only purpose-specific minimized fitness projections for exact granted scopes.',
   ownership: 'mixed_policy_controlled',
   retention:
-    'Relationship and lifecycle-event rows exist only while both participant accounts exist. Revoked rows may remain for bounded relationship history until either participant account is deleted.',
+    'Relationship, lifecycle-event and trainer-comment rows exist only while both participant accounts exist. Revoked relationship history remains bounded until either participant account is deleted.',
   deletion:
-    'Both client and trainer foreign keys cascade on account deletion, immediately removing the relationship and its lifecycle events so no authorization-capable orphan survives deletion of either participant.',
+    'Both client and trainer foreign keys cascade on account deletion, immediately removing the relationship, lifecycle events and trainer comments so no authorization-capable orphan survives either participant.',
   transmission: ['authenticated_api', 'internal_only'],
   userControls:
-    'An authenticated client explicitly creates a scoped invitation; the invited trainer explicitly accepts; either participant can revoke. C1 exposes relationship state only and does not expose private fitness reads or direct fitness mutation.',
+    'An authenticated client creates a scoped invitation; the invited trainer accepts; either participant can revoke. C3 permits only exact-scope minimized read projections and trainer-authored comments. Direct mutation of workouts, programs, progress or recovery remains disabled.',
 };
 
 export const BACKEND_DATA_INVENTORY: readonly BackendDataInventoryGroup[] = [

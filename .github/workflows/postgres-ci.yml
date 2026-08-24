@@ -120,6 +120,17 @@ jobs:
           tests/session-management.test.ts
           --maxWorkers=1 --no-file-parallelism
 
+      - name: Validate trainer collaboration against PostgreSQL
+        env:
+          NODE_ENV: test
+          AUTH_ACCESS_TOKEN_SECRET: ci-access-token-secret-at-least-32-characters
+          AUTH_REFRESH_TOKEN_SECRET: ci-refresh-token-secret-at-least-32-characters
+        run: >-
+          npx vitest run
+          tests/trainer-collaboration-postgres.test.ts
+          tests/trainer-collaboration-c3-postgres.test.ts
+          --maxWorkers=1 --no-file-parallelism
+
       - name: Validate push logout lifecycle against PostgreSQL
         env:
           NODE_ENV: test

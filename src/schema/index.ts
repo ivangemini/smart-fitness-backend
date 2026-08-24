@@ -33,6 +33,7 @@ export * from './social-media-cleanup-operations.js';
 export * from './social-media-review-actions.js';
 export * from './social-media-review-evidence-exports.js';
 export * from './trainer-collaboration.js';
+export * from './trainer-comments.js';
 export * from './fitness/index.js';
 export * from './catalog/index.js';
 export * from './sync/index.js';
@@ -141,6 +142,7 @@ import {
   trainerRelationshipEvents,
   trainerRelationships,
 } from './trainer-collaboration.js';
+import { trainerComments } from './trainer-comments.js';
 import { users } from './users.js';
 import { weightHistory } from './fitness/weight-history.js';
 import { coachRuns } from './coach/coach-runs.js';
@@ -200,6 +202,7 @@ export const schema = {
   socialMediaReviewEvidenceExports,
   trainerRelationships,
   trainerRelationshipEvents,
+  trainerComments,
   workoutTemplates,
   workoutSessions,
   workoutSessionExercises,
