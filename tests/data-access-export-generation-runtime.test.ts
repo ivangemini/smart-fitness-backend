@@ -123,7 +123,11 @@ const createProjectionSources = (): DataAccessExportProjectionSources => ({
     })),
   },
   trainerCollaboration: {
-    loadForUser: vi.fn(async () => ({ relationships: [], events: [] })),
+    loadForUser: vi.fn(async () => ({
+      relationships: [],
+      events: [],
+      comments: [],
+    })),
   },
 });
 
@@ -158,7 +162,8 @@ describe('data-access export generation runtime composition', () => {
       expect(projection?.surfaceId).toBe(surfaceId);
       expect(projection?.schemaVersion).toBe(
         surfaceId === 'social_relationships_and_account_activity' ||
-          surfaceId === 'knowledge_learning_state_and_completion_evidence'
+          surfaceId === 'knowledge_learning_state_and_completion_evidence' ||
+          surfaceId === 'trainer_collaboration_relationships_and_scope_history'
           ? 2
           : 1,
       );
