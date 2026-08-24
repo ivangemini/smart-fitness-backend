@@ -204,7 +204,8 @@ export class DataAccessExportTrainerCollaborationRepository extends DataAccessEx
                     withdrawnAt: trainerProposals.withdrawnAt,
                     resolvedAt: trainerProposals.resolvedAt,
                     appliedRevision: trainerProposals.appliedRevision,
-                    appliedSyncOperationId: trainerProposals.appliedSyncOperationId,
+                    appliedSyncOperationId:
+                      trainerProposals.appliedSyncOperationId,
                   })
                   .from(trainerProposals)
                   .where(
