@@ -105,6 +105,29 @@ export class TrainerCollaborationRepository extends BaseRepository {
     }, 'Failed to load trainer relationship');
   }
 
+  async getForActorForUpdate(
+    relationshipId: string,
+    userId: string,
+  ): Promise<TrainerRelationshipRow | null> {
+    return this.execute(async () => {
+      const [row] = await this.db
+        .select()
+        .from(trainerRelationships)
+        .where(
+          and(
+            eq(trainerRelationships.id, relationshipId),
+            or(
+              eq(trainerRelationships.clientUserId, userId),
+              eq(trainerRelationships.trainerUserId, userId),
+            ),
+          ),
+        )
+        .for('update')
+        .limit(1);
+      return row ?? null;
+    }, 'Failed to lock trainer relationship');
+  }
+
   async acceptInvitation(
     relationshipId: string,
     trainerUserId: string,
