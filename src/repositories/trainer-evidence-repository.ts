@@ -1,54 +1,93 @@
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import { bodyMeasurements } from '../schema/fitness/body-measurements.js';
 import { recoveryCheckIns } from '../schema/fitness/recovery-check-ins.js';
 import { trainingPrograms } from '../schema/fitness/training-programs.js';
 import { weightHistory } from '../schema/fitness/weight-history.js';
+import { workoutSessionExercises } from '../schema/fitness/workout-session-exercises.js';
 import { workoutSessions } from '../schema/fitness/workout-sessions.js';
+import { workoutSets } from '../schema/fitness/workout-sets.js';
 import { workoutTemplates } from '../schema/fitness/workout-templates.js';
 import { BaseRepository } from './base.js';
 
 export class TrainerEvidenceRepository extends BaseRepository {
   async listWorkoutHistorySummary(clientUserId: string, limit = 20) {
-    return this.execute(
-      () =>
+    return this.execute(async () => {
+      const sessions = await this.db
+        .select({
+          sessionId: workoutSessions.id,
+          templateId: workoutSessions.workoutTemplateId,
+          startedAt: workoutSessions.startedAt,
+          endedAt: workoutSessions.endedAt,
+          durationMinutes: workoutSessions.durationMinutes,
+        })
+        .from(workoutSessions)
+        .where(
+          and(
+            eq(workoutSessions.userId, clientUserId),
+            eq(workoutSessions.status, 'completed'),
+            isNull(workoutSessions.deletedAt),
+          ),
+        )
+        .orderBy(desc(workoutSessions.startedAt), desc(workoutSessions.id))
+        .limit(limit);
+
+      if (sessions.length === 0) return [];
+      const sessionIds = sessions.map((session) => session.sessionId);
+      const [exerciseCounts, setAggregates] = await Promise.all([
         this.db
           .select({
-            sessionId: workoutSessions.id,
-            templateId: workoutSessions.workoutTemplateId,
-            startedAt: workoutSessions.startedAt,
-            endedAt: workoutSessions.endedAt,
-            durationMinutes: workoutSessions.durationMinutes,
-            exerciseCount: sql<number>`(
-              select count(*)::int
-              from workout_session_exercises e
-              where e.workout_session_id = ${workoutSessions.id}
-            )`,
-            completedSetCount: sql<number>`(
-              select count(*)::int
-              from workout_sets s
-              where s.workout_session_id = ${workoutSessions.id}
-                and s.completed = true
-            )`,
-            volume: sql<number>`(
-              select coalesce(sum(s.weight * s.reps), 0)::double precision
-              from workout_sets s
-              where s.workout_session_id = ${workoutSessions.id}
-                and s.completed = true
-            )`,
+            sessionId: workoutSessionExercises.workoutSessionId,
+            exerciseCount: sql<number>`count(*)::int`,
           })
-          .from(workoutSessions)
+          .from(workoutSessionExercises)
           .where(
             and(
-              eq(workoutSessions.userId, clientUserId),
-              eq(workoutSessions.status, 'completed'),
-              isNull(workoutSessions.deletedAt),
+              eq(workoutSessionExercises.userId, clientUserId),
+              inArray(workoutSessionExercises.workoutSessionId, sessionIds),
             ),
           )
-          .orderBy(desc(workoutSessions.startedAt), desc(workoutSessions.id))
-          .limit(limit),
-      'Failed to load trainer workout-history evidence',
-    );
+          .groupBy(workoutSessionExercises.workoutSessionId),
+        this.db
+          .select({
+            sessionId: workoutSets.workoutSessionId,
+            completedSetCount: sql<number>`count(*)::int`,
+            volume: sql<number>`coalesce(sum(${workoutSets.weight} * ${workoutSets.reps}), 0)::double precision`,
+          })
+          .from(workoutSets)
+          .where(
+            and(
+              eq(workoutSets.userId, clientUserId),
+              inArray(workoutSets.workoutSessionId, sessionIds),
+              eq(workoutSets.completed, true),
+            ),
+          )
+          .groupBy(workoutSets.workoutSessionId),
+      ]);
+
+      const exerciseCountBySession = new Map(
+        exerciseCounts.map((row) => [row.sessionId, row.exerciseCount]),
+      );
+      const setAggregateBySession = new Map(
+        setAggregates.map((row) => [
+          row.sessionId,
+          {
+            completedSetCount: row.completedSetCount,
+            volume: row.volume,
+          },
+        ]),
+      );
+
+      return sessions.map((session) => {
+        const setAggregate = setAggregateBySession.get(session.sessionId);
+        return {
+          ...session,
+          exerciseCount: exerciseCountBySession.get(session.sessionId) ?? 0,
+          completedSetCount: setAggregate?.completedSetCount ?? 0,
+          volume: setAggregate?.volume ?? 0,
+        };
+      });
+    }, 'Failed to load trainer workout-history evidence');
   }
 
   async listWorkoutTemplates(clientUserId: string, limit = 50) {
