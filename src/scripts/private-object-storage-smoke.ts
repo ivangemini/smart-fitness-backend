@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-import { NamespacedS3CompatiblePrivateObjectStorageProvider } from '../modules/object-storage/index.js';
+import {
+  NamespacedS3CompatiblePrivateObjectStorageProvider,
+} from '../modules/object-storage/index.js';
 
 const requiredEnv = (name: string, env: NodeJS.ProcessEnv): string => {
   const value = env[name]?.trim();
@@ -97,7 +99,8 @@ const main = async (): Promise<void> => {
   try {
     await runPrivateObjectStorageSmoke();
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'storage smoke failed';
+    const message =
+      error instanceof Error ? error.message : 'storage smoke failed';
     process.stderr.write(`${JSON.stringify({ outcome: 'failed', message })}\n`);
     process.exitCode = 1;
   }
