@@ -5,6 +5,9 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createApp } from '../src/app/createApp.js';
+import type { Database } from '../src/db/client.js';
+import { projectDataAccessExportTrainerCollaboration } from '../src/privacy/data-access-export-trainer-collaboration-projection.js';
+import { DataAccessExportTrainerCollaborationRepository } from '../src/repositories/data-access-export-trainer-collaboration-repository.js';
 import type { TrainerReadScope } from '../src/services/trainer-collaboration/index.js';
 
 const baseDatabaseUrl = process.env.DATABASE_URL;
@@ -35,9 +38,21 @@ type AuthResponse = {
   user: { id: string; email: string };
   accessToken: string;
 };
-
 type RelationshipResponse = {
   relationship: { id: string; status: 'invited' | 'active' | 'revoked' };
+};
+type CommentEnvelope = {
+  comment: {
+    id: string;
+    body: string;
+    author: { role: 'trainer'; displayName: string | null };
+  };
+};
+type CommentListEnvelope = { comments: CommentEnvelope['comment'][] };
+type EvidenceEnvelope = {
+  evidence: {
+    data: Array<Record<string, unknown>> | Record<string, unknown>;
+  };
 };
 
 runTests('human trainer collaboration C3 against PostgreSQL', () => {
@@ -48,6 +63,8 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
     ? new Pool({ connectionString: databaseUrl.toString() })
     : null;
   let app: ReturnType<typeof createApp>;
+
+  const db = (): Database => (app as unknown as { db: Database }).db;
   const bearer = (auth: AuthResponse) => ({ authorization: `Bearer ${auth.accessToken}` });
 
   beforeAll(async () => {
@@ -128,12 +145,79 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
       headers: bearer(actor),
     });
 
+  const createComment = (
+    trainer: AuthResponse,
+    relationshipId: string,
+    body: string,
+    idempotencyKey = randomUUID(),
+  ) =>
+    app.inject({
+      method: 'POST',
+      url: `/v1/trainer/relationships/${relationshipId}/comments`,
+      headers: bearer(trainer),
+      payload: { body, idempotencyKey },
+    });
+
+  const seedPrivateEvidence = async (clientUserId: string) => {
+    const templateId = randomUUID();
+    const programId = randomUUID();
+    const sessionId = randomUUID();
+    const sessionExerciseId = randomUUID();
+    await pool!.query(
+      `insert into workout_templates
+       (id,user_id,name,description,goal,difficulty,duration_weeks,cadence_per_week,template_data)
+       values ($1,$2,'Strength A','PRIVATE_TEMPLATE_NOTE','strength','intermediate',8,3,$3::jsonb);`,
+      [templateId, clientUserId, JSON.stringify({ privateNote: 'PRIVATE_TEMPLATE_JSON' })],
+    );
+    await pool!.query(
+      `insert into training_programs
+       (id,user_id,name,description,goal,difficulty,duration_weeks,is_active,program_data)
+       values ($1,$2,'Program A','PRIVATE_PROGRAM_NOTE','strength','intermediate',8,true,$3::jsonb);`,
+      [programId, clientUserId, JSON.stringify({ privateNote: 'PRIVATE_PROGRAM_JSON' })],
+    );
+    await pool!.query(
+      `insert into weight_history (id,user_id,measured_at,value,unit,source,notes)
+       values ($1,$2,now(),75.5,'kg','manual','PRIVATE_WEIGHT_NOTE');`,
+      [randomUUID(), clientUserId],
+    );
+    await pool!.query(
+      `insert into body_measurements
+       (id,user_id,measured_at,measurement_type,body_part,value,unit,notes)
+       values ($1,$2,now(),'circumference','waist',80,'cm','PRIVATE_MEASUREMENT_NOTE');`,
+      [randomUUID(), clientUserId],
+    );
+    await pool!.query(
+      `insert into recovery_check_ins
+       (id,user_id,recorded_at,sleep_duration_hours,sleep_quality,fatigue,soreness,stress,pain_interference,readiness,notes)
+       values ($1,$2,now(),8,4,2,2,2,1,4,'PRIVATE_RECOVERY_NOTE');`,
+      [randomUUID(), clientUserId],
+    );
+    await pool!.query(
+      `insert into workout_sessions
+       (id,user_id,workout_template_id,started_at,ended_at,duration_minutes,status,notes,session_data)
+       values ($1,$2,$3,now()-interval '1 hour',now(),60,'completed','PRIVATE_SESSION_NOTE',$4::jsonb);`,
+      [sessionId, clientUserId, templateId, JSON.stringify({ privateNote: 'PRIVATE_SESSION_JSON' })],
+    );
+    await pool!.query(
+      `insert into workout_session_exercises
+       (id,user_id,workout_session_id,exercise_id,exercise_name,exercise_order)
+       values ($1,$2,$3,'bench','Bench Press',0);`,
+      [sessionExerciseId, clientUserId, sessionId],
+    );
+    await pool!.query(
+      `insert into workout_sets
+       (id,user_id,workout_session_id,workout_session_exercise_id,exercise_id,exercise_name,set_order,weight,reps,completed)
+       values ($1,$2,$3,$4,'bench','Bench Press',0,100,5,true);`,
+      [randomUUID(), clientUserId, sessionId, sessionExerciseId],
+    );
+    return sessionId;
+  };
+
   it('blocks pending, unrelated, client-side and ungranted evidence reads', async () => {
     const client = await register('scope-client');
     const trainer = await register('scope-trainer');
     const stranger = await register('scope-stranger');
     const relationship = await invite(client, trainer, ['progress_summary']);
-
     expect((await getEvidence(trainer, relationship.id, 'progress_summary')).statusCode).toBe(403);
     expect((await accept(trainer, relationship.id)).statusCode).toBe(200);
     expect((await getEvidence(stranger, relationship.id, 'progress_summary')).statusCode).toBe(404);
@@ -142,7 +226,7 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
     expect((await getEvidence(trainer, relationship.id, 'progress_summary')).statusCode).toBe(200);
   });
 
-  it('returns all five granted scopes through minimized DTOs without private sync fields', async () => {
+  it('returns all five scopes without notes, raw JSON, revisions or device metadata', async () => {
     const client = await register('evidence-client');
     const trainer = await register('evidence-trainer');
     const scopes: TrainerReadScope[] = [
@@ -154,65 +238,26 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
     ];
     const relationship = await invite(client, trainer, scopes);
     expect((await accept(trainer, relationship.id)).statusCode).toBe(200);
-
-    const templateId = randomUUID();
-    const programId = randomUUID();
-    const sessionId = randomUUID();
-    const sessionExerciseId = randomUUID();
-    await pool!.query(
-      `insert into workout_templates
-        (id,user_id,name,description,goal,difficulty,duration_weeks,cadence_per_week,template_data)
-       values ($1,$2,'Strength A','PRIVATE_TEMPLATE_NOTE','strength','intermediate',8,3,$3::jsonb);
-       insert into training_programs
-        (id,user_id,name,description,goal,difficulty,duration_weeks,is_active,program_data)
-       values ($4,$2,'Program A','PRIVATE_PROGRAM_NOTE','strength','intermediate',8,true,$5::jsonb);
-       insert into weight_history (id,user_id,measured_at,value,unit,source,notes)
-       values ($6,$2,now(),75.5,'kg','manual','PRIVATE_WEIGHT_NOTE');
-       insert into body_measurements
-        (id,user_id,measured_at,measurement_type,body_part,value,unit,notes)
-       values ($7,$2,now(),'circumference','waist',80,'cm','PRIVATE_MEASUREMENT_NOTE');
-       insert into recovery_check_ins
-        (id,user_id,recorded_at,sleep_duration_hours,sleep_quality,fatigue,soreness,stress,pain_interference,readiness,notes)
-       values ($8,$2,now(),8,4,2,2,2,1,4,'PRIVATE_RECOVERY_NOTE');
-       insert into workout_sessions
-        (id,user_id,workout_template_id,started_at,ended_at,duration_minutes,status,notes,session_data)
-       values ($9,$2,$1,now()-interval '1 hour',now(),60,'completed','PRIVATE_SESSION_NOTE',$10::jsonb);
-       insert into workout_session_exercises
-        (id,user_id,workout_session_id,exercise_id,exercise_name,exercise_order)
-       values ($11,$2,$9,'bench','Bench Press',0);
-       insert into workout_sets
-        (id,user_id,workout_session_id,workout_session_exercise_id,exercise_id,exercise_name,set_order,weight,reps,completed)
-       values ($12,$2,$9,$11,'bench','Bench Press',0,100,5,true);`,
-      [
-        templateId,
-        client.user.id,
-        JSON.stringify({ privateNote: 'PRIVATE_TEMPLATE_JSON' }),
-        programId,
-        JSON.stringify({ privateNote: 'PRIVATE_PROGRAM_JSON' }),
-        randomUUID(),
-        randomUUID(),
-        randomUUID(),
-        sessionId,
-        JSON.stringify({ privateNote: 'PRIVATE_SESSION_JSON' }),
-        sessionExerciseId,
-        randomUUID(),
-      ],
-    );
+    const sessionId = await seedPrivateEvidence(client.user.id);
 
     for (const scope of scopes) {
       const response = await getEvidence(trainer, relationship.id, scope);
       expect(response.statusCode).toBe(200);
-      const serialized = response.body;
-      expect(serialized).not.toContain('PRIVATE_');
-      expect(serialized).not.toContain('revision');
-      expect(serialized).not.toContain('deviceId');
-      expect(serialized).not.toContain('updatedBy');
-      expect(serialized).not.toContain('sessionData');
-      expect(serialized).not.toContain('notes');
+      for (const forbidden of [
+        'PRIVATE_', 'revision', 'deviceId', 'updatedBy', 'sessionData', 'notes',
+      ]) {
+        expect(response.body).not.toContain(forbidden);
+      }
     }
 
-    const history = (await getEvidence(trainer, relationship.id, 'workout_history_summary')).json() as any;
-    expect(history.evidence.data[0]).toMatchObject({
+    const historyResponse = await getEvidence(
+      trainer,
+      relationship.id,
+      'workout_history_summary',
+    );
+    const history = historyResponse.json() as EvidenceEnvelope;
+    const data = history.evidence.data as Array<Record<string, unknown>>;
+    expect(data[0]).toMatchObject({
       sessionId,
       exerciseCount: 1,
       completedSetCount: 1,
@@ -220,7 +265,7 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
     });
   });
 
-  it('allows only the active trainer to author idempotent human comments and both parties to read them', async () => {
+  it('allows only the active trainer to author idempotent comments and both parties to read them', async () => {
     const client = await register('comment-client');
     const trainer = await register('comment-trainer');
     const stranger = await register('comment-stranger');
@@ -228,25 +273,28 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
     expect((await accept(trainer, relationship.id)).statusCode).toBe(200);
     const idempotencyKey = randomUUID();
 
-    const clientWrite = await app.inject({
-      method: 'POST',
-      url: `/v1/trainer/relationships/${relationship.id}/comments`,
-      headers: bearer(client),
-      payload: { body: 'Client cannot author trainer provenance', idempotencyKey: randomUUID() },
-    });
-    expect(clientWrite.statusCode).toBe(403);
-
-    const create = () => app.inject({
-      method: 'POST',
-      url: `/v1/trainer/relationships/${relationship.id}/comments`,
-      headers: bearer(trainer),
-      payload: { body: 'Keep the current weekly structure.', idempotencyKey },
-    });
-    const first = await create();
-    const replay = await create();
+    expect((await createComment(
+      client,
+      relationship.id,
+      'Client cannot author trainer provenance',
+    )).statusCode).toBe(403);
+    const first = await createComment(
+      trainer,
+      relationship.id,
+      'Keep the current weekly structure.',
+      idempotencyKey,
+    );
+    const replay = await createComment(
+      trainer,
+      relationship.id,
+      'Keep the current weekly structure.',
+      idempotencyKey,
+    );
     expect(first.statusCode).toBe(200);
     expect(replay.statusCode).toBe(200);
-    expect((first.json() as any).comment.id).toBe((replay.json() as any).comment.id);
+    expect((first.json() as CommentEnvelope).comment.id).toBe(
+      (replay.json() as CommentEnvelope).comment.id,
+    );
 
     for (const actor of [client, trainer]) {
       const list = await app.inject({
@@ -255,8 +303,9 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
         headers: bearer(actor),
       });
       expect(list.statusCode).toBe(200);
-      expect((list.json() as any).comments).toHaveLength(1);
-      expect((list.json() as any).comments[0]).toMatchObject({
+      const comments = (list.json() as CommentListEnvelope).comments;
+      expect(comments).toHaveLength(1);
+      expect(comments[0]).toMatchObject({
         author: { role: 'trainer', displayName: 'comment-trainer' },
         body: 'Keep the current weekly structure.',
       });
@@ -268,29 +317,49 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
     })).statusCode).toBe(404);
   });
 
-  it('blocks reads and new comments immediately after revoke and cascades comments on deletion', async () => {
+  it('exports comments without raw relationship/account identifiers', async () => {
+    const client = await register('export-client');
+    const trainer = await register('export-trainer');
+    const relationship = await invite(client, trainer, ['progress_summary']);
+    expect((await accept(trainer, relationship.id)).statusCode).toBe(200);
+    expect((await createComment(
+      trainer,
+      relationship.id,
+      'Export-safe human comment',
+    )).statusCode).toBe(200);
+
+    const records = await new DataAccessExportTrainerCollaborationRepository(db())
+      .loadForUser(client.user.id);
+    expect(records).not.toBeNull();
+    const projection = projectDataAccessExportTrainerCollaboration(
+      records!,
+      client.user.id,
+    );
+    expect(projection.relationships[0]?.comments).toEqual([
+      expect.objectContaining({
+        authorRole: 'trainer',
+        body: 'Export-safe human comment',
+      }),
+    ]);
+    const serialized = JSON.stringify(projection);
+    expect(serialized).not.toContain(relationship.id);
+    expect(serialized).not.toContain(client.user.id);
+    expect(serialized).not.toContain(trainer.user.id);
+  });
+
+  it('blocks reads and new comments after revoke and cascades comments on deletion', async () => {
     const client = await register('revoke-client');
     const trainer = await register('revoke-trainer');
     const relationship = await invite(client, trainer, ['progress_summary']);
     expect((await accept(trainer, relationship.id)).statusCode).toBe(200);
-    expect((await app.inject({
-      method: 'POST',
-      url: `/v1/trainer/relationships/${relationship.id}/comments`,
-      headers: bearer(trainer),
-      payload: { body: 'Before revoke', idempotencyKey: randomUUID() },
-    })).statusCode).toBe(200);
+    expect((await createComment(trainer, relationship.id, 'Before revoke')).statusCode).toBe(200);
     expect((await app.inject({
       method: 'POST',
       url: `/v1/trainer/relationships/${relationship.id}/revoke`,
       headers: bearer(client),
     })).statusCode).toBe(200);
     expect((await getEvidence(trainer, relationship.id, 'progress_summary')).statusCode).toBe(403);
-    expect((await app.inject({
-      method: 'POST',
-      url: `/v1/trainer/relationships/${relationship.id}/comments`,
-      headers: bearer(trainer),
-      payload: { body: 'After revoke', idempotencyKey: randomUUID() },
-    })).statusCode).toBe(403);
+    expect((await createComment(trainer, relationship.id, 'After revoke')).statusCode).toBe(403);
 
     await pool!.query('delete from users where id = $1;', [client.user.id]);
     const count = await pool!.query<{ count: string }>(
