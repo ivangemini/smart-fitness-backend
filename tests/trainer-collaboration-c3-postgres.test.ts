@@ -420,7 +420,8 @@ runTests('human trainer collaboration C3 against PostgreSQL', () => {
         .statusCode,
     ).toBe(403);
     expect(
-      (await createComment(trainer, relationship.id, 'After revoke')).statusCode,
+      (await createComment(trainer, relationship.id, 'After revoke'))
+        .statusCode,
     ).toBe(403);
 
     await pool!.query('delete from users where id = $1;', [client.user.id]);
