@@ -324,6 +324,21 @@ export const DATA_ACCESS_EXPORT_TABLE_POLICIES: readonly DataAccessExportTablePo
         'idempotency_key',
       ],
     ),
+    tablePolicy(
+      'trainer_proposals',
+      'trainer_collaboration_authority',
+      'trainer_collaboration_relationships_and_scope_history',
+      'candidate_export',
+      'authenticated_user',
+      [
+        'other_participant_private_fields',
+        'internal_account_ids',
+        'internal_relationship_ids',
+        'internal_target_ids',
+        'idempotency_key',
+        'raw_before_and_patch_snapshots',
+      ],
+    ),
     ...[
       'social_profiles',
       'social_follows',
