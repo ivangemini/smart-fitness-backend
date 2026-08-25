@@ -35,9 +35,9 @@ describe('Stories Garage production routing', () => {
 
     expect(compose).toContain('social-media-moderation-worker:');
     expect(compose).toContain('social-media-delivery-worker:');
-    expect(compose).toContain('- social-media-workers');
+    expect(compose.match(/- social-media-workers/gu)?.length).toBe(2);
     expect(compose).toContain('- social:media-moderation-worker');
     expect(compose).toContain('- social:media-delivery-worker');
-    expect(compose).toContain('- continuous');
+    expect(compose.match(/- continuous/gu)?.length).toBeGreaterThanOrEqual(2);
   });
 });
