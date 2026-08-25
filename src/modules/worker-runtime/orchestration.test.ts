@@ -55,6 +55,36 @@ describe('worker orchestration manifest', () => {
     expect(manifest.uploadExpiry.state).toBe('ready');
   });
 
+  it('treats storage-backed manual review moderation as ready without automatic providers', () => {
+    const manifest = buildWorkerOrchestrationManifest(
+      summary({
+        storage: { configured: true, ready: true },
+        delivery: { configured: true, ready: true },
+        classifier: { configured: false, ready: false },
+        ocr: { configured: false, ready: false },
+      }),
+      { manualReviewEnabled: true },
+    );
+
+    expect(manifest.moderationProcess.state).toBe('ready');
+    expect(manifest.moderationRecovery.state).toBe('ready');
+    expect(manifest.deliveryProcess.state).toBe('ready');
+  });
+
+  it('still requires private storage for manual review moderation', () => {
+    const manifest = buildWorkerOrchestrationManifest(
+      summary({
+        storage: { configured: false, ready: false },
+        classifier: { configured: false, ready: false },
+        ocr: { configured: false, ready: false },
+      }),
+      { manualReviewEnabled: true },
+    );
+
+    expect(manifest.moderationProcess.state).toBe('configuration_required');
+    expect(manifest.moderationRecovery.state).toBe('configuration_required');
+  });
+
   it('publishes bounded retry ownership and lease decisions', () => {
     const manifest = buildWorkerOrchestrationManifest(summary());
 
