@@ -33,10 +33,11 @@ const createRow = (input: {
   assetId: string;
   objectKey: string;
   body: Buffer;
+  assetType?: SocialMediaAssetRow['assetType'];
 }): SocialMediaAssetRow => ({
   id: input.assetId,
   userId: input.userId,
-  assetType: 'avatar',
+  assetType: input.assetType ?? 'avatar',
   state: 'quarantined',
   lifecycleVersion: 1,
   stateVersion: 2,
@@ -336,6 +337,7 @@ export const setup = async (input?: {
   ocr?: MediaOcrProvider;
   textModerator?: MediaOcrTextModerator;
   clock?: () => Date;
+  assetType?: SocialMediaAssetRow['assetType'];
 }) => {
   const body = await sharp({
     create: {
@@ -358,7 +360,13 @@ export const setup = async (input?: {
     createdAt: now,
   });
   const store = new InMemoryModerationStore(
-    createRow({ userId, assetId, objectKey, body }),
+    createRow({
+      userId,
+      assetId,
+      objectKey,
+      body,
+      ...(input?.assetType ? { assetType: input.assetType } : {}),
+    }),
   );
   const worker = new SocialMediaModerationWorker(
     store,

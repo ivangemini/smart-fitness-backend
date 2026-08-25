@@ -4,6 +4,14 @@
 
 Enable the existing managed-media pipeline to approve eligible Story images automatically through Amazon Rekognition, without an operator review step. This does not auto-publish a Story: the mobile author still explicitly submits the Story after its media asset reaches `approved`.
 
+## Shared post and Story media path
+
+Stories do **not** use a separate image-moderation subsystem from workout posts. `workout_post_image` and `story_image` are admitted through the same `/v1/social/media/uploads` API, use the same private quarantine and image validation/normalization path, and are consumed by the same `SocialMediaModerationWorker`.
+
+`MEDIA_CLASSIFIER_PROVIDER`, `MEDIA_OCR_PROVIDER` and their provider credentials are therefore global managed-media runtime settings. There is no separate Story Rekognition key or Story-only classifier configuration. When automatic managed-media moderation is correctly configured, eligible workout-post images and Story images use the same classifier/OCR provider path and fail-closed behavior.
+
+This is distinct from post caption/comment/profile text moderation: text-only social moderation has its own enforcement setting. Do not infer that semantic image moderation is active merely because post captions are already being checked.
+
 ## Required source behavior
 
 Automatic mode uses the existing production providers:
@@ -24,7 +32,7 @@ It generates a synthetic 80 x 80 JPEG, invokes both configured Rekognition opera
 
 ## Least-privilege AWS identity
 
-Use a dedicated production identity for Peptonio media moderation. Do not attach broad Rekognition, S3 or administrator policies when the two required operations can be granted directly.
+Use a dedicated production identity for Peptonio managed-media moderation. Do not attach broad Rekognition, S3 or administrator policies when the two required operations can be granted directly.
 
 Minimal identity policy:
 

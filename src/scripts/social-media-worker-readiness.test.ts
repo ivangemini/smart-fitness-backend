@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  isSocialMediaWorkerReadinessReady,
   runSocialMediaWorkerReadiness,
   SocialMediaWorkerReadinessError,
 } from './social-media-worker-readiness.js';
@@ -43,6 +44,7 @@ describe('social media worker readiness CLI', () => {
     expect(manifest.deliveryProcess.state).toBe('configuration_required');
     expect(manifest.moderationProcess.state).toBe('configuration_required');
     expect(manifest.uploadExpiry.state).toBe('configuration_required');
+    expect(isSocialMediaWorkerReadinessReady(manifest)).toBe(false);
     expect(JSON.stringify(manifest)).not.toMatch(
       /database|providerName|endpoint|bucket|region|secret|apiKey|userId|assetId|objectKey|email|token/u,
     );
@@ -57,6 +59,7 @@ describe('social media worker readiness CLI', () => {
     expect(manifest.moderationProcess.state).toBe('ready');
     expect(manifest.moderationRecovery.state).toBe('ready');
     expect(manifest.uploadExpiry.state).toBe('ready');
+    expect(isSocialMediaWorkerReadinessReady(manifest)).toBe(true);
     expect(JSON.stringify(manifest)).not.toMatch(
       /endpoint|bucket|region|secret|access|token/u,
     );

@@ -71,6 +71,8 @@ The production topology is:
 - `storage.peptonio.com` maps through Garage website routing to bucket alias `storage`;
 - alias `storage` belongs only to the dedicated public-media bucket.
 
+Garage's S3 API does not provide anonymous object access. If a public immutable-media request returns the Garage error `Garage does not support anonymous access yet`, treat that as evidence that the request reached the authenticated S3 API on `3900` instead of the website listener on `3902`. Do not weaken bucket permissions. Validate/reload Caddy and verify website routing instead.
+
 ### One-time public bucket setup
 
 From the repository deployment directory on the production host:
@@ -78,10 +80,8 @@ From the repository deployment directory on the production host:
 ```bash
 docker compose --env-file .env.production -f docker-compose.prod.yml --profile private-storage exec garage \
   garage bucket create smart-fitness-public
-
 docker compose --env-file .env.production -f docker-compose.prod.yml --profile private-storage exec garage \
   garage bucket alias smart-fitness-public storage
-
 docker compose --env-file .env.production -f docker-compose.prod.yml --profile private-storage exec garage \
   garage key create smart-fitness-media-delivery
 ```
@@ -93,7 +93,6 @@ Grant the delivery key only read/write permission to the public bucket and enabl
 ```bash
 docker compose --env-file .env.production -f docker-compose.prod.yml --profile private-storage exec garage \
   garage bucket allow --read --write --key <MEDIA_DELIVERY_KEY_ID> smart-fitness-public
-
 docker compose --env-file .env.production -f docker-compose.prod.yml --profile private-storage exec garage \
   garage bucket website --allow smart-fitness-public
 ```
@@ -120,7 +119,7 @@ Do these steps in order.
 
 ### 1. Deploy exact green source
 
-Merge PR #350 only after all required CI checks pass. On the VPS, fetch the exact merged SHA and verify `git rev-parse HEAD` before deployment.
+Merge the production source only after all required CI checks pass. On the VPS, fetch the exact merged SHA and verify `git rev-parse HEAD` before deployment.
 
 ### 2. Keep uploads disabled while configuring delivery
 
@@ -153,6 +152,18 @@ docker compose --env-file .env.production -f docker-compose.prod.yml \
   --profile private-storage up -d --build
 ```
 
+The production Caddyfile is bind-mounted. Updating the file on disk does not by itself prove that the running Caddy process has loaded the new routing. Validate and reload it explicitly after a source update:
+
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml exec -T caddy \
+  caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+docker compose --env-file .env.production -f docker-compose.prod.yml exec -T caddy \
+  caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+```
+
+Alternatively, a deliberate forced recreation of the Caddy service is acceptable if that is the normal production procedure. Do not expose Garage ports directly as a workaround.
+
 Verify `/health`, the exact deployed SHA/version evidence used by the normal deployment procedure, Garage health and private-storage smoke.
 
 ### 5. Prove public immutable delivery
@@ -166,12 +177,24 @@ docker compose --env-file .env.production -f docker-compose.prod.yml exec -T bac
 
 Require JSON with `"ready":true`. The probe writes a bounded synthetic immutable object, verifies metadata, verifies anonymous HTTPS read and immutable cache headers, then deletes the object and verifies cleanup.
 
+If the public read fails with Garage's anonymous-S3-API error, do not change bucket ACLs or make the private bucket public. Confirm that:
+
+1. `[s3_web]` is present in the effective Garage config and listens on internal `3902`;
+2. `smart-fitness-public` has website access enabled;
+3. the global alias `storage` belongs to `smart-fitness-public`;
+4. the running Caddy config contains the `GET`/`HEAD /public/social-media/v1/* -> garage:3902` route;
+5. Caddy was explicitly reloaded or recreated after that route was deployed.
+
+Then rerun the immutable-media smoke.
+
 ### 6. Verify worker readiness for manual review
 
 ```bash
 docker compose --env-file .env.production -f docker-compose.prod.yml exec -T backend \
   npm run social:media-worker-readiness
 ```
+
+Require both a zero exit status and a manifest in which every required operation reports `ready=true` / `state=ready`. A successfully parsed manifest that reports `configuration_required` or `temporarily_unavailable` is not a production readiness pass.
 
 For manual mode, moderation readiness depends on private storage rather than automatic classifier/OCR readiness. Delivery still requires private storage plus immutable delivery.
 
@@ -235,7 +258,7 @@ Never update `social_media_assets` state manually in PostgreSQL. Use the operato
 
 ## Automatic moderation upgrade
 
-Later, if production AWS credentials are available, configure the existing Rekognition integration:
+When production AWS credentials are available, configure the existing Rekognition integration:
 
 ```dotenv
 SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED=false
@@ -247,7 +270,7 @@ AMAZON_REKOGNITION_SECRET_ACCESS_KEY=<secret>
 AMAZON_REKOGNITION_SESSION_TOKEN=<optional secret>
 ```
 
-Run production configuration validation and worker readiness before restarting the media workers. Do not turn manual review off unless both automatic providers are configured and ready.
+Run production configuration validation, real Rekognition smoke and worker readiness before restarting the media workers. Do not turn manual review off unless both automatic providers are configured and ready.
 
 ## Rollback
 

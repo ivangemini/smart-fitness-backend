@@ -12,6 +12,7 @@ export const SOCIAL_MEDIA_WORKER_READINESS_EXIT_CODES = {
   success: 0,
   invalidArguments: 64,
   configurationInvalid: 69,
+  notReady: 75,
 } as const;
 
 type SocialMediaWorkerReadinessErrorKind =
@@ -43,17 +44,30 @@ export const runSocialMediaWorkerReadiness = (
   }
 };
 
+export const isSocialMediaWorkerReadinessReady = (
+  manifest: WorkerOrchestrationManifest,
+): boolean =>
+  manifest.cleanup.ready &&
+  manifest.deliveryProcess.ready &&
+  manifest.deliveryRecovery.ready &&
+  manifest.moderationProcess.ready &&
+  manifest.moderationRecovery.ready &&
+  manifest.uploadExpiry.ready;
+
 const writeJson = (stream: NodeJS.WriteStream, value: unknown): void => {
   stream.write(`${JSON.stringify(value)}\n`);
 };
 
 const main = (): void => {
   try {
-    writeJson(
-      process.stdout,
-      runSocialMediaWorkerReadiness(process.argv.slice(2), process.env),
+    const manifest = runSocialMediaWorkerReadiness(
+      process.argv.slice(2),
+      process.env,
     );
-    process.exitCode = SOCIAL_MEDIA_WORKER_READINESS_EXIT_CODES.success;
+    writeJson(process.stdout, manifest);
+    process.exitCode = isSocialMediaWorkerReadinessReady(manifest)
+      ? SOCIAL_MEDIA_WORKER_READINESS_EXIT_CODES.success
+      : SOCIAL_MEDIA_WORKER_READINESS_EXIT_CODES.notReady;
   } catch (error) {
     const kind =
       error instanceof SocialMediaWorkerReadinessError
