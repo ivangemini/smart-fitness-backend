@@ -62,6 +62,20 @@ export type SocialMediaModerationProcessDependencies = {
   runtime?: WorkerRuntimeDependencies;
 };
 
+type MediaOcrTextEnforcementConfig = Pick<
+  ReturnType<typeof loadEnv>,
+  | 'SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED'
+  | 'MEDIA_CLASSIFIER_PROVIDER'
+  | 'MEDIA_OCR_PROVIDER'
+>;
+
+export const shouldEnforceMediaOcrTextModeration = (
+  config: MediaOcrTextEnforcementConfig,
+): boolean =>
+  config.SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED ||
+  config.MEDIA_CLASSIFIER_PROVIDER === 'openai_compatible' ||
+  config.MEDIA_OCR_PROVIDER === 'openai_compatible';
+
 type SocialMediaModerationProcessErrorKind = 'invalid_arguments' | 'not_ready';
 
 export class SocialMediaModerationProcessError extends Error {
@@ -186,7 +200,7 @@ const createModerationProcessResources = async (
   const { db, pool } = createDatabase(config.DATABASE_URL);
   const contentProvider = createConfiguredContentModerationProvider(config);
   const textModerator = new ContentModerationOrchestrator(db, {
-    enforcementEnabled: config.SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED,
+    enforcementEnabled: shouldEnforceMediaOcrTextModeration(config),
     maxAttempts: config.SOCIAL_CONTENT_MODERATION_MAX_ATTEMPTS,
     ...(contentProvider ? { provider: contentProvider } : {}),
   });

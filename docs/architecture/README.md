@@ -1,6 +1,6 @@
 # Backend Architecture Index
 
-Updated: 2026-08-20
+Updated: 2026-08-25
 
 This directory contains focused backend architecture evidence. Use this index instead of creating overlapping broad summaries.
 
@@ -40,6 +40,7 @@ Documentation roles:
 - `resend-password-reset-delivery.md` — password-reset delivery adapter.
 - `amazon-rekognition-classifier.md` — classifier adapter boundary.
 - `amazon-rekognition-ocr.md` — OCR adapter boundary.
+- `openai-compatible-media-moderation.md` — vision classifier/OCR adapter using the existing OpenAI-compatible moderation credentials while preserving the managed-media fail-closed policy boundary.
 
 Push registration/outbox/Story delivery source state is summarized canonically in `../project-context.md`; source/API/schema truth is linked from `../api-reference.md` and `../data-model.md` rather than duplicated here.
 

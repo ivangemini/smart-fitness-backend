@@ -31,6 +31,7 @@
     "labs:processing-worker": "node dist/scripts/lab-processing-worker.js",
     "private-storage:smoke": "node dist/scripts/private-object-storage-smoke.js",
     "immutable-media:smoke": "node dist/scripts/immutable-media-delivery-smoke.js",
+    "openai-media:smoke": "node dist/scripts/openai-compatible-media-smoke.js",
     "rekognition:smoke": "node dist/scripts/amazon-rekognition-smoke.js",
     "provider:staging-smoke": "node dist/scripts/provider-staging-smoke.js",
     "provider:staging-managed-media": "node dist/scripts/provider-staging-managed-media.js",

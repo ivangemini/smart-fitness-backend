@@ -27,6 +27,7 @@ import {
   disabledPasswordResetDelivery,
   type PasswordResetDelivery,
 } from '../services/auth/index.js';
+import { createConfiguredOpenAiCompatibleMediaProviders } from './openai-compatible-media-runtime.js';
 import { createConfiguredRekognitionProviders } from './rekognition-provider-runtime.js';
 import { createConfiguredResendPasswordResetDelivery } from './resend-provider-runtime.js';
 
@@ -232,30 +233,40 @@ export const createProviderRuntime = (
       ? { providerHttpTransport: overrides.providerHttpTransport }
       : {},
   );
+  const openAiCompatibleMediaProviders =
+    createConfiguredOpenAiCompatibleMediaProviders(config);
+  const configuredClassifierProvider =
+    openAiCompatibleMediaProviders.classifierProvider ??
+    rekognitionProviders.classifierProvider;
   const mediaClassifierProvider =
     overrides.mediaClassifierProvider ??
-    rekognitionProviders.classifierProvider ??
+    configuredClassifierProvider ??
     new UnavailableMediaClassifierProvider();
   const mediaClassifierState: ProviderState = {
     configured:
       overrides.mediaClassifierProvider !== undefined ||
+      openAiCompatibleMediaProviders.classifierConfigured ||
       rekognitionProviders.classifierConfigured,
     ready:
       overrides.mediaClassifierProvider !== undefined ||
-      rekognitionProviders.classifierProvider !== undefined,
+      configuredClassifierProvider !== undefined,
   };
 
+  const configuredOcrProvider =
+    openAiCompatibleMediaProviders.ocrProvider ??
+    rekognitionProviders.ocrProvider;
   const mediaOcrProvider =
     overrides.mediaOcrProvider ??
-    rekognitionProviders.ocrProvider ??
+    configuredOcrProvider ??
     new UnavailableMediaOcrProvider();
   const mediaOcrState: ProviderState = {
     configured:
       overrides.mediaOcrProvider !== undefined ||
+      openAiCompatibleMediaProviders.ocrConfigured ||
       rekognitionProviders.ocrConfigured,
     ready:
       overrides.mediaOcrProvider !== undefined ||
-      rekognitionProviders.ocrProvider !== undefined,
+      configuredOcrProvider !== undefined,
   };
 
   const resendPasswordReset = createConfiguredResendPasswordResetDelivery(
