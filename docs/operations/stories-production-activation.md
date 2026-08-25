@@ -70,7 +70,6 @@ docker compose --profile private-storage exec garage garage bucket allow \
   --read --write \
   --key <MEDIA_DELIVERY_KEY_ID> \
   smart-fitness-public
-
 docker compose --profile private-storage exec garage garage bucket website \
   --allow smart-fitness-public
 ```
@@ -95,12 +94,25 @@ The backend writes and validates immutable derivatives through the authenticated
 
 Do not reuse the current private-storage key for the public bucket if a dedicated least-privilege delivery key can be provisioned.
 
+### Immutable delivery smoke
+
+After deploying the Caddy/Garage configuration and setting the immutable-delivery environment, keep `SOCIAL_MEDIA_UPLOADS_ENABLED=false` and run:
+
+```bash
+npm run build
+npm run immutable-media:smoke
+```
+
+The command writes a bounded synthetic object under the backend-owned immutable namespace, verifies authenticated write/metadata, verifies an unauthenticated public HTTPS read with the expected immutable cache headers and bytes, then deletes the synthetic object and verifies cleanup.
+
+Its JSON result intentionally contains no provider endpoint, bucket, object key, URL, hash, credential, user identifier or media payload. Require `"ready":true` before proceeding.
+
 ## Remaining activation prerequisites
 
 Before enabling Stories image uploads in production, all of the following must be true:
 
 1. **Private storage:** configured and smoke-tested S3-compatible storage. This leg is currently verified with Garage.
-2. **Immutable media delivery:** the dedicated `smart-fitness-public` bucket, `storage` alias, website access, least-privilege delivery key and public-prefix smoke are verified.
+2. **Immutable media delivery:** the dedicated `smart-fitness-public` bucket, `storage` alias, website access, least-privilege delivery key and `immutable-media:smoke` are verified.
 3. **Media classifier:** the reviewed production provider is configured and ready.
 4. **Media OCR:** the reviewed production provider is configured and ready.
 5. **Workers:** moderation processing and derivative-delivery processing are running; recovery, upload-expiry and cleanup operations are scheduled according to `social-media-workers.md`.
