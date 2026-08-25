@@ -58,6 +58,10 @@ export const providerEnvSchema = z
       (value: unknown) => parseBoolean(value),
       z.boolean().default(false),
     ),
+    SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED: z.preprocess(
+      (value: unknown) => parseBoolean(value),
+      z.boolean().default(false),
+    ),
     PRIVATE_OBJECT_STORAGE_PROVIDER: z
       .enum(['unavailable', 'memory', 's3_compatible'])
       .default('unavailable'),
@@ -236,6 +240,20 @@ const rejectFallbackProvider = (
   }
 };
 
+const rejectMemoryProvider = (
+  context: ValidationIssueContext,
+  field: string,
+  provider: string,
+): void => {
+  if (provider === 'memory') {
+    addIssue(
+      context,
+      field,
+      'Enabled production capability cannot use an in-memory provider',
+    );
+  }
+};
+
 const requireHttps = (
   context: ValidationIssueContext,
   field: string,
@@ -260,16 +278,26 @@ const validateManagedMedia = (
     'IMMUTABLE_MEDIA_DELIVERY_PROVIDER',
     value.IMMUTABLE_MEDIA_DELIVERY_PROVIDER,
   );
-  rejectFallbackProvider(
-    context,
-    'MEDIA_CLASSIFIER_PROVIDER',
-    value.MEDIA_CLASSIFIER_PROVIDER,
-  );
-  rejectFallbackProvider(
-    context,
-    'MEDIA_OCR_PROVIDER',
-    value.MEDIA_OCR_PROVIDER,
-  );
+
+  if (value.SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED) {
+    rejectMemoryProvider(
+      context,
+      'MEDIA_CLASSIFIER_PROVIDER',
+      value.MEDIA_CLASSIFIER_PROVIDER,
+    );
+    rejectMemoryProvider(context, 'MEDIA_OCR_PROVIDER', value.MEDIA_OCR_PROVIDER);
+  } else {
+    rejectFallbackProvider(
+      context,
+      'MEDIA_CLASSIFIER_PROVIDER',
+      value.MEDIA_CLASSIFIER_PROVIDER,
+    );
+    rejectFallbackProvider(
+      context,
+      'MEDIA_OCR_PROVIDER',
+      value.MEDIA_OCR_PROVIDER,
+    );
+  }
 
   if (value.PRIVATE_OBJECT_STORAGE_PROVIDER === 's3_compatible') {
     requireFields(context, [
