@@ -69,6 +69,7 @@ services:
       - storage_internal
 
   backend:
+    image: smart-fitness-backend:production
     build:
       context: .
       dockerfile: Dockerfile
@@ -179,6 +180,70 @@ services:
     networks:
       - backend_internal
       - caddy_external
+
+  social-media-moderation-worker:
+    extends:
+      service: backend
+    profiles:
+      - social-media-workers
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    command:
+      - npm
+      - run
+      - social:media-moderation-worker
+      - --
+      - --operation
+      - process
+      - --mode
+      - continuous
+      - --batch-size
+      - '25'
+      - --poll-interval-ms
+      - '5000'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - process.exit(0)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  social-media-delivery-worker:
+    extends:
+      service: backend
+    profiles:
+      - social-media-workers
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    command:
+      - npm
+      - run
+      - social:media-delivery-worker
+      - --
+      - --operation
+      - process
+      - --mode
+      - continuous
+      - --batch-size
+      - '25'
+      - --poll-interval-ms
+      - '5000'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - process.exit(0)
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   caddy:
     image: caddy:2.9-alpine
