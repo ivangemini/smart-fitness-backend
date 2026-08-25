@@ -8,7 +8,7 @@ The canonical templates are `.env.example` for direct backend startup and `.env.
 
 ## Environment targeting
 
-Every operational command must target `staging` or `production` explicitly. Do not infer the target from a hostname, current directory, shell history, or credential presence. Never copy staging secrets into production.
+Every operational command must name one explicit target environment: `staging` or `production`. Do not infer the target from a hostname, current directory, shell history, or credential presence. Never copy staging secrets into production.
 
 ## Managed Social media controls
 
