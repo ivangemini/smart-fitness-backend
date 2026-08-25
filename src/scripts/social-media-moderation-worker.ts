@@ -173,10 +173,12 @@ const createModerationProcessResources = async (
   } catch {
     throw new SocialMediaModerationProcessError('not_ready');
   }
+  const automatedModerationReady =
+    providers.configurationSummary.mediaClassifier.ready &&
+    providers.configurationSummary.ocr.ready;
   if (
     !providers.objectStorageProvider ||
-    !providers.configurationSummary.mediaClassifier.ready ||
-    !providers.configurationSummary.ocr.ready
+    (!config.SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED && !automatedModerationReady)
   ) {
     throw new SocialMediaModerationProcessError('not_ready');
   }
