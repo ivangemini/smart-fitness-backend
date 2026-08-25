@@ -1,9 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-import {
-  NamespacedS3CompatiblePrivateObjectStorageProvider,
-} from '../modules/object-storage/index.js';
+import { NamespacedS3CompatiblePrivateObjectStorageProvider } from '../modules/object-storage/index.js';
 
 const requiredEnv = (name: string, env: NodeJS.ProcessEnv): string => {
   const value = env[name]?.trim();
@@ -23,10 +21,7 @@ export const runPrivateObjectStorageSmoke = async (
   const endpointUrl = requiredEnv('PRIVATE_OBJECT_STORAGE_ENDPOINT_URL', env);
   const region = requiredEnv('PRIVATE_OBJECT_STORAGE_REGION', env);
   const bucket = requiredEnv('PRIVATE_OBJECT_STORAGE_BUCKET', env);
-  const accessKeyId = requiredEnv(
-    'PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID',
-    env,
-  );
+  const accessKeyId = requiredEnv('PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID', env);
   const secretAccessKey = requiredEnv(
     'PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY',
     env,
@@ -74,7 +69,10 @@ export const runPrivateObjectStorageSmoke = async (
       throw new Error('Private object storage HEAD verification failed');
     }
 
-    const stored = await provider.getPrivateObject(objectKey, body.length + 1024);
+    const stored = await provider.getPrivateObject(
+      objectKey,
+      body.length + 1024,
+    );
     if (!stored || !stored.body.equals(body)) {
       throw new Error('Private object storage GET verification failed');
     }
