@@ -38,15 +38,18 @@ const chatResponse = (content: unknown, status = 200): Response =>
 describe('OpenAI-compatible media providers', () => {
   it('sends the normalized Story image to the classifier and validates its schema', async () => {
     const fetchImpl = vi.fn(
-      async (_url: string | URL | Request, _init?: RequestInit) =>
-        chatResponse({
+      async (url: string | URL | Request, init?: RequestInit) => {
+        void url;
+        void init;
+        return chatResponse({
           schemaVersion: 1,
           parserVersion: 1,
           policyVersion: 'social-image-v1',
           categories: [],
           fitnessContexts: ['progress_photo'],
           riskContexts: [],
-        }),
+        });
+      },
     );
     const provider = new OpenAiCompatibleMediaClassifierProvider({
       baseUrl: 'https://moderation.example.test/v1/',
@@ -86,12 +89,15 @@ describe('OpenAI-compatible media providers', () => {
 
   it('extracts bounded OCR text through the same multimodal endpoint', async () => {
     const fetchImpl = vi.fn(
-      async (_url: string | URL | Request, _init?: RequestInit) =>
-        chatResponse({
+      async (url: string | URL | Request, init?: RequestInit) => {
+        void url;
+        void init;
+        return chatResponse({
           schemaVersion: 1,
           parserVersion: 1,
           text: 'GYM 24/7',
-        }),
+        });
+      },
     );
     const provider = new OpenAiCompatibleMediaOcrProvider({
       baseUrl: 'https://moderation.example.test/v1',
