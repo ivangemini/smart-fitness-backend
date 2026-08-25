@@ -80,7 +80,8 @@ export const hasApprovedSocialMediaModeration = (
     'mediaModerationDecision' | 'manualReviewDecision'
   >,
 ): boolean =>
-  row.mediaModerationDecision === 'allow' || row.manualReviewDecision === 'allow';
+  row.mediaModerationDecision === 'allow' ||
+  row.manualReviewDecision === 'allow';
 
 const requireModerationMaster = (row: SocialMediaAssetRow) => {
   if (
