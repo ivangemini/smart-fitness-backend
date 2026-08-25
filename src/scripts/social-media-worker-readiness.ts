@@ -15,8 +15,7 @@ export const SOCIAL_MEDIA_WORKER_READINESS_EXIT_CODES = {
 } as const;
 
 type SocialMediaWorkerReadinessErrorKind =
-  | 'invalid_arguments'
-  | 'configuration_invalid';
+  'invalid_arguments' | 'configuration_invalid';
 
 export class SocialMediaWorkerReadinessError extends Error {
   constructor(readonly kind: SocialMediaWorkerReadinessErrorKind) {
