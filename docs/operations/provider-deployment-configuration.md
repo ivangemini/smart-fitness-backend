@@ -12,11 +12,11 @@ Every operational command must name one explicit target environment: `staging` o
 
 ## Managed Social media controls
 
-| Configuration | Purpose | Safe default |
-| --- | --- | --- |
-| `SOCIAL_MEDIA_UPLOADS_ENABLED` | Enables managed-media upload API surfaces | `false` |
-| `SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED` | Allows an explicit operator-review production path when automatic classifier/OCR providers are unavailable | `false` |
-| `SOCIAL_MEDIA_WORKER_CONCURRENCY` | Bounded worker concurrency | `2` |
+| Configuration                        | Purpose                                                                                                    | Safe default |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------ |
+| `SOCIAL_MEDIA_UPLOADS_ENABLED`       | Enables managed-media upload API surfaces                                                                  | `false`      |
+| `SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED` | Allows an explicit operator-review production path when automatic classifier/OCR providers are unavailable | `false`      |
+| `SOCIAL_MEDIA_WORKER_CONCURRENCY`    | Bounded worker concurrency                                                                                 | `2`          |
 
 There are two supported production moderation compositions:
 
