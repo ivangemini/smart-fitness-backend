@@ -29,4 +29,15 @@ describe('Stories Garage production routing', () => {
       'The existing private bucket must keep website hosting disabled.',
     );
   });
+
+  it('ships continuous moderation and delivery workers behind an explicit profile', () => {
+    const compose = readRepositoryFile('docker-compose.prod.yml');
+
+    expect(compose).toContain('social-media-moderation-worker:');
+    expect(compose).toContain('social-media-delivery-worker:');
+    expect(compose).toContain('- social-media-workers');
+    expect(compose).toContain('- social:media-moderation-worker');
+    expect(compose).toContain('- social:media-delivery-worker');
+    expect(compose).toContain('- continuous');
+  });
 });
