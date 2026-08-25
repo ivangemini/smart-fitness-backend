@@ -86,6 +86,33 @@ describe('Amazon Rekognition smoke', () => {
     expect(extractText).not.toHaveBeenCalled();
   });
 
+  it('fails closed when OCR execution fails', async () => {
+    const ocrProvider: MediaOcrProvider = {
+      async extractText() {
+        return {
+          status: 'failed',
+          failureCode: 'ocr_non_retryable_failure',
+          retryable: false,
+          latencyMs: 1,
+        };
+      },
+    };
+
+    const evidence = await runAmazonRekognitionSmoke({
+      classifierProvider: completedClassifier(),
+      ocrProvider,
+      createFixture: async () => Buffer.from('synthetic-fixture'),
+    });
+
+    expect(evidence).toMatchObject({
+      configured: true,
+      classifier: true,
+      ocr: false,
+      ready: false,
+      failureStage: 'ocr',
+    });
+  });
+
   it('fails closed without configured Rekognition providers', async () => {
     const evidence = await runAmazonRekognitionSmoke({
       config: {
