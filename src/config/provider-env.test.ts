@@ -8,7 +8,7 @@ const baseProductionEnv = (): NodeJS.ProcessEnv => ({
   AUTH_REFRESH_TOKEN_SECRET: 'test-refresh-token-secret-at-least-32-characters',
 });
 
-const completeManagedMediaEnv = (): NodeJS.ProcessEnv => ({
+const storageAndDeliveryEnv = (): NodeJS.ProcessEnv => ({
   PRIVATE_OBJECT_STORAGE_PROVIDER: 's3_compatible',
   PRIVATE_OBJECT_STORAGE_ENDPOINT_URL: 'https://storage.example.test',
   PRIVATE_OBJECT_STORAGE_REGION: 'test-region-1',
@@ -22,6 +22,10 @@ const completeManagedMediaEnv = (): NodeJS.ProcessEnv => ({
   IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL: 'https://media.example.test',
   IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID: 'configured-access-key',
   IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY: 'configured-secret-key',
+});
+
+const completeManagedMediaEnv = (): NodeJS.ProcessEnv => ({
+  ...storageAndDeliveryEnv(),
   MEDIA_CLASSIFIER_PROVIDER: 'amazon_rekognition',
   MEDIA_OCR_PROVIDER: 'amazon_rekognition',
   AMAZON_REKOGNITION_REGION: 'eu-west-1',
@@ -44,6 +48,7 @@ describe('provider environment validation', () => {
     const env = loadEnv(baseProductionEnv());
 
     expect(env.SOCIAL_MEDIA_UPLOADS_ENABLED).toBe(false);
+    expect(env.SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED).toBe(false);
     expect(env.PASSWORD_RESET_DELIVERY_ENABLED).toBe(false);
     expect(env.PRIVATE_OBJECT_STORAGE_PROVIDER).toBe('unavailable');
     expect(env.PASSWORD_RESET_DELIVERY_PROVIDER).toBe('unavailable');
@@ -57,6 +62,7 @@ describe('provider environment validation', () => {
     });
 
     expect(env.SOCIAL_MEDIA_UPLOADS_ENABLED).toBe(false);
+    expect(env.SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED).toBe(false);
     expect(env.PASSWORD_RESET_DELIVERY_ENABLED).toBe(false);
     expect(env.PASSWORD_RESET_DELIVERY_PROVIDER).toBe('resend');
   });
@@ -72,6 +78,35 @@ describe('provider environment validation', () => {
         MEDIA_OCR_PROVIDER: 'memory',
       }),
     ).toThrow(/production provider/u);
+  });
+
+  it('allows explicit manual review with production storage and unavailable classifier/OCR', () => {
+    const env = loadEnv({
+      ...baseProductionEnv(),
+      ...storageAndDeliveryEnv(),
+      SOCIAL_MEDIA_UPLOADS_ENABLED: 'true',
+      SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED: 'true',
+      MEDIA_CLASSIFIER_PROVIDER: 'unavailable',
+      MEDIA_OCR_PROVIDER: 'unavailable',
+    });
+
+    expect(env.SOCIAL_MEDIA_UPLOADS_ENABLED).toBe(true);
+    expect(env.SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED).toBe(true);
+    expect(env.MEDIA_CLASSIFIER_PROVIDER).toBe('unavailable');
+    expect(env.MEDIA_OCR_PROVIDER).toBe('unavailable');
+  });
+
+  it('still rejects memory moderation providers in manual review production mode', () => {
+    expect(() =>
+      loadEnv({
+        ...baseProductionEnv(),
+        ...storageAndDeliveryEnv(),
+        SOCIAL_MEDIA_UPLOADS_ENABLED: 'true',
+        SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED: 'true',
+        MEDIA_CLASSIFIER_PROVIDER: 'memory',
+        MEDIA_OCR_PROVIDER: 'memory',
+      }),
+    ).toThrow(/in-memory provider/u);
   });
 
   it('rejects incomplete enabled Resend configuration', () => {
