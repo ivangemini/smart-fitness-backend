@@ -55,6 +55,7 @@ services:
       - garage_data:/var/lib/garage/data
     expose:
       - '3900'
+      - '3902'
     healthcheck:
       test:
         - CMD
