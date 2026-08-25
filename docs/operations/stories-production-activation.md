@@ -1,84 +1,106 @@
 # Stories Production Activation
 
-## Purpose
+## Goal
 
-This runbook closes the production activation path for the already-reviewed Social Stories contracts. It does not add a new Social domain or weaken managed-media moderation.
-
-A Story image may be published only after the existing managed-media lifecycle reaches `approved` and has an immutable public descriptor. Private object storage alone is therefore necessary but not sufficient.
+Make the existing mobile Stories authoring flow usable in production without weakening the managed-media lifecycle. A Story image may be attached only after the media asset reaches `approved` and has an immutable public descriptor.
 
 ## Current production checkpoint — 2026-08-25
 
-Verified externally for deployed backend SHA `aaa06cee55bff02b20ab0897caeaf37e2bb19fe4`:
+For deployed backend SHA `aaa06cee55bff02b20ab0897caeaf37e2bb19fe4`, the supplied evidence confirms:
 
-- backend health passes and API version reports `1.0.0`;
-- `storage.peptonio.com` resolves publicly over IPv4/IPv6 and serves valid HTTPS;
-- Garage is healthy, layout version 1 is applied and the private bucket exists;
-- Garage backend credentials are read/write only;
+- backend health passes and API version is `1.0.0`;
+- `storage.peptonio.com` DNS, IPv4/IPv6 HTTPS and TLS pass;
+- Garage is healthy and layout version 1 is applied;
+- `smart-fitness-private` exists and its backend key is read/write only;
 - private-storage presigned `PUT`, `HEAD`, `GET` and `DELETE` smoke passes;
 - Garage has no directly published ports;
-- the private bucket does not expose website hosting;
-- no secret leak was detected in the supplied production evidence.
+- the private bucket has website hosting disabled;
+- no secret leak was detected.
 
-This evidence proves the private quarantine/storage leg only. It does not prove managed-media moderation, immutable delivery, worker scheduling, or public Story publication.
+This proves the private quarantine leg. Labs Gemini is unrelated to Stories.
 
-## Source composition defect fixed by this package
+## Source package added by PR #350
 
-Before this package, `.env.production.example` defined the complete Social managed-media provider matrix, but `docker-compose.prod.yml` did not forward the Social upload flag, immutable-delivery settings, Amazon Rekognition settings, classifier/OCR settings, or Social text-moderation settings into the production backend container.
+The Stories production package adds:
 
-That made production Stories impossible to activate through the documented environment even when the operator populated valid values.
+- complete managed-media env forwarding in `docker-compose.prod.yml`;
+- a dedicated explicit `SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED` production mode;
+- manual-review-aware provider capability and worker readiness reporting;
+- moderation-worker startup with unavailable classifier/OCR when manual review is enabled;
+- delivery support for `manualReviewDecision=allow`;
+- a separate Garage website listener on internal port `3902`;
+- Caddy public routing limited to `GET`/`HEAD /public/social-media/v1/*`;
+- a separate public immutable-media bucket design;
+- `npm run immutable-media:smoke`;
+- profile-gated continuous moderation and delivery workers in production Compose.
 
-The production Compose file must forward the existing variables without changing their fail-closed defaults. In particular:
+All new switches stay fail-closed by default.
 
-- `SOCIAL_MEDIA_UPLOADS_ENABLED` remains `false` by default;
-- `IMMUTABLE_MEDIA_DELIVERY_PROVIDER` remains `unavailable` by default;
-- `MEDIA_CLASSIFIER_PROVIDER` remains `unavailable` by default;
-- `MEDIA_OCR_PROVIDER` remains `unavailable` by default.
+## Immediate launch mode: manual review
 
-Production environment validation continues to reject enabled uploads unless real production providers and required settings are present.
+This is the shortest supported production path. Amazon Rekognition is not required for the first working Story publication.
 
-## Garage immutable-media topology
+Set:
 
-The current single Garage node can serve both storage roles without making the private quarantine bucket public:
-
-- authenticated S3 API stays on internal port `3900` and remains exposed externally only through `https://storage.peptonio.com`;
-- Garage website serving listens only on the internal Docker network at `3902`;
-- Caddy routes only `GET` and `HEAD` requests under `/public/social-media/v1/*` to `3902`;
-- every other `storage.peptonio.com` request continues to the authenticated S3 API on `3900`;
-- the existing private bucket keeps website hosting disabled;
-- a separate immutable public-media bucket is the only bucket with website hosting enabled.
-
-The immutable media provider already restricts public object keys to `public/social-media/v1/<asset-id>/...`, so the Caddy public-read matcher is aligned with the backend-owned namespace rather than opening arbitrary Garage paths.
-
-For the Garage website hostname mapping in the production template, `storage.peptonio.com` maps to the Garage bucket alias `storage`. Assign that alias only to the dedicated immutable-public-media bucket.
-
-### One-time Garage bucket preparation
-
-Run on the production host only after selecting the exact deployed SHA and taking the normal infrastructure safety checkpoint:
-
-```bash
-docker compose --profile private-storage exec garage garage bucket create smart-fitness-public
-docker compose --profile private-storage exec garage garage bucket alias smart-fitness-public storage
-docker compose --profile private-storage exec garage garage key create smart-fitness-media-delivery
+```dotenv
+SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED=true
+MEDIA_CLASSIFIER_PROVIDER=unavailable
+MEDIA_OCR_PROVIDER=unavailable
 ```
 
-Record the generated key ID and secret directly into the approved production secret store. Do not paste them into Git, tickets, CI output, screenshots, or this runbook.
+With this composition the moderation worker still:
 
-Grant the delivery key only read/write access to the public-media bucket, then enable website access only for that bucket:
+1. reads the authoritative quarantined upload;
+2. validates and normalizes it to the private moderation master;
+3. invokes the unavailable adapters in a bounded way;
+4. records the provider-unavailable outcome;
+5. transitions the asset to `review_required`.
+
+Nothing is auto-approved. An operator must explicitly approve the exact review item. After approval, the delivery worker creates immutable public derivatives and only then transitions the asset to `approved` with a public descriptor.
+
+## Garage immutable public delivery
+
+Use the existing Garage node with a separate public bucket. Never enable website access on `smart-fitness-private`.
+
+The production topology is:
+
+- authenticated S3 API: Garage internal `3900`, externally terminated by Caddy at `https://storage.peptonio.com`;
+- public immutable website listener: Garage internal `3902` only;
+- Caddy forwards only `GET`/`HEAD /public/social-media/v1/*` to `3902`;
+- all other storage-host traffic stays on authenticated S3 API `3900`;
+- `storage.peptonio.com` maps through Garage website routing to bucket alias `storage`;
+- alias `storage` belongs only to the dedicated public-media bucket.
+
+### One-time public bucket setup
+
+From the repository deployment directory on the production host:
 
 ```bash
-docker compose --profile private-storage exec garage garage bucket allow \
-  --read --write \
-  --key <MEDIA_DELIVERY_KEY_ID> \
-  smart-fitness-public
-docker compose --profile private-storage exec garage garage bucket website \
-  --allow smart-fitness-public
+docker compose --env-file .env.production -f docker-compose.prod.yml --profile private-storage exec garage \
+  garage bucket create smart-fitness-public
+
+docker compose --env-file .env.production -f docker-compose.prod.yml --profile private-storage exec garage \
+  garage bucket alias smart-fitness-public storage
+
+docker compose --env-file .env.production -f docker-compose.prod.yml --profile private-storage exec garage \
+  garage key create smart-fitness-media-delivery
 ```
 
-Re-check that `smart-fitness-private` still reports website access disabled before continuing.
+Store the generated key ID/secret directly in `.env.production` or the approved production secret store without printing them in chat, logs, Git or screenshots.
 
-### Immutable delivery environment
+Grant the delivery key only read/write permission to the public bucket and enable website access only there:
 
-After the dedicated bucket/key exists, configure:
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml --profile private-storage exec garage \
+  garage bucket allow --read --write --key <MEDIA_DELIVERY_KEY_ID> smart-fitness-public
+
+docker compose --env-file .env.production -f docker-compose.prod.yml --profile private-storage exec garage \
+  garage bucket website --allow smart-fitness-public
+```
+
+Verify again that the private bucket still has website access disabled.
+
+### Production immutable-delivery env
 
 ```dotenv
 IMMUTABLE_MEDIA_DELIVERY_PROVIDER=s3_compatible
@@ -86,93 +108,159 @@ IMMUTABLE_MEDIA_DELIVERY_ENDPOINT_URL=https://storage.peptonio.com
 IMMUTABLE_MEDIA_DELIVERY_REGION=garage
 IMMUTABLE_MEDIA_DELIVERY_BUCKET=smart-fitness-public
 IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL=https://storage.peptonio.com
-IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID=<secret-store value>
-IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY=<secret-store value>
+IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID=<production secret>
+IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY=<production secret>
 ```
 
-The backend writes and validates immutable derivatives through the authenticated S3 API. Client-facing URLs use the same HTTPS origin plus the immutable public prefix and are served by Caddy through Garage's website listener.
+Retain the already-working private storage configuration for `smart-fitness-private`.
 
-Do not reuse the current private-storage key for the public bucket if a dedicated least-privilege delivery key can be provisioned.
+## Activation sequence
 
-### Immutable delivery smoke
+Do these steps in order.
 
-After deploying the Caddy/Garage configuration and setting the immutable-delivery environment, keep `SOCIAL_MEDIA_UPLOADS_ENABLED=false` and run:
+### 1. Deploy exact green source
+
+Merge PR #350 only after all required CI checks pass. On the VPS, fetch the exact merged SHA and verify `git rev-parse HEAD` before deployment.
+
+### 2. Keep uploads disabled while configuring delivery
+
+Keep:
+
+```dotenv
+SOCIAL_MEDIA_UPLOADS_ENABLED=false
+SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED=true
+MEDIA_CLASSIFIER_PROVIDER=unavailable
+MEDIA_OCR_PROVIDER=unavailable
+```
+
+Configure the public Garage bucket and immutable delivery values above.
+
+### 3. Render and validate production configuration
 
 ```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml config >/dev/null
+npm ci
 npm run build
-npm run immutable-media:smoke
+node --input-type=module -e "import('./dist/config/env.js').then(({ loadEnv }) => { loadEnv(process.env); console.log('env ok') })"
 ```
 
-The command writes a bounded synthetic object under the backend-owned immutable namespace, verifies authenticated write/metadata, verifies an unauthenticated public HTTPS read with the expected immutable cache headers and bytes, then deletes the synthetic object and verifies cleanup.
+When validating through the host shell, load `.env.production` into the process without echoing values, or run validation inside the composed backend container after rebuild.
 
-Its JSON result intentionally contains no provider endpoint, bucket, object key, URL, hash, credential, user identifier or media payload. Require `"ready":true` before proceeding.
+### 4. Deploy API/Garage/Caddy with uploads still disabled
 
-## Remaining activation prerequisites
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml \
+  --profile private-storage up -d --build
+```
 
-Before enabling Stories image uploads in production, all of the following must be true:
+Verify `/health`, the exact deployed SHA/version evidence used by the normal deployment procedure, Garage health and private-storage smoke.
 
-1. **Private storage:** configured and smoke-tested S3-compatible storage. This leg is currently verified with Garage.
-2. **Immutable media delivery:** the dedicated `smart-fitness-public` bucket, `storage` alias, website access, least-privilege delivery key and `immutable-media:smoke` are verified.
-3. **Media classifier:** the reviewed production provider is configured and ready.
-4. **Media OCR:** the reviewed production provider is configured and ready.
-5. **Workers:** moderation processing and derivative-delivery processing are running; recovery, upload-expiry and cleanup operations are scheduled according to `social-media-workers.md`.
-6. **Readiness:** `npm run social:media-worker-readiness` reports the required operations ready without exposing provider details.
-7. **Bounded synthetic evidence:** the managed-media path completes quarantine → moderation → immutable delivery → approved using synthetic media and cleanup succeeds.
-8. **Capability:** only after the previous gates pass, set `SOCIAL_MEDIA_UPLOADS_ENABLED=true`, validate production configuration, restart the backend on the exact approved SHA and verify `/v1/capabilities` plus an authenticated synthetic upload.
-9. **Mobile evidence:** create one Story from the signed iPhone build, wait for approval, publish it, open it from another eligible account/session, mark it viewed and delete it; record only bounded aggregate evidence.
+### 5. Prove public immutable delivery
 
-Do not enable uploads while classifier/OCR or immutable delivery are unavailable. Do not bypass moderation by attaching quarantined media directly to Stories.
+Run the smoke with the production env inside the backend image/container:
 
-## Provider settings
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml exec -T backend \
+  npm run immutable-media:smoke
+```
 
-The existing production contract uses:
+Require JSON with `"ready":true`. The probe writes a bounded synthetic immutable object, verifies metadata, verifies anonymous HTTPS read and immutable cache headers, then deletes the object and verifies cleanup.
 
-- S3-compatible private object storage;
-- S3-compatible immutable media delivery;
-- Amazon Rekognition for both media classification and OCR.
+### 6. Verify worker readiness for manual review
 
-The exact environment matrix is documented in `.env.production.example` and `provider-deployment-configuration.md`. Credentials remain outside Git and must not be copied into CI logs, documentation, PRs or screenshots.
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml exec -T backend \
+  npm run social:media-worker-readiness
+```
 
-Private and public media may live on the same Garage node only through separate buckets and permissions. Never enable website hosting on `smart-fitness-private` merely to satisfy the Story URL contract.
+For manual mode, moderation readiness depends on private storage rather than automatic classifier/OCR readiness. Delivery still requires private storage plus immutable delivery.
 
-## Worker startup order
+### 7. Start continuous media workers
 
-Use the existing worker runbook as authority. The required order is:
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml \
+  --profile private-storage --profile social-media-workers up -d
+```
 
-1. validate strict production configuration;
-2. start/restart the API and verify health/capabilities;
-3. run `npm run social:media-worker-readiness`;
-4. run bounded one-shot upload-expiry, cleanup and recovery operations;
-5. start moderation processing;
-6. start derivative-delivery processing;
-7. verify aggregate worker health;
-8. enable `SOCIAL_MEDIA_UPLOADS_ENABLED` only after the full path is proven.
+Verify both `social-media-moderation-worker` and `social-media-delivery-worker` stay running. Do not expose their container ports publicly.
 
-Worker scheduling and the product capability flag are separate actions. Credentials alone never activate Stories uploads.
+### 8. Enable uploads
+
+Only after the previous gates pass, set:
+
+```dotenv
+SOCIAL_MEDIA_UPLOADS_ENABLED=true
+```
+
+Re-render production Compose and restart backend plus media workers:
+
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml config >/dev/null
+docker compose --env-file .env.production -f docker-compose.prod.yml \
+  --profile private-storage --profile social-media-workers up -d
+```
+
+Verify `GET https://api.peptonio.com/v1/capabilities` reports the managed-media product path available. Do not require direct classifier/OCR provider readiness in manual-review mode.
+
+## First real Story publication
+
+1. In the iPhone app, open Stories and choose/take an image.
+2. Wait for upload processing. In manual mode it should settle on `review_required`.
+3. On the production host, list bounded review candidates:
+
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml exec -T backend \
+  npm run social:media-review -- list --limit 100
+```
+
+4. Identify the exact newly-created `story_image` using its asset ID and creation time. If the target is ambiguous, do not approve anything; create a fresh known test upload or otherwise disambiguate first.
+5. Approve that exact asset using its returned state version:
+
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml exec -T backend \
+  npm run social:media-review -- decide \
+  --asset-id <EXACT_ASSET_ID> \
+  --expected-state-version <EXACT_STATE_VERSION> \
+  --action approve \
+  --operator-id production-owner \
+  --reason no_policy_violation
+```
+
+6. The continuous delivery worker should consume the manually approved asset and move it to `approved` with an immutable public descriptor.
+7. In the app tap **Refresh status** if the authoring screen is still open. Once the asset is `approved`, **Publish Story** becomes enabled.
+8. Publish the Story.
+9. Verify it opens from another eligible session/account, then verify view marking and deletion.
+
+Never update `social_media_assets` state manually in PostgreSQL. Use the operator review service so state versions and audit rows remain correct.
+
+## Automatic moderation upgrade
+
+Later, if production AWS credentials are available, configure the existing Rekognition integration:
+
+```dotenv
+SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED=false
+MEDIA_CLASSIFIER_PROVIDER=amazon_rekognition
+MEDIA_OCR_PROVIDER=amazon_rekognition
+AMAZON_REKOGNITION_REGION=<supported region>
+AMAZON_REKOGNITION_ACCESS_KEY_ID=<secret>
+AMAZON_REKOGNITION_SECRET_ACCESS_KEY=<secret>
+AMAZON_REKOGNITION_SESSION_TOKEN=<optional secret>
+```
+
+Run production configuration validation and worker readiness before restarting the media workers. Do not turn manual review off unless both automatic providers are configured and ready.
 
 ## Rollback
 
-If production evidence fails after activation:
+If any Story activation step fails:
 
-1. set `SOCIAL_MEDIA_UPLOADS_ENABLED=false` and restart the API;
-2. stop new moderation/delivery processing only when required by the incident;
-3. disable website access on `smart-fitness-public` if the incident concerns public delivery, without changing the private bucket;
-4. preserve database rows and private objects for bounded recovery;
-5. do not manually rewrite media state/state versions or remove legal holds;
+1. set `SOCIAL_MEDIA_UPLOADS_ENABLED=false`;
+2. restart backend so no new uploads are admitted;
+3. keep private data and audit records intact;
+4. stop the `social-media-workers` profile if it is contributing to the incident;
+5. if public delivery is implicated, disable website access on `smart-fitness-public` only; do not alter `smart-fitness-private`;
 6. return to the last exact green backend SHA if the defect is source-related;
-7. re-run readiness and synthetic evidence before re-enabling uploads.
+7. repeat private storage, immutable delivery, readiness and synthetic evidence before re-enabling uploads.
 
 ## Unrelated blockers
 
-Labs Gemini configuration and off-host Garage recovery evidence are tracked separately. They do not justify weakening the Stories media gates. Off-host recovery remains an infrastructure risk for any user media stored in the single-node Garage deployment and should be closed independently.
-
-## References
-
-- `../../.env.production.example`
-- `../../docker-compose.prod.yml`
-- `../../deploy/Caddyfile`
-- `../../deploy/garage.toml.example`
-- `provider-deployment-configuration.md`
-- `social-media-workers.md`
-- `private-object-storage-garage.md`
-- `../architecture/social-media-worker-runtime.md`
+`LAB_GEMINI_MODEL` and Labs processing readiness do not block Stories. Off-host Garage recovery remains an infrastructure durability risk and should be closed independently, but it is not required for the first bounded Story runtime smoke.
