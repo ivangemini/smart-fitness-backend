@@ -46,6 +46,39 @@ describe('SocialMediaModerationWorker', () => {
     expect(textModerator.moderateText).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['workout_post_image', 'story_image'] as const)(
+    'uses the shared automatic media moderation pipeline for %s',
+    async (assetType) => {
+      const classifier = safeClassifier();
+      const ocr = safeOcr();
+      const textModerator = createTextModerator();
+      const context = await setup({
+        classifier,
+        ocr,
+        textModerator,
+        assetType,
+      });
+
+      const row = await context.worker.processOwnedAsset(
+        context.userId,
+        context.assetId,
+      );
+
+      expect(row).toMatchObject({
+        assetType,
+        state: 'quarantined',
+        mediaModerationDecision: 'allow',
+        mediaModerationFailureCode: null,
+      });
+      expect(classifier.classifyImage).toHaveBeenCalledTimes(1);
+      expect(classifier.classifyImage).toHaveBeenCalledWith(
+        expect.objectContaining({ assetType }),
+      );
+      expect(ocr.extractText).toHaveBeenCalledTimes(1);
+      expect(textModerator.moderateText).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it('keeps malformed classifier output private in review_required', async () => {
     const classifier: MediaClassifierProvider = {
       classifyImage: vi.fn().mockResolvedValue({
