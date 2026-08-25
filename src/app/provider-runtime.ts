@@ -306,7 +306,8 @@ export const createProviderRuntime = (
         ? openAiMediaOcr !== undefined
         : rekognitionProviders.ocrConfigured),
     ready:
-      overrides.mediaOcrProvider !== undefined || selectedMediaOcr !== undefined,
+      overrides.mediaOcrProvider !== undefined ||
+      selectedMediaOcr !== undefined,
   };
 
   const resendPasswordReset = createConfiguredResendPasswordResetDelivery(
