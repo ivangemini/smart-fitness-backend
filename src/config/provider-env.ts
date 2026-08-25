@@ -92,7 +92,12 @@ export const providerEnvSchema = z
       .max(60_000)
       .default(10_000),
     MEDIA_CLASSIFIER_PROVIDER: z
-      .enum(['unavailable', 'memory', 'amazon_rekognition'])
+      .enum([
+        'unavailable',
+        'memory',
+        'amazon_rekognition',
+        'openai_compatible',
+      ])
       .default('unavailable'),
     MEDIA_CLASSIFIER_TIMEOUT_MS: z.coerce
       .number()
@@ -107,7 +112,12 @@ export const providerEnvSchema = z
       .max(3)
       .default(2),
     MEDIA_OCR_PROVIDER: z
-      .enum(['unavailable', 'memory', 'amazon_rekognition'])
+      .enum([
+        'unavailable',
+        'memory',
+        'amazon_rekognition',
+        'openai_compatible',
+      ])
       .default('unavailable'),
     MEDIA_OCR_TIMEOUT_MS: z.coerce
       .number()
@@ -159,6 +169,9 @@ export type ResendPasswordResetRuntimeSettings = {
 
 type ProductionProviderEnv = ProviderEnv & {
   NODE_ENV: 'development' | 'test' | 'production';
+  SOCIAL_CONTENT_MODERATION_BASE_URL?: string;
+  SOCIAL_CONTENT_MODERATION_API_KEY?: string;
+  SOCIAL_CONTENT_MODERATION_MODEL?: string;
 };
 
 type ValidationIssueContext = {
@@ -354,6 +367,30 @@ const validateManagedMedia = (
     value.MEDIA_OCR_PROVIDER === 'amazon_rekognition'
   ) {
     requireAmazonRekognitionRuntimeSettings(value, context);
+  }
+  if (
+    value.MEDIA_CLASSIFIER_PROVIDER === 'openai_compatible' ||
+    value.MEDIA_OCR_PROVIDER === 'openai_compatible'
+  ) {
+    requireFields(context, [
+      [
+        'SOCIAL_CONTENT_MODERATION_BASE_URL',
+        value.SOCIAL_CONTENT_MODERATION_BASE_URL,
+      ],
+      [
+        'SOCIAL_CONTENT_MODERATION_API_KEY',
+        value.SOCIAL_CONTENT_MODERATION_API_KEY,
+      ],
+      [
+        'SOCIAL_CONTENT_MODERATION_MODEL',
+        value.SOCIAL_CONTENT_MODERATION_MODEL,
+      ],
+    ]);
+    requireHttps(
+      context,
+      'SOCIAL_CONTENT_MODERATION_BASE_URL',
+      value.SOCIAL_CONTENT_MODERATION_BASE_URL,
+    );
   }
 
   requireHttps(
