@@ -285,7 +285,11 @@ const validateManagedMedia = (
       'MEDIA_CLASSIFIER_PROVIDER',
       value.MEDIA_CLASSIFIER_PROVIDER,
     );
-    rejectMemoryProvider(context, 'MEDIA_OCR_PROVIDER', value.MEDIA_OCR_PROVIDER);
+    rejectMemoryProvider(
+      context,
+      'MEDIA_OCR_PROVIDER',
+      value.MEDIA_OCR_PROVIDER,
+    );
   } else {
     rejectFallbackProvider(
       context,
