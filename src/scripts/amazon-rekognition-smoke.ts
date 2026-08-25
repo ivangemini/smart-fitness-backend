@@ -19,10 +19,7 @@ const FIXTURE_HEIGHT = 80;
 export const AMAZON_REKOGNITION_SMOKE_SCHEMA_VERSION = 1 as const;
 
 export type AmazonRekognitionSmokeFailureStage =
-  | 'configuration'
-  | 'fixture'
-  | 'classifier'
-  | 'ocr';
+  'configuration' | 'fixture' | 'classifier' | 'ocr';
 
 export type AmazonRekognitionSmokeEvidence = {
   schemaVersion: typeof AMAZON_REKOGNITION_SMOKE_SCHEMA_VERSION;
@@ -35,7 +32,7 @@ export type AmazonRekognitionSmokeEvidence = {
 };
 
 export type AmazonRekognitionSmokeDependencies = {
-  config?: AppConfig;
+  config?: Partial<AppConfig>;
   classifierProvider?: MediaClassifierProvider;
   ocrProvider?: MediaOcrProvider;
   createFixture?: () => Promise<Buffer>;
@@ -86,6 +83,10 @@ export const runAmazonRekognitionSmoke = async (
       evidence.failureStage = 'configuration';
       return evidence;
     }
+  }
+  if (!classifierProvider || !ocrProvider) {
+    evidence.failureStage = 'configuration';
+    return evidence;
   }
   evidence.configured = true;
 
