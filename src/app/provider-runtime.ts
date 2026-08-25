@@ -202,6 +202,8 @@ export const createProviderRuntime = (
 ): ProviderRuntime => {
   const nodeEnv = config.NODE_ENV ?? 'development';
   const socialMediaEnabled = config.SOCIAL_MEDIA_UPLOADS_ENABLED === true;
+  const manualReviewEnabled =
+    config.SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED === true;
   const passwordResetEnabled = config.PASSWORD_RESET_DELIVERY_ENABLED === true;
 
   const objectStorageProvider =
@@ -297,16 +299,17 @@ export const createProviderRuntime = (
     ),
   };
 
+  const moderationConfigured =
+    manualReviewEnabled ||
+    (mediaClassifierState.configured && mediaOcrState.configured);
+  const moderationReady =
+    manualReviewEnabled || (mediaClassifierState.ready && mediaOcrState.ready);
   const managedMediaConfigured =
     objectStorageState.configured &&
     mediaDeliveryState.configured &&
-    mediaClassifierState.configured &&
-    mediaOcrState.configured;
+    moderationConfigured;
   const managedMediaReady =
-    objectStorageState.ready &&
-    mediaDeliveryState.ready &&
-    mediaClassifierState.ready &&
-    mediaOcrState.ready;
+    objectStorageState.ready && mediaDeliveryState.ready && moderationReady;
 
   const capabilities = appCapabilitiesSchema.parse({
     schemaVersion: APP_CAPABILITIES_SCHEMA_VERSION,
@@ -324,8 +327,8 @@ export const createProviderRuntime = (
     }),
     mediaModeration: buildProviderCapability({
       sourceSupported: true,
-      configured: mediaClassifierState.configured && mediaOcrState.configured,
-      ready: mediaClassifierState.ready && mediaOcrState.ready,
+      configured: moderationConfigured,
+      ready: moderationReady,
       enabled: socialMediaEnabled,
     }),
     immutableMediaDelivery: buildProviderCapability({
