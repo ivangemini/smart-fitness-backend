@@ -36,12 +36,71 @@ The production Compose file must forward the existing variables without changing
 
 Production environment validation continues to reject enabled uploads unless real production providers and required settings are present.
 
+## Garage immutable-media topology
+
+The current single Garage node can serve both storage roles without making the private quarantine bucket public:
+
+- authenticated S3 API stays on internal port `3900` and remains exposed externally only through `https://storage.peptonio.com`;
+- Garage website serving listens only on the internal Docker network at `3902`;
+- Caddy routes only `GET` and `HEAD` requests under `/public/social-media/v1/*` to `3902`;
+- every other `storage.peptonio.com` request continues to the authenticated S3 API on `3900`;
+- the existing private bucket keeps website hosting disabled;
+- a separate immutable public-media bucket is the only bucket with website hosting enabled.
+
+The immutable media provider already restricts public object keys to `public/social-media/v1/<asset-id>/...`, so the Caddy public-read matcher is aligned with the backend-owned namespace rather than opening arbitrary Garage paths.
+
+For the Garage website hostname mapping in the production template, `storage.peptonio.com` maps to the Garage bucket alias `storage`. Assign that alias only to the dedicated immutable-public-media bucket.
+
+### One-time Garage bucket preparation
+
+Run on the production host only after selecting the exact deployed SHA and taking the normal infrastructure safety checkpoint:
+
+```bash
+docker compose --profile private-storage exec garage garage bucket create smart-fitness-public
+docker compose --profile private-storage exec garage garage bucket alias smart-fitness-public storage
+docker compose --profile private-storage exec garage garage key create smart-fitness-media-delivery
+```
+
+Record the generated key ID and secret directly into the approved production secret store. Do not paste them into Git, tickets, CI output, screenshots, or this runbook.
+
+Grant the delivery key only read/write access to the public-media bucket, then enable website access only for that bucket:
+
+```bash
+docker compose --profile private-storage exec garage garage bucket allow \
+  --read --write \
+  --key <MEDIA_DELIVERY_KEY_ID> \
+  smart-fitness-public
+
+docker compose --profile private-storage exec garage garage bucket website \
+  --allow smart-fitness-public
+```
+
+Re-check that `smart-fitness-private` still reports website access disabled before continuing.
+
+### Immutable delivery environment
+
+After the dedicated bucket/key exists, configure:
+
+```dotenv
+IMMUTABLE_MEDIA_DELIVERY_PROVIDER=s3_compatible
+IMMUTABLE_MEDIA_DELIVERY_ENDPOINT_URL=https://storage.peptonio.com
+IMMUTABLE_MEDIA_DELIVERY_REGION=garage
+IMMUTABLE_MEDIA_DELIVERY_BUCKET=smart-fitness-public
+IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL=https://storage.peptonio.com
+IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID=<secret-store value>
+IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY=<secret-store value>
+```
+
+The backend writes and validates immutable derivatives through the authenticated S3 API. Client-facing URLs use the same HTTPS origin plus the immutable public prefix and are served by Caddy through Garage's website listener.
+
+Do not reuse the current private-storage key for the public bucket if a dedicated least-privilege delivery key can be provisioned.
+
 ## Remaining activation prerequisites
 
 Before enabling Stories image uploads in production, all of the following must be true:
 
 1. **Private storage:** configured and smoke-tested S3-compatible storage. This leg is currently verified with Garage.
-2. **Immutable media delivery:** a separate approved public delivery bucket/namespace and HTTPS public base URL, with write credentials held only by the backend/worker runtime.
+2. **Immutable media delivery:** the dedicated `smart-fitness-public` bucket, `storage` alias, website access, least-privilege delivery key and public-prefix smoke are verified.
 3. **Media classifier:** the reviewed production provider is configured and ready.
 4. **Media OCR:** the reviewed production provider is configured and ready.
 5. **Workers:** moderation processing and derivative-delivery processing are running; recovery, upload-expiry and cleanup operations are scheduled according to `social-media-workers.md`.
@@ -62,7 +121,7 @@ The existing production contract uses:
 
 The exact environment matrix is documented in `.env.production.example` and `provider-deployment-configuration.md`. Credentials remain outside Git and must not be copied into CI logs, documentation, PRs or screenshots.
 
-Private Garage storage may remain separate from public immutable delivery. Do not make the current private bucket public merely to satisfy the Story URL contract.
+Private and public media may live on the same Garage node only through separate buckets and permissions. Never enable website hosting on `smart-fitness-private` merely to satisfy the Story URL contract.
 
 ## Worker startup order
 
@@ -85,10 +144,11 @@ If production evidence fails after activation:
 
 1. set `SOCIAL_MEDIA_UPLOADS_ENABLED=false` and restart the API;
 2. stop new moderation/delivery processing only when required by the incident;
-3. preserve database rows and private objects for bounded recovery;
-4. do not manually rewrite media state/state versions or remove legal holds;
-5. return to the last exact green backend SHA if the defect is source-related;
-6. re-run readiness and synthetic evidence before re-enabling uploads.
+3. disable website access on `smart-fitness-public` if the incident concerns public delivery, without changing the private bucket;
+4. preserve database rows and private objects for bounded recovery;
+5. do not manually rewrite media state/state versions or remove legal holds;
+6. return to the last exact green backend SHA if the defect is source-related;
+7. re-run readiness and synthetic evidence before re-enabling uploads.
 
 ## Unrelated blockers
 
@@ -98,6 +158,8 @@ Labs Gemini configuration and off-host Garage recovery evidence are tracked sepa
 
 - `../../.env.production.example`
 - `../../docker-compose.prod.yml`
+- `../../deploy/Caddyfile`
+- `../../deploy/garage.toml.example`
 - `provider-deployment-configuration.md`
 - `social-media-workers.md`
 - `private-object-storage-garage.md`
