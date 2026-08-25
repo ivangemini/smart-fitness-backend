@@ -58,14 +58,14 @@ jobs:
           POSTGRES_USER: smart_fitness
           POSTGRES_PASSWORD: smart_fitness_ci_password
         ports:
-          - 55432:5432
+          - 55434:5432
         options: >-
           --health-cmd "pg_isready -U smart_fitness -d smart_fitness_ci"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55432/smart_fitness_ci
+      DATABASE_URL: postgresql://smart_fitness:smart_fitness_ci_password@127.0.0.1:55434/smart_fitness_ci
     steps:
       - name: Checkout
         uses: actions/checkout@v7
