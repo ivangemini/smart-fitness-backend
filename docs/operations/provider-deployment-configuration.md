@@ -2,236 +2,161 @@
 
 ## Status
 
-This document defines the source-prepared staging and production configuration
-boundary for Smart Fitness provider integrations. It does not authorize account
-creation, credentials, DNS, infrastructure changes, migration execution,
-deployment, worker startup, provider calls, capability enablement, or production
-activation.
+This document defines the staging and production configuration boundary for Smart Fitness provider integrations. Provider credentials, worker startup, and product capability switches are separate activation actions. Credentials alone do not enable uploads.
 
-The canonical templates are:
-
-- `.env.example` for direct backend startup;
-- `.env.production.example` for the production Compose shape.
-
-Both templates intentionally keep managed media and password-reset delivery
-disabled and select `unavailable` providers. Missing configuration therefore
-preserves current behavior.
+The canonical templates are `.env.example` for direct backend startup and `.env.production.example` for production Compose. Both keep product switches disabled by default.
 
 ## Environment targeting
 
-Every operational command must name one target explicitly:
+Every operational command must target `staging` or `production` explicitly. Do not infer the target from a hostname, current directory, shell history, or credential presence. Never copy staging secrets into production.
 
-- `staging` for non-production integration and smoke evidence;
-- `production` for approved production rollout only.
+## Managed Social media controls
 
-Do not infer a target from the current directory, hostname, shell history, or
-credential presence. Never copy staging credentials into production or vice
-versa.
+| Configuration | Purpose | Safe default |
+| --- | --- | --- |
+| `SOCIAL_MEDIA_UPLOADS_ENABLED` | Enables managed-media upload API surfaces | `false` |
+| `SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED` | Allows an explicit operator-review production path when automatic classifier/OCR providers are unavailable | `false` |
+| `SOCIAL_MEDIA_WORKER_CONCURRENCY` | Bounded worker concurrency | `2` |
 
-## Shared core matrix
+There are two supported production moderation compositions:
 
-| Configuration                    | Staging                              | Production                      | Secret |
-| -------------------------------- | ------------------------------------ | ------------------------------- | ------ |
-| `NODE_ENV`                       | `production`                         | `production`                    | No     |
-| `PORT`                           | Explicit service port                | Explicit service port           | No     |
-| `HOST`                           | `0.0.0.0` inside container           | `0.0.0.0` inside container      | No     |
-| `LOG_LEVEL`                      | `info` or approved temporary `debug` | `info`                          | No     |
-| `DATABASE_URL`                   | Staging database only                | Production database only        | Yes    |
-| `AUTH_ACCESS_TOKEN_SECRET`       | Unique staging secret                | Unique production secret        | Yes    |
-| `AUTH_REFRESH_TOKEN_SECRET`      | Unique staging secret                | Unique production secret        | Yes    |
-| `AUTH_ACCESS_TOKEN_TTL_SECONDS`  | Reviewed default                     | Reviewed default                | No     |
-| `AUTH_REFRESH_TOKEN_TTL_SECONDS` | Reviewed default                     | Reviewed default                | No     |
-| `AUTH_ISSUER`                    | Environment-specific or canonical    | Canonical                       | No     |
-| `AUTH_AUDIENCE`                  | Environment-specific or canonical    | Canonical                       | No     |
-| `CORS_ALLOWLIST`                 | Exact staging web origins            | Exact production web origins    | No     |
-| `TRUST_PROXY`                    | Exact staging proxy boundary         | Exact production proxy boundary | No     |
+1. **Automatic moderation** — `SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED=false`, with both `MEDIA_CLASSIFIER_PROVIDER=amazon_rekognition` and `MEDIA_OCR_PROVIDER=amazon_rekognition` fully configured.
+2. **Manual review** — `SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED=true`, where classifier and OCR may remain `unavailable`. The moderation worker still validates and normalizes the uploaded image, records provider-unavailable outcomes, and transitions the asset to `review_required`. An operator must then explicitly approve or reject it. Manual approval does not directly publish the original upload; the delivery worker still generates the immutable public derivatives before the asset becomes `approved`.
 
-`APP_DOMAIN`, `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` belong to
-the production Compose wrapper. `POSTGRES_PASSWORD` and every URL embedding it
-are secrets.
+In both compositions, in-memory providers are forbidden in production. Manual review is not an auto-approve or moderation bypass.
+
+## Private object storage
+
+Required production fields:
+
+- `PRIVATE_OBJECT_STORAGE_PROVIDER=s3_compatible`
+- `PRIVATE_OBJECT_STORAGE_ENDPOINT_URL`
+- `PRIVATE_OBJECT_STORAGE_REGION`
+- `PRIVATE_OBJECT_STORAGE_BUCKET`
+- `PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID`
+- `PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY`
+- `PRIVATE_OBJECT_STORAGE_TIMEOUT_MS`
+
+The private identity must not grant public-read access or unrelated bucket access. The endpoint must use HTTPS.
+
+## Immutable public media delivery
+
+Required production fields:
+
+- `IMMUTABLE_MEDIA_DELIVERY_PROVIDER=s3_compatible`
+- `IMMUTABLE_MEDIA_DELIVERY_ENDPOINT_URL`
+- `IMMUTABLE_MEDIA_DELIVERY_REGION`
+- `IMMUTABLE_MEDIA_DELIVERY_BUCKET`
+- `IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL`
+- `IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID`
+- `IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY`
+- `IMMUTABLE_MEDIA_DELIVERY_TIMEOUT_MS`
+
+Use a separate public-delivery bucket or namespace. The public base URL and delivery endpoint must use HTTPS. Do not make the private quarantine bucket public.
+
+## Automatic media moderation
+
+When automatic moderation is selected, configure:
+
+- `MEDIA_CLASSIFIER_PROVIDER=amazon_rekognition`
+- `MEDIA_CLASSIFIER_TIMEOUT_MS`
+- `MEDIA_CLASSIFIER_MAX_ATTEMPTS`
+- `MEDIA_OCR_PROVIDER=amazon_rekognition`
+- `MEDIA_OCR_TIMEOUT_MS`
+- `MEDIA_OCR_MAX_ATTEMPTS`
+- `AMAZON_REKOGNITION_REGION`
+- `AMAZON_REKOGNITION_ACCESS_KEY_ID`
+- `AMAZON_REKOGNITION_SECRET_ACCESS_KEY`
+- `AMAZON_REKOGNITION_SESSION_TOKEN` when short-lived credentials require it.
+
+When manual review is explicitly enabled, `MEDIA_CLASSIFIER_PROVIDER=unavailable` and `MEDIA_OCR_PROVIDER=unavailable` are valid. If either provider is set to `amazon_rekognition`, the complete Rekognition runtime configuration is still required.
+
+## Social text moderation
+
+Text moderation remains independent from the image-review composition:
+
+- `SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED`
+- `SOCIAL_CONTENT_MODERATION_PROVIDER`
+- `SOCIAL_CONTENT_MODERATION_BASE_URL`
+- `SOCIAL_CONTENT_MODERATION_API_KEY`
+- `SOCIAL_CONTENT_MODERATION_MODEL`
+- `SOCIAL_CONTENT_MODERATION_TIMEOUT_MS`
+- `SOCIAL_CONTENT_MODERATION_MAX_ATTEMPTS`
+
+Keep enforcement disabled until its separate rollout gate passes.
 
 ## Existing optional providers
 
-Food-provider, Coach, and text-moderation settings remain independent from the
-managed-media and password-reset program.
+Food-provider settings remain independent:
 
-Food-provider keys:
+- `FATSECRET_CLIENT_ID`
+- `FATSECRET_CLIENT_SECRET`
+- `FATSECRET_SCOPE`
+- `FATSECRET_TOKEN_URL`
+- `FATSECRET_API_BASE_URL`
+- `OPEN_FOOD_FACTS_BASE_URL`
+- `OPEN_FOOD_FACTS_USER_AGENT`
+- `FOOD_PROVIDER_PRIMARY_TIMEOUT_MS`
+- `FOOD_CACHE_ENABLED`
 
-- `FATSECRET_CLIENT_ID`;
-- `FATSECRET_CLIENT_SECRET`;
-- `FATSECRET_SCOPE`;
-- `FATSECRET_TOKEN_URL`;
-- `FATSECRET_API_BASE_URL`;
-- `OPEN_FOOD_FACTS_BASE_URL`;
-- `OPEN_FOOD_FACTS_USER_AGENT`;
-- `FOOD_PROVIDER_PRIMARY_TIMEOUT_MS`;
-- `FOOD_CACHE_ENABLED`.
+Coach settings remain independent:
 
-Coach keys:
+- `COACH_MODEL_ENABLED`
+- `COACH_MODEL_PROVIDER`
+- `COACH_MODEL_BASE_URL`
+- `COACH_MODEL_API_KEY`
+- `COACH_MODEL_DEFAULT_MODEL`
+- `COACH_NUTRITION_MODEL`
+- `COACH_STRENGTH_MODEL`
+- `COACH_COMBINED_MODEL`
+- `COACH_MODEL_TIMEOUT_MS`
+- `COACH_MODEL_MAX_OUTPUT_TOKENS`
 
-- `COACH_MODEL_ENABLED`;
-- `COACH_MODEL_PROVIDER`;
-- `COACH_MODEL_BASE_URL`;
-- `COACH_MODEL_API_KEY`;
-- `COACH_MODEL_DEFAULT_MODEL`;
-- `COACH_NUTRITION_MODEL`;
-- `COACH_STRENGTH_MODEL`;
-- `COACH_COMBINED_MODEL`;
-- `COACH_MODEL_TIMEOUT_MS`;
-- `COACH_MODEL_MAX_OUTPUT_TOKENS`.
+## Password-reset delivery
 
-Social text-moderation keys:
+The password-reset provider matrix is independent from Stories:
 
-- `SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED`;
-- `SOCIAL_CONTENT_MODERATION_PROVIDER`;
-- `SOCIAL_CONTENT_MODERATION_BASE_URL`;
-- `SOCIAL_CONTENT_MODERATION_API_KEY`;
-- `SOCIAL_CONTENT_MODERATION_MODEL`;
-- `SOCIAL_CONTENT_MODERATION_TIMEOUT_MS`;
-- `SOCIAL_CONTENT_MODERATION_MAX_ATTEMPTS`.
+- `PASSWORD_RESET_DELIVERY_ENABLED`
+- `PASSWORD_RESET_DELIVERY_PROVIDER`
+- `PASSWORD_RESET_DELIVERY_API_KEY`
+- `PASSWORD_RESET_FROM_ADDRESS`
+- `PASSWORD_RESET_APP_LINK_BASE_URL`
+- `PASSWORD_RESET_DELIVERY_TIMEOUT_MS`
+- `PASSWORD_RESET_DELIVERY_MAX_ATTEMPTS`
 
-Keep `COACH_MODEL_ENABLED=false` and
-`SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED=false` until their separate
-rollout gates pass.
-
-## Managed media matrix
-
-The aggregate managed-media capability requires private storage, immutable
-media delivery, classifier, and OCR configuration. Credentials alone do not
-enable uploads.
-
-### Product and worker controls
-
-| Configuration                     | Staging preparation                | Production preparation     | Secret |
-| --------------------------------- | ---------------------------------- | -------------------------- | ------ |
-| `SOCIAL_MEDIA_UPLOADS_ENABLED`    | `false` until smoke gate           | `false` until rollout gate | No     |
-| `SOCIAL_MEDIA_WORKER_CONCURRENCY` | Start at `1` or reviewed low value | Reviewed capacity value    | No     |
-
-### Private object storage
-
-| Configuration                              | Required staged value                       | Secret |
-| ------------------------------------------ | ------------------------------------------- | ------ |
-| `PRIVATE_OBJECT_STORAGE_PROVIDER`          | `s3_compatible` after infrastructure review | No     |
-| `PRIVATE_OBJECT_STORAGE_ENDPOINT_URL`      | Exact HTTPS private-storage endpoint        | No     |
-| `PRIVATE_OBJECT_STORAGE_REGION`            | Provider region identifier                  | No     |
-| `PRIVATE_OBJECT_STORAGE_BUCKET`            | Private quarantine bucket                   | No     |
-| `PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID`     | Least-privilege identity                    | Yes    |
-| `PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY` | Least-privilege secret                      | Yes    |
-| `PRIVATE_OBJECT_STORAGE_TIMEOUT_MS`        | Reviewed bounded timeout                    | No     |
-
-The private identity must not grant public-read access or access to unrelated
-buckets.
-
-### Immutable media delivery
-
-| Configuration                                | Required staged value                        | Secret |
-| -------------------------------------------- | -------------------------------------------- | ------ |
-| `IMMUTABLE_MEDIA_DELIVERY_PROVIDER`          | `s3_compatible` after infrastructure review  | No     |
-| `IMMUTABLE_MEDIA_DELIVERY_ENDPOINT_URL`      | Exact HTTPS delivery-origin endpoint         | No     |
-| `IMMUTABLE_MEDIA_DELIVERY_REGION`            | Provider region identifier                   | No     |
-| `IMMUTABLE_MEDIA_DELIVERY_BUCKET`            | Separate public-delivery bucket or namespace | No     |
-| `IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL`   | Exact trusted HTTPS public base              | No     |
-| `IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID`     | Least-privilege write/delete identity        | Yes    |
-| `IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY` | Least-privilege secret                       | Yes    |
-| `IMMUTABLE_MEDIA_DELIVERY_TIMEOUT_MS`        | Reviewed bounded timeout                     | No     |
-
-Do not reuse a public delivery URL as a private object-storage endpoint. Public
-readability is controlled by the later bucket/CDN policy slice, not by this
-template.
-
-### Amazon Rekognition
-
-| Configuration                          | Required staged value                         | Secret |
-| -------------------------------------- | --------------------------------------------- | ------ |
-| `AMAZON_REKOGNITION_REGION`            | Source-supported AWS region                   | No     |
-| `AMAZON_REKOGNITION_ACCESS_KEY_ID`     | Least-privilege Rekognition identity          | Yes    |
-| `AMAZON_REKOGNITION_SECRET_ACCESS_KEY` | Least-privilege secret                        | Yes    |
-| `AMAZON_REKOGNITION_SESSION_TOKEN`     | Optional short-lived session token            | Yes    |
-| `MEDIA_CLASSIFIER_PROVIDER`            | `amazon_rekognition`                          | No     |
-| `MEDIA_CLASSIFIER_TIMEOUT_MS`          | Reviewed bounded timeout                      | No     |
-| `MEDIA_CLASSIFIER_MAX_ATTEMPTS`        | `1..3`, accounting for worker retry ownership | No     |
-| `MEDIA_OCR_PROVIDER`                   | `amazon_rekognition`                          | No     |
-| `MEDIA_OCR_TIMEOUT_MS`                 | Reviewed bounded timeout                      | No     |
-| `MEDIA_OCR_MAX_ATTEMPTS`               | `1..3`, accounting for worker retry ownership | No     |
-
-Staging and production must use separate identities or independently scoped
-credentials. Never place these values in Expo configuration.
-
-## Password-reset delivery matrix
-
-| Configuration                          | Staging preparation                        | Production preparation                   | Secret |
-| -------------------------------------- | ------------------------------------------ | ---------------------------------------- | ------ |
-| `PASSWORD_RESET_DELIVERY_ENABLED`      | `false` until real non-production evidence | `false` until production gate            | No     |
-| `PASSWORD_RESET_DELIVERY_PROVIDER`     | `resend` after account review              | `resend` after production review         | No     |
-| `PASSWORD_RESET_DELIVERY_API_KEY`      | Staging-scoped API key                     | Production-scoped API key                | Yes    |
-| `PASSWORD_RESET_FROM_ADDRESS`          | Verified staging sender                    | Verified production sender               | No     |
-| `PASSWORD_RESET_APP_LINK_BASE_URL`     | Exact owned staging HTTPS reset route      | Exact owned production HTTPS reset route | No     |
-| `PASSWORD_RESET_DELIVERY_TIMEOUT_MS`   | Reviewed bounded timeout                   | Reviewed bounded timeout                 | No     |
-| `PASSWORD_RESET_DELIVERY_MAX_ATTEMPTS` | `1..3`; default `1`                        | `1..3`; default `1`                      | No     |
-
-`PASSWORD_RESET_APP_LINK_BASE_URL` must end exactly in
-`/auth/reset-password`, contain no query or fragment, and match the value used
-when producing the corresponding native mobile build. A configured sender,
-link, and API key still leave delivery disabled.
+Keep `PASSWORD_RESET_DELIVERY_ENABLED=false` until its separate sender/link/device rollout is approved.
 
 ## Secret inventory
 
-The following values must come from an approved secret store and must not appear
-in repository files, logs, diagnostics, issue comments, pull-request bodies,
-smoke output, or shell history:
+The following values must come from an approved secret store and must not appear in Git, logs, diagnostics, PR bodies, screenshots, or smoke output:
 
-- `DATABASE_URL` when it embeds credentials;
-- `POSTGRES_PASSWORD`;
-- `AUTH_ACCESS_TOKEN_SECRET`;
-- `AUTH_REFRESH_TOKEN_SECRET`;
+- database/authentication secrets;
 - `FATSECRET_CLIENT_SECRET`;
 - `COACH_MODEL_API_KEY`;
 - `SOCIAL_CONTENT_MODERATION_API_KEY`;
-- `PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID` and
-  `PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY`;
-- `IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID` and
-  `IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY`;
-- `AMAZON_REKOGNITION_ACCESS_KEY_ID`,
-  `AMAZON_REKOGNITION_SECRET_ACCESS_KEY`, and
-  `AMAZON_REKOGNITION_SESSION_TOKEN`;
+- `PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID` and `PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY`;
+- `IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID` and `IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY`;
+- `AMAZON_REKOGNITION_ACCESS_KEY_ID`, `AMAZON_REKOGNITION_SECRET_ACCESS_KEY`, and `AMAZON_REKOGNITION_SESSION_TOKEN`;
 - `PASSWORD_RESET_DELIVERY_API_KEY`.
 
-Access-key identifiers are treated as confidential operational metadata even
-when a provider does not classify them as passwords.
+Access-key identifiers are treated as confidential operational metadata even when a provider does not classify them as passwords.
 
-## Fail-closed staging preparation
+## Production activation order for Stories
 
-Before any enablement flag changes:
+For the initial manual-review rollout:
 
-1. select one explicit target environment;
-2. inject secrets without printing them;
-3. run production configuration validation;
-4. start the backend with product flags still `false`;
-5. verify privacy-safe capability output reports configured and ready but
-   disabled;
-6. start workers only after database migration and readiness checks pass;
-7. run the later non-production smoke scripts with synthetic fixtures;
-8. collect bounded evidence without user content or provider payloads;
-9. request explicit approval before changing an enablement flag.
+1. target production explicitly and inject secrets without printing them;
+2. verify private storage with `private-storage:smoke`;
+3. verify the separate public immutable bucket with `immutable-media:smoke`;
+4. set `SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED=true`, keep classifier/OCR `unavailable`, and validate production configuration;
+5. start the moderation and delivery workers;
+6. set `SOCIAL_MEDIA_UPLOADS_ENABLED=true` and restart the API;
+7. verify `/v1/capabilities` reports the managed-media path available;
+8. upload a synthetic or owner-controlled Story image and verify it reaches `review_required`;
+9. explicitly approve the exact asset with the operator review command;
+10. verify the delivery worker moves it to `approved` with a public descriptor;
+11. publish and read the Story through the mobile client.
 
-A failed validation, missing association file, provider outage, unverified
-sender, public bucket exposure, migration mismatch, or capability inconsistency
-blocks rollout.
+For automatic moderation, configure and validate Rekognition first, keep `SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED=false`, then follow the same storage, worker, capability, and end-to-end evidence gates.
 
-## Production separation
-
-Production values must not be copied mechanically from staging. At minimum,
-production requires separate review of:
-
-- database and authentication secrets;
-- storage buckets or namespaces and access policies;
-- CDN/public base URL and origin policy;
-- Rekognition region, identity, quotas, and retry budget;
-- Resend API key, verified sender, and link domain;
-- Apple and Android link association files;
-- worker concurrency and process-manager configuration;
-- migration, rollout, capability-enable, and rollback order.
-
-The detailed storage/CDN policies, DNS and association requirements, smoke
-scripts, rollout order, outage handling, key rotation, legal hold, and rollback
-procedures are separate P6 slices.
+A failed storage smoke, public-delivery smoke, production configuration validation, worker failure, ambiguous manual-review target, or capability inconsistency blocks activation. Do not manually edit media state rows in PostgreSQL and do not expose the private Garage bucket.
