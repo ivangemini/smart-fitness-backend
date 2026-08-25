@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   parseSocialMediaModerationProcessArgs,
   runSocialMediaModerationProcess,
+  shouldEnforceMediaOcrTextModeration,
   SocialMediaModerationProcessError,
   type SocialMediaModerationOperation,
   type SocialMediaModerationProcessResources,
@@ -41,6 +42,37 @@ describe('social media moderation process CLI', () => {
       pollIntervalMs: 750,
       maxIterations: 4,
     });
+  });
+
+  it('enforces OCR moderation for OpenAI-compatible managed media', () => {
+    expect(
+      shouldEnforceMediaOcrTextModeration({
+        SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED: false,
+        MEDIA_CLASSIFIER_PROVIDER: 'openai_compatible',
+        MEDIA_OCR_PROVIDER: 'openai_compatible',
+      }),
+    ).toBe(true);
+    expect(
+      shouldEnforceMediaOcrTextModeration({
+        SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED: false,
+        MEDIA_CLASSIFIER_PROVIDER: 'openai_compatible',
+        MEDIA_OCR_PROVIDER: 'amazon_rekognition',
+      }),
+    ).toBe(true);
+    expect(
+      shouldEnforceMediaOcrTextModeration({
+        SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED: false,
+        MEDIA_CLASSIFIER_PROVIDER: 'amazon_rekognition',
+        MEDIA_OCR_PROVIDER: 'amazon_rekognition',
+      }),
+    ).toBe(false);
+    expect(
+      shouldEnforceMediaOcrTextModeration({
+        SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED: true,
+        MEDIA_CLASSIFIER_PROVIDER: 'amazon_rekognition',
+        MEDIA_OCR_PROVIDER: 'amazon_rekognition',
+      }),
+    ).toBe(true);
   });
 
   it('rejects unknown, duplicate, unbounded, and ambiguous options', () => {
