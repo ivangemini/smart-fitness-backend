@@ -14,7 +14,55 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  runner-preflight:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: [self-hosted, linux, x64, hermes-backend-ci]
+    timeout-minutes: 5
+    steps:
+      - name: Reclaim bounded runner-owned disk
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          available_kb() {
+            df -Pk / | awk 'NR == 2 { print $4 }'
+          }
+
+          before_kb="$(available_kb)"
+          echo "runner_root_available_kb_before=${before_kb}"
+
+          repo_workspace="${RUNNER_WORKSPACE}/${GITHUB_REPOSITORY#*/}"
+          rm -rf -- \
+            "${repo_workspace}/node_modules" \
+            "${repo_workspace}/admin-console/node_modules" \
+            "${repo_workspace}/admin-console/.next" \
+            "${repo_workspace}/dist" \
+            "${repo_workspace}/coverage"
+          rm -rf -- "${HOME}/.npm/_cacache"
+
+          runner_diag="${HOME}/actions-runner/_diag"
+          if [ -d "$runner_diag" ]; then
+            find "$runner_diag" -type f -mmin +60 -delete || true
+          fi
+
+          after_runner_cache_kb="$(available_kb)"
+          if [ "$after_runner_cache_kb" -lt 1048576 ] && command -v docker >/dev/null 2>&1; then
+            docker container prune --force
+            docker image prune --force
+            docker builder prune --force --filter 'until=168h'
+          fi
+
+          after_kb="$(available_kb)"
+          echo "runner_root_available_kb_after=${after_kb}"
+          if [ "$after_kb" -lt 524288 ]; then
+            echo 'Hermes runner still has less than 512 MiB free after bounded cleanup.' >&2
+            exit 75
+          fi
+
   deploy:
+    needs: runner-preflight
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push'
