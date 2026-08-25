@@ -74,7 +74,7 @@ describe('immutable media delivery smoke', () => {
       fetchImpl: async (input) => {
         const stored = provider.objects.get(readObjectKey(input));
         if (!stored) return new Response(null, { status: 404 });
-        return new Response(stored.body, {
+        return new Response(Uint8Array.from(stored.body), {
           status: 200,
           headers: {
             'cache-control': MANAGED_MEDIA_IMMUTABLE_CACHE_CONTROL,
