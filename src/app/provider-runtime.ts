@@ -12,6 +12,8 @@ import {
   type ManagedMediaDeliveryProvider,
 } from '../modules/media-delivery/index.js';
 import {
+  OpenAiCompatibleMediaClassifierProvider,
+  OpenAiCompatibleMediaOcrProvider,
   type MediaClassifierProvider,
   type MediaOcrProvider,
   UnavailableMediaClassifierProvider,
@@ -178,6 +180,42 @@ const createConfiguredMediaDeliveryProvider = (
   });
 };
 
+const openAiCompatibleMediaSettings = (
+  config: Partial<AppConfig>,
+): { baseUrl: string; apiKey: string; model: string } | null => {
+  const baseUrl = config.SOCIAL_CONTENT_MODERATION_BASE_URL?.trim();
+  const apiKey = config.SOCIAL_CONTENT_MODERATION_API_KEY?.trim();
+  const model = config.SOCIAL_CONTENT_MODERATION_MODEL?.trim();
+  if (!baseUrl || !apiKey || !model) return null;
+  return { baseUrl, apiKey, model };
+};
+
+const createConfiguredOpenAiMediaClassifier = (
+  config: Partial<AppConfig>,
+): MediaClassifierProvider | undefined => {
+  if (config.MEDIA_CLASSIFIER_PROVIDER !== 'openai_compatible') {
+    return undefined;
+  }
+  const settings = openAiCompatibleMediaSettings(config);
+  if (!settings) return undefined;
+  return new OpenAiCompatibleMediaClassifierProvider({
+    ...settings,
+    timeoutMs: config.MEDIA_CLASSIFIER_TIMEOUT_MS ?? 8_000,
+  });
+};
+
+const createConfiguredOpenAiMediaOcr = (
+  config: Partial<AppConfig>,
+): MediaOcrProvider | undefined => {
+  if (config.MEDIA_OCR_PROVIDER !== 'openai_compatible') return undefined;
+  const settings = openAiCompatibleMediaSettings(config);
+  if (!settings) return undefined;
+  return new OpenAiCompatibleMediaOcrProvider({
+    ...settings,
+    timeoutMs: config.MEDIA_OCR_TIMEOUT_MS ?? 8_000,
+  });
+};
+
 const createMemoryPasswordResetDelivery = (): PasswordResetDelivery => ({
   enabled: true,
   async send() {
@@ -232,30 +270,43 @@ export const createProviderRuntime = (
       ? { providerHttpTransport: overrides.providerHttpTransport }
       : {},
   );
+  const openAiMediaClassifier = createConfiguredOpenAiMediaClassifier(config);
+  const selectedMediaClassifier =
+    config.MEDIA_CLASSIFIER_PROVIDER === 'openai_compatible'
+      ? openAiMediaClassifier
+      : rekognitionProviders.classifierProvider;
   const mediaClassifierProvider =
     overrides.mediaClassifierProvider ??
-    rekognitionProviders.classifierProvider ??
+    selectedMediaClassifier ??
     new UnavailableMediaClassifierProvider();
   const mediaClassifierState: ProviderState = {
     configured:
       overrides.mediaClassifierProvider !== undefined ||
-      rekognitionProviders.classifierConfigured,
+      (config.MEDIA_CLASSIFIER_PROVIDER === 'openai_compatible'
+        ? openAiMediaClassifier !== undefined
+        : rekognitionProviders.classifierConfigured),
     ready:
       overrides.mediaClassifierProvider !== undefined ||
-      rekognitionProviders.classifierProvider !== undefined,
+      selectedMediaClassifier !== undefined,
   };
 
+  const openAiMediaOcr = createConfiguredOpenAiMediaOcr(config);
+  const selectedMediaOcr =
+    config.MEDIA_OCR_PROVIDER === 'openai_compatible'
+      ? openAiMediaOcr
+      : rekognitionProviders.ocrProvider;
   const mediaOcrProvider =
     overrides.mediaOcrProvider ??
-    rekognitionProviders.ocrProvider ??
+    selectedMediaOcr ??
     new UnavailableMediaOcrProvider();
   const mediaOcrState: ProviderState = {
     configured:
       overrides.mediaOcrProvider !== undefined ||
-      rekognitionProviders.ocrConfigured,
+      (config.MEDIA_OCR_PROVIDER === 'openai_compatible'
+        ? openAiMediaOcr !== undefined
+        : rekognitionProviders.ocrConfigured),
     ready:
-      overrides.mediaOcrProvider !== undefined ||
-      rekognitionProviders.ocrProvider !== undefined,
+      overrides.mediaOcrProvider !== undefined || selectedMediaOcr !== undefined,
   };
 
   const resendPasswordReset = createConfiguredResendPasswordResetDelivery(
