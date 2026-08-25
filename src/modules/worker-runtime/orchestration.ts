@@ -85,6 +85,10 @@ export type WorkerProviderReadinessSummary = {
   ocr: ProviderReadiness;
 };
 
+export type WorkerOrchestrationOptions = {
+  manualReviewEnabled?: boolean;
+};
+
 type OperationPolicy = {
   retryOwner: WorkerRetryOwner;
   leaseMode: WorkerLeaseMode;
@@ -124,13 +128,16 @@ const buildOperation = (
 
 export const buildWorkerOrchestrationManifest = (
   summary: WorkerProviderReadinessSummary,
+  options: WorkerOrchestrationOptions = {},
 ): WorkerOrchestrationManifest => {
   const storage = summary.privateObjectStorage;
   const delivery = summary.immutableMediaDelivery;
   const classifier = summary.mediaClassifier;
   const ocr = summary.ocr;
   const storageAndDelivery = combineCapabilities([storage, delivery]);
-  const moderationProviders = combineCapabilities([storage, classifier, ocr]);
+  const moderationProviders = options.manualReviewEnabled
+    ? { configured: storage.configured, ready: storage.ready }
+    : combineCapabilities([storage, classifier, ocr]);
 
   return workerOrchestrationManifestSchema.parse({
     schemaVersion: WORKER_ORCHESTRATION_SCHEMA_VERSION,
