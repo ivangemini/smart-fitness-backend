@@ -7,8 +7,10 @@
 # Generate rpc_secret with:
 #   openssl rand -hex 32
 #
-# This deployment intentionally exposes only the S3 API through Caddy.
-# Garage RPC, S3 web hosting, and the admin HTTP API are not published.
+# This deployment publishes the authenticated S3 API only through Caddy.
+# The S3 website listener stays on the internal Docker network and Caddy
+# forwards only the immutable Social media GET/HEAD prefix to it. The existing
+# private bucket must keep website hosting disabled.
 
 metadata_dir = "/var/lib/garage/meta"
 data_dir = "/var/lib/garage/data"
@@ -26,3 +28,12 @@ rpc_secret = "REPLACE_WITH_64_HEX_CHAR_RPC_SECRET"
 [s3_api]
 s3_region = "garage"
 api_bind_addr = "[::]:3900"
+
+# Anonymous website reads are available only for buckets explicitly enabled
+# with `garage bucket website --allow`. Caddy exposes this listener only for
+# `/public/social-media/v1/*` on storage.peptonio.com. With this root domain,
+# that hostname resolves to the Garage bucket alias `storage`; assign that
+# alias only to the dedicated immutable-public-media bucket.
+[s3_web]
+bind_addr = "[::]:3902"
+root_domain = ".peptonio.com"

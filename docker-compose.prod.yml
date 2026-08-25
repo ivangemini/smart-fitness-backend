@@ -55,6 +55,7 @@ services:
       - garage_data:/var/lib/garage/data
     expose:
       - '3900'
+      - '3902'
     healthcheck:
       test:
         - CMD
@@ -68,6 +69,7 @@ services:
       - storage_internal
 
   backend:
+    image: smart-fitness-backend:production
     build:
       context: .
       dockerfile: Dockerfile
@@ -113,6 +115,16 @@ services:
       LAB_GEMINI_MODEL: ${LAB_GEMINI_MODEL:-}
       LAB_GEMINI_BASE_URL: ${LAB_GEMINI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta}
       LAB_GEMINI_TIMEOUT_MS: ${LAB_GEMINI_TIMEOUT_MS:-45000}
+      SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED: ${SOCIAL_CONTENT_MODERATION_ENFORCEMENT_ENABLED:-false}
+      SOCIAL_CONTENT_MODERATION_PROVIDER: ${SOCIAL_CONTENT_MODERATION_PROVIDER:-openai_compatible}
+      SOCIAL_CONTENT_MODERATION_BASE_URL: ${SOCIAL_CONTENT_MODERATION_BASE_URL:-}
+      SOCIAL_CONTENT_MODERATION_API_KEY: ${SOCIAL_CONTENT_MODERATION_API_KEY:-}
+      SOCIAL_CONTENT_MODERATION_MODEL: ${SOCIAL_CONTENT_MODERATION_MODEL:-}
+      SOCIAL_CONTENT_MODERATION_TIMEOUT_MS: ${SOCIAL_CONTENT_MODERATION_TIMEOUT_MS:-8000}
+      SOCIAL_CONTENT_MODERATION_MAX_ATTEMPTS: ${SOCIAL_CONTENT_MODERATION_MAX_ATTEMPTS:-2}
+      SOCIAL_MEDIA_UPLOADS_ENABLED: ${SOCIAL_MEDIA_UPLOADS_ENABLED:-false}
+      SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED: ${SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED:-false}
+      SOCIAL_MEDIA_WORKER_CONCURRENCY: ${SOCIAL_MEDIA_WORKER_CONCURRENCY:-2}
       PRIVATE_OBJECT_STORAGE_PROVIDER: ${PRIVATE_OBJECT_STORAGE_PROVIDER:-unavailable}
       PRIVATE_OBJECT_STORAGE_ENDPOINT_URL: ${PRIVATE_OBJECT_STORAGE_ENDPOINT_URL:-}
       PRIVATE_OBJECT_STORAGE_REGION: ${PRIVATE_OBJECT_STORAGE_REGION:-}
@@ -120,6 +132,24 @@ services:
       PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID: ${PRIVATE_OBJECT_STORAGE_ACCESS_KEY_ID:-}
       PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${PRIVATE_OBJECT_STORAGE_SECRET_ACCESS_KEY:-}
       PRIVATE_OBJECT_STORAGE_TIMEOUT_MS: ${PRIVATE_OBJECT_STORAGE_TIMEOUT_MS:-10000}
+      IMMUTABLE_MEDIA_DELIVERY_PROVIDER: ${IMMUTABLE_MEDIA_DELIVERY_PROVIDER:-unavailable}
+      IMMUTABLE_MEDIA_DELIVERY_ENDPOINT_URL: ${IMMUTABLE_MEDIA_DELIVERY_ENDPOINT_URL:-}
+      IMMUTABLE_MEDIA_DELIVERY_REGION: ${IMMUTABLE_MEDIA_DELIVERY_REGION:-}
+      IMMUTABLE_MEDIA_DELIVERY_BUCKET: ${IMMUTABLE_MEDIA_DELIVERY_BUCKET:-}
+      IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL: ${IMMUTABLE_MEDIA_DELIVERY_PUBLIC_BASE_URL:-}
+      IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID: ${IMMUTABLE_MEDIA_DELIVERY_ACCESS_KEY_ID:-}
+      IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY: ${IMMUTABLE_MEDIA_DELIVERY_SECRET_ACCESS_KEY:-}
+      IMMUTABLE_MEDIA_DELIVERY_TIMEOUT_MS: ${IMMUTABLE_MEDIA_DELIVERY_TIMEOUT_MS:-10000}
+      AMAZON_REKOGNITION_REGION: ${AMAZON_REKOGNITION_REGION:-}
+      AMAZON_REKOGNITION_ACCESS_KEY_ID: ${AMAZON_REKOGNITION_ACCESS_KEY_ID:-}
+      AMAZON_REKOGNITION_SECRET_ACCESS_KEY: ${AMAZON_REKOGNITION_SECRET_ACCESS_KEY:-}
+      AMAZON_REKOGNITION_SESSION_TOKEN: ${AMAZON_REKOGNITION_SESSION_TOKEN:-}
+      MEDIA_CLASSIFIER_PROVIDER: ${MEDIA_CLASSIFIER_PROVIDER:-unavailable}
+      MEDIA_CLASSIFIER_TIMEOUT_MS: ${MEDIA_CLASSIFIER_TIMEOUT_MS:-8000}
+      MEDIA_CLASSIFIER_MAX_ATTEMPTS: ${MEDIA_CLASSIFIER_MAX_ATTEMPTS:-2}
+      MEDIA_OCR_PROVIDER: ${MEDIA_OCR_PROVIDER:-unavailable}
+      MEDIA_OCR_TIMEOUT_MS: ${MEDIA_OCR_TIMEOUT_MS:-8000}
+      MEDIA_OCR_MAX_ATTEMPTS: ${MEDIA_OCR_MAX_ATTEMPTS:-2}
       PUSH_DELIVERY_ENABLED: ${PUSH_DELIVERY_ENABLED:-false}
       PUSH_REGISTRATION_LEASE_MS: ${PUSH_REGISTRATION_LEASE_MS:-604800000}
       PUSH_APNS_ENABLED: ${PUSH_APNS_ENABLED:-false}
@@ -150,6 +180,70 @@ services:
     networks:
       - backend_internal
       - caddy_external
+
+  social-media-moderation-worker:
+    extends:
+      service: backend
+    profiles:
+      - social-media-workers
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    command:
+      - npm
+      - run
+      - social:media-moderation-worker
+      - --
+      - --operation
+      - process
+      - --mode
+      - continuous
+      - --batch-size
+      - '25'
+      - --poll-interval-ms
+      - '5000'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - process.exit(0)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  social-media-delivery-worker:
+    extends:
+      service: backend
+    profiles:
+      - social-media-workers
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    command:
+      - npm
+      - run
+      - social:media-delivery-worker
+      - --
+      - --operation
+      - process
+      - --mode
+      - continuous
+      - --batch-size
+      - '25'
+      - --poll-interval-ms
+      - '5000'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - process.exit(0)
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   caddy:
     image: caddy:2.9-alpine

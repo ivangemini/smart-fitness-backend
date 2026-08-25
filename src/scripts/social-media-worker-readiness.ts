@@ -35,6 +35,7 @@ export const runSocialMediaWorkerReadiness = (
     const config = loadEnv(env);
     return buildWorkerOrchestrationManifest(
       createProviderRuntime(config).configurationSummary,
+      { manualReviewEnabled: config.SOCIAL_MEDIA_MANUAL_REVIEW_ENABLED },
     );
   } catch (error) {
     if (error instanceof SocialMediaWorkerReadinessError) throw error;

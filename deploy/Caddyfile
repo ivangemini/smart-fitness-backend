@@ -16,13 +16,29 @@ admin.peptonio.com {
   # header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 }
 
-# Private S3-compatible object storage. Garage itself is reachable only on
-# the internal storage network; Caddy preserves Host when proxying over HTTP,
-# which is required for AWS SigV4 verification of presigned requests.
+# S3-compatible object storage. Garage itself is reachable only on the
+# internal storage network. Authenticated S3 operations continue to use 3900.
+# Only immutable Social media GET/HEAD requests are routed to Garage's website
+# listener on 3902; all other paths remain on the authenticated S3 API.
 {$STORAGE_DOMAIN} {
-  reverse_proxy garage:3900 {
-    transport http {
-      compression off
+  @public_social_media {
+    method GET HEAD
+    path /public/social-media/v1/*
+  }
+
+  handle @public_social_media {
+    reverse_proxy garage:3902 {
+      transport http {
+        compression off
+      }
+    }
+  }
+
+  handle {
+    reverse_proxy garage:3900 {
+      transport http {
+        compression off
+      }
     }
   }
 }
