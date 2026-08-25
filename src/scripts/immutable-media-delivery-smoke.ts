@@ -17,11 +17,7 @@ const SYNTHETIC_JPEG_BYTES = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
 export const IMMUTABLE_MEDIA_DELIVERY_SMOKE_SCHEMA_VERSION = 1 as const;
 
 export type ImmutableMediaDeliverySmokeFailureStage =
-  | 'configuration'
-  | 'write'
-  | 'metadata'
-  | 'public_read'
-  | 'cleanup';
+  'configuration' | 'write' | 'metadata' | 'public_read' | 'cleanup';
 
 export type ImmutableMediaDeliverySmokeEvidence = {
   schemaVersion: typeof IMMUTABLE_MEDIA_DELIVERY_SMOKE_SCHEMA_VERSION;
@@ -44,7 +40,9 @@ export type ImmutableMediaDeliverySmokeDependencies = {
   createAssetId?: () => string;
 };
 
-const readBoundedResponseBytes = async (response: Response): Promise<Buffer> => {
+const readBoundedResponseBytes = async (
+  response: Response,
+): Promise<Buffer> => {
   const declaredLength = response.headers.get('content-length');
   if (declaredLength !== null) {
     const parsedLength = Number(declaredLength);
