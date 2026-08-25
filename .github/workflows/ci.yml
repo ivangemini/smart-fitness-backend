@@ -20,7 +20,7 @@ concurrency:
 jobs:
   validate:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, linux, x64, hermes-backend-ci]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Detect already-validated PR merge push
