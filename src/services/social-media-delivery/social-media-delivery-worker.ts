@@ -74,9 +74,17 @@ const requireOwnedRow = (
   return row;
 };
 
+export const hasApprovedSocialMediaModeration = (
+  row: Pick<
+    SocialMediaAssetRow,
+    'mediaModerationDecision' | 'manualReviewDecision'
+  >,
+): boolean =>
+  row.mediaModerationDecision === 'allow' || row.manualReviewDecision === 'allow';
+
 const requireModerationMaster = (row: SocialMediaAssetRow) => {
   if (
-    row.mediaModerationDecision !== 'allow' ||
+    !hasApprovedSocialMediaModeration(row) ||
     !row.normalizedMasterObjectKey ||
     row.normalizedMediaType !== 'image/jpeg' ||
     !row.normalizedByteSize ||
