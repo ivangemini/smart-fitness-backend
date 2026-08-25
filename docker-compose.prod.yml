@@ -41,6 +41,32 @@ services:
     networks:
       - backend_internal
 
+  garage:
+    profiles:
+      - private-storage
+    image: ${GARAGE_IMAGE:-dxflrs/garage:v2.3.0}
+    restart: unless-stopped
+    command:
+      - /garage
+      - server
+    volumes:
+      - ${GARAGE_CONFIG_PATH:-./deploy/garage.toml}:/etc/garage.toml:ro
+      - garage_meta:/var/lib/garage/meta
+      - garage_data:/var/lib/garage/data
+    expose:
+      - '3900'
+    healthcheck:
+      test:
+        - CMD
+        - /garage
+        - status
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    networks:
+      - storage_internal
+
   backend:
     build:
       context: .
@@ -133,6 +159,7 @@ services:
         condition: service_healthy
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN is required}
+      STORAGE_DOMAIN: ${STORAGE_DOMAIN:-localhost}
     dns:
       - 1.1.1.1
       - 8.8.8.8
@@ -144,16 +171,25 @@ services:
       - '80:80'
       - '443:443'
     networks:
-      - backend_internal
-      - caddy_external
+      backend_internal:
+      caddy_external:
+        aliases:
+          - ${STORAGE_DOMAIN:-localhost}
+      storage_internal:
 
 volumes:
   postgres_data:
+  garage_meta:
+    name: smart_fitness_garage_meta
+  garage_data:
+    name: smart_fitness_garage_data
   caddy_data:
   caddy_config:
 
 networks:
   backend_internal:
+    internal: true
+  storage_internal:
     internal: true
   caddy_external:
     driver: bridge

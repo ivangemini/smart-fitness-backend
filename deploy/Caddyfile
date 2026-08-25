@@ -15,3 +15,14 @@ admin.peptonio.com {
   # Uncomment only after validation if you want to enforce it at the proxy.
   # header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 }
+
+# Private S3-compatible object storage. Garage itself is reachable only on
+# the internal storage network; Caddy preserves Host when proxying over HTTP,
+# which is required for AWS SigV4 verification of presigned requests.
+{$STORAGE_DOMAIN} {
+  reverse_proxy garage:3900 {
+    transport http {
+      compression off
+    }
+  }
+}

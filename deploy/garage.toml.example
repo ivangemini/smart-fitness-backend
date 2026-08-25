@@ -1,0 +1,28 @@
+# Smart Fitness single-node Garage template.
+#
+# Copy this file to deploy/garage.toml on the production VPS and replace the
+# RPC secret before starting the private-storage profile. The real file is
+# ignored by Git and must never be committed.
+#
+# Generate rpc_secret with:
+#   openssl rand -hex 32
+#
+# This deployment intentionally exposes only the S3 API through Caddy.
+# Garage RPC, S3 web hosting, and the admin HTTP API are not published.
+
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "lmdb"
+metadata_auto_snapshot_interval = "6h"
+
+# One VPS has no storage-level redundancy. A separate backup/snapshot policy
+# is required before treating this as durable user-data storage.
+replication_factor = 1
+compression_level = 2
+
+rpc_bind_addr = "[::]:3901"
+rpc_secret = "REPLACE_WITH_64_HEX_CHAR_RPC_SECRET"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "[::]:3900"

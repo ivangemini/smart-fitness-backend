@@ -19,7 +19,7 @@ import {
 } from '../modules/media-moderation/index.js';
 import {
   DeterministicMemoryObjectStorageProvider,
-  S3CompatiblePrivateObjectStorageProvider,
+  NamespacedS3CompatiblePrivateObjectStorageProvider,
   type PrivateObjectStorageProvider,
 } from '../modules/object-storage/index.js';
 import type { ProviderHttpTransport } from '../modules/provider-http/index.js';
@@ -127,7 +127,7 @@ const createConfiguredObjectStorageProvider = (
   if (!endpointUrl || !region || !bucket || !accessKeyId || !secretAccessKey) {
     return undefined;
   }
-  return new S3CompatiblePrivateObjectStorageProvider({
+  return new NamespacedS3CompatiblePrivateObjectStorageProvider({
     endpointUrl,
     region,
     bucket,
