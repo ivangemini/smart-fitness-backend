@@ -35,10 +35,7 @@ export type ImmutableMediaDeliverySmokeEvidence = {
   failureStage?: ImmutableMediaDeliverySmokeFailureStage;
 };
 
-type FetchLike = (
-  input: string | URL,
-  init?: RequestInit,
-) => Promise<Response>;
+type FetchLike = (input: string | URL, init?: RequestInit) => Promise<Response>;
 
 export type ImmutableMediaDeliverySmokeDependencies = {
   config?: AppConfig;
@@ -102,7 +99,10 @@ const readPublicObject = async (
     if (response.status !== 200) {
       throw new Error('Public immutable media read failed');
     }
-    const contentType = response.headers.get('content-type')?.split(';')[0]?.trim();
+    const contentType = response.headers
+      .get('content-type')
+      ?.split(';')[0]
+      ?.trim();
     if (contentType !== 'image/jpeg') {
       throw new Error('Public immutable media content type is invalid');
     }
@@ -202,7 +202,8 @@ export const runImmutableMediaDeliverySmoke = async (
     if (wroteObject) {
       try {
         await provider.deleteImmutableObject(objectKey);
-        evidence.cleanup = (await provider.headImmutableObject(objectKey)) === null;
+        evidence.cleanup =
+          (await provider.headImmutableObject(objectKey)) === null;
       } catch {
         evidence.cleanup = false;
       }
